@@ -65,6 +65,7 @@ function expansionDecisions(expansion,groupLabels,adminNodes,blockedPlaces) {
     reasons.push(count?'实际列出 '+count+' 处':'实际 0 处，此名录已收起');
     const closed=why==='disabled' || why==='zero_limit' || (why==='blocked' && !info.blockers?.administrative_focus) || Boolean(info.controlFiltered && !count);
     rows.push({id:['expansion',info.sourceId,info.layer,info.ownerId].join(':'),kind:'expansion',name:subject+' · '+name,
+      hasCandidates:info.disabledValue!=='areas' && Boolean(info.directChildCount || info.linkedCount || info.eligibleCount || info.totalCandidateCount),
       source:'周边与下辖地点展开',reason:reasons.join('；'),placeId:info.ownerId,expansionControl:info.disabledControl || (info.filteredByIntroducedOnly?'onlyIntroducedOrFavorite':expansionControls[info.layer]),
       status:closed?'closed':'unmet',statusLabel:closed?null:count?'部分筛除':why==='quota_exhausted'?'名额已满':'筛选后收起'});
   }
@@ -110,6 +111,7 @@ export function diagnosticEntries(record, {data = {}, packageById, placeById} = 
   const blocked = listById(d.blockedPackages), empty = listById(d.recognizedEmptyBodies);
   const duplicate = listById(d.duplicatesRemoved), recognized = listById(d.matchedBeforeLinks);
   const selected = listById(pipeline.selected);
+  for (const hit of pipeline.selected || []) if (hit.directKeyword && selected.get(hit.packageId)?.tnRule) selected.set(hit.packageId,hit);
   const exclusives = listById(d.placeExclusiveEntries?.evaluated);
   const emitted = new Map((d.emittedPlaces || []).map(point=>[point.placeId,point]));
   const expansion=d.livingAreaExpansion, blocks=listById(expansion?.outputContexts);
@@ -157,19 +159,22 @@ export function diagnosticEntries(record, {data = {}, packageById, placeById} = 
               data.canonicalPlaceContexts?.adminNodes?.[adminId]?.name || groupLabels.get(groupId) || '该行政区'
             : groupLabels.get(groupId) || (b === 'named_places_off' ? '具名地点正文' : MATERIAL_LAYER_LABELS[row.layer]) || '资料';
           branch = {id:key,groupId,adminId,layer:row.layer,name:name+'（全组）',status:'closed',
-            rawBlocker:b,source:'开关设置',label:name,affected:new Set(),names:new Set(),matched:new Set()};
+            rawBlocker:b,source:'开关设置',label:name,affected:new Map(),names:new Set(),matched:new Set()};
           branches.set(key,branch); rows.push(branch);
         }
-        branch.affected.add(row.id);
-        if (ev.conditionsMatched === true || row.kind === 'place') branch.matched.add(row.id);
+        const affectedId = row.kind==='place' && row.placeId ? 'place:'+row.placeId : row.id;
+        branch.affected.set(affectedId,row.name);
+        if (ev.conditionsMatched === true || row.kind === 'place') branch.matched.add(affectedId);
         if (row.placeId && (row.kind === 'place' || row.kind === 'exclusive')) branch.names.add(placeName(row.placeId) || points.get(row.placeId)?.displayName || row.name);
         return;
       }
     }
     const originId = ev.entityId || row.boundPlaceId || row.placeId;
     const originName = placeName(originId) || (row.kind === 'place' ? row.name : '');
+    const edition=d.proseEditions?.[row.id];
     const wording = diagnosticWording({status:row.status,kind:row.kind,detail:{...detail,displayName:row.name},
-      evidence:ev,fragment,storyState:d.restoredStoryState || d.channels?.TN?.state,originName,
+      evidence:ev,fragment:edition ? edition.rule : fragment,rule:edition?.rule,
+      storyState:d.restoredStoryState || d.storyState || d.channels?.TN?.state,originName,
       recordKind,previewInput:d.previewInput,selected:selection,conditionReason:ev.conditionReason,layer:row.layer});
     const output = row.kind === 'place' && row.status === 'injected' && emitted.get(row.placeId);
     const block = row.kind==='place' && row.status==='injected' && blocks.get(row.placeId);
@@ -214,17 +219,18 @@ export function diagnosticEntries(record, {data = {}, packageById, placeById} = 
     const selection = (owner && (pipeline.selected || []).find(hit=>hit.packageId===id && hit.entityId===owner && hit.attached)) || selected.get(id);
     const relevant = all.filter(e => e.attached || e.keyword || e.conditionsMatched === true);
     const directEvidence = relevant.find(e => e.keyword) || relevant.find(e => e.attached);
-    const eligibleBlock = relevant.find(e => e.blocker && e.reason !== 'alternate_version');
-    const directBlock = Boolean(detail.conditionsMatched || detail.attached || detail.keyword || detail.trigger && detail.source);
-    const denied = exclusive?.blocker || (exclusive?.reason === 'disabled' ? 'exclusive_off' : null);
+    const eligibleBlock = relevant.find(e => e.blocker && e.conditionsMatched === true && e.reason !== 'alternate_version');
+    const directBlock = detail.conditionsMatched === true || detail.conditionsMatched == null &&
+      Boolean(detail.attached || detail.keyword || detail.trigger && detail.source);
+    const denied = exclusive?.conditionsMatched !== false && (exclusive?.blocker || (exclusive?.reason === 'disabled' ? 'exclusive_off' : null));
     let ev = exclusive || directEvidence || relevant[0] || {}, status;
     if (injected.has(id)) {
       status = 'injected';
       if (selection) ev = all.find(e => e.entityId === selection.entityId && e.keyword === selection.keyword &&
         e.allowed !== false && e.conditionsMatched) || ev;
-    } else if (eligibleBlock || denied || (blocked.has(id) && (kind !== 'material' || relevant.length || !all.length && directBlock))) {
+    } else if (eligibleBlock || denied || (blocked.has(id) && (kind === 'material' ? !all.length && directBlock : exclusive?.conditionsMatched !== false))) {
       status = 'closed'; ev = eligibleBlock || ev;
-    } else if ((empty.has(id) && (!all.length || relevant.length)) || relevant.some(e => e.reason === 'empty_body') || exclusive?.reason === 'empty_body') {
+    } else if ((empty.has(id) && (!all.length || relevant.some(e=>e.conditionsMatched))) || relevant.some(e => e.reason === 'empty_body' && e.conditionsMatched!==false) || exclusive?.reason === 'empty_body') {
       status = 'empty';
     } else if (duplicate.has(id) || exclusive || directEvidence || relevant.some(e => e.reason === 'alternate_version' || e.reason === 'pending_condition' || e.reason === 'no_phase_text') || (!all.length && recognized.has(id))) {
       status = 'unmet';
@@ -236,15 +242,22 @@ export function diagnosticEntries(record, {data = {}, packageById, placeById} = 
     const rawBlocker = eligibleBlock?.blocker || denied || point?.blocker || detail.blocker || '';
     const path = (kind === 'place' || kind === 'exclusive' ? point?.controlGroupIds : null) ||
       ev.controlGroupIds || detail.controlGroupIds || item.controlGroupIds || [];
-    const name = detail.displayName || exclusive?.title || item.displayName || fragment?.title || placeName(placeId) || id;
+    const edition=d.proseEditions?.[id];
+    let name = detail.displayName || exclusive?.title || ev.title || edition?.name || item.displayName || fragment?.title || placeName(placeId) || id;
+    if (kind==='material' && (edition?.subjectName || name==='依条件显示')) {
+      const c=edition?.rule?.conditions || selection?.tnRule?.conditions;
+      const period=c?.startTime && c.endTime && c.startTime+'–'+c.endTime;
+      name=[edition?.subjectName,ev.sceneTrigger || period || '条件切片'].filter(Boolean).join(' · ');
+    }
     const row = {id,name,kind,layer,status,placeId,path,rawBlocker,custom:Boolean(detail.customText),isMaterial:kind==='material',
+      ...(layer==='TN' && status==='injected' && kind==='material' && !ev.attached && {conditions:selection?.tnRule?.conditions || {}}),
       exclusiveId:exclusive?.id || '',boundPlaceId:(ev.attached || ev.blocker === 'binding_off') ? ev.entityId || placeId : '',
-      bindingCategoryId:fragment?.categoryId || '',fragmentId:fragment?.id || item.materialFragmentId || ''};
+      bindingCategoryId:ev.bindingTarget || fragment?.categoryId || '',fragmentId:fragment?.id || item.materialFragmentId || ''};
     emit(row,detail,ev,fragment,selection);
     // A second location may have paused its own binding while the same text was used elsewhere.
     const shownBindings = new Set(row.status === 'closed' && row.rawBlocker === 'binding_off' ? [row.boundPlaceId] : []);
     for (const binding of relevant) {
-      if (!binding.attached || !binding.entityId || binding.blocker !== 'binding_off' || shownBindings.has(binding.entityId)) continue;
+      if (!binding.attached || !binding.entityId || binding.conditionsMatched !== true || binding.blocker !== 'binding_off' || shownBindings.has(binding.entityId)) continue;
       shownBindings.add(binding.entityId);
       emit({...row,status:'closed',rawBlocker:'binding_off',boundPlaceId:binding.entityId},detail,binding,fragment);
     }
@@ -264,6 +277,8 @@ export function diagnosticEntries(record, {data = {}, packageById, placeById} = 
   rows.push(...expansionDecisions(expansion,groupLabels,data.canonicalPlaceContexts?.adminNodes,points));
   for (const branch of branches.values()) {
     branch.count = branch.affected.size;
+    branch.affectedIds = [...branch.affected.keys()];
+    branch.affectedNames = [...branch.affected.values()];
     if (branch.adminId || branch.rawBlocker === 'named_places_off') {
       const first = [...branch.names][0];
       branch.reason = '「'+branch.label+'」全组地点开关已关闭，'+(first ? '拦下了「'+first+'」'+(branch.names.size>1?'等地点':'')+'的资料' : '本轮没有带出这支的地点资料');

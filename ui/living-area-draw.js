@@ -1,3 +1,4 @@
+import { jumpLabel } from './jump-label.js';
 import { esc } from './dom.js';
 import { PLACE_EDIT_TYPES } from '../src/place-edits.js';
 import { createLivingAreaBoundary, livingAreaAnchor, releasedLivingAreaMembers, selectLivingAreaMembers } from '../src/living-area-draw.js';
@@ -21,7 +22,8 @@ function groupsFor(rows) {
 
 const button = (action,text,attrs='') => '<button type="button" class="lj-button" data-area-action="'+action+'" '+attrs+'>'+text+'</button>';
 
-export function createLivingAreaDraw({surface,map,district,draft,catalog,onCommit,onCancel,notify}) {
+export function createLivingAreaDraw({surface,map,district,draft,catalog,returnPage,onCommit,onCancel,notify}) {
+  const returnLabel = text => jumpLabel('map',returnPage,text);
   const doc = surface.ownerDocument;
   if (!doc.getElementById('ljLivingAreaDrawStyle')) {
     const style = doc.createElement('link');
@@ -85,7 +87,7 @@ export function createLivingAreaDraw({surface,map,district,draft,catalog,onCommi
       button('lasso','随手套索','aria-pressed="'+(mode==='lasso')+'"')+
       '</div>'+
       button('redraw','重画',geometry ? 'data-clear-ready="true"' : 'disabled')+
-      button('cancel','取消')+
+      button('cancel',returnLabel('取消'))+
       button('preview',pending ? '读取中…' : '确认范围','data-primary'+(geometry && !pending ? '' : ' disabled'))+
       '</div>';
   }
@@ -157,8 +159,8 @@ export function createLivingAreaDraw({surface,map,district,draft,catalog,onCommi
       '<div class="lj-area-draw-rows">'+returned.map(row=>rowCheckbox(row,'data-area-release',release.has(row.id))).join('')+'</div></details>' : '')+
       '</div>'+
       '<footer>'+(!draft ? targets : '')+
-      '<div class="lj-area-draw-sheet-buttons">'+button('redraw','重画','data-clear-ready="true"')+button('cancel','取消')+
-      (draft ? button('apply','确认调整','data-primary') : button('existing','归入已有生活带')+button('new','新建生活带并收编','data-primary'))+
+      '<div class="lj-area-draw-sheet-buttons">'+button('redraw','重画','data-clear-ready="true"')+button('cancel',returnLabel('取消'))+
+      (draft ? button('apply',returnLabel('确认调整'),'data-primary') : button('existing',returnLabel('归入已有生活带'))+button('new',returnLabel('新建生活带'),'data-primary'))+
       '</div></footer></div>';
   }
 

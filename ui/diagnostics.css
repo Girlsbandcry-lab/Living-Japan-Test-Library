@@ -1,0 +1,177 @@
+/* LJ-R68-DIAGNOSTIC */
+body[data-layout] #check11Window .lj-diag-panel,
+body[data-layout] [data-page-root="diagnostic"].lj-inspector:not([hidden]){
+  display:flex;flex-direction:column;min-height:0;min-width:0;flex:1 1 0;overflow:hidden;
+  padding:0;gap:0;background:var(--panel);color:var(--ink);container:diag / inline-size;
+  font:400 14px/1.5 var(--lj-font-ui);
+}
+.lj-inspector {--d-pad:18px;--d-cols:minmax(190px,1fr) minmax(130px,.7fr) minmax(230px,1.5fr) 106px;--d-gap:14px}
+body[data-theme="night"] .lj-inspector{--soft:#203956;--hover:#1b3047;--warn-soft:#402d1e;--lj-ev-color:#f498b5}
+.lj-inspector :is(.lj-diag-head,.lj-diag-tabs,.lj-diag-content) *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+.lj-inspector :is(.lj-diag-head,.lj-diag-tabs,.lj-diag-content) [hidden]{display:none!important}
+.lj-inspector :is(.lj-diag-head,.lj-diag-tabs,.lj-diag-content) button{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--control);
+  border-radius:5px;background:var(--editor-bg);color:var(--ink);padding:5px 9px;min-height:32px;
+  font:400 14px/1.35 var(--lj-font-ui);cursor:pointer;white-space:normal
+}
+body[data-layout] .lj-inspector :is(.lj-diag-head,.lj-diag-tabs,.lj-diag-content) button{font-weight:400!important}
+.lj-inspector :is(.lj-diag-head,.lj-diag-tabs,.lj-diag-content) button:disabled{color:var(--muted);cursor:default}
+.lj-inspector :is(.lj-diag-head,.lj-diag-tabs,.lj-diag-content) button:enabled:hover{background:var(--hover);color:var(--accent)}
+.lj-inspector :is(.lj-diag-head,.lj-diag-tabs,.lj-diag-content) :is(button,summary,input):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.lj-inspector :is(.lj-diag-head,.lj-diag-tabs,.lj-diag-content) svg{width:17px;height:17px;flex:none;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.lj-inspector .lj-diag-head,.lj-inspector .lj-diag-tabs,.lj-inspector .lj-diag-filters,.lj-inspector .lj-diag-footer{
+  flex:none;display:flex;align-items:center;gap:10px;padding:7px var(--d-pad);background:var(--panel);border-bottom:1px solid var(--line)
+}
+.lj-inspector .lj-diag-head h1{font:400 21px/1.35 var(--lj-font-display)!important;font-synthesis:none;margin:0 4px 0 0}
+.lj-inspector .lj-diag-records,.lj-inspector .lj-diag-actions,.lj-inspector .lj-diag-counts{display:flex;align-items:center;gap:6px;flex:none}
+.lj-inspector .lj-diag-records{border:1px solid var(--control);background:var(--editor-bg);border-radius:6px;overflow:hidden;gap:0}
+.lj-inspector .lj-diag-head .lj-diag-records button,.lj-inspector .lj-diag-tabs button{
+  padding:6px 12px;border:0;border-radius:0;color:var(--muted);background:var(--editor-bg);white-space:nowrap
+}
+.lj-inspector .lj-diag-records button+button{border-left:1px solid var(--line)}
+.lj-inspector .lj-diag-head .lj-diag-records button.on,.lj-inspector .lj-diag-tabs button.on{color:var(--accent);background:var(--soft);box-shadow:inset 0 -2px var(--accent)}
+.lj-inspector .lj-diag-stamp{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.lj-inspector .lj-diag-tabs{gap:0;padding:0;background:var(--surface-alt)}
+.lj-inspector .lj-diag-tabs button{flex:1;min-height:38px;font-size:15px;background:var(--surface-alt)}
+.lj-inspector .lj-diag-content,.lj-inspector .lj-diag-probe{display:flex;flex-direction:column;flex:1 1 0;min-height:0;overflow:hidden;background:var(--panel)}
+.lj-inspector .lj-diag-compact-status,.lj-inspector .lj-diag-narrow{display:none}
+.lj-inspector .lj-diag-scene{display:grid;grid-template-columns:1.05fr 1fr 1fr 1.9fr;gap:8px;flex:none;margin:0;padding:10px var(--d-pad);background:var(--panel);border-bottom:1px solid var(--line)}
+.lj-inspector .lj-diag-scene .lj-diag-tile{background:var(--editor-bg);display:flex;flex-direction:column;gap:3px;padding:7px 10px;border:1px solid var(--line);border-radius:6px;justify-content:center}
+.lj-inspector .lj-diag-scene .lj-diag-tile dt,.lj-inspector .lj-diag-scene .lj-diag-tile dd{display:flex;align-items:center;flex-direction:row;gap:6px;margin:0;font:400 13px/1.35 var(--lj-font-ui);color:var(--muted)}
+.lj-inspector .lj-diag-scene .lj-diag-tile dd strong{font:400 16px/1.4 var(--lj-font-ui);color:var(--ink)}
+.lj-inspector .lj-diag-scene .lj-diag-tile dt svg{color:var(--accent);width:15px;height:15px}
+.lj-inspector .lj-diag-scene .lj-diag-tile dd button,.lj-inspector .lj-diag-footer button,.lj-inspector .lj-outcome-line button,.lj-inspector .lj-outcome-detail button,.lj-inspector .lj-diag-source-head button{
+  border:0;padding:2px 3px;background:var(--panel);color:var(--accent);font-size:14px;min-height:27px
+}
+.lj-inspector .lj-diag-scene .lj-diag-tile dd button{margin-left:auto;white-space:nowrap;background:var(--editor-bg);min-height:23px}
+.lj-inspector .lj-diag-filters{background:var(--surface-alt);gap:8px}
+.lj-inspector .lj-diag-counts button span,.lj-inspector .lj-outcome-badge{display:inline-block;padding:1px 5px;background:var(--surface-alt);font:400 13px/1.4 var(--lj-font-ui);border-radius:4px}
+.lj-inspector .lj-diag-counts button.on,.lj-inspector .lj-diag-filters .lj-diag-search-target{border-color:var(--accent);background:var(--soft);color:var(--accent)}
+.lj-inspector .lj-diag-filters .lj-diag-counts .on span{color:var(--on-accent);background:var(--accent)}
+.lj-inspector .lj-diag-filters [data-lj-diag-filter=closed]:not(.on) span,.lj-inspector .lj-outcome-badge[data-status=closed]{background:var(--warn-soft);color:var(--warn)}
+.lj-inspector .lj-diag-filters [data-lj-diag-filter=empty]:not(.on) span,.lj-inspector .lj-outcome-badge[data-status=empty]{color:var(--muted)}
+.lj-inspector .lj-diag-search,.lj-inspector .lj-diag-probe-bar input{min-width:80px;flex:1;display:flex;align-items:center;gap:7px;background:var(--editor-bg);border:1px solid var(--control);height:34px;padding:0 8px;color:var(--muted);border-radius:5px}
+.lj-inspector .lj-diag-search:focus-within{border-color:var(--accent)}
+.lj-inspector .lj-diag-search input.lj-diag-search-input,.lj-inspector .lj-diag-probe-bar input{font:400 14px/1.45 var(--lj-font-ui);color:var(--ink)}
+.lj-inspector .lj-diag-search input.lj-diag-search-input{flex:1;width:100%;background:var(--editor-bg);padding:0;border:0;box-shadow:none;height:29px;outline:none}
+.lj-inspector .lj-diag-search input::-webkit-search-cancel-button{display:none}
+.lj-inspector .lj-diag-search button{border:0;padding:1px;min-height:28px;width:26px;font-size:18px}
+.lj-inspector .lj-diag-list,.lj-inspector .lj-diag-probe-scroll,.lj-inspector .lj-diag-sources{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--control) var(--panel)}
+.lj-inspector .lj-diag-columns,.lj-inspector .lj-outcome-line{display:grid;grid-template-columns:var(--d-cols);gap:var(--d-gap);align-items:center;padding:7px var(--d-pad);border-bottom:1px solid var(--line)}
+.lj-inspector .lj-diag-columns{flex:none;color:var(--muted);background:var(--surface-alt);font-size:13px;padding-block:5px}
+.lj-inspector .lj-diag-columns span:last-child{text-align:right;padding-right:10px}
+.lj-inspector .lj-outcome-line{min-height:54px;background:var(--panel)}
+.lj-inspector .lj-outcome-line:has(.lj-outcome-name[aria-expanded="true"]){background:color-mix(in srgb,var(--soft) 65%,var(--panel));box-shadow:inset 3px 0 var(--accent)}
+.lj-inspector .lj-outcome-line .lj-outcome-name{gap:7px;color:var(--ink);text-align:left;white-space:normal;justify-content:flex-start;padding:0}
+.lj-inspector .lj-outcome-line .lj-outcome-name span,.lj-inspector .lj-diag-probe-head h3,.lj-inspector .lj-diag-probe-item span{font:400 17px/1.43 var(--lj-font-display)!important;font-synthesis:none}
+.lj-inspector .lj-outcome-name i{display:grid;place-items:center;background:var(--soft);color:var(--accent);border-radius:6px;flex:none;width:30px;height:30px}
+.lj-inspector .lj-outcome-name [data-kind=ev]{color:var(--lj-ev-color,#ab4062);background:var(--surface-alt)}
+.lj-inspector .lj-outcome-name [data-kind=in]{color:var(--warn);background:var(--warn-soft)}
+.lj-inspector .lj-outcome-name [data-kind=ex]{color:var(--ok);background:var(--surface-alt)}
+.lj-inspector .lj-outcome-name [data-kind=tn]{color:var(--sea2)}
+.lj-inspector .lj-outcome-name b{color:var(--muted);font:400 20px/1 sans-serif}
+.lj-inspector .lj-outcome-name[aria-expanded=true] b{transform:rotate(90deg)}
+.lj-inspector .lj-outcome-line .lj-outcome-fix{justify-self:end;white-space:nowrap}
+.lj-inspector .lj-outcome-origin{display:flex;gap:4px;flex-wrap:wrap}
+.lj-inspector .lj-outcome-badge{background:var(--soft);color:var(--accent)}
+.lj-inspector .lj-outcome-why{font-size:14px;line-height:1.5;color:var(--muted)}
+.lj-inspector .lj-outcome-detail,.lj-inspector .lj-diag-place-trace{display:flex;flex-wrap:wrap;align-items:center;gap:5px 14px;padding:8px var(--d-pad);background:var(--surface-alt);font-size:14px;border-bottom:1px solid var(--line)}
+.lj-inspector .lj-diag-place-trace small{font:400 13px/1.55 var(--lj-font-ui)}
+.lj-inspector .lj-outcome-detail>span{overflow-wrap:anywhere;user-select:text}
+.lj-inspector .lj-outcome-detail ul{flex-basis:100%;margin:0;padding-left:22px;line-height:1.65}
+.lj-inspector .lj-outcome-detail button{background:var(--surface-alt)}
+.lj-inspector .lj-diag-list-tail:not(:empty),.lj-inspector .lj-other-scopes,.lj-inspector .lj-diag-note,.lj-inspector .lj-diag-empty{padding:12px var(--d-pad);font-size:14px}
+.lj-inspector .lj-diag-note{background:var(--warn-soft);color:var(--warn);padding-block:6px}
+.lj-inspector .lj-diag-empty{color:var(--muted);text-align:center;margin:16px 0}
+.lj-inspector .lj-diag-footer{justify-content:space-between;font-size:13px;color:var(--muted);padding-block:3px;border-bottom:0;border-top:1px solid var(--line)}
+.lj-inspector :is(.lj-diag-sources,.lj-other-scopes) summary{cursor:pointer}
+
+.lj-inspector .lj-diag-sources,.lj-inspector .lj-diag-probe-scroll{padding:10px var(--d-pad) 20px}
+.lj-inspector .lj-diag-source-head,.lj-inspector .lj-diag-probe-head,.lj-inspector .lj-diag-probe-actions,.lj-inspector .lj-diag-probe-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0}
+.lj-inspector :is(.lj-diag-source-head,.lj-diag-probe-head){justify-content:space-between}
+.lj-inspector .lj-diag-sources h3,.lj-inspector .lj-diag-probe h3{font:400 16px/1.4 var(--lj-font-ui);padding-left:8px;border-left:3px solid var(--accent);margin:0}
+.lj-inspector .lj-diag-evidence{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--editor-bg)}
+.lj-inspector .lj-diag-trace,.lj-inspector .lj-diag-probe-line{display:grid;grid-template-columns:1fr 2fr 1.4fr 1.9fr;align-items:center;gap:8px;padding:11px 16px;border-bottom:1px solid var(--line);position:relative}
+.lj-inspector .lj-diag-trace.is-head,.lj-inspector .lj-diag-excerpt{font-size:13px;background:var(--surface-alt);color:var(--muted);padding-block:6px}
+.lj-inspector .lj-diag-evidence>:last-child .lj-diag-trace,.lj-inspector .lj-diag-evidence>.lj-diag-trace:last-child{border:0}
+.lj-inspector .lj-diag-trace .result{font-size:16px}
+.lj-inspector .lj-diag-trace .from{justify-self:start;padding:1px 5px;border-radius:4px;background:var(--soft);color:var(--accent);font-size:13px}
+.lj-inspector .lj-diag-trace .scope{color:var(--muted);white-space:pre-wrap}
+.lj-inspector summary.lj-diag-trace:after{content:"›";position:absolute;right:7px;color:var(--accent);font:400 18px/1 var(--lj-font-ui)}
+.lj-inspector details[open]>summary.lj-diag-trace:after{transform:rotate(90deg)}
+.lj-inspector .lj-diag-excerpt{padding:10px 15px;white-space:pre-wrap;font-size:14px}
+.lj-inspector .lj-diag-keywords{margin-top:15px;display:flex;flex-wrap:wrap;gap:10px}
+.lj-inspector .lj-diag-keywords section{flex-basis:100%}
+.lj-inspector .lj-diag-probe-bar{padding:8px var(--d-pad);background:var(--surface-alt);border-bottom:1px solid var(--line)}
+.lj-inspector .lj-diag-probe-bar input{min-width:180px}
+.lj-inspector .lj-diag-probe-scroll{padding-top:0}
+.lj-inspector .lj-diag-probe-scroll button.lj-diag-probe-item{display:flex;flex-direction:column;align-items:start;padding:9px 8px;gap:2px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;background:var(--panel)}
+.lj-inspector .lj-diag-probe-scroll .lj-diag-probe-item.is-slice{padding-left:24px}
+.lj-inspector .lj-diag-probe-scroll small{font-size:13px;color:var(--muted)}
+.lj-inspector .lj-diag-probe-line{padding:8px 4px;grid-template-columns:minmax(102px,16%) 1fr}
+.lj-inspector .lj-diag-probe-line span{color:var(--muted)}
+.lj-inspector .lj-diag-probe-head{padding-block:12px}
+.lj-inspector .lj-diag-probe-actions{margin-block:10px}
+.lj-inspector .lj-diag-content :is(.lj-diagnostic-reading,.check11-reading){display:flex;flex-direction:column;flex:1 1 0;min-height:0;overflow:hidden;padding:0}
+.lj-inspector .lj-diag-content :is(.lj-diagnostic-readinghead,.check11-readinghead){display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px var(--d-pad);border-bottom:1px solid var(--line)}
+.lj-inspector .lj-diag-content :is(.lj-diagnostic-readinghead,.check11-readinghead) strong{font:400 15px/1.4 var(--lj-font-ui)}
+.lj-inspector .lj-diag-content [data-diag-prompt-stats]{font-size:13px;color:var(--muted);margin-right:auto}
+.lj-inspector .lj-diag-content :is(.lj-diagnostic-reading,.check11-reading) pre{min-height:0;flex:auto;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:400 13px/1.6 monospace}
+body[data-layout] .lj-inspector .lj-diag-content .is-prompt pre{font:400 16px/1.8 var(--lj-font-ui)!important;color:var(--ink);background:var(--panel);margin:0;padding:14px var(--d-pad)}
+@container diag (max-width:1050px){
+  .lj-inspector .lj-diag-content,.lj-inspector .lj-diag-head{--d-pad:12px;--d-gap:9px}
+  .lj-inspector .lj-diag-stamp{font-size:13px}
+  .lj-inspector .lj-diag-head h1{display:none}
+  .lj-inspector .lj-diag-actions button:not([data-lj-diag-action="preview"]){display:none}
+  .lj-inspector .lj-diag-counts{gap:4px}
+  .lj-inspector .lj-diag-counts button{padding:5px 7px;gap:4px}
+}
+@container diag (max-width:880px){
+  .lj-inspector .lj-diag-head{padding-block:4px;min-height:44px;gap:7px}
+  .lj-inspector .lj-diag-scene{grid-template-columns:1.32fr 1fr 1fr;gap:6px;padding-block:8px}
+  .lj-inspector .lj-diag-scene .lj-diag-tile{gap:2px;padding:5px 8px}
+  .lj-inspector .lj-diag-scene .is-place{grid-column:1/-1;flex-direction:row;align-items:center;gap:8px;justify-content:flex-start}
+  .lj-inspector .lj-diag-scene .is-place dt{flex:none}
+  .lj-inspector .lj-diag-scene .is-place dd{flex:1}
+  .lj-inspector .lj-diag-columns{display:none}
+  .lj-inspector .lj-outcome-line{grid-template-columns:1fr auto;gap:3px 7px;padding-block:7px}
+  .lj-inspector .lj-outcome-origin{max-width:210px;justify-content:flex-end}
+  .lj-inspector .lj-outcome-line .lj-outcome-why{padding-left:37px;font-size:13px}
+  .lj-inspector .lj-outcome-line .lj-outcome-fix{grid-column:2;grid-row:2}
+  .lj-inspector .lj-diag-trace{grid-template-columns:1fr 1.65fr 1.25fr 1.6fr}
+}
+@container diag (max-width:736px){
+  .lj-inspector .lj-diag-filters{display:grid;grid-template-columns:1fr auto;gap:6px}
+  .lj-inspector .lj-diag-counts{grid-column:1/-1;display:grid;grid-template-columns:1.15fr 1.1fr 1.25fr .9fr}
+  .lj-inspector .lj-diag-filters .lj-diag-counts button{padding-inline:2px}
+  .lj-inspector .lj-diag-stamp{display:none}
+  .lj-inspector .lj-diag-compact-status{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .lj-inspector .lj-diag-footer :is([data-lj-diag-visible],button){flex:none}
+  .lj-inspector .lj-diag-records,.lj-inspector .lj-diag-records button{flex:1}
+  .lj-inspector .lj-diag-trace.is-head{display:none}
+  .lj-inspector .lj-diag-trace{grid-template-columns:1fr 1.55fr;padding:8px 20px 8px 10px;gap:4px}
+  .lj-inspector .lj-diag-trace .scope{font-size:13px}
+}
+@container diag (max-width:560px){
+  .lj-inspector .lj-diag-head,.lj-inspector .lj-diag-content{--d-pad:9px}
+  .lj-inspector .lj-diag-head .lj-diag-records button,.lj-inspector .lj-diag-tabs button{font-size:13px;padding-inline:3px;min-height:32px}
+  .lj-inspector .lj-diag-tabs button svg,.lj-inspector .lj-diag-actions button span,.lj-inspector .lj-diag-actions:empty{display:none}
+  .lj-inspector .lj-diag-head .lj-diag-actions button{padding:5px}
+  .lj-inspector .lj-diag-scene{gap:4px;padding-block:5px}
+  .lj-inspector .lj-diag-scene .lj-diag-tile{padding:4px 5px}
+  .lj-inspector .lj-diag-scene .lj-diag-tile dt{gap:4px;font-size:13px}
+  .lj-inspector .lj-diag-narrow{display:inline-block;color:var(--accent);margin-left:auto}
+  .lj-inspector .lj-diag-wide{display:none}
+  .lj-inspector .lj-diag-scene .lj-diag-tile dd strong{font-size:14px}
+  .lj-inspector .lj-diag-scene .lj-diag-tile.is-place dt{font-size:0;gap:0}
+  .lj-inspector .lj-diag-counts button,.lj-inspector .lj-diag-filters button.lj-diag-search-target{font-size:13px;gap:3px;padding-inline:4px}
+  .lj-inspector .lj-diag-counts button span,.lj-inspector .lj-outcome-badge{font-size:13px;padding-inline:3px}
+  .lj-inspector .lj-outcome-line .lj-outcome-name span{font-size:16px!important}
+  .lj-inspector .lj-outcome-name i{height:24px;width:24px}
+  .lj-inspector .lj-outcome-origin{max-width: min(35cqi,136px)}
+  .lj-inspector .lj-outcome-line .lj-outcome-why{padding-left:31px}
+  .lj-inspector .lj-outcome-line .lj-outcome-fix{font-size:13px}
+  .lj-inspector .lj-diag-probe-bar input{flex-basis:100%}
+  .lj-inspector .lj-diag-footer{padding-block:2px}
+  body[data-layout="portrait"] .lj-inspector .lj-diag-footer{padding-inline:48px;gap:6px}
+}

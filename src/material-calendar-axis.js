@@ -12,6 +12,25 @@ export function calendarMonthDays(year, month, spec) {
   return spec?.months?.length ? spec.months[month-1].days : gregorianDate(Number.isInteger(year) ? year : 2000, month + 1, 0).getUTCDate();
 }
 
+export function displayCalendarMonthDay(value,spec) {
+  if (!value || !spec?.months?.length) return value || '';
+  const pair=/^(\d+)-(\d+)$/u.exec(value);
+  const row=pair && spec.months[Number(pair[1])-1];
+  return row ? row.name+Number(pair[2])+'日' : value;
+}
+
+export function fixedCalendarMonthDay(value,spec){
+  if(!value || !spec?.months?.length)return value;
+  const text=value.trim().normalize('NFKC');
+  const names=spec.months.flatMap(row=>[row.name,...(row.aliases || [])].map(name=>[name.normalize('NFKC'),row.index]));
+  for(const [name,month] of names.sort(([a],[b])=>b.length-a.length)){
+    if(!text.startsWith(name))continue;
+    const day=/^(\d+)[日号]?$/u.exec(text.slice(name.length).trim());
+    if(day)return String(month).padStart(2,'0')+'-'+day[1].padStart(2,'0');
+  }
+  return text;
+}
+
 function customYearDays(spec) {
   return spec.months.reduce((sum, month) => sum + month.days, 0);
 }

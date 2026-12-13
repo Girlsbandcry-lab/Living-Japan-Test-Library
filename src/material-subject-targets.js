@@ -1,5 +1,8 @@
+import {subjectScopeParent} from './environment-directory.js';
+
 // An activity keeps its former binding address after its single-entry directory is removed.
 const indexes = new WeakMap();
+const ownedSubjects = new WeakMap();
 
 export function environmentSubjectName(category, fragment) {
   if (fragment.subjectName) return fragment.subjectName;
@@ -30,20 +33,31 @@ export function materialKeywordTargets(library) {
   return [...categories,...materialSubjectTargets(library).values(),...regional.values()];
 }
 
+// LJ-R69-MANUAL: a note is optional. Only original fragments without a mode infer it from their old paired values.
+export function isManualSlice(fragment) {
+  return fragment?.manualOnly ?? (fragment?.defaultEnabled === false && Boolean(fragment.scopeNote));
+}
+
 export function materialSubjectTargets(library) {
   if (!library?.fragments) return new Map();
   if (indexes.has(library.fragments)) return indexes.get(library.fragments);
-  const subjects = new Map();
+  const subjects = new Map(), owners=new Map();
   for (const f of Object.values(library.fragments)) {
-    const scopedSlice = f.scopeNote && f.defaultEnabled === false;
-    if (!f.subjectId && !scopedSlice) continue;
-    const layer = library.categories[f.categoryId]?.layer;
-    if (!layer) continue;
-    const id = f.subjectId || f.id;
+    const scopedSlice = isManualSlice(f);
+    const category=library.categories[f.categoryId], layer = category?.layer;
+    const spatial = layer === 'IN' || layer === 'EX';
+    const spatialSlice = spatial && !f.ownBody;
+    if (!layer || !f.subjectId && !(spatialSlice || spatial && scopedSlice)) continue;
+    const id = spatialSlice ? f.id : f.subjectId || f.id;
+    const owned=!spatial && category.environmentKind==='subject' && id!==f.categoryId;
+    if (owned) owners.set(f.categoryId,id);
     let target = subjects.get(id);
     if (!target) {
-      target = {id,layer,name:f.subjectName || f.title,parentId:f.categoryId,regionId:f.regionId,fragmentIds:[],activationKeywords:[],
-        ...(scopedSlice && {scopeNote:f.scopeNote})};
+      const name = spatialSlice ? f.sliceLabel || f.title : f.subjectName || f.title;
+      const parentId=owned && !Object.hasOwn(f,'subjectParentId') ? category.parentId || null : subjectScopeParent(f);
+      target = {id,layer,name,parentId,regionId:f.regionId,fragmentIds:[],activationKeywords:[],
+        ...(spatialSlice && {spatialSlice:true}),
+        ...(scopedSlice && {manualOnly:true,scopeNote:f.scopeNote || ''})};
       subjects.set(id,target);
     }
     target.fragmentIds.push(f.id);
@@ -52,7 +66,59 @@ export function materialSubjectTargets(library) {
     }
   }
   indexes.set(library.fragments,subjects);
+  ownedSubjects.set(library.fragments,owners);
   return subjects;
+}
+
+// The storage record of a personal subject is not another selectable place attachment.
+export function materialSubjectAddress(library,id) {
+  if (library?.categories?.[id]?.environmentKind!=='subject' || !library.fragments) return id;
+  materialSubjectTargets(library);
+  return ownedSubjects.get(library.fragments).get(id) || id;
+}
+
+// LJ-R67-TARGET: a weather or event folder organizes subjects but is never a place attachment.
+const environmentTargets = new WeakMap();
+export function isEnvironmentDirectory(library,id) {
+  const target=library?.categories?.[id];
+  if (!target || target.layer!=='TN' && target.layer!=='EV') return false;
+  if (target.environmentKind) return target.environmentKind==='folder';
+  let index=environmentTargets.get(library);
+  if (!index || index.categories!==library.categories || index.fragments!==library.fragments) {
+    const leaves=new Set(), directories=new Set();
+    for (const c of Object.values(library.categories)) {
+      if (c.parentId) directories.add(c.parentId);
+      if (c.environmentKind==='subject') leaves.add(c.id);
+    }
+    for (const f of Object.values(library.fragments || {})) {
+      if (f.subjectId) directories.add(f.categoryId);
+      else leaves.add(f.categoryId);
+    }
+    for (const key of directories) leaves.delete(key);
+    index={categories:library.categories,fragments:library.fragments,leaves};
+    environmentTargets.set(library,index);
+  }
+  return !index.leaves.has(id);
+}
+
+export function canAddPlaceBinding(library,id) {
+  return Boolean(materialBindingTarget(library,id)) && materialSubjectAddress(library,id)===id && !isEnvironmentDirectory(library,id);
+}
+
+// A published activity has its own ID. A regional weather term shares one ID across regions.
+export const environmentBindingId = f => f.subjectId || f.categoryId;
+
+export function environmentBindingState(linksByTarget,fragment,library) {
+  const state={attached:false,paused:false};
+  const id=environmentBindingId(fragment);
+  const links=linksByTarget?.get(id);
+  if (!links || isEnvironmentDirectory(library,id)) return state;
+  for (const link of links) {
+    if (link.autoTypeOverride) continue;
+    if (link.enabled===false) state.paused=true;
+    else state.attached=true;
+  }
+  return state;
 }
 
 export function materialBindingTarget(library,id) {

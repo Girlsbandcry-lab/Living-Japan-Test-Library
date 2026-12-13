@@ -120,7 +120,17 @@ try {
     simulate.disabled = true;
     try {
       const record = await runTurn(bridge,[{is_user:true,is_system:false,mes:box.value}]);
-      status.textContent = '这轮诊断已完成，命中 ' + record.packageIds.length + ' 条。';
+      if (record.status!=='expanded') {
+        status.textContent=record.error?.message || '这轮没有展开背景，请查看「诊断」的上轮记录。';
+        return;
+      }
+      const {diagnosticResults}=await import('/Living-Japan/ui/diagnostic-results.js');
+      const data=bridge.engine.data, packages=new Map(data.packages.map(item=>[item.id,item]));
+      const rows=diagnosticResults(record,{data,packageById:id=>packages.get(id),placeById:id=>bridge.catalog?.get?.(id)});
+      const n=status=>rows.filter(row=>row.status===status).length;
+      status.textContent=rows.length
+        ? '上轮记录 · 已展开 '+n('injected')+' 项 · 被关闭 '+n('closed')+' 项 · 没写正文 '+n('empty')+' 项'
+        : '上轮记录已保存，请到「诊断」查看。';
     } catch (error) { status.textContent = error.message; }
     finally { simulate.disabled = false; }
   };

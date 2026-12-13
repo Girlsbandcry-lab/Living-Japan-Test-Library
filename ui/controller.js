@@ -1,6 +1,10 @@
 import { $, $$, esc, ask, status, applyTheme, flashActionFeedback } from './dom.js';
+import {jumpLabel} from './jump-label.js';
 import { ambiguousAreaMessage } from './diagnostic-reasons.js';
-import { createStoryCalendar } from './story-calendar.js';
+import { createStoryCalendar, calendarControls } from './story-calendar.js';
+import { canEditRegionCalendar,openRealmCalendarEditor } from './realm-calendar-editor.js';
+import {calendarPlaceLabel} from '../src/calendar-scopes.js';
+import {calendarSeasonLabel} from '../src/calendar-seasons.js';
 import { createHeaderQuickControls } from './header-quick-controls.js';
 import { createReader } from './reader.js';
 import { mountBrowser } from './browse.js';
@@ -19,6 +23,8 @@ import { createContextReturn } from './context-return.js';
 import { isHiddenPlace, hiddenPlaceId } from '../src/place-hidden.js';
 import { readThemePreference } from '../src/ui-preferences.js';
 import { mountTextareaHeights } from './textarea-heights.js';
+import {chooseTrialPlace} from './material-trial-place.js';
+import {trialSelection} from './material-trial.js';
 import { interfaceMode, showInterfaceMode, changeInterfaceMode } from './interface-mode.js';
 import { resumeLocalWorkPanel } from './local-work-list.js';
 
@@ -134,6 +140,7 @@ function mountHeaderControls() {
 let modules={}, refreshing=false, selectionRequest=0, readerRequest=0;
 const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
   get engine(){return bridge.session.engine;},
+  get savedRevision(){return seenRevision;},
   getEntityForPackage(id){
     const p=ui.engine.data.packages.find(x=>x.id===id);if(!p)return null;
     if(p.materialFragmentId)return {id:`fragment:${p.materialFragmentId}`,name:p.displayName,packageIds:[id],materialFragmentId:p.materialFragmentId,type:ui.engine.data.materialLibrary?.fragments[p.materialFragmentId]?.ownBody?'词条正文':'词条片段',adminPath:[],adminNodes:[]};
@@ -143,13 +150,13 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
   },
   async returnToDiagnosticPreview(){
     if(!(await ui.showPage('diagnostic')))return false;
-    await modules.diagnostic?.refreshPreviewOnReturn?.();
+    await modules.diagnostic?.refreshPreviewOnReturn?.({ifChanged:true});
     return true;
   },
   captureSessionMemory(){captureSessionViewMemory(ui.state);},
   restoreSessionScroll(page){restoreSessionScrollMemory(ui.state,page);},
   syncStoryPeek(){syncStoryPeekButtons();},
-  async showPage(page,{ keepPlaceDraft = false, fromTopNav = false, settingsTab, calendarTrial, chatPreview = false, actualRecord = false } = {}){
+  async showPage(page,{ keepPlaceDraft = false, fromTopNav = false, settingsTab, calendarTrial, chatPreview = false, actualRecord = false, diagnosticLayer } = {}){
     page=({locations:'region',packages:'package',check:'diagnostic'})[page]||page;
     if(!pageIds[page])return false;
     if((ui.state.castPlacePick || ui.state.castScopePick) && !['map','region'].includes(page))return false;
@@ -157,12 +164,14 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
     // A top-nav return from a borrowed material page uses the same draft-preserving path as its back bar.
     if(fromTopNav && page==='region' && ui.state.page==='package' && ui.canReturnToPlace?.()) return ui.returnToPlace();
     if(ui.leaveRailLineEditor&&!(await ui.leaveRailLineEditor()))return false;
+    if(page!=='region' && await ui.regionGroups?.leave()===false)return false;
     if(await ui.materialEditor?.leave?.()===false || !(await ui.reader.leave()))return false;
     if(page!==ui.state.page&&!keepPlaceDraft&&ui.state.placeEditor&&!(await ui.placeEditor.requestLeave()))return false;
     if(ui.state.page==='settings'&&page!=='settings'&&modules.settings.requestLeave&&!(await modules.settings.requestLeave()))return false;
     if(page!=='map' && modules.map?.isLivingAreaDrawing?.()) await modules.map.cancelLivingAreaDraw({returnToSource:false});
+    const freshDiagnostic=fromTopNav && page==='diagnostic' && ui.state.page!==page && !calendarTrial && !chatPreview;
     if(fromTopNav){
-      if(page==='diagnostic' && ui.state.page!==page && !calendarTrial && !chatPreview)modules.diagnostic.prepareTopNavResults();
+      if(freshDiagnostic)modules.diagnostic.prepareTopNavResults();
       ui.clearContextReturn?.();
       if(page!=='package'&&ui.state.placeMaterialReturn)delete ui.state.placeMaterialReturn;
     }
@@ -173,12 +182,12 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
     ui.placeEditor?.suspend();
     ui.captureSessionMemory?.();
     ui.state.page=page;
-    const ok = await ui.displayPage(page, settingsTab, calendarTrial, chatPreview, syncRegionSelection, actualRecord);
+    const ok = await ui.displayPage(page, settingsTab, calendarTrial, chatPreview, syncRegionSelection, actualRecord, diagnosticLayer);
     ui.syncStoryPeek?.();
-    if (ok && !settingsTab && !calendarTrial && !chatPreview && !actualRecord && !syncRegionSelection) ui.restoreSessionScroll?.(page);
+    if (ok && !freshDiagnostic && !settingsTab && !calendarTrial && !chatPreview && !actualRecord && !syncRegionSelection) ui.restoreSessionScroll?.(page);
     return ok;
   },
-  async displayPage(page, settingsTab, calendarTrial, chatPreview, syncRegionSelection = false, actualRecord = false){
+  async displayPage(page, settingsTab, calendarTrial, chatPreview, syncRegionSelection = false, actualRecord = false, diagnosticLayer){
     modules.map?.setPageVisible?.(page === 'map');
     if(page!=='region')modules.region?.refreshBreadcrumbs?.();
     if(layout==='desktop')for(const [key,id]of Object.entries(pageIds))$('#'+id).hidden=key!==page;
@@ -188,8 +197,8 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
     ui.renderContextReturn?.();
     if(page==='settings'&&settingsTab)modules.settings.openTab(settingsTab);
     else if(page==='diagnostic'&&actualRecord)modules.diagnostic.openActual();
-    else if(page==='diagnostic'&&calendarTrial)modules.diagnostic.openCalendarTrial(calendarTrial);
-    else if(page==='diagnostic'&&chatPreview)modules.diagnostic.openChatPreview();
+    else if(page==='diagnostic'&&calendarTrial)modules.diagnostic.openCalendarTrial(calendarTrial,diagnosticLayer);
+    else if(page==='diagnostic'&&chatPreview)modules.diagnostic.openChatPreview(diagnosticLayer);
     else if (syncRegionSelection) {
       if (!(await modules.region?.locate?.(ui.state.selected, {silentNotFound:true}))) await modules.region?.render?.();
     } else await modules[page]?.render?.();
@@ -224,16 +233,17 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
   },
   async locateMaterial(entity,packageId,editing=false){
     const sourcePage=ui.state.page;
+    const keepPlaceDraft=sourcePage==='diagnostic' && ui.canReturnToPlace?.();
     const origin=ui.reader.returnContext();
     let opened=false;
     try {
-      if(!(await modules.package.locate(packageId,{editing})))return false;
-      if(sourcePage&&sourcePage!=='package'){
+      if(!(await modules.package.locate(packageId,{editing,keepPlaceDraft})))return false;
+      if(sourcePage&&sourcePage!=='package'&&!keepPlaceDraft){
         ui.pushContextReturn?.({
           sourcePage,
           activeOnPage:'package',
-          label:sourcePage==='diagnostic'?'← 返回诊断并重跑预览':`← 返回${sourcePage==='map'?'地图':'地区'}：${entity?.name||''}`,
-          note:sourcePage==='diagnostic'?'调整词条开关或修改稿后一键复验':'跨页查看词条',
+          label:sourcePage==='diagnostic'?'返回诊断':`返回${sourcePage==='map'?'地图':'地区'}：${entity?.name||''}`,
+          note:sourcePage==='diagnostic'?(ui.state.diagnosticUi?.recordKind==='actual'?'保留上轮记录':'按最新设置复验'):'跨页查看词条',
           onReturn:async()=>sourcePage==='diagnostic'?ui.returnToDiagnosticPreview():ui.showPage(sourcePage),
         });
       }
@@ -242,13 +252,14 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
   },
   async locateMaterialNode(id,options){
     const sourcePage=ui.state.page;
+    if(sourcePage==='diagnostic' && ui.canReturnToPlace?.())options={...options,keepPlaceDraft:true};
     const ok=await modules.package.locate(id,options);
     if(ok&&sourcePage&&sourcePage!=='package'&&!(options?.keepPlaceDraft&&ui.canReturnToPlace?.())){
       ui.pushContextReturn?.({
         sourcePage,
         activeOnPage:'package',
-        label:sourcePage==='diagnostic'?'← 返回诊断并重跑预览':`← 返回${sourcePage==='map'?'地图':'地区'}`,
-        note:sourcePage==='diagnostic'?'开启词条或全组开关后一键返回复验':'跨页定位词条',
+        label:sourcePage==='diagnostic'?'返回诊断':`返回${sourcePage==='map'?'地图':'地区'}`,
+        note:sourcePage==='diagnostic'?(ui.state.diagnosticUi?.recordKind==='actual'?'保留上轮记录':'按最新设置复验'):'跨页定位词条',
         onReturn:async()=>sourcePage==='diagnostic'?ui.returnToDiagnosticPreview():ui.showPage(sourcePage),
       });
     }
@@ -267,8 +278,8 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
         ui.pushContextReturn?.({
           sourcePage,
           activeOnPage:'region',
-          label:sourcePage==='diagnostic'?'← 返回诊断并重跑预览':`← 返回${sourcePage==='map'?'地图':'词条'}：${located?.name||located?.label||''}`,
-          note:sourcePage==='diagnostic'?'修改地点或开关后一键复验':'原页状态已保留',
+          label:sourcePage==='diagnostic'?'返回诊断':`返回${sourcePage==='map'?'地图':'词条'}：${located?.name||located?.label||''}`,
+          note:sourcePage==='diagnostic'?(ui.state.diagnosticUi?.recordKind==='actual'?'保留上轮记录':'按最新设置复验'):'原页状态已保留',
           onReturn:async()=>sourcePage==='diagnostic'?ui.returnToDiagnosticPreview():ui.showPage(sourcePage),
         });
       }
@@ -284,8 +295,8 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
       ui.pushContextReturn?.({
         sourcePage,
         activeOnPage:'settings',
-        label:sourcePage==='diagnostic'?'← 返回诊断并重跑预览':`← 返回${({map:'地图',region:'地区',package:'词条'})[sourcePage]||'上一页'}`,
-        note:sourcePage==='diagnostic'?'保存通道设置后自动重跑当前预览':tab==='favorites'?'设好常用地点后一键回图':'设置修改保存后可原路返回',
+        label:sourcePage==='diagnostic'?'返回诊断':`返回${({map:'地图',region:'地区',package:'词条'})[sourcePage]||'上一页'}`,
+        note:sourcePage==='diagnostic'?(ui.state.diagnosticUi?.recordKind==='actual'?'保留上轮记录':'按最新设置复验'):tab==='favorites'?'设好常用地点后一键回图':'设置修改保存后可原路返回',
         onReturn:async()=>sourcePage==='diagnostic'?ui.returnToDiagnosticPreview():ui.showPage(sourcePage),
       });
     }
@@ -365,7 +376,7 @@ ui.guide=mountGuide(ui,{settings:modules.settings});
 const PEEK_WEATHER = {
   clear: '晴朗', cloudy: '阴天／多云', rain: '下雨', light_rain: '小雨', steady_rain: '持续降雨',
   heavy_rain: '大雨／雷雨', rainstorm: '暴雨', light_snow: '小雪', heavy_snow: '大雪', snow: '降雪', snow_cover: '积雪',
-  strong_wind: '强风', typhoon: '台风', typhoon_approach: '台风前夕', post_typhoon: '台风过后', not_raining: '雨停',
+  breeze: '微风', strong_wind: '强风', typhoon: '台风', typhoon_approach: '台风前夕', post_typhoon: '台风过后', not_raining: '雨停',
 };
 const PEEK_STOP_REASONS = {
   administrative_context_missing: '未读到对应行政区。可在同一句补区名，前后不限。',
@@ -379,6 +390,77 @@ let storyPeekNode = null, storyPeekBusy = false, storyPeekAnchor = null;
 let calendarContext = null, calendarOpening = 0, calendarSettings, calendarSettingsRevision;
 let peekActual=null,peekPreview=null,peekAnchorRect=null,peekParts=[],peekAnchorSize;
 const storyCalendar = ui.storyCalendar = createStoryCalendar(ui, PEEK_WEATHER, renderStoryPeek);
+// LJ-R79-CALENDAR-ENTRY
+ui.openRegionCalendar=async id=>{
+  const changed=await openRealmCalendarEditor(ui,id);
+  if(changed && ui.state.page==='region' && ui.state.regionGroupView)ui.regionGroups.render();
+  return changed;
+};
+ui.tryMaterial = async params=>{
+  if(isStoryPeekOpen())closeStoryPeek();
+  else if(storyCalendar.trial || storyCalendar.result || storyCalendar.view)storyCalendar.reset({keepParams:true});
+  const trigger=$$('[data-story-peek-toggle]').find(el=>el.getClientRects().length);
+  await toggleStoryPeek(trigger);
+  if(!isStoryPeekOpen())return;
+  const target=trialSelection(ui,params,calendarSettings,bridge.guideHost?.document || window.parent.document);
+  target.origin={nodeId:params.node.id,fragmentId:params.piece?.fragment.id};
+  const ticket=calendarOpening;
+  await chooseTrialPlace(ui,target,calendarSettings,storyCalendar.location(calendarContext || {}).place,
+    calendarContext?.restoredStoryState ?? calendarContext?.channels?.TN?.state);
+  if(ticket!==calendarOpening || !isStoryPeekOpen())return;
+  await startMaterialTrial(target);
+};
+async function startMaterialTrial(target){
+  await storyCalendar.tryMaterial(target);
+  target.initialTrial=storyCalendar.trial;
+  if(target.inputTrial)await refreshStoryPeek(true);
+}
+// LJ-R75-TRIAL-BRIDGE: reuse the originating card and keep the borrowed place draft behind it.
+function trialControl(origin,edit=false){
+  if(!origin)return;
+  const card=origin.fragmentId?'[data-slice-card="'+CSS.escape(origin.fragmentId)+'"]':'.lj-mat-head';
+  const action=edit?(origin.fragmentId?'edit-slice':'edit'):'try';
+  return document.querySelector('[data-material-detail="'+CSS.escape(origin.nodeId)+'"] '+card+' [data-detail-action="'+action+'"]');
+}
+function canRepairTrial(target){
+  return target.repair && layout!=='mobile' && document.body.dataset.windowLayout!=='mobile' && Boolean(trialControl(target.origin,true));
+}
+function restoreTrialFocus(origin,edit=false){
+  const button=trialControl(origin,edit);
+  if(!button)return;
+  button.scrollIntoView({block:'nearest'});
+  if(edit)button.click();
+  else button.focus({preventScroll:true});
+}
+async function openPeekDiagnostic(layer){
+  const target=storyCalendar.material;
+  if(!storyCalendar.trial && !storyCalendar.result){
+    if(target)return;
+    if(storyCalendar.view)await storyCalendar.previewLocation();
+    else await refreshStoryPeek(true);
+  }
+  if(!isStoryPeekOpen())return;
+  const trial=storyCalendar.trial;
+  const record=trial?await storyCalendar.resolveFullTrial():storyCalendar.result;
+  if(!isStoryPeekOpen() || !record || storyCalendar.trial!==trial || storyCalendar.material!==target)return;
+  const sourcePage=ui.state.page, origin=target?.origin;
+  const keepSource=['region','package'].includes(sourcePage) && Boolean(origin || trial || ui.state.placeEditor);
+  const keepPlaceDraft=keepSource && Boolean(ui.canReturnToPlace?.() || sourcePage==='region' && ui.state.placeEditor);
+  if(!await ui.showPage('diagnostic',{fromTopNav:!keepSource,keepPlaceDraft,calendarTrial:trial?record:null,
+    chatPreview:!trial,diagnosticLayer:layer}))return;
+  if(keepSource)ui.pushContextReturn({
+    sourcePage,activeOnPage:'diagnostic',
+    label:'返回'+(sourcePage==='package'?origin?.fragmentId?'切片':'词条':keepPlaceDraft?'地点编辑':'地区'),
+    async onReturn(){
+      if(!await ui.showPage(sourcePage,{keepPlaceDraft}))return false;
+      if(origin && storyCalendar.material===target && storyCalendar.trial===target.initialTrial)
+        storyCalendar.reset({keepParams:true});
+      restoreTrialFocus(origin);
+      return true;
+    },
+  });
+  if(origin && !layer)modules.diagnostic.focusMaterial(target,record);
+}
 function isStoryPeekOpen() { return Boolean(storyPeekNode && !storyPeekNode.hidden); }
 function syncStoryPeekButtons() {
   const open = isStoryPeekOpen();
@@ -475,53 +557,75 @@ function renderStoryPeek() {
   const isPreview = rec && rec === previewRec;
   const diag = calendarContext || {};
   const liveState = diag.restoredStoryState ?? diag.channels?.TN?.state;
-  const state = storyCalendar.trial || liveState;
+  const display=storyCalendar.context(liveState,diag);
+  const {state,spec,place,alternative,usingMap,view,readOnly,heading}=display;
   const date = state?.date, wk = state?.weekday;
-  const baseDateText = date?.month ? [date.year ? `${date.year}年` : '', `${date.month}月`, date.day ? `${date.day}日` : ['上旬', '中旬', '下旬'][date.monthPart] || ''].join('') : '';
+  const seasonText=calendarSeasonLabel(date?.season,spec);
+  const baseDateText = date?.month ? [date.year ? `${date.year}年` : '', spec?.months?.[date.month-1]?.name || `${date.month}月`, date.day ? `${date.day}日` : ['上旬', '中旬', '下旬'][date.monthPart] || ''].join('') : seasonText || state.stageTimeLabel || '';
   const dateText = baseDateText && wk?.label ? `${baseDateText}（${wk.label}）` : (baseDateText || wk?.label || '');
-  const fmtClock = pt => Number.isInteger(pt?.hour) && Number.isInteger(pt?.minute) ? `${String(pt.hour).padStart(2, '0')}:${String(pt.minute).padStart(2, '0')}` : '';
-  const endClock = fmtClock(state?.clockEndpoint ?? state?.timeRange?.endPoint);
-  const startClock = fmtClock(state?.timeRange?.start);
-  const timeText = startClock && endClock ? `${startClock}–${endClock}` : endClock;
-  const w = state?.weather;
-  const weatherText = PEEK_WEATHER[w?.type] || w?.trigger || (w?.type ? '已识别天气' : '');
-  const {place,alternative,usingMap}=storyCalendar.location(diag);
-  const placeFallback=!masterOn?'自动注入已暂停':!calendarContext?'正在读取聊天环境':ambiguousAreaMessage(diag.placeMatch) || PEEK_STOP_REASONS[diag.placeMatch?.stopReason] || '未命中具体地点';
+  const placeFallback=view?readOnly?'暂无适用地点，仅查看':view.path:!masterOn?'自动注入已暂停':!calendarContext?'正在读取聊天环境':ambiguousAreaMessage(diag.placeMatch) || PEEK_STOP_REASONS[diag.placeMatch?.stopReason] || '未命中具体地点';
   const count = rec?.packageIds?.length || 0;
   const trialLabel = diag.previewInput === 'draft' ? '草稿试算' : '聊天试算';
-  const badgeText = !masterOn ? '注入暂停' : storyPeekBusy ? '试算中…' : !rec ? '聊天实况' : isPreview ? `${trialLabel} · ${count}项` : `上轮实际 · ${count}项`;
-  const badgeClass = !masterOn ? 'is-warn' : count > 0 ? 'is-ok' : 'is-muted';
+  const target=storyCalendar.material;
+  const failed=target?.origin && (target.error || target.stop) && !storyCalendar.trial;
+  const badgeText = !masterOn ? '注入暂停' : failed ? '未试算' : storyPeekBusy ? '试算中…' : !rec ? '聊天实况' : isPreview ? `${trialLabel} · ${count}项` : `上轮实际 · ${count}项`;
+  const badgeClass = !masterOn || failed ? 'is-warn' : count > 0 ? 'is-ok' : 'is-muted';
 
-  const cell = (label, val) => `<div class="lj-peek-cell${val ? '' : ' is-empty'}"><dt>${label}</dt><dd>${(label === '故事日期' && wk?.label && baseDateText ? esc(baseDateText) + '<span class="lj-weekday-pill">（' + esc(wk.label) + '）</span>' : esc(val || (!masterOn ? '已暂停' : '未读到')))}</dd></div>`;
-  const placeHtml=place?`<button type="button" class="lj-peek-place-link" data-story-peek-place="${esc(place.id)}" title="在地图上定位「${esc(place.name||place.label)}」">📍 ${esc(place.name||place.label)}</button>`:`<span class="is-muted">${esc(placeFallback)}</span>`;
-  const switchPlace=alternative?`<button type="button" class="lj-cal-place-switch" data-cal-place-switch title="切到${usingMap?'聊天地点':'地图选点'}：${esc(alternative.name||alternative.label)}">切到${usingMap?'聊天地点':'地图选点'}</button>`:'';
+  const dateLabel=view || storyCalendar.trial?'试算日期':'故事日期';
+  const scopeId=view?.scopeId ?? (place?.trialVenue && place.adminNodeId || place?.id) ?? '';
+  const calendarEntry=canEditRegionCalendar(ui) ? ` <button type="button" class="lj-peek-place-link" data-story-peek-action="region-calendar" data-cal-scope="${esc(scopeId)}" aria-haspopup="dialog" ${!calendarContext && !storyCalendar.trial?'disabled':''}>地区与历法</button>` : '';
+  const cell = (label, val) => `<div class="lj-peek-cell${val ? '' : ' is-empty'}"><dt>${label}</dt><dd>${(wk?.label && baseDateText ? esc(baseDateText) + '<span class="lj-weekday-pill">（' + esc(wk.label) + '）</span>' : esc(val || (!masterOn ? '已暂停' : view || storyCalendar.trial ? '未指定' : '未读到')))}</dd></div>`;
+  const placeLabel=esc(calendarPlaceLabel(ui.engine.data,place));
+  const placeHtml=place?.trialVenue?'试算·'+placeLabel:place?`<button type="button" class="lj-peek-place-link" data-story-peek-place="${esc(place.id)}" title="在地图上定位「${placeLabel}」">${jumpLabel(ui.state.page,'map','📍 '+placeLabel)}</button>`:`<span class="is-muted">${esc(placeFallback)}</span>`;
+  const option=alternative && esc(calendarPlaceLabel(ui.engine.data,alternative));
+  const switchPlace=alternative?`<button type="button" class="lj-cal-place-switch" data-cal-place-switch title="${usingMap?'聊天地点':'所选地点'} · ${option}">${usingMap?'回到':'试算'}「${option}」</button>`:'';
 
+  const repair=failed && canRepairTrial(target);
+  const actionText=failed ? (repair?'修改':'返回')+(target.origin.fragmentId?'本片':'词条') : '查看诊断';
+  const refreshLabel=target?.word && target.fragment ? (target.inputTrial?'按片段条件试算':'按输入试算') : '试算当前聊天';
+  const refresh=failed && !target.word?'':`<button type="button" class="lj-button" data-story-peek-action="refresh" ${storyPeekBusy ? 'disabled' : ''}>${storyPeekBusy ? '正在试算…' : '↻ '+refreshLabel}</button>`;
+  const back=storyCalendar.trial || view?`<button type="button" class="lj-cal-return lj-nav-back-accent" data-cal-return><span>${storyCalendar.trial?'沙盘预览中':readOnly?'仅查看':'日历试算'} · </span>退回实况</button>`:`<span class="lj-peek-badge ${badgeClass}">${esc(badgeText)}</span>`;
   renderPeekParts([
-    `<header class="lj-peek-head"><strong>故事小日历</strong>${storyCalendar.trial?'<button type="button" class="lj-cal-return lj-nav-back-accent" data-cal-return>沙盘预览中 · 退回实况</button>':`<span class="lj-peek-badge ${badgeClass}">${esc(badgeText)}</span>`}<button type="button" class="lj-peek-close" data-story-peek-action="close" aria-label="关闭故事小日历">×</button></header>`,
-    `<dl class="lj-peek-grid">${cell('故事日期', dateText)}${cell('当前时刻', timeText)}${cell('天气状态', weatherText)}<div class="lj-peek-cell is-place${place ? '' : ' is-empty'}"><dt>地点</dt><dd>${placeHtml}${switchPlace}</dd></div></dl>`,
-    storyCalendar.markup(liveState,settings,diag),
-    `<footer class="lj-peek-foot"><button type="button" class="lj-button" data-story-peek-action="refresh" ${storyPeekBusy ? 'disabled' : ''}>${storyPeekBusy ? '正在试算…' : '↻ 试算当前聊天'}</button><button type="button" class="lj-button is-accent" data-story-peek-action="diagnostic">去诊断详查 ›</button></footer>`]);
-  storyPeekNode.querySelector('.lj-calendar').inert=!calendarContext && !storyCalendar.trial;
+    `<header class="lj-peek-head">${heading}${back}<button type="button" class="lj-peek-close" data-story-peek-action="close" aria-label="关闭故事小日历">×</button></header>`,
+    `<dl class="lj-peek-grid">${cell(dateLabel+calendarEntry,dateText)}${calendarControls(state,PEEK_WEATHER,spec,Boolean(!readOnly && (calendarContext || storyCalendar.trial)))}<div class="lj-peek-cell is-place${place ? '' : ' is-empty'}"><dt>${readOnly?'查看范围':view || usingMap || target?.place && !target.inputTrial?'试算地点':'地点'}</dt><dd>${placeHtml}${switchPlace}</dd></div></dl>`,
+    storyCalendar.markup(liveState,settings,diag,display),
+    `<footer class="lj-peek-foot">${refresh}<button type="button" class="lj-button ${failed && !repair?'lj-nav-back-accent':'is-accent'}" data-story-peek-action="${failed?'return-target':'diagnostic'}"${readOnly || storyCalendar.needsRefresh?' disabled':''}>${jumpLabel(ui.state.page,failed?'package':'diagnostic',actionText)}</button></footer>`]);
+  const loading=!calendarContext && (!storyCalendar.trial || storyCalendar.needsRefresh);
+  storyPeekNode.querySelector('.lj-calendar').inert=loading;
+  const views=storyPeekNode.querySelector('.lj-cal-views');
+  if(views)views.inert=loading || storyPeekBusy;
+  if(peekAnchorRect && window.innerWidth<=460)positionStoryPeek();
 }
 async function refreshStoryPeek(silent = false) {
   if (storyPeekBusy) return;
   storyPeekBusy = true;
   renderStoryPeek();
   try {
-    const token=calendarOpening;
+    const token=calendarOpening,trial=storyCalendar.trial,view=storyCalendar.view;
     const record=await bridge.session.preview();
-    if(token!==calendarOpening || !isStoryPeekOpen())return;
+    if(token!==calendarOpening || !isStoryPeekOpen() || trial!==storyCalendar.trial || view!==storyCalendar.view)return;
     calendarContext=record?.diagnostics || {};
     renderStoryPeek();
-    if(storyCalendar.needsFocusedPreview(calendarContext))await storyCalendar.previewLocation();
+    if(!storyCalendar.material && storyCalendar.needsFocusedPreview(calendarContext))await storyCalendar.previewLocation();
     else storyCalendar.showChatPreview(record || {packageIds:[],prompt:''});
     if (!silent) ui.notify('已重算环境速览');
   } catch (err) {
+    if(storyCalendar.material)storyCalendar.material.error='试算失败，请重新计算';
     if (!silent) ui.notify(err.message || String(err), 'error');
   } finally {
     storyPeekBusy = false;
     renderStoryPeek();
   }
+}
+// LJ-R79-TRIAL-REFRESH
+async function readStoryPeekContext(afterSave=false) {
+  const ticket=calendarOpening;
+  const state=await bridge.session.preview(undefined,{calendarContext:true});
+  if(ticket!==calendarOpening)return;
+  calendarContext=state || {};
+  if(storyCalendar.needsRefresh)await storyCalendar.refreshTrial(calendarContext);
+  else if(afterSave && !storyCalendar.trial && storyCalendar.result)await refreshStoryPeek(true);
+  else renderStoryPeek();
 }
 async function toggleStoryPeek(triggerBtn = null) {
   headerQuick.close();
@@ -544,7 +648,7 @@ async function toggleStoryPeek(triggerBtn = null) {
     window.addEventListener('resize', () => positionStoryPeek(true));
   }
   if (!storyPeekNode.hidden) {
-    if(storyCalendar.trial){storyCalendar.reset();renderStoryPeek();return;}
+    if(storyCalendar.trial || storyCalendar.view){storyCalendar.reset();renderStoryPeek();return;}
     closeStoryPeek();
     return;
   }
@@ -553,9 +657,8 @@ async function toggleStoryPeek(triggerBtn = null) {
   storyPeekNode.hidden = false;
   renderStoryPeek();
   positionStoryPeek(true);
-  const ticket=++calendarOpening;
-  const state=await bridge.session.preview(undefined,{calendarContext:true});
-  if(ticket===calendarOpening){calendarContext=state || {};renderStoryPeek();}
+  calendarOpening++;
+  await readStoryPeekContext();
 }
 
 function renderTools(){
@@ -569,13 +672,29 @@ function renderTools(){
   renderStoryPeek();
 }
 async function savePreference(key,value){await bridge.store.update(data=>{data.extensionUi={...data.extensionUi,[key]:value};return data;});renderTools();}
+function displayClockPresets(show,restoreFocus=false){
+  const toggle=storyPeekNode?.querySelector('[data-cal-presets]');
+  const menu=storyPeekNode?.querySelector('.lj-cal-presets');
+  if(!toggle || !menu || menu.hidden===!show)return false;
+  menu.hidden=!show;
+  toggle.setAttribute('aria-expanded',String(show));
+  if(show)menu.querySelector('button[aria-pressed="true"]')?.scrollIntoView({block:'nearest'});
+  if(restoreFocus)toggle.focus({preventScroll:true});
+  return true;
+}
+function dismissClockPresets(event){
+  if(isStoryPeekOpen() && !event.target.closest('[data-cal-presets],.lj-cal-presets'))displayClockPresets(false);
+}
+document.addEventListener('focusin',dismissClockPresets);
 document.addEventListener('pointerdown',event=>{
-  if(isStoryPeekOpen() && !event.target.closest('[data-story-peek-popover],[data-story-peek-toggle]')) closeStoryPeek(Boolean(event.target.closest(layoutButton)));
+  dismissClockPresets(event);
+  if(isStoryPeekOpen() && !event.target.closest('[data-story-peek-popover],[data-story-peek-toggle]') && !document.querySelector('dialog[data-realm-editor][open],dialog[data-rg-editor][open]')) closeStoryPeek(Boolean(event.target.closest(layoutButton)));
 });
 document.addEventListener('keydown',event=>{
-  if(event.key==='Escape' && isStoryPeekOpen()) { event.preventDefault(); closeStoryPeek(); }
+  if(event.key==='Escape' && isStoryPeekOpen() && !document.querySelector('dialog[data-realm-editor][open],dialog[data-rg-editor][open]')) { event.preventDefault(); if(!displayClockPresets(false,true))closeStoryPeek(); }
 });
 document.addEventListener('change',event=>{
+  if(event.target.matches('[data-cal-views]'))storyCalendar.changeView(event.target.value);
   if(event.target.matches('[data-cal-clock]') && event.target.value)storyCalendar.changeClock(event.target.value).catch(error=>ui.notify(error.message,'error'));
   if(event.target.matches('[data-cal-weather]'))storyCalendar.changeWeather(event.target.value).catch(error=>ui.notify(error.message,'error'));
 });
@@ -585,19 +704,44 @@ document.addEventListener('click',async event=>{
     if(event.defaultPrevented)return;
     if(headerQuick.handleClick(event,n))return;
     if(n.dataset.storyPeekToggle){await toggleStoryPeek(n);return;}
+    if(n.hasAttribute('data-cal-presets')){
+      const open=n.getAttribute('aria-expanded')!=='true';
+      displayClockPresets(open);
+      if(open && event.detail===0)storyPeekNode.querySelector('[data-cal-time]')?.focus();
+      return;
+    }
+    if(n.dataset.calTime)displayClockPresets(false,true);
     if(n.closest('[data-story-peek-popover]') && await storyCalendar.action(n))return;
     if(n.dataset.storyPeekAction){
       const act=n.dataset.storyPeekAction;
-      if(act==='close')closeStoryPeek();
-      else if(act==='refresh'){storyCalendar.reset();await refreshStoryPeek(false);}
-      else if(act==='diagnostic'){
-        if(!storyCalendar.trial && !storyCalendar.result)await refreshStoryPeek(true);
-        if(!isStoryPeekOpen())return;
-        const trial=storyCalendar.trial;
-        const record=trial?await storyCalendar.resolveFullTrial():null;
-        if(trial && (!record || storyCalendar.trial!==trial))return;
-        await ui.showPage('diagnostic',{fromTopNav:true,calendarTrial:record,chatPreview:!trial});
+      if(act==='undo-word'){
+        const undo=storyCalendar.material?.undo;
+        if(undo && !undo()){ui.notify('草稿已改动，已保留现有输入。');return;}
+        if(storyCalendar.trial){
+          Object.assign(storyCalendar.material,{word:null,undo:null,inputNote:null});
+          renderStoryPeek();
+        }else{
+          storyCalendar.reset();
+          await refreshStoryPeek(true);
+        }
       }
+      else if(act==='close')closeStoryPeek();
+      else if(act==='region-calendar')await ui.openRegionCalendar(n.dataset.calScope);
+      else if(act==='return-target'){
+        const target=storyCalendar.material;
+        closeStoryPeek();
+        restoreTrialFocus(target.origin,canRepairTrial(target));
+      }
+      else if(act==='refresh'){
+        const target=storyCalendar.material;
+        if(target?.word && target.fragment){
+          const inputTrial=!target.inputTrial;
+          await startMaterialTrial({...target,inputTrial,conditionError:inputTrial?target.error:target.conditionError,
+            error:inputTrial?null:target.conditionError});
+        }else if(target?.inputTrial)await refreshStoryPeek(true);
+        else {storyCalendar.reset();await refreshStoryPeek(false);}
+      }
+      else if(act==='diagnostic')await openPeekDiagnostic(n.dataset.calLayer);
       return;
     }
     if(n.dataset.storyPeekPlace){
@@ -614,7 +758,7 @@ document.addEventListener('click',async event=>{
     }
     if(n.dataset.modeSwitch||n.dataset.modeCycle){
       const next=n.dataset.modeSwitch||(interfaceMode(ui)==='author'?'simple':'author');
-      if(next!==interfaceMode(ui)&&await changeInterfaceMode(ui,next,()=>modules.settings.requestLeave?modules.settings.requestLeave():true)){
+      if(next!==interfaceMode(ui)&&await ui.regionGroups?.leave()!==false&&await changeInterfaceMode(ui,next,()=>modules.settings.requestLeave?modules.settings.requestLeave():true)){
         ui.notify(next==='simple'?'已切换为用户模式（隐藏工程编辑项）':'已切换为作者模式（显示全部编辑项）');
       }
       return;
@@ -699,15 +843,7 @@ async function activateLayout(resume){
       if(ticket!==activation)return;
       modules.diagnostic.settingsChanged(ui.state.page==='diagnostic');
       if(isStoryPeekOpen()){
-        try{
-          const opening=calendarOpening;
-          const context=await bridge.session.preview(undefined,{calendarContext:true});
-          if(opening!==calendarOpening)return;
-          calendarContext=context;
-          if(storyCalendar.trial)await storyCalendar.refreshTrial();
-          else if(storyCalendar.result)await refreshStoryPeek(true);
-          else renderStoryPeek();
-        }catch(error){ui.notify(error.message,'error');}
+        try{await readStoryPeekContext(true);}catch(error){ui.notify(error.message,'error');}
       }
     },100);
   });
@@ -769,6 +905,7 @@ globalThis.LivingJapanView={
   },
   async leave(ask){
     if(!(await requestLeavePlaceExclusiveModal(document, ui.ask)))return false;
+    if(await ui.regionGroups?.leave(ask)===false)return false;
     if(ui.leaveRailLineEditor&&!(await ui.leaveRailLineEditor(ask)))return false;
     if(await ui.materialEditor?.leave?.()===false||!(await ui.reader.close(ask))||!(await ui.placeEditor.requestLeave({ask})))return false;
     if(modules.settings.requestLeave && !(await modules.settings.requestLeave(ask))) return false;
@@ -777,6 +914,7 @@ globalThis.LivingJapanView={
   },
   async prepareLayoutChange(){
     if(!(await requestLeavePlaceExclusiveModal(document, ui.ask)))return false;
+    if(await ui.regionGroups?.leave()===false)return false;
     const active=document.activeElement;
     const focus=active?.matches(layoutButton)?'header':active?.matches('[data-settings-common="layout"]')?'settings':null;
     if(ui.leaveRailLineEditor&&!(await ui.leaveRailLineEditor()))return false;

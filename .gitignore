@@ -1,1 +1,4 @@
-/docs/轮次交接/assets/
+.review-browser/
+node_modules/
+browser-check.log
+preview-error.log

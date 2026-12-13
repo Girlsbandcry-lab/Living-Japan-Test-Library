@@ -1,17 +1,37 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Living Japan · 全量交互预览</title>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Living Japan · 东京样本预览</title>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="/Living-Japan/style.css">
 <style>
-body{margin:0;background:#f2f3ed;color:#263e39;font:16px/1.6 system-ui,sans-serif}main{max-width:720px;margin:7vh auto;padding:16px 24px}h1{font-size:28px}details{margin:12px 0}button,textarea{font:inherit}button{cursor:pointer}textarea{width:100%;box-sizing:border-box;padding:8px}#previewStatus{min-height:1.5em}#extensions_settings .inline-drawer-content{display:none}#extensions_settings .inline-drawer.open .inline-drawer-content{display:block}#extensions_settings .inline-drawer-toggle{cursor:pointer}#extensionsMenu button,#extensions_settings button{margin:4px}
+body{margin:0;background:#f4f1e8;color:#1f3448;font:16px/1.6 system-ui,sans-serif}
+#sample{box-sizing:border-box;width:min(100%,720px);margin:6vh auto;padding:16px clamp(12px,4vw,32px)}
+#sample h1{font:400 clamp(21px,4vw,28px)/1.3 serif;margin:0 0 12px}
+#sample nav{display:flex;gap:6px;border-block:1px solid #c3c8c9;padding-block:10px}
+#sample nav a{flex:1;padding:6px 2px;text-align:center;font-size:clamp(13px,3vw,16px);border:1px solid #9bb4c8;border-radius:5px;color:#175887;background:#edf3f9;text-decoration:none}
+#sample nav a:hover{background:#dceaf8}
+#sample details{margin:15px 0}#sample summary{cursor:pointer}
+#sample button,#sample textarea{font:inherit}
+#sample button{cursor:pointer}
+#sample p,#sample summary{color:#53657a;font-size:14px}
+#sample textarea{display:block;width:100%;box-sizing:border-box;margin:5px 0 10px;border-radius:5px;border:1px solid #a4b3c0;color:#203449;background:#fffdfa;padding:7px 12px;resize:vertical}
+#previewStatus{min-height:1.5em}
+#simulate{padding:5px 13px;color:white;background:#205f99;border:1px solid #235783;border-radius:5px}
+#simulate:disabled{opacity:.6}
+#extensions_settings .inline-drawer-content{display:none}#extensions_settings .inline-drawer.open .inline-drawer-content{display:block}
+#extensions_settings .inline-drawer-toggle{cursor:pointer}#extensionsMenu button,#extensions_settings button{margin:4px}
 </style>
-<main><h1>Living Japan 全量预览</h1>
-<p>点击达摩打开地图，右键达摩打开快捷菜单。进入地图后可在顶部切换横竖版。竖版窗口可从顶部空白处拖到屏幕左边或右边。</p>
-<nav aria-label="预览入口"><a href="/desktop.html">桌面横版</a> · <a href="/portrait.html">桌面竖版</a> · <a href="/mobile.html">手机布局</a> · <a href="/validator">作品文件校验</a></nav><p id="previewStatus" role="status">正在载入全量地区包…</p>
+<main id="sample">
+<h1>Living Japan · 东京样本</h1>
+<nav aria-label="预览入口"><a href="/desktop.html">桌面横版</a><a href="/portrait.html">桌面竖版</a><a href="/mobile.html">手机布局</a></nav>
+<p id="previewStatus" role="status">正在载入本地样本…</p>
+<label for="send_textarea">模拟聊天</label>
+<textarea id="send_textarea" rows="3" placeholder="输入日期、天气和地点，也可以从地图追加。">7月13日 14:20
+晴天
+东京都 新宿区 新宿御苑</textarea>
+<button id="simulate" disabled>运行一轮诊断</button>
+<p>可直接试算这段文字。点开本页的扩展挂件，进入「诊断」查看上轮结果。模拟改动只留在当前页面，刷新或切换预览链接会重置。</p>
 <details><summary>模拟酒馆的扩展入口</summary><div id="extensionsMenu"></div><div id="extensions_settings"></div></details>
-<label for="send_textarea">测试聊天输入框</label>
-<textarea id="send_textarea" rows="3" placeholder="可从地图追加地点，也可在这里输入测试对话。"></textarea>
-<button id="simulate" disabled>用这段文字运行一轮诊断</button>
 </main>
 <script type="module" src="/preview/host.js"></script>
 </html>

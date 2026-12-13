@@ -1,5 +1,7 @@
 import { normalizedPreSendMode, setWorkSemanticMode } from '../src/work-calendar.js';
 import {spatialBadgeImage} from './place-type-icon.js';
+import {isMaterialNumber,materialNumber} from '../src/material-numbers.js';
+import {materialBindingTarget} from '../src/material-subject-targets.js';
 import {semanticWorldChoice, semanticWorldScope, setSemanticWorldChoice} from '../src/semantic-world-setting.js';
 import {pickSemanticWorldSetting} from './semantic-world-setting-choice.js';
 import {frameEditorHtml, pickFrameBlocks} from './sub-api-frame-picker.js';
@@ -40,7 +42,8 @@ import {createFavoritePlacePicker} from './favorite-place-picker.js';
 const clone = value => JSON.parse(JSON.stringify(value));
 const CHANNELS = Object.entries(MATERIAL_LAYER_LABELS);
 const LAYER_SHORT = { TN: '天气环境', EX: '街区户外', IN: '场馆店铺', EV: '节庆活动' };
-const TABS = [['common', '常用设置'], ['reading', '读取设置'], ['favorites', '地点设置'], ['backup', '资料与管理']];
+// LJ-R76-SETTINGS: 常用保留本地开关，外部 AI 任务与连接只在 API 页展开。
+const TABS = [['common', '常用设置'], ['reading', '读取设置'], ['favorites', '地点设置'], ['api', 'API 相关'], ['backup', '资料与管理']];
 const READING_KEYS = ['textScript', 'historyDepth', 'currentUserBoundary', 'channelTags'];
 const splitTags = value => [...new Set(String(value).split(/[，,、;；\n]+/).map(item => item.trim()).filter(Boolean))];
 const updateBytes = value => Number.isFinite(value) ? value >= 1_000_000 ? `${(value / 1_000_000).toFixed(1)} MB` : value >= 1_000 ? `${(value / 1_000).toFixed(1)} kB` : `${value} B` : '待检查';
@@ -104,9 +107,15 @@ async function backupReview(preview, ui) {
     }
     const owner = placeId ? [placeName, placeId].filter(Boolean).join(' · ') : '';
     const branch = item.branch === 'main' ? '主正文' : item.branch?.replace(/^segment:/, '');
-    const title = item.title || article?.displayName;
+    const materialId=item.materialId || article?.materialFragmentId || (['词条分类','词条片段资料'].includes(item.kind) && item.id);
+    const library=data.materialLibrary;
+    const material=materialId && (library?.fragments?.[materialId] || materialBindingTarget(library,materialId));
+    const title = item.title || article?.displayName || material?.name || material?.title;
     const label = [owner, item.kind, title, segments.get(item.segmentId || branch) || item.segmentId || branch].filter(Boolean);
-    if (item.id && item.id !== placeId) label.push(item.id);
+    if (materialId) {
+      const number=isMaterialNumber(materialId) ? materialId : materialNumber(library,material);
+      if (number) label.push(number);
+    } else if (item.id && item.id !== placeId && !item.packageId?.startsWith('LJ_FRAGMENT_')) label.push(item.id);
     if (item.unresolved) label.push('未对应旧稿');
     const entry = { label: [...new Set(label)].join(' · ') };
     if (typeof item.incomingBody === 'string') {
@@ -115,12 +124,15 @@ async function backupReview(preview, ui) {
     } else if (placeId) places.push(entry);
     else other.push(entry);
   }
+  const changedNumbers=changes.materialNumbers || [];
   const sections = [
+    { label: '词条编号对应（备份 → 本地）', rows: changedNumbers.map(({from,to})=>({label:from+' → '+to})) },
     { label: '会覆盖的正文', rows: bodies, open: true },
     { label: '会覆盖的地点资料与挂接', rows: places, open: !bodies.length },
     { label: '会覆盖的其他词条登记', rows: other, open: !bodies.length && !places.length },
   ].filter(section => section.rows.length);
   const message = [
+    changedNumbers.length ? `本地已使用其中 ${changedNumbers.length} 个编号，按下表对应，相关挂接一同调整。` : '',
     changes.overwritten.length ? `有 ${changes.overwritten.length} 项会覆盖当前记录。` : '没有会被覆盖的地点、正文或词条登记。',
     `新增 ${changes.added} 项，内容相同 ${changes.unchanged} 项。`,
     summary.unresolved ? `${summary.unresolved} 段未对应旧稿会保留。` : '',
@@ -265,7 +277,9 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   function floatingSaveBarInner() {
     const scopes = dirtyScopeLabels();
     if (!scopes.length) return '';
-    return `<span class="lj-settings-savebar-msg" data-settings-dirty="all" role="status">有未保存修改（${esc(scopes.join('、'))}）</span>` +
+    const detail = '有未保存修改（' + esc(scopes.join('、')) + '）';
+    const summary = (scopes.length === 1 ? esc(scopes[0]) : scopes.length + ' 项') + '未保存';
+    return `<span class="lj-settings-savebar-msg" data-settings-dirty="all" role="status" title="${detail}" aria-label="${detail}"><span class="lj-save-detail">${detail}</span><span class="lj-save-summary">${summary}</span></span>` +
       `<div class="lj-settings-savebar-btns">` +
       `<button type="button" class="${desktop ? 'set12-button' : 'btn'}" data-settings-action="discard-all" ${busy ? 'disabled' : ''}>放弃更改</button>` +
       `<button type="button" class="${desktop ? 'set12-button' : 'btn'} primary is-dirty-ready" data-settings-action="save-all" ${busy ? 'disabled' : ''}>● 保存修改</button>` +
@@ -471,7 +485,8 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     ).join('');
   }
 
-  function renderCastAndSubApiGroupsHtml(value, mode) {
+  function apiHtml() {
+    const value = settings(), mode = interfaceMode(ui);
     const castMode = resolveCastMode(value);
     const presets = normalizeSubApiPresets(value?.subApiPresets, value?.subApi);
     const saved = store.read().livingJapanSettings;
@@ -550,8 +565,8 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     }
 
     const castGroupHtml = desktop
-      ? `<section class="set12-group" id="lj-settings-cast-group"><div class="set12-grouphead"><h3>角色定位与故事视角</h3><span class="lj-set-group-sub">${castMode === 'off' ? '已关闭（无关子项已自动收起）' : '山雀人物卷轴、楼层角色位置与常驻据点'}</span>${castMode !== 'off' ? button('open-cast-panel', '管理角色常驻据点（住处／学校／常去处） ↗', false, '', 'soft lj-set-head-btn') : '<span class="set12-savekind">已关闭</span>'}</div>${castRows}</section>`
-      : `<section class="set-group" id="lj-settings-cast-group"><h3 class="lj-mob-head-flex"><span>角色定位与故事视角</span>${castMode !== 'off' ? button('open-cast-panel', '角色常驻据点 ↗', false, '', 'soft lj-mob-head-action') : '<span class="save-note">已关闭</span>'}</h3>${castRows}</section>`;
+      ? `<section class="set12-group" id="lj-settings-cast-group"><div class="set12-grouphead"><h3>角色定位与故事视角</h3>${castMode !== 'off' ? button('open-cast-panel', '管理角色常驻据点', false, '', 'soft lj-set-head-btn') : '<span class="set12-savekind">已关闭</span>'}</div>${castRows}</section>`
+      : `<section class="set-group" id="lj-settings-cast-group"><h3 class="lj-mob-head-flex"><span>角色定位与故事视角</span>${castMode !== 'off' ? button('open-cast-panel', '管理角色常驻据点', false, '', 'soft lj-mob-head-action') : '<span class="save-note">已关闭</span>'}</h3>${castRows}</section>`;
 
     // Group 2: 聊天读取与时间地点识别
     const semanticMode = normalizedPreSendMode(value);
@@ -577,11 +592,6 @@ export function mountSettings(ui,{renderInitially=true}={}) {
         'lj-mode-subrow'
       );
     }
-    readingRows +=
-      row('跳过用户输入', toggle('skipUserLocationInput', value.skipUserLocationInput === true, '跳过用户输入'), '打开后，本地脚本会略过你这轮写的话。已开启的轻语义仍会读你的输入，判断时间和地点有没有变化。', true) +
-      row('具名地点正文', toggle('namedPlaceBodiesEnabled', value.namedPlaceBodiesEnabled, '具名地点正文'), '总控具体地点的常驻正文、专属词条、介绍及周边和下辖名录。时令与公共同类词条仍按各自开关带出。单处停用可去「地区」页。', true) +
-      row('详细诊断', toggle('diagnostics', value.diagnostics, '详细诊断'), '记录这次发送的读取来源、落选原因与注入全文。关闭后只记发送状态和场景，仍可在「诊断」页手动试算。', true);
-
     const chatReadGroupHtml = group('聊天读取与时间地点识别', '即时生效', readingRows, 'lj-settings-chatread-group');
 
     // Group 3: 多渠道副接口预设库
@@ -602,7 +612,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       const effort = value.subApiTaskReasoning?.[slot] ?? preset?.reasoningEffort ?? 'default';
       const fast = slot === 'fuzzyTimePlace' || slot === 'postReplyCast';
       const hint = fast ? '发前校准与回复后定位建议选关或低。' : '本任务的思考强度';
-      return '<label class="lj-task-effort" title="'+hint+'"><span>思考</span><select data-subapi-task-effort="'+slot+'" aria-label="'+esc(label)+'思考强度">'+
+      return '<label class="lj-task-effort" title="'+hint+'"><span>思考</span><select class="lj-task-effort-select" data-subapi-task-effort="'+slot+'" aria-label="'+esc(label)+'思考强度">'+
         effortOptions.map(([key,name])=>'<option value="'+key+'"'+(key===effort?' selected':'')+'>'+name+'</option>').join('')+'</select></label>';
     }
     const slotRowsHtml = activeSlots.length
@@ -623,7 +633,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
             `<div class="lj-api-drawer" data-open="${isOpen}" data-preset-drawer="${esc(p.id)}">` +
               `<div class="lj-api-drawer-head" data-settings-action="subapi-toggle-drawer" data-preset-id="${esc(p.id)}">` +
                 `<div class="lj-api-drawer-title">` +
-                  `<strong>${isOpen ? '▾' : '▸'} ★ ${esc(p.name)}</strong>` +
+                  `<strong>${isOpen ? '▾' : '▸'} ${esc(p.name)}</strong>` +
                   `<span class="lj-api-pill">${esc(describeSubApiPreset(p) + (p.model && p.mode === 'custom_direct' ? ' · ' + p.model : ''))}</span>` +
                   (usages.length
                     ? `<span class="lj-api-pill is-ok">正用于：${esc(usages.join('、'))}</span>`
@@ -633,7 +643,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
                     : `<span class="lj-api-pill" data-subapi-conn-badge="${esc(customRef)}" hidden></span>`) +
                 `</div>` +
                 `<div class="lj-api-drawer-actions">` +
-                  `<button type="button" class="${desktop ? 'set12-button' : 'btn'} lj-api-mini-btn" data-settings-action="subapi-test-conn" data-preset-id="${esc(p.id)}" ${subApiActionBusy ? 'disabled' : ''}>${desktop ? '测试连接' : '测速'}</button>` +
+                  `<button type="button" class="${desktop ? 'set12-button' : 'btn'} lj-api-mini-btn" data-settings-action="subapi-test-conn" data-preset-id="${esc(p.id)}" ${subApiActionBusy ? 'disabled' : ''}>测试连接</button>` +
                   `<span class="lj-api-expand-hint">${isOpen ? '收起 ▴' : (desktop ? '展开编辑 ▾' : '编辑 ▾')}</span>` +
                 `</div>` +
               `</div>` +
@@ -667,12 +677,12 @@ export function mountSettings(ui,{renderInitially=true}={}) {
             `</div>`
           );
         }).join('')
-      : `<div class="lj-api-empty-drawer">尚未创建独立副接口预设，点右上「＋ 新建独立副接口预设」即可添加多渠道接口（如 DeepSeek、Flash、中转站等）。</div>`;
+      : `<div class="lj-api-empty-drawer">暂无独立预设。可在上方新建，或选用酒馆连接。</div>`;
 
     const tavernDrawerHtml =
       `<div class="lj-api-drawer is-tavern" data-open="${subApiTavernDrawerOpen}">` +
         `<div class="lj-api-drawer-head" data-settings-action="subapi-toggle-tavern-drawer">` +
-          `<div class="lj-api-drawer-title"><strong class="is-muted">${subApiTavernDrawerOpen ? '▾' : '▸'} 🔗 酒馆已保存的连接方案（${tavernProfiles.length} 项 · 只读可直接选用）</strong></div>` +
+          `<div class="lj-api-drawer-title"><strong class="is-muted">${subApiTavernDrawerOpen ? '▾' : '▸'} 酒馆连接方案（${tavernProfiles.length} 项 · 只读）</strong></div>` +
           `<span class="lj-api-expand-hint is-muted">${subApiTavernDrawerOpen ? '收起 ▴' : '展开查看 ▾'}</span>` +
         `</div>` +
         (subApiTavernDrawerOpen ? (
@@ -689,17 +699,17 @@ export function mountSettings(ui,{renderInitially=true}={}) {
                     (usages.length ? `<span class="lj-api-pill is-ok">正用于：${esc(usages.join('、'))}</span>` : '') +
                     (conn ? `<span class="lj-api-pill ${conn.ok ? 'is-ok' : 'is-err'}" data-subapi-conn-badge="${esc(ref)}">${esc(conn.text)}</span>` : `<span class="lj-api-pill" data-subapi-conn-badge="${esc(ref)}" hidden></span>`) +
                   `</div>` +
-                  `<button type="button" class="${desktop ? 'set12-button' : 'btn'} lj-api-mini-btn" data-settings-action="subapi-test-conn" data-profile-id="${esc(tp.id)}" ${subApiActionBusy ? 'disabled' : ''}>${desktop ? '测试连接' : '测速'}</button>` +
+                  `<button type="button" class="${desktop ? 'set12-button' : 'btn'} lj-api-mini-btn" data-settings-action="subapi-test-conn" data-profile-id="${esc(tp.id)}" ${subApiActionBusy ? 'disabled' : ''}>测试连接</button>` +
                 `</div>`
               );
-            }).join('') : `<div class="lj-api-model-empty">当前酒馆尚未在连接管理中保存预设方案，可直接使用上方「新建独立副接口预设」直连。</div>`) +
+            }).join('') : `<div class="lj-api-model-empty">酒馆暂无连接方案。可在上方新建独立预设。</div>`) +
           `</div>`
         ) : '') +
       `</div>`;
 
     const drawersWrapHtml =
       `<div class="lj-api-drawers-box">` +
-        `<div class="lj-api-drawers-caption">已保存的接口预设抽屉（点单行抽屉头展开／收起）：</div>` +
+        `<div class="lj-api-drawers-caption">已保存的连接</div>` +
         customDrawersHtml +
         tavernDrawerHtml +
       `</div>`;
@@ -708,38 +718,47 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       ? `<section class="set12-group" id="lj-settings-subapi-group"><div class="set12-grouphead"><h3>多渠道副接口预设库</h3><span class="lj-set-group-sub">已存 ${presets.length} 份独立预设 · ${tavernProfiles.length} 份酒馆连接</span>${button('subapi-new-preset', '＋ 新建独立副接口预设', false, '', 'soft lj-set-head-btn')}</div>${slotRowsHtml}${drawersWrapHtml}</section>`
       : `<section class="set-group" id="lj-settings-subapi-group"><h3 class="lj-mob-head-flex"><span>多渠道副接口预设库</span>${button('subapi-new-preset', '＋ 新建预设', false, '', 'soft lj-mob-head-action')}</h3>${slotRowsHtml}${drawersWrapHtml}</section>`;
 
-    return castGroupHtml + chatReadGroupHtml + subApiGroupHtml + taskPromptEditor.html();
+    return subApiGroupHtml + castGroupHtml + chatReadGroupHtml + taskPromptEditor.html();
   }
 
   function commonHtml() {
     const saved = store.read(), value = settings(), mode = interfaceMode(ui);
     const safeEsc = typeof esc === 'function' ? esc : String;
-    const layerShort = typeof LAYER_SHORT === 'object' && LAYER_SHORT ? LAYER_SHORT : {};
     const modes = '<select class="input" data-settings-common="interfaceMode" aria-label="界面模式">' +
       [['simple', '用户模式（日常游玩）'], ['author', '作者模式（建库修稿）']].map(([id, label]) => '<option value="' + id + '"' + (id === mode ? ' selected' : '') + '>' + label + '</option>').join('') + '</select>';
     const bird = '<label class="lj-entry-setting"><span>打开面板时<wbr>同时保留小山雀</span>' +
       toggle('keepBirdWithPanel', keepBirdWithPanel(), '打开面板时同时保留小山雀') + '</label>';
-    const baseInterfaceRows = row('界面模式', '<div class="lj-interface-controls">' +
-      (desktop ? bird + modes : modes + bird) + '</div>') +
-      row('悬浮小山雀大小', typeof birdSizeControls === 'function' ? birdSizeControls() : '', '在聊天页悬浮的小山雀倍率（1.0×～3.0×），拖动或点预设立即生效。') +
-      row('新人导览与教程', '<div class="lj-work-settings-actions">' + button('workflow-all', '▶ 新人流程导览', true) + button('guide-all', '？ 界面按钮讲解') + button('open-guide-archive', '分章复看 ↗') + '</div>', '零风险示例沙盘演示完整操作流程，或打开实时按钮讲解卡指哪查哪。') +
-      row('角色主世界书', '<div class="lj-work-settings-actions">' +
-        button('patch-companion-worldbook', '设置时间地点栏', true) +
-        button('clean-companion-worldbook', '清理注入条目') + '</div>') +
-      (ui.bridge.localWorks ? row('资料与作品管理', '<div class="lj-work-settings-actions">' + button('load-local-work', '载入文件') + button('choose-local-work', '选择作品') + '</div>') : '') +
-      (ui.bridge.phoneLayoutOnly ? row('界面布局', '手机竖屏') : row('横版／竖版／手机版', controlButtons([['desktop', '横版'], ['portrait', '竖版'], ['mobile', '手机版']]))) +
+    const promptRows =
+      row('提示注入', toggle('masterEnabled', value.masterEnabled, '提示注入'), '自动读取聊天并带出背景资料。关掉后仍可手动追加地点和路线。', true) +
+      wrapperPromptRowHtml(value) +
+      row('跳过用户输入', toggle('skipUserLocationInput', value.skipUserLocationInput === true, '跳过用户输入'), '本地脚本略过本轮输入。若开启发信前时空校准，校准时仍会读取。', true) +
+      row('具名地点正文', toggle('namedPlaceBodiesEnabled', value.namedPlaceBodiesEnabled, '具名地点正文'), '控制地点正文、专属词条、介绍、周边与下辖名录。只关一处可去「地区」。', true) +
+      row('详细诊断', toggle('diagnostics', value.diagnostics, '详细诊断'), '记录读取来源、筛选原因和注入全文。关掉后仍可手动试算。', true);
+
+    const labels = new Map(CHANNELS);
+    const channelRows = ['TN', 'EV', 'IN', 'EX'].map(key => {
+      const name = labels.get(key);
+      return `<label class="lj-common-channel"><span class="lj-layer-chip" data-layer="${key}">${safeEsc(name)}</span>${toggle('layer:' + key, value.layers?.[key], name)}</label>`;
+    }).join('');
+
+    const interfaceRows =
+      row('界面模式', '<div class="lj-interface-controls">' + (desktop ? bird + modes : modes + bird) + '</div>') +
+      (ui.bridge.phoneLayoutOnly ? row('界面布局', '<span class="lj-layout-fixed">手机竖屏</span>') : row('界面布局', controlButtons([['desktop', '横版'], ['portrait', '竖版'], ['mobile', '手机版']]))) +
       row('界面主题', select('theme', readThemePreference(saved), [['auto', '跟随系统'], ['day', '和纸日间（锁定）'], ['night', '深夜墨色（锁定）']])) +
-      row('锁定界面', toggle('pinned', saved.extensionUi?.pinned ?? saved.livingJapanUIPreferences?.panelPinned, '锁定界面'), '锁定后点击面板外部不关闭，位置仍可调整。', true) +
-      row('提示注入', toggle('masterEnabled', value.masterEnabled, '提示注入'), '控制自动读取；手动追加地点名称与路线独立。', true) +
-      wrapperPromptRowHtml(value);
+      row('锁定界面', toggle('pinned', saved.extensionUi?.pinned ?? saved.livingJapanUIPreferences?.panelPinned, '锁定界面'), '点面板外部时保持打开，仍可移动窗口。', true) +
+      row('悬浮小山雀大小', typeof birdSizeControls === 'function' ? birdSizeControls() : '');
 
-    const channelRows = CHANNELS.map(([key, name]) => desktop
-      ? `<div class="set12-row"><div class="set12-copy"><strong><i class="lj-layer-chip" data-layer="${key}">${safeEsc(layerShort[key] || key)}</i>${safeEsc(name)}</strong></div><div class="set12-control">${toggle(`layer:${key}`, value.layers?.[key], name)}</div></div>`
-      : `<div class="set-row"><div class="set-label"><b><i class="lj-layer-chip" data-layer="${key}">${safeEsc(layerShort[key] || key)}</i>${safeEsc(name)}</b>${toggle(`layer:${key}`, value.layers?.[key], name)}</div></div>`).join('');
+    const tools =
+      row('角色主世界书', '<div class="lj-work-settings-actions">' +
+        button('patch-companion-worldbook', '配置角色书') + button('clean-companion-worldbook', '清理注入条目') + '</div>') +
+      (ui.bridge.localWorks ? row('资料与作品管理', '<div class="lj-work-settings-actions">' + button('load-local-work', '载入文件') + button('choose-local-work', '选择作品') + '</div>') : '') +
+      row('新人导览与教程', '<div class="lj-work-settings-actions">' + button('workflow-all', '▶ 新人流程导览') + button('guide-all', '？ 界面按钮讲解') + button('open-guide-archive', '分章复看 ↗') + '</div>');
 
-    return group('界面与布局', '', baseInterfaceRows, desktop ? '' : 'settings-common') +
-      renderCastAndSubApiGroupsHtml(value, mode) +
-      group('词条通道总开关', '暂停通道仍保留子项选择', channelRows);
+    return '<div class="lj-common-board"><div>' +
+      group('背景资料与诊断', '开关即时生效', promptRows, 'settings-common') +
+      group('词条通道总开关', '关闭后保留各项设置', '<div class="lj-common-channels">' + channelRows + '</div>') +
+      '</div><div>' + group('界面与布局', '', interfaceRows, 'lj-settings-appearance') +
+      group('常用工具', '', tools, 'lj-settings-tools') + '</div></div>';
   }
 
   function wrapperPromptRowHtml(value = {}) {
@@ -760,7 +779,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       : renderOpts(builtins);
     const picker = `<div class="lj-wrapper-bar"><select class="${desktop ? '' : 'input grow '}lj-wrapper-select" data-settings-common="wrapperMode" aria-label="外围提示词">${optionMarkup}</select>` +
       `<button type="button" class="${desktop ? 'set12-button' : 'btn'} lj-wrapper-edit-btn${isOpen ? ' soft on' : ''}" data-settings-action="toggle-wrapper-edit" aria-expanded="${isOpen}">${isOpen ? '收起' : isDirty ? '✎ 继续编辑 ●' : '✎ 编辑'}</button></div>`;
-    const headRow = row('外围提示词', picker, '包裹在背景资料前后的写作说明，切换立即生效。');
+    const headRow = row('外围提示词', picker, '放在背景资料前后的写作说明。');
     if (!isOpen) {
       return isDirty
         ? headRow + `<div class="lj-wrapper-unsaved-bar" data-wrapper-unsaved-bar role="status"><span>⚠ 外围提示词有未保存修改，点「立即保存」后才会生效</span><div class="lj-wrapper-unsaved-actions">${button('toggle-wrapper-edit', '展开查看')}${button('wrapper-discard', '放弃修改')}${button('wrapper-save', '立即保存', true, '', 'is-dirty-ready')}</div></div>`
@@ -1144,7 +1163,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const chapterSelect = (chapters, attribute, label) => `<select ${attribute} aria-label="${label}">${chapters.map(({ id, label }) => `<option value="${esc(id)}">${esc(label)}</option>`).join('')}</select>`;
     const workflowControls = chapterSelect(WORKFLOW_CHAPTER_OPTIONS, 'data-workflow-chapter', '选择流程章节') + button('workflow-chapter', '看这一章') + button('workflow-all', '从头看完整流程', true);
     const pageGuideControls = chapterSelect(GUIDE_CHAPTERS, 'data-page-guide-chapter', '选择页面讲解') + button('guide-page', '讲解这一页') + button('guide-all', '顺读全部页面讲解');
-    const guideRows = backupRow('完整流程演示', '<p>第一次用，选身份看入门演示。想单学地图、改正文或设条件，可以从下面选一章。</p>', workflowControls, true) +
+    const guideRows = backupRow('完整流程演示', '<p>选一章直接练习，章内可跳到小节。示例里的保存只在练习时有效。</p>', workflowControls, true) +
       backupRow('页面讲解 · 查按钮用途', '<p>选一个页面，再按按钮名称查用途。讲解会指出它在界面上的位置。</p>', pageGuideControls, true);
     const backup = backupRow(desktop ? '个人配置与自建点位 JSON' : '个人配置与自建点位', `<p>${esc(backupNote)}</p>`, exportControls + button('import', '导入个人 JSON') + file);
     const orphanList = `<ul>${Object.entries(overrides.orphans).map(([key, item]) => {
@@ -1228,6 +1247,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     void flushExpansionCommit(true, false);
     rememberScroll();
     const nextTab = value === 'places' ? 'favorites' : value;
+    if (tab === 'api' && nextTab !== 'api' && subApiModelDropdownOpen) hideModelMenu();
     const leavingDirtyWrapper = tab === 'common' && nextTab !== 'common' && wrapperDirty;
     tab = nextTab;
     if (!TABS.some(([id]) => id === tab)) tab = 'common';
@@ -1253,7 +1273,8 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     rememberBrowserScrolls();
     initDrafts();
     tabs.innerHTML = TABS.map(([id, label]) => `<button type="button" data-lj-settings-tab="${id}" class="${tab === id ? 'on' : ''}" aria-pressed="${tab === id}">${label}</button>`).join('');
-    const page = tab === 'common' ? commonHtml() : tab === 'reading' ? readingHtml() : tab === 'favorites' ? placesHtml() : backupHtml();
+    content.dataset.settingsPage = tab;
+    const page = {common: commonHtml, reading: readingHtml, favorites: placesHtml, api: apiHtml, backup: backupHtml}[tab]();
     if (desktop) {
       content.innerHTML = `<div class="set12-scroll"><p class="lj-status ${tone}" role="status" id="lj-settings-status"${status ? '' : ' hidden'}>${esc(status)}</p>${page}</div><footer class="lj-settings-float-savebar" id="ljSettingsSaveBar" hidden></footer>`;
     } else {
@@ -2435,7 +2456,9 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const nextCastSubApiSig = computeCastSubApiSig(current);
     if (nextCastSubApiSig !== observedCastSubApiSig) {
       observedCastSubApiSig = nextCastSubApiSig;
-      if (tab === 'common' && !busy) {
+      const modeSelect = content.querySelector('select[data-settings-common="interfaceMode"]');
+      if (modeSelect && !busy) modeSelect.value = interfaceMode(ui);
+      if (tab === 'api' && !busy) {
         rememberScroll();
         render(true);
         return;

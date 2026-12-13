@@ -16,7 +16,7 @@ const DEFAULT_CHANNEL_TAGS = Object.freeze({
   excluded: ['thinking', 'think', 'ljworld_cast'],
 });
 const clone = value => structuredClone(value);
-export function createWorkflowData({ wrappers, layout = 'desktop', theme = 'day', role = 'author' } = {}) {
+export function createWorkflowData({ wrappers, layout = 'desktop', theme = 'day', role = 'author', calendarEvent = false } = {}) {
   if (!wrappers?.background) throw new Error('演示缺少当前程序的提示词档位');
   const adminNodes = [
     {id:DEMO_IDS.country,name:'日本',label:'日本',kind:'country',parentId:null,adminPath:[]},
@@ -52,6 +52,15 @@ export function createWorkflowData({ wrappers, layout = 'desktop', theme = 'day'
     [DEMO_IDS.wood]:{id:DEMO_IDS.wood,name:'木窗与长桌',parentId:null,layer:'IN'},
     [DEMO_IDS.rain]:{id:DEMO_IDS.rain,name:'雨天檐下',parentId:null,layer:'EX'},
   },regions:{},fragments:{},places:Object.fromEntries(rows.map(row=>[row.id,clone(row)])),bindings:{wood:{id:'wood',entityId:DEMO_IDS.cafe,categoryId:DEMO_IDS.wood,enabled:true}}},livingJapanTextOverrides:{schemaVersion:1,records:{},orphans:{}}};
+  if (calendarEvent) {
+    user.materialLibrary.categories['demo.fair'] = {id:'demo.fair',layer:'EV',name:'庭院灯会',parentId:null,environmentKind:'subject'};
+    const date = {month:4,day:9};
+    user.materialLibrary.fragments['demo.fair.main'] = {
+      id:'demo.fair.main',categoryId:'demo.fair',title:'庭院灯会',subjectName:'庭院灯会',
+      environmentRole:'base',regionId:'@any',headingMode:'formal',calendar:{start:date,end:date,event:true,leadDays:3},
+      dateTrigger:true,inheritRegion:false,subjectId:'EV_T700000',realmId:'gregorian',
+    };
+  }
   const engine = createBaselineEngine(runtime,user);
   const put = (id,body) => {const variant=engine.editableVariantsForPackage(id)[0];if(!variant)throw new Error('示例正文缺少保存位置：'+id);user.livingJapanTextOverrides.records[variant.slotKey]=engine.createOverrideRecord(variant,body);};
   put(placeEditPackageId(DEMO_IDS.cafe),'木窗咖啡店开在庭院会馆临街的一侧。入口旁是窄柜台，靠窗长桌面向庭院，后排座位隔着矮木架。');
@@ -59,6 +68,7 @@ export function createWorkflowData({ wrappers, layout = 'desktop', theme = 'day'
   put(placeEditPackageId(DEMO_IDS.court),'林荫庭院的石板小径绕过草地，树下长椅面向中央空地。');
   put(materialPackageId(materialOwnFragmentId(DEMO_IDS.wood)),'木窗和长桌构成靠窗一侧的连续座位，桌面与窗框保留木纹。');
   put(materialPackageId(materialOwnFragmentId(DEMO_IDS.rain)),'下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。');
+  if (calendarEvent) put(materialPackageId('demo.fair.main'),'【示例】庭院灯会 · 入口挂纸灯。');
   const bounds=[-15,-15,30,25], projection={xScale:1000,xOffset:-139700,yScale:-1000,yOffset:35690};
   const paths={detail:'demo-detail.json',light:'demo-light.json',geo:'demo-geo.json'};
   const part={path:paths.detail,count:rows.length,bounds,regionCodes:['13'],adminNodeIds:[DEMO_IDS.city]};

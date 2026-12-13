@@ -496,12 +496,13 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult) 
     const hits = selections.get(item.id) || [];
     let owner, type = false;
     if (item.materialFragmentId) {
-      if (!hits.some(hit => hit.regional)) {
-        const bound = hits.filter(hit => hit.attached && blocks.has(hit.entityId));
-        if (new Set(bound.map(hit => hit.entityId)).size > 1) duplicateIds.add(item.id);
-        const hit = bound.find(hit => plan.directIds.has(hit.entityId) && !directAncestorIds.has(hit.entityId)) || bound[0];
-        if (hit) { owner = blocks.get(hit.entityId); type = hit.typeReference; }
-      }
+      // LJ-R67-OWNERSHIP: a direct manual link owns the text even when the same passage qualified automatically.
+      const bound = hits.filter(hit => hit.attached && blocks.has(hit.entityId));
+      const manual = bound.filter(hit => !hit.typeReference && plan.directIds.has(hit.entityId));
+      if (new Set(bound.map(hit => hit.entityId)).size > 1) duplicateIds.add(item.id);
+      const choices = manual.length ? manual : hits.some(hit => hit.regional) ? [] : bound;
+      const hit = choices.find(hit => plan.directIds.has(hit.entityId) && !directAncestorIds.has(hit.entityId)) || choices[0];
+      if (hit) { owner = blocks.get(hit.entityId); type = hit.typeReference; }
     } else if (item.placeId) {
       owner = blocks.get(canonicalPlaceContext(item.placeId, data)?.id || item.placeId);
       if (owner && !item.placeExclusive && !plan.directIds.has(owner.row.id)) owner = null;

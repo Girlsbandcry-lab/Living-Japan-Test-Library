@@ -830,7 +830,8 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
       batch.push(item);
       if (seen.size === 1 || batch.length >= searchBatchSize) flush();
     };
-    let indexed = false;
+    // 作者新增的分类只会在本地补充结果中，不必遍历全部原厂地区。
+    let indexed = !categoryId.startsWith('type:') && !categoryTerms.some(row=>row.id===categoryId);
     let candidates, scopedParts;
     if (districtStore && spec.placeSearchPaths?.length && canonicalPlaceTypeNode(categoryId) && !directIdSearch(options)) {
       scopedParts = partsFor(options,lightParts);
@@ -838,7 +839,7 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
       const typeMatches = type => type===categoryId || type?.startsWith(prefix);
       candidates = await districtStore.searchIdsByTable(scopedParts.map(part=>part.path),
         row=>typeMatches(row.type),signal,{tokens:[],typeMatches});
-    } else if (entry?.version === 1 && entry.vocabularyKey) {
+    } else if (!indexed && entry?.version === 1 && entry.vocabularyKey) {
       categoryVocabulary ||= searchVocabularyKey(index,lightParts);
       if (entry.vocabularyKey === await categoryVocabulary) {
         try {

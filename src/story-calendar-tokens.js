@@ -1,4 +1,6 @@
 import { structuredSceneFields } from './structured-scene-fields.js';
+import { calendarSeasonKey, seasonWords } from './realm-daylight.js';
+import { calendarSeasons } from './calendar-seasons.js';
 
 const digits = '零一二三四五六七八九';
 export const yearToken = '[0-9０-９]{1,6}|[〇零一二三四五六七八九]{4}|[一二三四五六七八九]千[〇零一二三四五六七八九百十]{0,8}';
@@ -30,7 +32,6 @@ const integerWord = '[0-9〇零一二三四五六七八九十百千廿卅]+';
 const realmNumber = word => parseCalendarNumberToken(word?.replace('廿','二十').replace('卅','三十'));
 const realmDay = new RegExp('^\\s*(?:第\\s*)?(初?'+integerWord+')(?:\\s*[日号號]|(?=[\\s，、。|｜;；）)]|[子丑寅卯辰巳午未申酉戌亥][时時]|$))(?![点點时時:：])','u');
 const realmYear = new RegExp('('+integerWord+'|元)\\s*年\\s*$','u');
-const seasonWords = {spring:['春','春季','春天'],summer:['夏','夏季','夏天'],autumn:['秋','秋季','秋天'],winter:['冬','冬季','冬天']};
 const realmVocabularies = new WeakMap();
 const realmText = value => value.replace(/[！-～]/gu,c=>c.normalize('NFKC')).replace(/閏/gu,'闰');
 
@@ -64,23 +65,27 @@ function realmVocabulary(spec) {
   for (const month of spec.months || []) setMonth(month.index+'月',month);
   // Register folded spellings last so a real intercalary month always wins over its ordinary namesake.
   for (const [word,{month}] of [...dates]) if (!word.startsWith('闰')) setMonth('闰'+word,month,true);
+  const seasons=new Map(calendarSeasons(spec).map(({id,name})=>[id,{
+    season:spec.cycleMode==='seasonal'?id:name,months:[],
+    names:new Set([name,...(Object.hasOwn(seasonWords,id)?seasonWords[id]:[])])
+  }]));
   for (const month of spec.months || []) {
-    if (!month.season) continue;
-    const season = month.season;
-    const aliases = Object.entries(seasonWords).find(([id,words])=>season===id || words.includes(season))?.[1] || [];
-    for (const name of new Set([season,...aliases])) {
-      const word = key(name);
-      if (!dates.has(word)) dates.set(word,{season,months:[]});
-      dates.get(word).months?.push(month.index);
-    }
+    const row=seasons.get(calendarSeasonKey(month.season));
+    if(!row)continue;
+    row.names.add(month.season);
+    row.months.push(month.index);
   }
-  if (spec.cycleMode==='seasonal') for (const [season,aliases] of Object.entries(seasonWords)) {
-    for (const word of aliases) dates.set(key(word),{season,months:[]});
+  for(const {season,months,names} of seasons.values())for(const name of names){
+    const word=key(name);
+    if(!dates.has(word))dates.set(word,{season,months});
   }
   for (const row of spec.customWeathers || []) {
     for (const name of [row.name,...(row.aliases || []),row.id]) if (name) weather.set(key(name),row.id);
   }
-  const vocab = {dates,weather,datePattern:literalPattern(dates),weatherPattern:literalPattern(weather)};
+  const weeks = new Map((spec.weekNames || []).map((name,i)=>[key(name),i]));
+  const periods = new Set((spec.customPeriods || []).flatMap(p=>[p.name,...(p.aliases || [])]).filter(Boolean).map(key));
+  const vocab = {dates,weather,weeks,datePattern:literalPattern(dates),weatherPattern:literalPattern(weather),
+    weekPattern:literalPattern(weeks),periodPattern:literalPattern(periods)};
   realmVocabularies.set(spec,vocab);
   return vocab;
 }
@@ -117,12 +122,29 @@ export function structuredDateCandidates(value,spec,includeRelative=false) {
   return marks.sort((a,b)=>a.index-b.index);
 }
 
+export function withoutNamedPeriods(value,spec) {
+  if (!spec?.customPeriods?.length) return value;
+  const {periodPattern}=realmVocabulary(spec);
+  return periodPattern ? value.replace(periodPattern,word=>' '.repeat(word.length)) : value;
+}
+
 export function structuredWeather(value,spec) {
   if (!spec) return null;
   const text=String(value || ''), {weather,weatherPattern}=realmVocabulary(spec);
   if (!weatherPattern) return null;
   const match=[...realmText(text).matchAll(weatherPattern)].at(-1);
   return match ? {type:weather.get(match[0].toLowerCase()),trigger:text.slice(match.index,match.index+match[0].length),index:match.index,end:match.index+match[0].length} : null;
+}
+
+export function structuredWeekday(value,spec) {
+  const {weeks,weekPattern}=realmVocabulary(spec);
+  if (!weekPattern) return null;
+  const text=withoutNamedPeriods(realmText(value),spec);
+  const match=[...text.matchAll(weekPattern)].findLast(m=>m[0].length!==1 ||
+    !/\p{L}/u.test((text[m.index-1] || '')+(text[m.index+1] || '')));
+  if (!match) return null;
+  const exact=weeks.get(match[0].toLowerCase());
+  return {exact,weekdays:[exact],label:spec.weekNames[exact],index:match.index,end:match.index+match[0].length};
 }
 
 const jaParen = '[（(\\[【〔]\\s*([月火水木金土日])(?:\\s*[・/／]\\s*祝)?\\s*[）)\\]】〕]';

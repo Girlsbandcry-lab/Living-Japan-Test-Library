@@ -68,16 +68,23 @@ export function readingPackageIds(data,entity) {
   return [...ids].filter(id=>packages.has(id) && !packages.get(id).materialAnchor);
 }
 
-export function bindingsByCategory(data) {
-  if (bindingIndexes.has(data)) return bindingIndexes.get(data);
-  const index=new Map();
-  for (const b of Object.values(data.materialLibrary?.bindings || {})) {
+function bindingIndex(data) {
+  const table=data.materialLibrary?.bindings,old=bindingIndexes.get(data);
+  if (old && old.table===table) return old;
+  const byCategory=new Map(),byPlace=new Map();
+  for (const b of Object.values(table || {})) {
     if (!b?.categoryId || !b.entityId) continue;
     const id=canonicalPlaceContext(b.entityId,data)?.id || b.entityId;
-    if (!index.has(b.categoryId)) index.set(b.categoryId,new Map());
-    const places=index.get(b.categoryId);
+    if (!byPlace.has(id)) byPlace.set(id,new Map());
+    append(byPlace.get(id),b.categoryId,b);
+    if (b.autoTypeOverride) continue;
+    if (!byCategory.has(b.categoryId)) byCategory.set(b.categoryId,new Map());
+    const places=byCategory.get(b.categoryId);
     places.set(id,b.enabled!==false && places.get(id)!==false);
   }
+  const index={table,byPlace,byCategory};
   bindingIndexes.set(data,index);
   return index;
 }
+export function bindingsByCategory(data) {return bindingIndex(data).byCategory;}
+export function bindingsByPlace(data) {return bindingIndex(data).byPlace;}

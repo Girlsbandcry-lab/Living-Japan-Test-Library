@@ -1,6 +1,7 @@
 import {environmentSubjectControlId, materialPackageId, materialScopedSwitchId} from './material-library.js';
 import {BUILTIN_METRO_TN_FRAGMENTS} from './builtin-metro-tn-materials.js';
 import {isEnvironmentLayer} from './environment-standing-body.js';
+import {prunePersonalPlaces} from './personal-place-data.js';
 
 // LJ-R62-GROUND-SUBJECT: only the touched subject's overlays, order and prose slots are written.
 export function stageSliceOrder(state,data,categoryId,orderedIds) {
@@ -23,6 +24,30 @@ function clearPiece(state,id) {
   for (const table of ['records','orphans']) delete state.livingJapanTextOverrides[table]['P/'+pid];
 }
 
+// LJ-R63-BINDINGS: a deleted target can also be recorded in a place's saved binding list.
+export function removeMaterialBindings(state,targetIds) {
+  const removed=new Set(targetIds);
+  if (!removed.size) return;
+  const links=state.materialLibrary?.bindings,affected=new Set();
+  for (const [id,link] of Object.entries(links || {})) {
+    if (removed.has(link.categoryId)) {affected.add(link.entityId);delete links[id];}
+  }
+  for (const table of [state.placeEdits?.created,state.placeEdits?.overrides]) {
+    for (const [id,patch] of Object.entries(table || {})) {
+      if (![patch.bindings,patch.bindingRemovals].some(rows=>rows?.some(link=>removed.has(link.categoryId)))) continue;
+      affected.add(id);
+      if (patch.bindingRemovals) patch.bindingRemovals=patch.bindingRemovals.filter(link=>!removed.has(link.categoryId));
+      patch.bindings=(patch.bindings || []).filter(link=>!removed.has(link.categoryId));
+      if (!patch.bindings.length && !patch.bindingRemovals?.length && (patch.bindingRemovals || !Object.values(links || {}).some(link=>link.entityId===id))) {
+        delete patch.bindings;
+        delete patch.bindingRemovals;
+      }
+      if (table===state.placeEdits.overrides && Object.keys(patch).every(k=>k==='nameSurfaceVersion')) delete table[id];
+    }
+  }
+  if (affected.size) prunePersonalPlaces(state,affected);
+}
+
 export function removeMaterialSlices(state,data,category,removedIds) {
   const hidden = new Set(category.hiddenSliceIds || []);
   for (const id of removedIds) {
@@ -31,6 +56,7 @@ export function removeMaterialSlices(state,data,category,removedIds) {
     if (source.builtin || data.sharedMaterials?.fragments?.[id] || data.boardMaterials?.fragments?.[id]) hidden.add(id);
     clearPiece(state,id);
   }
+  removeMaterialBindings(state,removedIds);
   if (hidden.size) category.hiddenSliceIds=[...hidden];
 }
 
@@ -73,6 +99,7 @@ export function restoreSubject(state,data,{categoryId,fragmentIds,regionId}) {
     if (!environmental) delete raw.categories[categoryId];
     else if (!ids.size) {
       delete saved.semanticEmission;
+      delete saved.transitionMinutes;
     } else {
       const key=row=>environmentSubjectControlId(category,row);
       if (saved.hiddenSliceIds) {
@@ -94,5 +121,6 @@ export function restoreSubject(state,data,{categoryId,fragmentIds,regionId}) {
     }
     if (Object.keys(saved).every(field=>field==='id')) delete raw.categories[categoryId];
   }
+  if (!environmental) removeMaterialBindings(state,[...ids].filter(id=>!live.fragments[id]?.builtin && !sourceFragment(data,id)));
   for (const id of ids) clearPiece(state,id);
 }

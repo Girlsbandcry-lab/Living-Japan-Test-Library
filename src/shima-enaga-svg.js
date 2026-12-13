@@ -2,6 +2,8 @@
 // Dimensions: enabled (awake/sleeping) × edge (none/right/left/bottom/top) × season (none/spring/summer/autumn/winter)
 //           × daypart (none/dawn/day/dusk/night) × weather (none/clear/cloudy/rain/snow/wind).
 
+import {daylightFor,fixedDaylightPeriods,fixedSolarPhase} from './realm-daylight.js';
+
 const SEASON_TEXT_PATTERNS = [
   ['spring', /(?:初春|早春|仲春|暮春|晚春|春季|春日|春天)/],
   ['summer', /(?:初夏|仲夏|盛夏|暮夏|梅雨|夏季|夏日|夏天)/],
@@ -33,8 +35,17 @@ export function resolveSeasonFromState(timeState, entries = []) {
 }
 
 export function resolveDaypartFromState(timeState, focusPhase = null, daylight = null) {
-  if (timeState?.daylightProfile === 'sunless') return 'night';
-  if (timeState?.daylightProfile === 'endless_day') return 'day';
+  const light=daylightFor(timeState);
+  if (light.profile === 'sunless') return 'night';
+  if (light.profile === 'endless_day') return 'day';
+  if (light.profile === 'unknown') return 'none';
+  const minutes = Number(timeState?.clockEndpoint?.minutes);
+  if (light.profile === 'fixed' && Number.isFinite(minutes)) {
+    const phase=fixedSolarPhase(fixedDaylightPeriods(light),minutes);
+    if (phase==='dawn') return 'dawn';
+    if (phase==='pre_sunset' || phase==='twilight') return 'dusk';
+    return ['morning','midday','afternoon'].includes(phase) ? 'day' : 'night';
+  }
   const range = timeState?.timeRange;
   const raw = String(range?.endpointRaw ?? range?.raw ?? '');
   if (raw) {
@@ -43,7 +54,6 @@ export function resolveDaypartFromState(timeState, focusPhase = null, daylight =
     if (NIGHT_WORDS_RE.test(raw)) return 'night';
     if (DAY_WORDS_RE.test(raw)) return 'day';
   }
-  const minutes = Number(timeState?.clockEndpoint?.minutes);
   if (Number.isFinite(minutes)) {
     if (focusPhase === 'pre_sunset' || focusPhase === 'twilight') return 'dusk';
     if (focusPhase === 'dawn') return 'dawn';

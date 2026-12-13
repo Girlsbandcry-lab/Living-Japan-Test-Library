@@ -1,0 +1,104 @@
+.lj-region-picker {
+  display:grid;gap:6px;min-width:0;grid-template-columns:minmax(0,1fr);color:var(--ink);
+  font:400 14px/1.45 var(--lj-font-ui,sans-serif);container-type:inline-size
+}
+.lj-region-picker[hidden],.lj-region-picker [hidden] {display:none!important}
+.lj-region-picker * {box-sizing:border-box;min-width:0}
+.lj-region-picker .lj-region-query {display:flex;align-items:center;gap:6px}
+.lj-region-picker .lj-region-query input {
+  width:100%;margin:0;padding:4px 8px;min-height:33px;flex:1;font:inherit;color:var(--ink);
+  background:var(--editor-bg,var(--panel));border:1px solid var(--control-line);border-radius:5px
+}
+.lj-region-picker .lj-region-query input::placeholder {color:var(--muted)}
+.lj-region-picker .lj-button {
+  flex:none;min-height:32px;font-size:14px;line-height:1.4;white-space:nowrap;
+  background:var(--panel);color:var(--ink);padding:4px 8px
+}
+body[data-layout] .lj-region-picker .lj-button {font-weight:400}
+.lj-region-picker [data-region-only][aria-pressed=true] {background:var(--soft);color:var(--accent);border-color:var(--accent)!important}
+.lj-region-picker button:disabled {color:var(--disabled);cursor:default}
+.lj-region-picker :is(input,button):focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+.lj-region-picker :is([data-region-picked],[data-region-options]) {
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;overflow-anchor:none
+}
+.lj-region-members,.lj-region-picker [data-region-picked] {
+  display:flex;gap:4px;align-items:center;flex-wrap:wrap;max-width:100%;user-select:text
+}
+.lj-region-picker [data-region-picked] {max-height:min(92px,13vh)}
+.lj-region-picker [data-region-picked] button,.lj-region-members .lj-region-member {
+  display:inline-flex;align-items:center;text-align:left;gap:5px;max-width:100%;min-height:25px;height:auto;border:1px solid var(--line);
+  background:var(--surface-alt);color:var(--ink);padding:1px 6px;border-radius:4px;
+  white-space:normal;overflow-wrap:anywhere;font:400 13px/1.45 var(--lj-font-ui,sans-serif)
+}
+.lj-region-picker [data-region-picked] button span:last-child {font-size:16px;color:var(--accent);flex:none}
+.lj-region-members .is-missing {color:var(--warn)}
+.lj-region-picker [data-region-options] {
+  max-height:min(346px,42vh);border:1px solid var(--line);border-radius:5px;
+  background:var(--panel);color:var(--ink);--lj-tree-indent:14px
+}
+.lj-region-picker .lj-rg-search {flex:1}
+.lj-region-groups .lj-rg-body.lj-rg-edit {display:flex;flex-direction:column;padding:0;overflow:hidden}
+.lj-rg-edit .lj-region-picker {
+  flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(240px,1fr);
+  grid-template-rows:auto minmax(0,1fr);gap:0
+}
+.lj-rg-edit .lj-region-query {min-height:46px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--surface-alt)}
+.lj-rg-edit .lj-region-picker [data-region-options] {min-height:0;max-height:none;border:0;border-radius:0;background:var(--panel)}
+.lj-rg-selected {grid-column:2;grid-row:1/-1;display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+.lj-rg-selected [data-region-picked] {display:block;max-height:none;flex:1;min-height:0}
+.lj-rg-selected-row {display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}
+.lj-rg-selected-row>span {user-select:text}
+.lj-region-picker .lj-rg-selected-row button[data-region-remove] {flex:none;justify-content:center;width:30px;min-height:30px;background:transparent;border-color:transparent;color:var(--muted);font-size:18px}
+.lj-rg-selected-row button[data-region-remove]:hover {color:var(--warn)}
+@container (max-width: 640px) {
+  .lj-rg-edit .lj-region-picker {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) minmax(0,30%)}
+  .lj-rg-selected {grid-column:1;grid-row:3;min-height:0;border:0;border-top:1px solid var(--control-line)}
+  .lj-region-groups .lj-rg-body .lj-rg-selected h4 {min-height:31px;padding:3px 8px}
+  .lj-rg-selected-row {padding:3px 9px}
+}
+body[data-layout] .lj-region-picker .lj-row,.lj-region-picker .lj-region-parent {
+  display:flex;align-items:center;min-height:35px;gap:5px;
+  padding:0 8px 0 calc(4px + min(32cqw,var(--depth) * var(--lj-tree-indent)));
+  border-bottom:1px solid var(--line);font:400 14px/1.42 var(--lj-font-ui);
+}
+.lj-region-picker .lj-region-parent {
+  min-height:29px;padding-block:4px;padding-left:calc(10px + min(32cqw,var(--depth) * var(--lj-tree-indent)));
+  background:var(--surface-alt);color:var(--muted);overflow-wrap:anywhere;font-size:13px
+}
+body[data-layout] .lj-region-picker .lj-row:last-child {border-bottom:0}
+body[data-layout] .lj-region-picker .lj-row button {
+  display:flex;align-items:center;gap:7px;background:none;border:0;color:inherit;
+  font:inherit;white-space:normal;overflow-wrap:anywhere;min-height:33px;height:auto;
+}
+body[data-layout] .lj-region-picker .lj-row .lj-namebutton {min-width:0;flex:1;text-align:left;justify-content:flex-start;font-size:15px}
+body[data-layout] .lj-region-picker .lj-row .lj-arrow {width:24px;flex:none;justify-content:center;font:400 16px/1 var(--lj-font-ui);padding-bottom:3px;color:var(--accent)}
+body[data-layout] .lj-region-picker .lj-row .lj-name {display:block;white-space:normal;overflow-wrap:anywhere;font:inherit;line-height:1.4;color:inherit}
+.lj-region-picker .lj-region-country {margin:0 0 2px;border-inline-start:2px solid var(--control-line);border-bottom:1px solid var(--line)}
+body[data-layout] .lj-region-picker .lj-region-country>.lj-row:first-child {padding-inline-start:6px}
+.lj-region-picker .lj-region-country>.lj-row:first-child:not(.selected) {background:var(--surface-alt)}
+body[data-layout] .lj-region-picker .lj-region-country>.lj-row:first-child .lj-arrow {display:none}
+body[data-layout] .lj-region-picker .lj-region-country>.lj-row:not(:first-child) {margin-inline-start:var(--lj-tree-indent)}
+body[data-layout] .lj-region-picker .lj-row.selected {color:var(--accent);background:var(--soft)}
+.lj-region-picker [data-region-choice]::before {
+  content:'';display:block;box-sizing:border-box;width:15px;height:15px;flex:none;line-height:13px;
+  border-radius:3px;border:1px solid var(--control-line);text-align:center;font-size:13px
+}
+.lj-region-picker [data-region-choice][aria-pressed=true]::before {
+  content:'✓';color:var(--on-accent);background:var(--accent);border-color:var(--accent)
+}
+.lj-region-picker .lj-tree-count,.lj-region-picker .lj-region-kind {flex:none;font-size:13px;color:var(--muted)}
+.lj-region-picker .lj-region-message {padding:8px;color:var(--muted)}
+.lj-region-picker [data-region-more] {display:flex;margin:6px auto;color:var(--accent)}
+@media(hover:hover) {
+  .lj-region-picker .lj-row:not(.selected):hover {background:var(--hover)}
+  .lj-region-picker [data-region-picked] button:enabled:hover {border-color:var(--accent)}
+}
+@container (max-width:430px) {
+  .lj-region-picker [data-region-options] {--lj-tree-indent:10px}
+  .lj-region-picker .lj-region-query {gap:4px}
+  .lj-region-picker .lj-region-query button {padding:4px 6px;font-size:13px}
+  body[data-layout] .lj-region-picker .lj-row .lj-namebutton {font-size:14px}
+}
+@media(pointer:coarse) {
+  .lj-region-picker [data-region-picked] button,body[data-layout] .lj-region-picker .lj-row button {min-height:36px}
+}

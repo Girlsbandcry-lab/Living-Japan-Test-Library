@@ -1,7 +1,7 @@
 // LJ-SHORT-MATERIAL-ID: published works derive the same compact keys in every installation.
 const width = 8;
 const modulus = 36n ** BigInt(width);
-const prefixes = {directory:'D',category:'T',fragment:'F',region:'R'};
+const prefixes = {directory:'D',category:'T',subject:'U',fragment:'F',region:'R'};
 const legacyShared = /^@shared\/([0-9a-f]{64})\/(.+)$/;
 const legacyCategory = /^(?:dir|leaf)-[0-9a-z]+$/;
 const legacyFragment = /^(leaf-[0-9a-z]+|T[0-9A-Z]{8})-(body|[0-9a-z]+)$/;
@@ -35,7 +35,7 @@ export function compactLegacySharedId(value,kind) {
 }
 
 export function isSharedMaterialId(id) {
-  return typeof id==='string' && (/^@[TFR][0-9A-Z]{8}$/.test(id)||legacyShared.test(id));
+  return typeof id==='string' && (/^@[TUFR][0-9A-Z]{8}$/.test(id)||legacyShared.test(id));
 }
 
 export function compactWorkSourceIds(work) {
@@ -52,7 +52,11 @@ export function compactWorkSourceIds(work) {
   };
   const categories=unique(work.categories||[],'category').map(c=>c.parentId?{...c,parentId:compactSourceId(c.parentId,'category')}:c);
   const fragments=unique(work.fragments||[],'fragment').map(f=>({...f,categoryId:compactSourceId(f.categoryId,'category')}));
-  return {...work,categories,fragments,...(work.bindings?{bindings:work.bindings.map(b=>({...b,categoryId:compactSourceId(b.categoryId,'category')}))}:{})};
+  if (!work.bindings?.length) return {...work,categories,fragments};
+  const spatial=new Set((work.categories || []).filter(c=>c.layer==='IN' || c.layer==='EX').map(c=>c.id));
+  const slices=new Set((work.fragments || []).filter(f=>spatial.has(f.categoryId) && !f.ownBody).map(f=>f.id));
+  const bindings=work.bindings.map(b=>({...b,categoryId:compactSourceId(b.categoryId,slices.has(b.categoryId)?'fragment':'category')}));
+  return {...work,categories,fragments,bindings};
 }
 
 // Check every edition, including inactive ones, before a new identity can be published.
@@ -64,8 +68,13 @@ export function verifySharedIds(works) {
     owners.set(id,owner);
   }
   for(const work of works) for(const v of work.versions) {
-    for(const c of v.categories) claim(work.key,c.id,'category');
-    for(const f of v.fragments) claim(work.key,f.id,'fragment');
-    for(const r of v.regions||[]) claim(work.key,r.id,'region');
+    const owner=work.lineageKey || work.key;
+    const dirs = new Set(v.categories.map(c=>compactSourceId(c.id,'category')));
+    for(const c of v.categories) claim(owner,c.id,'category');
+    for(const f of v.fragments) {
+      claim(owner,f.id,'fragment');
+      if (f.subjectId) claim(owner,f.subjectId,dirs.has(compactSourceId(f.subjectId,'category')) ? 'subject' : 'category');
+    }
+    for(const r of v.regions||[]) claim(owner,r.id,'region');
   }
 }

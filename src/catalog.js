@@ -2,7 +2,7 @@ const independentPackage = pkg => Boolean(pkg && !pkg.materialFragmentId && !pkg
 import { createSmartTextScanner, foldSmartKey } from './smart-name-folding.js';
 import { createRegionalPlaceStore } from './regional-place-store.js';
 import { createGeo2Viewport } from './geo2-viewport.js';
-import { suggestPlaceCategories, placeCategoryPath } from './place-category-search.js';
+import { suggestPlaceCategories, placeCategoryChoices, placeCategoryPath } from './place-category-search.js';
 import { isPlaceEntityId, isWorkPlaceId, parseShortPlaceIdQuery } from './place-numbers.js';
 import {requestCache} from './request-cache.js';
 import {mergePlaceTopology} from './place-topology.js';
@@ -1382,6 +1382,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     const nextEdits = normalizePlaceEdits(container.placeEdits), nextSignature = JSON.stringify(nextEdits) + placeEditCategorySignature(currentCategories);
     if (nextSignature !== editSignature) {
       personalState = { placeEdits: nextEdits, activeWorkPlaces:authorPlaces, spatialCategories:currentCategories }; editSignature = nextSignature; supplementVersion++;
+      refreshCategoryChoices();
       syncLivingAreaParents();
       for (const [id, row] of builtinEntities) entities.set(id, projectPersonal(row));
       for (const [id, row] of rawBuiltinEntities) if (entities.has(id)) entities.set(id, projectPersonal(row));
@@ -1486,7 +1487,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     const names=paths.flat().filter(parent=>isLivingAreaSearchParent(parent) || admin.nodes.has(parent.id)).flatMap(parent=>[surfaceNameOf(parent),...registeredAliasesOf(parent)]);
     return matchesPreparedSearchFields(own,tokens,[...context,...prepareSearchFields(names)],requiredOwn);
   }
-  const searchOwnFields = new WeakMap();
+  let searchOwnFields = new WeakMap();
   async function searchSupplements(query, {regionCode,categoryId,entityIds,acrossAddons=false,limit=Infinity,isCurrent=()=>true} = {}) {
     if (!isCurrent()) return [];
     const allowed = Array.isArray(entityIds) ? new Set(entityIds) : null, viewRegions = index.views?.find(v => v.code === regionCode)?.regionCodes;
@@ -1703,7 +1704,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
       if (!response.ok) throw new Error(`全国资料目录读取失败 (${response.status})`);
       index = await response.json(); admin = administration(index);
       for(const node of admin.nodes.values())for(const name of [surfaceNameOf(node),...registeredAliasesOf(node)])registerAdministrativeName(adminSearchTerms,name);
-      for(const c of index.canonicalPlaces?.categories || [])categoryNames.set(c.id,c.name);
+      refreshCategoryChoices();
       indexReferenceBounds();
       countryId = index.identityScheme?.rootId || index.adminNodes?.find(node => node.kind === 'country' && !node.parentId)?.id || countryId;
       navigationRoot = index.identityScheme?.navigationRootId || navigationRoot;
@@ -2228,6 +2229,19 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     }
     return {rows,isolated};
   }
+  // LJ-R79-INDEPENDENT: only the root belongs in the directory slot. Follow saved parents for a recalled name.
+  function independentAncestors(id, rows) {
+    const path = [], seen = new Set();
+    let node = rows.get(id);
+    while (node && !seen.has(node.id) && personalParent(node) === unassignedId) {
+      if (node.unassigned) return node.unassigned.parentId ? null : path;
+      if (node.parents?.length !== 1 || node.parentIsNavigation) break;
+      seen.add(node.id);
+      node = rows.get(node.parents[0].id);
+      if (node) path.push(node.id);
+    }
+    return null;
+  }
   async function unassignedFor(entity) {
     const id = typeof entity === 'string' ? entity : entity?.id;
     await loadIndex();
@@ -2451,6 +2465,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
   async function navigationPath(id, options = {}) {
     if (id === countryId || id === navigationRoot) return [];
     const nodes = await (await getDirectory()).path(id, options);
+    if (options.directory) return nodes;
     return (await Promise.all(nodes.map(hydrateDirectoryNode))).filter(Boolean);
   }
   async function ancestorPaths(id, options = {}) {
@@ -2619,7 +2634,15 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     const offset = options.offset || 0, limit = options.limit || 24;
     return { items: rows.slice(offset, offset + limit), total: rows.length, offset, hasMore: offset + limit < rows.length };
   }
-  let lastCategoryQuery, lastCategoryIndex, lastSuggestions;
+  let lastCategoryQuery, lastSuggestions, categoryChoices;
+  function refreshCategoryChoices() {
+    categoryChoices = placeCategoryChoices(index, personalState.spatialCategories);
+    categoryNames.clear();
+    for (const c of index?.canonicalPlaces?.categories || []) categoryNames.set(c.id,c.name);
+    for (const c of categoryChoices) categoryNames.set(c.id,c.name);
+    searchOwnFields = new WeakMap();
+    lastCategoryQuery = undefined;
+  }
   // LJ-R26-PRIORITY-PREPARATION: the region's public anchors and personal geometry change independently of the camera.
   let viewportSelection;
   const defaultMapStars = new Set(baseData.defaultSettings?.builtinFavoritePlaceIds || []);
@@ -2688,10 +2711,9 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     return selection.geometry;
   }
   function searchCategories(query) {
-    if (lastCategoryQuery !== query || lastCategoryIndex !== index) {
+    if (lastCategoryQuery !== query || !lastSuggestions) {
       lastCategoryQuery = query;
-      lastCategoryIndex = index;
-      lastSuggestions = suggestPlaceCategories(index,query,3);
+      lastSuggestions = suggestPlaceCategories(index,query,3,categoryChoices);
     }
     return lastSuggestions;
   }
@@ -2865,7 +2887,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
         const row = await resolveEntity(id);
         if (row && matches(row)) found.set(row.id, row);
       }
-      const {isolated} = await placePlacements();
+      const {rows,isolated} = await placePlacements();
       for (const node of isolated.values()) {
         if (useCommitted && !committedAuthorPlaces.has(node.id) && !personalPlaces.has(node.id) && !Object.hasOwn(personalState.placeEdits.created, node.id)) continue;
         if (searchHiddenIds.has(node.id)) { found.delete(node.id); continue; }
@@ -2874,7 +2896,11 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
         // Older private records can have registered aliases without a name-surface version.
         found.set(node.id,{...saved,nameSurfaceVersion:1,unassigned:node.unassigned});
       }
-      return [...found.values()].filter(row => !searchHiddenIds.has(row.id));
+      return [...found.values()].filter(row => !searchHiddenIds.has(row.id)).map(row => {
+        if (!rows.has(row.id)) return row;
+        const path = independentAncestors(row.id,rows);
+        return path ? {...row,independentAncestors:path} : row;
+      });
     }, landOverview: () => run('landOverview'), adminBoundary: id => run('adminBoundary', id),
     livingAreaBoundary, hasLivingAreaBoundaryPart, livingAreaDirectory,
     initialRegionCode: () => index?.defaultView || 'metro',

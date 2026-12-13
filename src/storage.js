@@ -1,5 +1,7 @@
 import { normalizeBirdScale } from './ui-preferences.js';
 import { normalizeMaterialLibrary } from './material-library.js';
+import { mergeMaterialNumbers } from './material-number-backup.js';
+import { bindingChoice, bindingKey, bindingMap, importBindingRecord, mergeBindingEdits } from './place-binding-edits.js';
 import { normalizePlaceEdits } from './place-edits.js';
 import { normalizeRailLineEdits } from './rail-line-edits.js';
 import { clearPersonalPlaceShortcuts, normalizePlaceBodyOverrides, normalizePersonalPlaceSnapshots } from './personal-place-data.js';
@@ -302,6 +304,8 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
       if (!isObject(parsed.data)) throw storageError('INVALID_BACKUP', '用户备份缺少内容');
       parsed.data = portableSubApiSettings(parsed.data);
       const incoming = normalizeContainer(parsed.data, { resolveTextSlots: false, importing: true });
+      const renumbered=mergeMaterialNumbers(next.materialLibrary,incoming);
+      if (renumbered.length) changes.materialNumbers=renumbered;
       if(Object.hasOwn(parsed.data,'railLineEdits')){
         for(const [id,line] of Object.entries(incoming.railLineEdits)){
           compare(next.railLineEdits[id],line,{kind:'个人电车线',id,title:line.name});
@@ -341,13 +345,29 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
         }
       }
       if (Object.hasOwn(incoming, 'placeNumberCursor')) next.placeNumberCursor = mergePlaceNumberCursor(next.placeNumberCursor, incoming.placeNumberCursor);
+      const currentLinks=new Map();
+      for (const row of Object.values(next.materialLibrary.bindings)) {
+        if (!currentLinks.has(row.entityId)) currentLinks.set(row.entityId,[]);
+        currentLinks.get(row.entityId).push(row);
+      }
       if (Object.hasOwn(parsed.data, 'placeEdits')) for (const key of ['overrides', 'created']) {
         const added = key === 'created' ? 'placesCreatedAdded' : 'placeEditsAdded', overwritten = key === 'created' ? 'placesCreatedOverwritten' : 'placeEditsOverwritten';
         for (const [id, row] of Object.entries(incoming.placeEdits[key])) {
           summary[Object.hasOwn(next.placeEdits[key], id) ? overwritten : added]++;
-          compare(next.placeEdits[key][id], row, { kind: key === 'created' ? '自建地点' : '地点个人修改', placeId: id });
+          const existing=next.placeEdits[key][id], links=currentLinks.get(id);
+          const merged=mergeBindingEdits(existing,row,links);
+          if (!existing?.bindings && links?.length && row.bindings) {
+            const edits=bindingMap(row.bindings), removed=bindingMap(row.bindingRemovals);
+            for (const [target,old] of bindingMap(links)) {
+              const replacement=edits.get(target);
+              if (replacement || removed.has(target) || !row.bindingRemovals && !row.bindings.length)
+                compare(bindingChoice(old),replacement && bindingChoice(replacement),
+                  {kind:'地点挂接',placeId:id,id:old.id,materialId:old.categoryId,title:next.materialLibrary.categories[old.categoryId]?.name});
+            }
+          }
+          compare(existing, merged, { kind: key === 'created' ? '自建地点' : '地点个人修改', placeId: id });
+          next.placeEdits[key][id]=merged;
         }
-        next.placeEdits[key] = { ...next.placeEdits[key], ...incoming.placeEdits[key] };
       }
       next.customSlots = { ...next.customSlots, ...incoming.customSlots };
       for (const [id, slot] of Object.entries(incoming.customSlots)) {
@@ -360,19 +380,26 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
       if (Object.hasOwn(parsed.data, 'materialLibrary')) {
         for (const key of MATERIAL_MAPS) {
           const current = next.materialLibrary[key], records = incoming.materialLibrary[key];
+          const linkKey=row=>JSON.stringify([row.entityId,bindingKey(row)]);
+          const oldLinks=key==='bindings' && new Map(Object.entries(current).map(([id,row])=>[linkKey(row),id]));
           for (const [id, row] of Object.entries(records)) {
-            const previous = current[id];
+            let previous = current[id];
             const kind = { categories: '词条分类', regions: '适用地域', fragments: '词条片段资料', places: '地点词条资料', bindings: '地点挂接' }[key];
             const description = { kind, id, title: previous?.title || previous?.name || row.title || row.name };
             if (key === 'places') description.placeId = id;
             if (key === 'bindings') {
-              description.placeId = previous?.entityId || row.entityId;
+              const oldId=oldLinks.get(linkKey(row));
+              previous=importBindingRecord(next,incoming,row,current[oldId]);
+              if (oldId && oldId!==id) delete current[oldId];
+              description.placeId = row.entityId;
               const categoryId = previous?.categoryId || row.categoryId;
-              description.title = next.materialLibrary.categories[categoryId]?.name || categoryId;
+              description.materialId=categoryId;
+              description.title = next.materialLibrary.categories[categoryId]?.name;
             }
-            if (Object.hasOwn(current, id)) summary.materialRecordsOverwritten++;
+            if (previous!==undefined) summary.materialRecordsOverwritten++;
             else summary.materialRecordsAdded++;
-            compare(previous, row, description);
+            if (key==='bindings') compare(previous,row,description,(a,b)=>!a.removed && equal(bindingChoice(a),bindingChoice(b)));
+            else compare(previous, row, description);
           }
           next.materialLibrary[key] = { ...current, ...records };
         }

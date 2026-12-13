@@ -9,6 +9,14 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-settings-live{backg
 .lj-settings-live ul{padding-left:20px;overflow-wrap:anywhere}
 #diagReport .lj-setting-group{padding:10px}
 
+#settingsTabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+body[data-layout] #settingsTabs>button{min-width:0;min-height:0;padding:0 2px;white-space:nowrap;font-size:13px}
+@media(max-width:380px){
+  #settingsTabs{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.18fr)}
+  body[data-layout] #settingsTabs>button{padding:0;font-size:clamp(12px,4vw,13px)}
+  #settingsTabs>button.on::after{inset-inline:6px}
+}
+
 /* Elevated Settings Card Visual Hierarchy (Tinted Header + 3.5px Left Accent Bar) */
 body[data-layout="desktop"] #ljSettingsPage .set12-scroll{padding:10px 14px 18px}
 body[data-layout="desktop"] #ljSettingsPage .set12-group{
@@ -40,10 +48,52 @@ body[data-layout="desktop"] #ljSettingsPage .set12-row:nth-of-type(even){backgro
 body[data-layout="desktop"] #ljSettingsPage .set12-copy strong{display:inline-flex;align-items:center;gap:6px}
 body[data-layout="desktop"] #ljSettingsPage .set12-control :is(input[type="text"],input[type="number"],select),.set12-channel input{height:30px;font-size:12.5px}
 
+.lj-common-board{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.lj-common-board>div{display:flex;flex-direction:column;min-width:0;gap:12px;container:settings-column / inline-size}
+body[data-layout="desktop"] .lj-common-board{grid-template-columns:repeat(auto-fit,minmax(min(100%,394px),1fr))}
+body[data-layout="desktop"] #ljSettingsPage .lj-common-board .set12-group,
+body[data-layout] #settingsScroll .lj-common-board .set-group{margin:0}
+body[data-layout="desktop"] #ljSettingsPage .lj-common-board .set12-row{grid-template-columns:minmax(7em,1fr) minmax(0,auto);gap:10px}
+body[data-layout="desktop"] #ljSettingsPage .lj-common-board .set12-row:has(.lj-wrapper-bar){grid-template-columns:minmax(0,1fr) minmax(0,46%)}
+body[data-layout="desktop"] #ljSettingsPage .lj-common-board .set12-row:has(.set12-control>.pkg10-switch){grid-template-columns:minmax(0,1fr) auto}
+body[data-layout="desktop"] #ljSettingsPage .lj-common-board .set12-control select{min-width:0}
+.lj-common-board .lj-work-settings-actions{justify-content:flex-end}
+.lj-common-board .lj-bird-scale-controls{font-size:13px}
+.lj-common-board .lj-bird-scale-controls label{flex-basis:105px}
+.lj-common-channels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.lj-common-channel{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:7px 12px;min-height:42px;cursor:pointer}
+.lj-common-channel:nth-child(even){border-inline-start:1px solid var(--line)}
+.lj-common-channel:nth-child(n+3){border-top:1px solid var(--line)}
+.lj-common-channel:hover{background:var(--hover)}
+.lj-common-channels .lj-common-channel .lj-layer-chip[data-layer]{font-size:14px;font-weight:500;letter-spacing:0;gap:6px;border:0;padding:0;background:none}
+.lj-common-channel .lj-layer-chip::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+body[data-layout] :is(#set12Content,#settingsScroll):is([data-settings-page="common"],[data-settings-page="api"]) :is(.set12-grouphead h3,.set-group>h3){font-size:15px;font-weight:600;letter-spacing:0}
+body[data-layout] :is(#set12Content,#settingsScroll):is([data-settings-page="common"],[data-settings-page="api"]) :is(.set12-savekind,.save-note,.lj-set-group-sub){font-size:13px;font-weight:400;color:var(--muted);background:none;border:0;padding:0}
+body[data-layout] :is(#set12Content,#settingsScroll):is([data-settings-page="common"],[data-settings-page="api"]) :is(.set12-copy strong,.set-label>b){font-weight:500}
+body[data-layout] :is(#set12Content,#settingsScroll):is([data-settings-page="common"],[data-settings-page="api"]) :is(.set12-control select,.input,.lj-wrapper-edit-btn){font-size:13px}
+@container settings-column (max-width:498px){
+  body[data-layout="desktop"] #ljSettingsPage .lj-common-board .set12-row:has(.lj-interface-controls,.lj-work-settings-actions,.lj-bird-scale-controls){grid-template-columns:minmax(0,1fr);gap:4px}
+  .lj-common-board .lj-interface-controls{gap:8px}
+  .lj-common-board .lj-work-settings-actions{justify-content:flex-start}
+  .lj-common-board .set12-control:has(.lj-work-settings-actions){justify-content:flex-start}
+}
+#settingsScroll .lj-common-board .set-row:has(.lj-wrapper-bar,[data-settings-common="theme"],[data-settings-common="layout"],.lj-layout-fixed){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 8px}
+#settingsScroll .lj-common-board .set-row:has(.lj-wrapper-bar)>p{grid-column:1/-1;grid-row:2}
+#settingsScroll .lj-common-board .set-control{margin-top:4px;min-width:0}
+#settingsScroll .lj-common-board .set-control:has(.lj-wrapper-bar,[data-settings-common="theme"],[data-settings-common="layout"]){margin:0}
+#settingsScroll .lj-common-board .set-control:has(.lj-layout-fixed){margin:0;justify-content:flex-end;color:var(--muted)}
+#settingsScroll .lj-common-board .set-control>[data-settings-common="layout"]{min-width:0;padding-inline:2px}
+#settingsScroll .lj-common-board .set-control>[data-settings-common="layout"][aria-pressed="true"]{background:var(--soft);color:var(--accent)}
+@media(max-width:390px){
+  #settingsScroll:is([data-settings-page="common"],[data-settings-page="api"]){padding-inline:8px}
+  .lj-common-channel{padding:6px 8px;min-height:38px}
+  .lj-common-channels .lj-common-channel .lj-layer-chip[data-layer]{font-size:13px;gap:4px}
+  #settingsScroll .lj-common-board .save-note{font-size:12px}
+}
 .lj-interface-controls{display:flex;align-items:center;justify-content:space-between;gap:clamp(8px,2vw,20px);width:100%;min-width:0}
 .lj-wrapper-bar{display:flex;align-items:center;gap:6px;width:100%;min-width:0}
 .lj-wrapper-bar .lj-wrapper-select{flex:1 1 130px;min-width:0}
-.lj-wrapper-bar .lj-wrapper-edit-btn{flex:none;white-space:nowrap;min-height:30px;padding:0 10px;font-size:12.5px}
+.lj-wrapper-bar .lj-wrapper-edit-btn{flex:none;white-space:nowrap;min-height:30px;padding:0 10px;font-size:13px}
 body[data-layout="desktop"] #ljSettingsPage .lj-wrapper-bar .lj-wrapper-edit-btn.on{background:var(--soft);border-color:var(--accent);color:var(--accent);font-weight:650}
 .lj-wrapper-editor{
   display:flex;
@@ -72,7 +122,7 @@ body[data-layout="desktop"] #ljSettingsPage .lj-wrapper-bar .lj-wrapper-edit-btn
 .lj-wrapper-field :is(input,textarea,select):focus{border-color:var(--accent,var(--sea));outline:0;box-shadow:0 0 0 2px var(--soft)}
 .lj-wrapper-editor-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:2px}
 .lj-wrapper-editor-save{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
-.lj-wrapper-editor-actions button{flex:none;white-space:nowrap;min-height:30px;padding:0 10px;font-size:12.5px}
+.lj-wrapper-editor-actions button{flex:none;white-space:nowrap;min-height:30px;padding:0 10px;font-size:13px}
 .lj-wrapper-dirty-pill{
   display:inline-flex;align-items:center;padding:3px 8px;border-radius:5px;
   background:#fff4d4;border:1px solid rgba(180,83,9,.42);color:#7c3a04;
@@ -85,21 +135,21 @@ body[data-layout="desktop"] #ljSettingsPage .lj-wrapper-bar .lj-wrapper-edit-btn
   border-inline-start:3.5px solid #c26510;background:#fff6dc;color:#743503;font-size:13px;font-weight:600;
 }
 .lj-wrapper-unsaved-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
-.lj-wrapper-unsaved-actions button{min-height:28px!important;padding:0 10px!important;font-size:12.5px!important}
+.lj-wrapper-unsaved-actions button{min-height:28px!important;padding:0 10px!important;font-size:13px!important}
 :is(body[data-theme="night"],.v7[data-theme="night"],.device.night) :is(.lj-wrapper-dirty-pill,.lj-wrapper-unsaved-bar){
   background:#372a18;border-color:#9e773e;color:#fde3a1;
 }
 body[data-layout="mobile"] .lj-settings-live .mobile-reading-options{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px}
 body[data-layout="mobile"] .lj-settings-live .mobile-reading-options>label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13px;color:var(--muted)}
-.lj-interface-controls .lj-entry-setting{display:inline-flex;align-items:center;gap:7px;min-width:0;min-height:30px;font-size:13px;line-height:1.35;color:var(--ink);cursor:pointer}
+.lj-interface-controls .lj-entry-setting{display:inline-flex;align-items:center;gap:7px;min-width:min-content;min-height:30px;font-size:13px;line-height:1.35;color:var(--ink);cursor:pointer}
 .lj-entry-setting>span{word-break:keep-all;text-align:start}
 .lj-entry-setting>button{flex:none}
-.lj-interface-controls select{flex:0 0 auto}
+.lj-interface-controls select{flex:none}
 .set-control:has(>.lj-interface-controls){container:lj-interface-mode / inline-size}
 @container lj-interface-mode (max-width:310px){
   .lj-interface-controls{gap:6px}
   .lj-interface-controls .lj-entry-setting{gap:4px;font-size:12px}
-  body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-settings-live .lj-interface-controls select{font-size:11.5px;padding-inline:4px}
+  body[data-layout] #settingsScroll[data-settings-page="common"] .lj-interface-controls select.input{max-width:calc(100% - 128px);font-size:12px;padding-inline:4px}
 }
 
 /* 4 Reading Channel Sub-Cards with Layer Accent Bars & Semantic Priority/Exclude Pills */
@@ -190,7 +240,7 @@ body[data-layout="mobile"] .lj-settings-live .mobile-reading-channel>b{display:i
   gap:10px;
   min-height:46px;
   padding:6px 14px;
-  background:color-mix(in srgb,var(--warn-soft) 52%,var(--panel));
+  background:color-mix(in srgb,var(--warn) 7%,var(--panel));
   border-top:1px solid color-mix(in srgb,var(--warn) 48%,var(--control-line));
   box-shadow:0 -4px 14px rgba(15,32,43,.09);
   z-index:16;
@@ -207,15 +257,20 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-settings-float-save
 .lj-settings-savebar-msg{
   flex:1;
   min-width:0;
-  font-size:12.5px;
-  font-weight:650;
+  font-size:13px;
+  font-weight:500;
   color:var(--warn);
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
 }
 .lj-settings-savebar-btns{display:flex;align-items:center;gap:6px;flex:none}
-.lj-settings-savebar-btns button{min-height:var(--lj-action-size,28px)!important;padding:0 10px!important;font-size:12.5px!important}
+.lj-settings-savebar-btns button{min-height:var(--lj-action-size,28px)!important;padding:0 10px!important;font-size:13px!important}
+.lj-save-summary{display:none}
+@media(max-width:510px){
+  .lj-settings-savebar-msg .lj-save-detail{display:none}
+  .lj-settings-savebar-msg .lj-save-summary{display:inline}
+}
 
 /* Independent Collapsible Cards for Map Icons vs Peer Place Quotas */
 .lj-settings-fold-card{
@@ -500,39 +555,48 @@ body[data-layout="portrait"] .lj-backup-guide select{grid-column:1/-1}
 .lj-smart-tooltip-pop[hidden]{display:none!important}
 
 .lj-set-group-sub{font-size:12px;color:var(--muted);font-weight:400;margin-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lj-set-head-btn{margin-left:auto;min-height:26px!important;padding:0 10px!important;font-size:12px!important;white-space:nowrap}
+.lj-set-head-btn{margin-left:auto;min-height:26px!important;padding:0 10px!important;font-size:13px!important;white-space:nowrap}
 .lj-mob-head-flex{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.lj-mob-head-action{min-height:25px!important;padding:0 8px!important;font-size:11.5px!important;white-space:nowrap}
+.lj-mob-head-action{min-height:25px!important;padding:0 8px!important;font-size:13px!important;white-space:nowrap}
 
 .lj-mode-subrow{
   background:color-mix(in srgb,var(--soft) 45%,var(--panel))!important;
   border-left:3px solid var(--accent);
 }
-.lj-subrow-accent{color:var(--accent);font-weight:650;font-size:12.5px}
+.lj-subrow-accent{color:var(--accent);font-weight:650;font-size:13px}
 .lj-cast-mode-seg{display:inline-flex;border:1px solid var(--control-line,var(--line));border-radius:5px;overflow:hidden;background:var(--surface-alt,var(--paper))}
 .lj-cast-mode-seg button{
   border:0;border-right:1px solid var(--line);border-radius:0;
   background:transparent;color:var(--ink);
-  min-height:29px;padding:0 10px;font-size:12.5px;cursor:pointer;white-space:nowrap;
+  min-height:29px;padding:0 10px;font-size:13px;cursor:pointer;white-space:nowrap;
 }
 .lj-cast-mode-seg button:last-child{border-right:0}
-.lj-cast-mode-seg button.on{background:var(--accent);color:var(--on-accent,#fff);font-weight:680}
+.lj-cast-mode-seg button.on{background:var(--soft);color:var(--accent);font-weight:600;box-shadow:inset 0 -2px var(--accent)}
 body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-cast-mode-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
 body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-farfloor-controls .lj-cast-mode-seg{grid-template-columns:repeat(2,minmax(0,1fr))}
-body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-cast-mode-seg button{padding:0 4px;font-size:12px;text-align:center}
+body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-cast-mode-seg button{padding:0 4px;font-size:13px;text-align:center}
 
 .lj-task-binding .lj-subapi-slot-select{flex:1 1 11rem;min-width:0;max-width:100%}
 .lj-task-effort{display:inline-flex;align-items:center;gap:5px;max-width:100%;white-space:nowrap}
 .lj-task-effort select{min-width:0;max-width:100%}
+#settingsScroll .lj-task-effort-select{height:30px;padding-inline:6px;border:1px solid var(--control-line);border-radius:5px;color:var(--ink);background:var(--editor-bg,var(--panel));font:inherit;font-size:13px}
+#settingsScroll [data-settings-common="castNarrativeIdentity"],#settingsScroll .lj-world-setting-choice{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#settingsScroll .lj-fuzzy-sub-controls:has([data-settings-common="preSendFastSemanticTimeoutSec"]) .lj-subapi-slot-select{flex:1 1 11rem}
+#settingsScroll [data-settings-common="preSendFastSemanticTimeoutSec"]{max-width:10em}
+#settingsScroll .lj-task-binding{gap:5px 7px}
+#settingsScroll .lj-task-binding .lj-subapi-slot-select{flex-basis:150px}
+#settingsScroll .set-control:has(.lj-task-binding){margin-top:4px}
+#settingsScroll[data-settings-page="api"] .set-row:has(>.set-control>.switch){display:flex;align-items:center;justify-content:space-between;gap:8px}
+#settingsScroll[data-settings-page="api"] .set-control:has(>.switch){margin:0}
 .lj-farfloor-controls,.lj-fuzzy-sub-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;width:100%;justify-content:flex-end}
 body:is([data-layout="portrait"],[data-layout="mobile"]) :is(.lj-farfloor-controls,.lj-fuzzy-sub-controls){justify-content:stretch}
 .lj-subapi-slot-select{min-width:220px;max-width:100%}
 body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-subapi-slot-select{min-width:0;width:100%}
-.lj-subapi-idle-note{padding:9px 12px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line)}
+.lj-subapi-idle-note{padding:9px 12px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line)}
 
 .lj-api-drawers-box{padding:10px 12px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--surface-alt) 55%,var(--panel))}
-.lj-api-drawers-caption{font-size:12px;font-weight:650;color:var(--muted);margin-bottom:7px}
-.lj-api-empty-drawer{padding:10px 12px;margin-bottom:8px;border:1px dashed var(--control-line,var(--line));border-radius:6px;background:var(--panel);font-size:12.5px;color:var(--muted)}
+.lj-api-drawers-caption{font-size:13px;font-weight:650;color:var(--muted);margin-bottom:7px}
+.lj-api-empty-drawer{padding:10px 12px;margin-bottom:8px;border:1px dashed var(--control-line,var(--line));border-radius:6px;background:var(--panel);font-size:13px;color:var(--muted)}
 .lj-api-drawer{border:1px solid var(--control-line,var(--line));border-radius:6px;background:var(--panel);margin-bottom:7px;overflow:visible}
 .lj-api-drawer:last-child{margin-bottom:0}
 .lj-api-drawer[data-open="true"]{border-color:color-mix(in srgb,var(--accent) 55%,var(--control-line))}
@@ -545,15 +609,25 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-subapi-slot-select{
 .lj-api-drawer[data-open="true"]>.lj-api-drawer-head{border-bottom:1px solid var(--line);border-radius:6px 6px 0 0;background:color-mix(in srgb,var(--soft) 45%,var(--panel))}
 .lj-api-drawer-head:hover{background:var(--hover)}
 .lj-api-drawer-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;flex:1}
-.lj-api-drawer-title strong{font-size:13px;color:var(--accent)}
-.lj-api-drawer-title strong.is-muted{color:var(--muted);font-size:12.5px}
+.lj-api-drawer-title strong{max-width:100%;min-width:0;overflow-wrap:anywhere;font-size:14px;font-weight:600;color:var(--ink)}
+.lj-api-drawer-title strong.is-muted{color:var(--muted);font-size:13px}
 .lj-api-drawer-actions{display:flex;align-items:center;gap:7px;flex:none}
-.lj-api-expand-hint{font-size:12px;font-weight:650;color:var(--accent);white-space:nowrap}
+@media(max-width:500px){
+  .lj-api-drawers-box,.lj-api-drawer-body{padding:8px}
+  .lj-api-drawer-head{padding:6px 8px;gap:6px}
+  .lj-api-drawer:not(.is-tavern)>.lj-api-drawer-head{align-items:start}
+  .lj-api-drawer-actions{flex-direction:column-reverse;align-items:flex-end;gap:6px}
+  .lj-api-drawer-actions .lj-api-expand-hint{padding:2px 0}
+  .lj-api-drawer-title{gap:4px}
+  .lj-api-drawer-title strong{flex-basis:100%}
+  .lj-api-field .lj-api-model-row>input{min-width:0}
+}
+.lj-api-expand-hint{font-size:13px;font-weight:500;color:var(--accent);white-space:nowrap}
 .lj-api-expand-hint.is-muted{color:var(--muted);font-weight:500}
-.lj-api-mini-btn{min-height:25px!important;padding:0 8px!important;font-size:11.5px!important;white-space:nowrap}
+.lj-api-mini-btn{min-height:25px!important;padding:0 8px!important;font-size:13px!important;white-space:nowrap}
 .lj-api-pill{
-  display:inline-flex;align-items:center;padding:1px 7px;border-radius:99px;
-  font-size:11px;font-weight:600;line-height:1.45;
+  display:inline-flex;align-items:center;padding:1px 5px;border-radius:4px;
+  font-size:13px;font-weight:400;line-height:1.4;max-width:100%;overflow-wrap:anywhere;
   background:var(--surface-alt);border:1px solid var(--line);color:var(--ink);
 }
 .lj-api-pill[hidden]{display:none!important}
@@ -563,7 +637,7 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-subapi-slot-select{
 
 .lj-api-drawer-body{padding:10px 12px;display:flex;flex-direction:column;gap:9px;background:var(--panel);border-radius:0 0 6px 6px}
 .lj-api-drawer-body.is-tavern-list{gap:5px;padding:8px 10px}
-.lj-api-tavern-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;border:1px solid var(--line);border-radius:5px;font-size:12.5px}
+.lj-api-tavern-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;border:1px solid var(--line);border-radius:5px;font-size:13px}
 .lj-api-config-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:8px}
 .lj-api-checks{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .lj-api-advanced{min-width:0}
@@ -571,7 +645,7 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-subapi-slot-select{
 .lj-api-advanced p,.lj-api-drawer-body small{font-size:13px;line-height:1.45;overflow-wrap:anywhere}
 .lj-api-advanced [data-subapi-error]{color:var(--warn)}
 .lj-api-advanced [data-subapi-error]:empty{display:none}
-.lj-api-field{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:12px;font-weight:600;color:var(--ink)}
+.lj-api-field{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:13px;font-weight:600;color:var(--ink)}
 .lj-api-field :is(input,select,textarea){
   width:100%;min-width:0;height:31px;box-sizing:border-box;padding:0 8px;
   border:1px solid var(--control-line,var(--line));border-radius:5px;
@@ -590,17 +664,17 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-subapi-slot-select{
 }
 .lj-api-model-pop[hidden]{display:none!important}
 .lj-api-model-pop-head{display:flex;gap:5px;align-items:center;margin-bottom:5px}
-.lj-api-model-pop-head input{flex:1;height:27px;font-size:12px}
+.lj-api-model-pop-head input{flex:1;height:27px;font-size:13px}
 .lj-api-model-list{max-height:200px;min-height:0;overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
 .lj-api-model-item{
   border:0;border-radius:4px;background:transparent;color:var(--ink);
-  padding:4px 8px;text-align:left;font-size:12px;cursor:pointer;white-space:normal;overflow-wrap:anywhere;flex:none;
+  padding:4px 8px;text-align:left;font-size:13px;cursor:pointer;white-space:normal;overflow-wrap:anywhere;flex:none;
 }
 .lj-api-model-item:hover,.lj-api-model-item.is-on{background:var(--soft);color:var(--accent);font-weight:650}
-.lj-api-model-empty{padding:8px;font-size:12px;color:var(--muted);text-align:center}
+.lj-api-model-empty{padding:8px;font-size:13px;color:var(--muted);text-align:center}
 
 .lj-api-drawer-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:7px;border-top:1px solid var(--line)}
-.lj-api-check{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;cursor:pointer}
+.lj-api-check{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer}
 .lj-api-check input{accent-color:var(--accent);width:15px;height:15px}
 .lj-api-foot-btns{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
 .lj-api-del-btn{color:var(--origin,#ad4338)!important}
@@ -611,7 +685,7 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-subapi-slot-select{
 .lj-task-prompt-toolbar,.lj-task-prompt-footer {display:flex;flex-wrap:wrap;gap:8px;align-items:end;justify-content:space-between}
 .lj-task-prompt-toolbar label {flex:1 1 190px}
 .lj-task-prompt-editor :is(textarea,select) {box-sizing:border-box;width:100%;max-width:100%}
-.lj-task-prompt-footer small {flex:1 1 170px;color:var(--muted)}
+.lj-task-prompt-footer small {font-size:13px;flex:1 1 170px;color:var(--muted)}
 .lj-persona-head,.lj-persona-toggle,.lj-prompt-actions {display:flex;align-items:center;gap:8px}
 .lj-persona-head {justify-content:space-between;font-size:13px;font-weight:600}
 #lj-task-persona-fields:not([hidden]) {display:grid;gap:8px}
@@ -619,8 +693,8 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-subapi-slot-select{
 .lj-persona-toggle input {accent-color:var(--accent)}
 .lj-prompt-actions {flex-wrap:wrap}
 .lj-task-slot-chips {display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0}
-.lj-task-slot-chips span {font-size:12px;color:var(--muted)}
-.lj-task-slot-chips button {font:inherit;font-size:12px;max-width:100%;white-space:normal;overflow-wrap:anywhere;padding:3px 7px;border:1px solid var(--control-line);border-radius:5px;background:var(--panel);color:var(--ink);cursor:pointer}
+.lj-task-slot-chips span {font-size:13px;color:var(--muted)}
+.lj-task-slot-chips button {font:inherit;font-size:13px;max-width:100%;white-space:normal;overflow-wrap:anywhere;padding:3px 7px;border:1px solid var(--control-line);border-radius:5px;background:var(--panel);color:var(--ink);cursor:pointer}
 .lj-task-slot-chips button:is(:focus-visible,:hover) {border-color:var(--accent);color:var(--accent)}
 .lj-task-prompt-editor [data-task-prompt-format] {background:transparent;font-family:ui-monospace,monospace;line-height:1.45}
 .lj-task-prompt-editor [data-task-prompt-warning] {color:#81600a;overflow-wrap:anywhere}

@@ -1,3 +1,4 @@
+import { jumpLabel } from './jump-label.js';
 import { clampPlaceCount, expansionCountLimits, normalizePlaceExpansion, summaryLimits } from '../src/place-expansion-options.js';
 import { createLivingAreaExpansion, renderLivingAreaExpansion } from '../src/living-area-expansion.js';
 import { TIME_BAND_LABELS } from '../src/peer-time-weights.js';
@@ -443,7 +444,7 @@ export function renderExpansionQuickviewInner(settings = {}, previewState = {}) 
     ).join('') +
     `</div>`;
 
-  return `<div class="lj-expand-quick-bar">${sourceBtns}${scopeBtns}<button type="button" class="lj-quota-quiet lj-expand-full-link" data-expansion-preview>完整诊断预览 →</button></div>` +
+  return `<div class="lj-expand-quick-bar">${sourceBtns}${scopeBtns}<button type="button" class="lj-quota-quiet lj-expand-full-link" data-expansion-preview>${jumpLabel('settings','diagnostic','查看诊断')}</button></div>` +
     `<div class="lj-expand-quick-meta"><span>${esc(sourceBanner)} · <strong>${esc(snippet.objectLine)}</strong></span><span class="lj-expand-quick-pill">${esc(snippet.statsPill)}</span></div>` +
     `<pre class="lj-expand-quick-body${snippet.isEmpty ? ' is-empty' : ''}">${esc(snippet.text)}</pre>`;
 }

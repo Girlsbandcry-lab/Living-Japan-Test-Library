@@ -19,6 +19,9 @@ export function workbenchSpatialDescriptor(row) {
     if (row[key] !== undefined) category[key] = row[key];
   }
   if (row.activationKeywords) category.activationKeywords = [...row.activationKeywords];
+  for (const key of ['subjectConditions','subjectCalendar','transitionMinutes']) {
+    if (row[key] !== undefined) category[key]=structuredClone(row[key]);
+  }
   return category;
 }
 export function workbenchSpatialTree(draft = {}, bridge) {

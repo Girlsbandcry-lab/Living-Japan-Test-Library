@@ -11,7 +11,10 @@ export function drillButtonClass(count) {
 export function renderDrillButton(count, attributes = '', relation = '下级') {
   if (count !== null && !(count > 0)) return '';
   const label = count === null ? '进入'+relation : `进入${relation}（${count}）`;
-  return `<button type="button" class="${drillButtonClass(count)}" ${attributes} title="${label}" aria-label="${label}">${drillButtonInnerHTML(count,relation)}</button>`;
+  const inner = count === null && relation === '目录'
+    ? '<span class="lj-drill-count">进入</span><span class="lj-drill-chevron" aria-hidden="true">›</span>'
+    : drillButtonInnerHTML(count,relation);
+  return `<button type="button" class="${drillButtonClass(count)}" ${attributes} title="${label}" aria-label="${label}">${inner}</button>`;
 }
 
 export function drillSlotKindForCounts(counts) {

@@ -47,6 +47,11 @@ body[data-layout="desktop"] .lj-place-editor .lj-type-sheet-search [data-type-cl
 .lj-type-sheet [data-type-form] :is(select,input){width:100%;min-width:0;box-sizing:border-box;color:var(--pt-ink);background:var(--pt-aside);border:1px solid var(--pt-line);padding:5px}
 .lj-type-sheet [data-type-form]>div{display:flex;justify-content:flex-end;gap:6px}
 .lj-type-sheet [data-type-form] [role=status]:empty{display:none}
+.lj-place-editor .lj-type-sheet-backdrop .lj-type-sheet :is(button,small,p,.lj-type-sheet-note,[data-type-form] label,.lj-container-custom label){font-size:13px;font-weight:400}
+body[data-layout] .lj-place-editor .lj-type-sheet :is(button,select,.lj-type-sheet-head strong){font-weight:400!important}
+.lj-place-editor .lj-type-sheet:has([data-type-form]) :is(.lj-type-sheet-note,[data-type-new]){display:none}
+.lj-place-editor .lj-type-sheet [data-type-form] [type=submit]{color:#fff;background:#1b5c9e;border-color:#1b5c9e}
+body[data-theme="night"] .lj-place-editor .lj-type-sheet [data-type-form] [type=submit]{color:#f0f6fc;background:#244d79;border-color:var(--accent)}
 .lj-type-sheet :is(.lj-type-sheet-search,.lj-type-sheet-groups,.lj-type-sheet-leaves)[hidden]{display:none}
 .lj-type-board-open .lj-type-sheet-leaves {padding:8px}
 .lj-container-groups,.lj-container-tier>div,.lj-container-custom>div {display:flex;align-items:center;flex-wrap:wrap;gap:4px}

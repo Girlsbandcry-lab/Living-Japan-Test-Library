@@ -147,12 +147,15 @@ export function createRegionalPlaceStore({spec,read,project}) {
           }
           return rows[index];
         }
-        let nodes, members, reserveNames;
+        let nodes, members, reserveNames, reserveLengths;
         const entry = {
           rowAt,byId,bytes:table.jsonBytes || rows.length*550,
           get rows() {
             if (preparedCount < rows.length) for (let i=0;i<rows.length;i++) rowAt(i);
             return rows;
+          },
+          get reserveLengths() {
+            return reserveLengths ||= [...new Set(Array.from(this.reserveNames.keys(), key=>key.length))].sort((a,b)=>b-a);
           },
           get reserveNames() {
             if (!reserveNames) {
@@ -254,7 +257,7 @@ export function createRegionalPlaceStore({spec,read,project}) {
     return [...ids];
   }
 
-  async function resolveReserveInScope(value,{adminNodeId,parentId}={}) {
+  async function resolveReserveInScope(value,{adminNodeId,parentId,addressPrefix=false}={}) {
     const key = normalizeSearchText(value);
     if (!key || !adminNodeId && !parentId) return null;
     let scopedTables = reserveTablesByAdmin.get(adminNodeId) || [];
@@ -265,18 +268,23 @@ export function createRegionalPlaceStore({spec,read,project}) {
         for (const district of locator.crossDistricts?.[parentId] || []) relevant.add(district);
       scopedTables = [...relevant].flatMap(district => reserveTablesByDistrict.get(district) || []);
     }
-    let found = null;
+    // A pasted address may run straight into dialogue. Test indexed name lengths once per local table.
+    let found = null, longest = 0, ambiguous = false;
     for (const table of scopedTables) {
       const entry = await tableAt(table.path);
-      for (const index of entry.reserveNames.get(key) || []) {
-        const row = entry.rowAt(index);
-        if (adminNodeId && row.adminNodeId!==adminNodeId) continue;
-        if (parentId && ![...row.parents.map(idOf),...(row.activationParentIds || []),row.parentLargeAreaId,row.parentSmallAreaId].includes(parentId)) continue;
-        if (found) return null;
-        found = row;
+      for (const length of addressPrefix ? entry.reserveLengths : [key.length]) {
+        if (length<longest) break;
+        if (length>key.length) continue;
+        for (const index of entry.reserveNames.get(key.slice(0,length)) || []) {
+          const row = entry.rowAt(index);
+          if (adminNodeId && row.adminNodeId!==adminNodeId) continue;
+          if (parentId && ![...row.parents.map(idOf),...(row.activationParentIds || []),row.parentLargeAreaId,row.parentSmallAreaId].includes(parentId)) continue;
+          if (length>longest) { found=row; longest=length; ambiguous=false; }
+          else if (row.id!==found.id) ambiguous=true;
+        }
       }
     }
-    return found;
+    return ambiguous ? null : found;
   }
 
   async function activationVocabulary() {

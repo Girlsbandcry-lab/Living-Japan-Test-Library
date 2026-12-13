@@ -10,7 +10,8 @@ const selectedMap = { retainPages:['map','fullmap'], fallbackTarget:'[data-map-q
 const exclusive = { authorOnly:true, fallbackTarget:['[data-exclusive-action="edit"]','[data-exclusive-action="create"]',regionEntry], missingHint:'先在地区页选中具体地点，往下滑到「点位专属条件词条」点「编辑」或「＋新增专属词条」。' };
 const editing = tab => ({ authorOnly:true, open:'place:'+tab, fallbackTarget:editorEntry, missingHint:'先在地区页选中可编辑的地点点「编辑」，或点「＋新增」打开空白草稿；手头已有的草稿不会丢。' });
 const reading = { open:'material-detail', fallbackTarget:['[data-material-read]','.lj-material-search input'], missingHint:'先点词条名打开详情。要进入子目录，点「下辖」旁的箭头。' };
-const condition = { open:'conditions', authorOnly:true, fallbackTarget:['[data-slice-add]','[data-detail-action="edit-slice"]','[data-detail-action="add-slice"]','[data-material-read]'], missingHint:'在词条详情点切片旁的「编辑」，或点「＋ 新增条件切片」。进入编辑页后点切片短名就能展开条件。' };
+const subjectSettings = { open:'material-edit', authorOnly:true, fallbackTarget:['[data-slice-return]','[data-detail-action="edit"]','[data-material-read]'], missingHint:'在词条详情点「编辑词条」。正在改某条切片时，先返回切片速览。' };
+const condition = { open:'conditions', authorOnly:true, fallbackTarget:['[data-edit-slice]','[data-slice-add]','[data-detail-action="edit-slice"]','[data-detail-action="add-slice"]','[data-material-read]'], missingHint:'在详情或编辑页的切片速览里选一条点「编辑」，也可以点「＋ 新增条件切片」。' };
 const narrow = ui => ui.layout !== 'desktop';
 
 // LJ-DETAILED-GUIDE-20261204: eleven live walkthroughs with human phrasing, popover hygiene and modal-aware highlighting.
@@ -356,7 +357,7 @@ const groups = {
   packages:[
     step('package','#pkg10Roots,#packageRoots',"四类词条与目录",
       "点名称看详情，点「下辖」旁的箭头进下一层。天气与环境先选大类，再选地区。",
-      "标题旁是基底和所有切片的总字数。目录有自己的正文时，单列泛类兜底字数。"),
+      "目录统计有正文的词条数。全关和部分停用分开列，多个切片仍算一个词条。词条旁是基底和切片的总字数。"),
     step('package','.lj-material-row [data-material-toggle]',"整组与本条开关",
       "关「整组」会停用整个目录。天气最外层管各地，进入地区后只管当地。关一条词条时，基底和所有切片一起停。",
       "再打开时保留各段原来的开关。只想停用目录自己的兜底正文，可以单独关掉详情里的兜底开关。"),
@@ -368,7 +369,7 @@ const groups = {
       "如果打开后仍显示「上级已停用」，点名称查看是哪个目录关着。"),
     step('package',['.lj-mat-compare > summary','[data-material-detail] h2'],"在同一页读完基底与条件切片",
       "横版在右栏读，竖版和手机点名称进入详情。每段正文都标出了来源，改过的内置正文可以展开「对照原文」。",
-      "查看原文不会覆盖改稿。切片多时可先折叠正文，按短名和条件找需要的那张卡。",
+      "查看原文不会覆盖改稿。天气与环境或超过六条的切片先显示条件。点短名看单条，点「全部展开」看全文。",
       {...reading,key:'reader'}),
     step('package','.lj-mat-head [data-material-toggle]',"在详情里开关本项",
       "标题旁的总开关和列表同步。只想暂停其中一段时，保持总开关开启，再关掉那张卡上的开关。",
@@ -400,7 +401,7 @@ const groups = {
       {open:'material-add',authorOnly:true,fallbackTarget:'[data-material-action="add"]',missingHint:'在目标目录点「＋新增」。'}),
     step('package','[data-slice-add],[data-detail-action="add-slice"]',"给词条添加条件切片",
       "点「＋ 新增条件切片」，给这段文字起一个短名，例如「夜樱亮灯」。",
-      "填好条件和正文，可以继续添加、调序，最后一起保存。",
+      "单独编辑这条切片的条件和正文。返回切片速览还能继续添加、调序，最后一起保存。",
       {open:'material-edit',authorOnly:true,fallbackTarget:'[data-material-action="add"]',missingHint:'在一条独立词条的详情或编辑页里查看。'}),
     step('package','[data-material-action="realm-calendar"],[data-me-calendar],dialog[data-realm-editor] [name="scope"]',"地区与历法（作者）",
       "选择板块默认或一个具体地区，可设当地历法、日照和特殊天象。",
@@ -418,45 +419,49 @@ const groups = {
   conditions:[
     step('package','[data-detail-action="edit-slice"],[data-detail-action="add-slice"]',"从词条详情进入切片编辑",
       "在想改的切片卡上点「编辑」，或点「＋ 新增条件切片」。",
-      "同一词条的所有切片都在这页。点短名展开相应的条件和正文。",
+      "每次只编辑一条切片。也可以先点「编辑词条」，在切片速览中搜索短名。",
       {...reading,authorOnly:true}),
     step('package','[data-material-editor] [name="headingMode"]',"提示词标题显示方式",
       "在词条的归属与唤醒设置里选展示全名、按分类名合并或隐藏标题。",
       "这个选择适用于整个词条。选展示全名时可以另填展示名。",
-      condition),
+      subjectSettings),
     step('package','[data-material-editor] [name="activationKeywords"]',"独立有效词与场内有效触发词",
       "词条上的独立有效词每行填一个，用来唤醒整个词条。只在特定场所生效的词，填到相应切片的「场内有效触发词」。",
       "例如把「进后厨」填在餐馆的切片里。需要先命中餐馆，再提到「进后厨」，单提这句话不会在别处触发。",
-      condition),
-    step('package','[data-slice-row][open] [data-slice-title]',"留空的条件不限，填过的要同时满足",
-      "只填场内词时，仍须在对应场所提到它。再填日期、时段或天气，就要一起满足。",
-      "比如同时选了四月和小雨，四月晴天或六月小雨都不会带出这段。",
-      condition),
+      subjectSettings),
     step('package','[data-material-editor] [name="regionId"]',"适用地区与历法",
       "天气与环境、节庆与活动在词条上选适用地区，通用内容可选不限地域。",
       "可以在旁边打开地区历法，查看当地如何分月、划分时段。",
-      {...condition,missingHint:'在天气或活动词条的编辑页查看适用地区。'}),
-    step('package','[data-slice-row][open] [data-checks="months"],[data-slice-row][open] [data-checks="seasons"]',"当地季节、月份与上中下旬",
+      {...subjectSettings,missingHint:'在天气或活动词条的编辑页查看适用地区。'}),
+    step('package','[data-slice-search],[data-edit-slice],[data-slice-add]',"在切片速览里找到要改的一条",
+      "切片多时先搜短名，再点对应行的「编辑」。",
+      "单片编辑页可以切换到上一条或下一条。返回速览会保留当前修改，最后点「保存」一起写入。",
+      subjectSettings),
+    step('package','[data-slice-row] [data-slice-title]',"留空的条件不限，填过的要同时满足",
+      "只填场内词时，仍须在对应场所提到它。再填日期、时段或天气，就要一起满足。",
+      "比如同时选了四月和小雨，四月晴天或六月小雨都不会带出这段。",
+      condition),
+    step('package','[data-slice-row] [data-checks="months"],[data-slice-row] [data-checks="seasons"]',"当地季节、月份与上中下旬",
       "月份和上中下旬可以多选。只分季节的地区会显示季节选项。",
       "聊天只提到「四月上旬」时，可以按上旬匹配。",
       condition),
-    step('package','[data-slice-row][open] [name="startDate"],[data-slice-row][open] [name="endDate"]',"起止月日与跨年",
+    step('package','[data-slice-row] [name="startDate"],[data-slice-row] [name="endDate"]',"起止月日与跨年",
       "像年末年初的市集，可以把起止月日写成 12-26 至 01-07，首尾两天都算在内。",
       "如果同时还勾了月份或星期，会一起核对。",
       condition),
-    step('package','[data-slice-row][open] [data-checks="weekdays"]',"星期或循环日",
+    step('package','[data-slice-row] [data-checks="weekdays"]',"星期或循环日",
       "只在周末摆摊的集市可以勾选周六和周日。使用循环日的地区，按当地历法选择。",
       "不选代表每天都可用。",
       condition),
-    step('package','[data-slice-row][open] [name="timePreset"]',"按当地时制填写时段",
+    step('package','[data-slice-row] [name="timePreset"]',"按当地时制填写时段",
       "选时段可自动填写起止时刻。使用十二时辰或自然八时段的地区，会显示对应的当地选项。",
       "手动微调后，按保存的具体时刻判断。",
       condition),
-    step('package','[data-slice-row][open] [name="startTime"],[data-slice-row][open] [name="endTime"]',"精确时刻与跨午夜场次",
+    step('package','[data-slice-row] [name="startTime"],[data-slice-row] [name="endTime"]',"精确时刻与跨午夜场次",
       "把开始填成 22:00、结束填成 05:00 就代表跨过零点的夜场。",
       "不限制时刻时，清空两格即可。",
       condition),
-    step('package','[data-slice-row][open] [data-checks="weatherTypes"]',"适用天气与自定义天象",
+    step('package','[data-slice-row] [data-checks="weatherTypes"]',"适用天气与自定义天象",
       "选择这段正文适用的天气。当地历法另有血月、瘴气雾等特殊天象时，也可以勾选。",
       "不选表示不限天气。选了多项时，遇到其中任意一种天气即可。最后点「保存」。",
       condition),
@@ -728,8 +733,8 @@ export function guideRectInDocument(target, destination) {
 }
 
 const openSelectors = {
-  'material-detail':'[data-material-read]', 'material-edit':'[data-detail-action="edit"]',
-  conditions:'[data-slice-row] > summary,[data-detail-action="edit-slice"],[data-detail-action="edit"]',
+  'material-detail':'[data-material-read]', 'material-edit':'[data-slice-return],[data-detail-action="edit"]',
+  conditions:'[data-edit-slice],[data-detail-action="edit-slice"]',
   'material-add':'[data-material-action="add"]',
   'bindings-add':'[data-pm-action="add"]', 'binding-preview':'[data-pm-action="preview"]',
   pick:'[data-place-edit="pick"]', quotas:'[data-place-category-mode="introductions"]',
@@ -764,7 +769,6 @@ export async function openGuideStep(ui, entry, {document:doc=globalThis.document
     if(!entity)return note('先在地点清单选中一个对象，或点“＋新增”查看空白表单。');
     await ui.placeEditor.open(entity,{tab});return Boolean(ui.state.placeEditor);
   }
-  if(action==='conditions'&&target?.matches('[data-slice-row] > summary')){target.parentElement.open=true;return true;}
   if(!target||target.disabled||target.getAttribute?.('aria-disabled')==='true')return note(entry.missingHint||'请先打开讲解中所说的入口。');
   const info=target.closest('details');if(info)info.open=true;
   if(action==='expansion')return true;

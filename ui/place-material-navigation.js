@@ -1,6 +1,13 @@
 import { materialCategoryNodeId, materialPackageId, defaultMaterialRegion } from '../src/material-library.js';
 import {materialBindingTarget} from '../src/material-subject-targets.js';
 
+export function placeMaterialDestination(library,category,regionId) {
+  const ids=category.fragmentIds;
+  if (!ids?.length) return materialCategoryNodeId(category.id);
+  const fragmentId=regionId && ids.find(id=>library.fragments[id]?.regionId===regionId);
+  return materialPackageId(fragmentId || ids[0]);
+}
+
 export function createPlaceMaterialNavigation(ui) {
   let navigating = false, returning = false;
   function canReturnToPlace() {
@@ -34,8 +41,8 @@ export function createPlaceMaterialNavigation(ui) {
     try {
       ui.state.placeMaterialReturn = { draft };
       const regionId = category.layer === 'TN' ? (preferredRegionId || defaultMaterialRegion(library)) : '';
-      const destination = category.fragmentIds ? materialPackageId(category.fragmentIds[0]) : materialCategoryNodeId(category.id, regionId);
-      if (!(await ui.locateMaterialNode(destination, { keepPlaceDraft: true }))) {
+      const destination = placeMaterialDestination(library,category,regionId);
+      if (!(await ui.locateMaterialNode(destination, { keepPlaceDraft: true, ...(regionId && {preferredRegionId:regionId}) }))) {
         await rollback();
         return false;
       }

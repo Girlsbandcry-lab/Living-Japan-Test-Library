@@ -59,7 +59,7 @@
 }
 #living-japan-workflow-tour .lj-workflow-loading button {
   padding: 7px 16px; border: 1px solid var(--tour-line); border-radius: 6px;
-  background: var(--tour-paper); color: var(--tour-ink); font: inherit; font-weight: 560; cursor: pointer;
+  background: var(--tour-paper); color: var(--tour-ink); font: inherit; font-weight: 500; cursor: pointer;
 }
 @media (max-width: 640px), (max-height: 480px) {
   #living-japan-workflow-tour { --tour-gap: 10px; border-radius: 11px; }
@@ -75,9 +75,9 @@
   text-align: start;
   font: 14px/1.55 Inter, "Noto Sans CJK SC", "Microsoft YaHei UI", system-ui, sans-serif;
 }
-.lj-workflow-role h1 { margin: 5px 0 8px; font-weight: 700; font-family: inherit; font-size: clamp(21px, 4.8vw, 26px); line-height: 1.35; color: var(--tour-ink); }
+.lj-workflow-role h1 { margin: 5px 0 8px; font-weight: 500; font-family: inherit; font-size: clamp(21px, 4.8vw, 26px); line-height: 1.35; color: var(--tour-ink); }
 .lj-workflow-role p { color: var(--tour-muted); margin: 0 0 12px; }
-.lj-workflow-role .lj-workflow-role-kicker { font-size: 13px; font-weight: bold; color: var(--tour-accent); }
+.lj-workflow-role .lj-workflow-role-kicker { font-size: 13px; font-weight: 500; color: var(--tour-accent); }
 .lj-workflow-role-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
 .lj-workflow-role-option { min-width: 0; }
 .lj-workflow-role-option p { margin: 6px 1px; font-size: 13px; }
@@ -86,7 +86,7 @@
   width: 100%; min-height: 46px; padding: 8px 10px;
   border-radius: 8px; border: 1px solid var(--tour-line);
   color: var(--tour-accent); background: var(--tour-soft);
-  box-shadow: none; font-weight: 700;
+  box-shadow: none; font-weight: 550;
 }
 .lj-workflow-role [data-workflow-role]:hover,
 .lj-workflow-role [data-workflow-role]:focus-visible { border-color: var(--tour-accent); }

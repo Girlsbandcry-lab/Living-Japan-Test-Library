@@ -251,7 +251,7 @@ export function createCastAnchorPlannerModal({
   }
 
   function getBackNavigation() {
-    const originName = modalState.origin === 'settings' ? '常用设置' : '酒馆聊天';
+    const originName = modalState.origin === 'settings' ? '「API 相关」' : '酒馆聊天';
     if (modalState.subView === 'overview') {
       return { label: `← 关闭弹窗，返回${originName}`, action: 'hide-modal' };
     }

@@ -37,8 +37,7 @@ export function semanticWorkDirectory(board, composed) {
 }
 
 // LJ-QUEUE33-SUBJECT-DIRECTORY: only adopted prose can be selected by the model and resolved locally.
-const ordinaryWeather = new Set(['clear','cloudy','breeze','rain','rainstorm','light_rain','steady_rain','heavy_rain',
-  'snow','light_snow','heavy_snow','snow_cover','typhoon_approach','typhoon','post_typhoon','strong_wind','not_raining']);
+import {ordinaryWeather} from './calendar-sandbox.js';
 
 function materialIndex(data,realm,focusRegion) {
   const free = usesStageSemanticCalendar(data,realm);

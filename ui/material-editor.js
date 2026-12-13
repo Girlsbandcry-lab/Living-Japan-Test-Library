@@ -1,11 +1,18 @@
-import { createInlineMaterialEditor } from './material-editor-form.js';
-import {materialBindingTarget,materialSubjectTargets} from '../src/material-subject-targets.js';
+import { jumpLabel } from './jump-label.js';
+import { createInlineMaterialEditor,parentChoices } from './material-editor-form.js';
+import {classifiedPlaces} from './material-place-links.js';
+import {spatialMaterialCategory} from '../src/spatial-place-types.js';
+import {bindingsByCategory} from '../src/reading-data.js';
+import {canAddPlaceBinding,isEnvironmentDirectory,materialBindingTarget,materialSubjectTargets} from '../src/material-subject-targets.js';
+import {directoryBranch,folderScope} from '../src/environment-directory.js';
 export {fragmentConditionText, materialSchedule, materialTimePreset, materialTimePresetChange, MATERIAL_TIME_PRESETS} from './environment-condition-editor.js';
-import { normalizeMaterialLibrary, materialPackageId, materialCategoryNodeId, categoryPath, regionPath, inferClimateRegion, defaultMaterialRegion, MATERIAL_ANY_REGION_ID } from '../src/material-library.js';
-import { BUILTIN_MATERIAL_CATEGORIES, MATERIAL_LAYER_LABELS, MATERIAL_REGIONS } from '../src/material-catalog.js';
+import { normalizeMaterialLibrary, materialPackageId, materialCategoryNodeId, categoryPath } from '../src/material-library.js';
+import { BUILTIN_MATERIAL_CATEGORIES, MATERIAL_LAYER_LABELS } from '../src/material-catalog.js';
 import { isSharedMaterialId } from '../src/material-identifiers.js';
 import { placeIntroduction } from '../src/place-metadata.js';
-import { canonicalPlaceContext, placeIdentityIds, placeStorageId, personalPlaceRecord, placeBindingGroups } from '../src/place-identities.js';
+import { placeIdentityIds, placeStorageId, placeBindingGroups } from '../src/place-identities.js';
+import { bindingChoice, manualLink, newPlaceBinding } from '../src/place-binding-edits.js';
+import { placeEditPermissions } from '../src/place-edits.js';
 import { interfaceMode } from './interface-mode.js';
 
 const cancel = { id: 'cancel', label: '取消' }, saveChoice = { id: 'save', label: '保存', primary: true };
@@ -16,10 +23,8 @@ const compactName = (library, id) => {
   if (target.fragmentIds) path.push(target.name);
   return path.join(' › ');
 };
-const geographicRegionOptions = library => Object.values(library.regions).map(region => ({ value: region.id, label: regionPath(library, region.id).filter(row => library.isolatedBoard || row.id !== 'jp' || row.id === region.id).map(row => row.name).join(' › ') }));
 
 const builtinCategoryIds = new Set(BUILTIN_MATERIAL_CATEGORIES.map(r => r.id));
-const builtinRegionIds = new Set([MATERIAL_ANY_REGION_ID, ...MATERIAL_REGIONS.map(r => r.id)]);
 
 
 // LJ-MATERIAL-EDIT-BATCH5: route author actions to the editor for each material channel.
@@ -37,13 +42,6 @@ export function createMaterialEditor(ui) {
     return Object.hasOwn(saved, id);
   }
 
-  function isUserRegion(id) {
-    if (!id || builtinRegionIds.has(id) || isSharedMaterialId(id)) return false;
-    if (ui.engine.data.boardFolderRegions?.[id]) return false;
-    const saved = ui.bridge.store.read().materialLibrary?.regions || {};
-    return Object.hasOwn(saved, id);
-  }
-
   function isUserFragment(id) {
     const fragment=library()?.fragments[id];
     if (!id || fragment?.ownBody || String(id).startsWith('builtin:') || isSharedMaterialId(id) || fragment?.builtin || ui.engine.data.sharedMaterials?.fragments?.[id] || ui.engine.data.boardMaterials?.fragments?.[id]) return false;
@@ -57,11 +55,52 @@ export function createMaterialEditor(ui) {
     await ui.refresh();
   }
 
-  async function deleteCategory(categoryId, regionId = '') {
+  async function deleteDirectory(category) {
+    const lib=library(), id=category.id;
+    const branch=directoryBranch(lib,id);
+    const destinations=parentChoices(lib,{subject:category});
+    const canRemoveAll=[...branch.categories].every(isUserCategory) && branch.pieces.every(f=>isUserFragment(f.id));
+    const targets=new Set([...branch.categories,...branch.pieces.flatMap(f=>[f.id,f.subjectId]).filter(Boolean)]);
+    const links=new Set(Object.values(lib.bindings || {}).filter(b=>!b.autoTypeOverride && targets.has(b.categoryId)).map(b=>b.entityId));
+    const summary='直接下辖 '+branch.directCount+' 项，共 '+branch.total+' 个词条'+(links.size?'，已挂 '+links.size+' 处地点':'');
+    const title='删除目录「'+category.name+'」？';
+    const remove={id:'delete',label:branch.directCount?'连同下辖删除':'删除空目录'};
+    const action=await ui.ask({title,
+      message:!branch.directCount?'这是空目录。':summary+'。'+(canRemoveAll?'':'含非自建资料，只能改变归属。'),
+      choices:[cancel,...(canRemoveAll?[remove]:[]),...(branch.directCount?[{id:'move',label:'改变下辖归属',primary:true}]:[])]});
+    let moveTo;
+    if (action==='move') {
+      const scopeName=key=>lib.regions[folderScope(lib,key).regionId]?.name || '不限地区';
+      const moving=await ui.ask({title:'改变下辖归属后删除「'+category.name+'」',
+        message:summary+'。子目录连同下级一起移动。'+(branch.inherited ? branch.inherited+' 个词条跟随新上级，单独设置的范围保留。':''),
+        fields:[{id:'parent',label:'移到',value:category.parentId || '',options:destinations.map(row=>({
+          ...row,label:row.label+' · '+scopeName(row.value)}))}],
+        choices:[cancel,{id:'confirm',label:'移动并删除空目录',primary:true}]});
+      if (moving.id!=='confirm') return false;
+      moveTo=moving.values.parent || null;
+      await ui.bridge.session.runtime.deletePersonalMaterials({categoryIds:[id],moveTo});
+    } else if (action==='delete' && canRemoveAll) {
+      if (branch.directCount && await ui.ask({title:'连同全部下辖删除「'+category.name+'」？',
+        message:summary+'。对应的正文、切片和挂接一起删除，无法直接撤销。',
+        choices:[cancel,{id:'delete',label:'确认全部删除',primary:true}]})!=='delete') return false;
+      await ui.bridge.session.runtime.deletePersonalMaterials({categoryIds:[...branch.categories]});
+    } else return false;
+    const parent=moveTo===undefined ? category.parentId : moveTo;
+    await ui.refresh();
+    await ui.locateMaterialNode(parent?materialCategoryNodeId(parent):'layer:'+category.layer);
+    ui.notify(moveTo===undefined?'已删除自建目录':'已移动下辖并删除空目录');
+    return true;
+  }
+
+  async function deleteCategory(categoryId,viewLinks) {
     if (!isUserCategory(categoryId) || !(await allowed())) return false;
     const lib = library(), category = lib?.categories[categoryId];
     if (!category) return false;
-    const value = raw();
+    if (isEnvironmentDirectory(lib,categoryId)) return deleteDirectory(category);
+    // LJ-R77-DELETE-LABEL: describe the selected object and its actual reach.
+    const spatial=category.layer==='IN' || category.layer==='EX';
+    const kind=!spatial?'词条':spatialMaterialCategory(lib.categories,categoryId)?.spatialKind==='folder'?'目录':
+      category.nodeRole==='material_tag'?'街景素材':'分类';
     const toRemove = new Set([categoryId]);
     let grew = true;
     while (grew) {
@@ -69,7 +108,7 @@ export function createMaterialEditor(ui) {
       for (const row of Object.values(lib.categories)) {
         if (row.parentId && toRemove.has(row.parentId) && !toRemove.has(row.id)) {
           if (!isUserCategory(row.id)) {
-            ui.notify('包含非自建下级词条，无法直接删除', 'error');
+            ui.notify('下级含非自建资料，无法直接删除此'+kind, 'error');
             return false;
           }
           toRemove.add(row.id);
@@ -78,87 +117,51 @@ export function createMaterialEditor(ui) {
       }
     }
     const ownedFragments=Object.values(lib.fragments).filter(f=>toRemove.has(f.categoryId) && !f.ownBody);
-    if (ownedFragments.some(f=>!isUserFragment(f.id))) {ui.notify('目录含来源作品的条目，请保留该目录','error');return false;}
+    if (ownedFragments.some(f=>!isUserFragment(f.id))) {ui.notify('此'+kind+'包含原作品的资料，无法直接删除','error');return false;}
     const fragIds = ownedFragments.map(f=>f.id);
-    const bindIds = Object.values(value.bindings).filter(b => toRemove.has(b.categoryId)).map(b => b.id);
-    const summaryParts = [
-      toRemove.size > 1 ? `含 ${toRemove.size - 1} 个下级分类` : '',
-      fragIds.length ? `${fragIds.length} 种适用情况` : '',
-      bindIds.length ? `${bindIds.length} 处地点挂接` : '',
-    ].filter(Boolean);
+    const targets = new Set([...toRemove,...fragIds,...ownedFragments.map(f=>f.subjectId).filter(Boolean)]);
+    const typeIds=[...toRemove];
+    const assigned=spatial ? classifiedPlaces(ui.engine.data,typeIds).size : 0;
+    const manual=new Set(), byCategory=bindingsByCategory(ui.engine.data);
+    for(const target of targets)for(const id of byCategory.get(target)?.keys() || [])manual.add(id);
+    const jumps=[];
+    if(typeof viewLinks==='function'){
+      if(assigned)jumps.push({id:'classified',label:jumpLabel('package','region','用作分类 '+assigned+' 处')});
+      if(manual.size)jumps.push({id:'places',label:jumpLabel('package','region','已挂 '+manual.size+' 处')});
+    }
+    const summary=[
+      toRemove.size>1?'将同时删除下辖 '+(toRemove.size-1)+' 项。':'',
+      assigned?assigned+' 处地点改为「未分类」，地点及其正文和专属切片保留。':'',
+      manual.size?'解除 '+manual.size+' 处地点的手动挂接。':'',
+      '正文、切片和修改稿一并删除，无法直接撤销。',
+    ].join('');
     const confirmed = await ui.ask({
-      title: `删除自建分类「${category.name}」？`,
-      message: (summaryParts.length ? `将一并清理：${summaryParts.join('、')}及对应修改稿。` : '此自建分类下暂无挂接或适用情况。') + '删除后不可直接撤销。',
-      choices: [cancel, { id: 'delete', label: '确认删除', primary: true }],
+      title: `删除自建${kind}「${category.name}」？`,
+      message:summary,
+      choices: [cancel, ...jumps, { id: 'delete', label: '确认删除', primary: true }],
     });
+    if(jumps.some(item=>item.id===confirmed)){
+      const name=category.name+(toRemove.size>1?'（含下级）':'');
+      await viewLinks(confirmed==='classified'?{name,typeIds}:{name,targets:{owner:categoryId,sliceIds:[...targets].filter(id=>id!==categoryId)}});
+      return false;
+    }
     if (confirmed !== 'delete') return false;
 
     const parentNodeId = category.parentId
-      ? materialCategoryNodeId(category.parentId, category.layer === 'TN' ? regionId || defaultMaterialRegion(lib) : '')
+      ? materialCategoryNodeId(category.parentId)
       : 'layer:' + category.layer;
 
     await ui.bridge.session.runtime.deletePersonalMaterials({categoryIds: [...toRemove]});
     if (ui.reader?.isOpen?.()) await ui.reader.close();
     await ui.refresh();
     await ui.locateMaterialNode(parentNodeId);
-    ui.notify('已删除自建分类');
+    ui.notify('已删除自建'+kind);
     return true;
   }
 
-  async function renameRegion(regionId) {
-    if (!isUserRegion(regionId) || !(await allowed())) return;
-    const region = library()?.regions[regionId];
-    if (!region) return;
-    const result = await ui.ask({
-      title: '改名自建适用地域',
-      message: '修改后使用该地域的词条与地点会同步显示新名称。',
-      fields: [{ id: 'name', label: '地域名称', value: region.name }],
-      confirmDiscard: true,
-      choices: [cancel, saveChoice],
-    });
-    if (result?.id !== 'save') return;
-    const name = result.values.name.trim();
-    if (!name) { ui.notify('地域名称不能为空', 'error'); return; }
-    const value = raw();
-    value.regions[regionId] = { ...(value.regions[regionId] || region), name };
-    await persist(value);
-    ui.notify('适用地域已改名');
-  }
-
-  async function deleteRegion(regionId) {
-    if (!isUserRegion(regionId) || !(await allowed())) return false;
-    const lib = library(), region = lib?.regions[regionId];
-    if (!region) return false;
-    const value = raw();
-    const usedFrags = Object.values(value.fragments).filter(f => f.regionId === regionId);
-    if (usedFrags.length) {
-      ui.notify(`仍有 ${usedFrags.length} 种适用情况使用「${region.name}」，请先调整或删除相关适用情况`, 'error');
-      return false;
-    }
-    const confirmed = await ui.ask({
-      title: `删除自建地域「${region.name}」？`,
-      message: '已确认没有适用情况依赖此地域；绑定到此地域的地点将恢复自动推断地域。',
-      choices: [cancel, { id: 'delete', label: '确认删除', primary: true }],
-    });
-    if (confirmed !== 'delete') return false;
-    delete value.regions[regionId];
-    for (const [pid, place] of Object.entries(value.places)) {
-      if (place?.climateRegionId === regionId) value.places[pid] = { ...place, climateRegionId: null };
-    }
-    await persist(value);
-    await ui.locateMaterialNode('layer:TN');
-    ui.notify('已删除自建适用地域');
-    return true;
-  }
-
-  function pointRegion(entity) {
-    const saved = personalPlaceRecord(entity, ui.engine.data, 'climateRegionId');
-    return saved ? saved.climateRegionId : inferClimateRegion(canonicalPlaceContext(entity, ui.engine.data) || entity, library());
-  }
-
-  function pointSnapshot(entity, climateRegionId) {
+  function pointSnapshot(entity) {
     const id = entityKey(entity), saved = library().places[id] || {};
-    return { ...saved, id, name: entity.name || entity.label, aliases: entity.aliases || [], fullNames: entity.fullNames || [entity.name || entity.label], legacyPlaceId: entity.legacyPlaceId || undefined, sourceIds: placeIdentityIds(entity, ui.engine.data), adminPath: entity.adminPath || [], adminNodes: entity.adminNodes || [], regionCode: entity.regionCode || null, coordinates: entity.coordinates || null, type: entity.type || '', kind: entity.kind || '', climateRegionId: climateRegionId || null };
+    return { ...saved, id, name: entity.name || entity.label, aliases: entity.aliases || [], fullNames: entity.fullNames || [entity.name || entity.label], legacyPlaceId: entity.legacyPlaceId || undefined, sourceIds: placeIdentityIds(entity, ui.engine.data), adminPath: entity.adminPath || [], adminNodes: entity.adminNodes || [], regionCode: entity.regionCode || null, coordinates: entity.coordinates || null, type: entity.type || '', kind: entity.kind || '' };
   }
 
   async function editIntroduction(entity) {
@@ -173,7 +176,7 @@ export function createMaterialEditor(ui) {
     });
     if (result.id !== 'save') return;
     const value = raw(), id = entityKey(entity);
-    value.places[id] = { ...pointSnapshot(entity, pointRegion(entity)), summary: result.values.summary.trim() };
+    value.places[id] = { ...pointSnapshot(entity), summary: result.values.summary.trim() };
     await persist(value);
     await ui.reader.refreshActive();
     ui.notify('一句话介绍已保存');
@@ -184,7 +187,7 @@ export function createMaterialEditor(ui) {
     let query = '', layer = '', selected = '';
     const lib = library();
     while (true) {
-      const rows = [...Object.values(lib.categories),...materialSubjectTargets(lib).values()].filter(category => (!layer || category.layer === layer) && (!query || compactName(lib, category.id).toLocaleLowerCase().includes(query.toLocaleLowerCase())));
+      const rows = [...Object.values(lib.categories),...materialSubjectTargets(lib).values()].filter(category => canAddPlaceBinding(lib,category.id) && (!layer || category.layer === layer) && (!query || compactName(lib, category.id).toLocaleLowerCase().includes(query.toLocaleLowerCase())));
       const result = await ui.ask({
         title: '选择已查证的词条',
         message: rows.length + ' 个词条；可输入名称筛选。',
@@ -197,7 +200,7 @@ export function createMaterialEditor(ui) {
       });
       if (result.id === 'cancel') return null;
       query = result.values.query.trim(); layer = result.values.layer; selected = result.values.categoryId;
-      if (result.id === 'attach' && selected) return selected;
+      if (result.id === 'attach' && rows.some(row=>row.id===selected)) return selected;
     }
   }
 
@@ -205,84 +208,75 @@ export function createMaterialEditor(ui) {
     if (!isAuthor()) return;
     if (!stayInReader && ui.placeEditor && entity && !entity.materialFragmentId) return ui.placeEditor.open(entity, { tab: 'bindings' });
     if (!entity || !library() || !(await allowed())) return;
-    const id = entityKey(entity);
-    let selected = '', climateRegionId = pointRegion(entity) || '';
+    let selected = '';
     while (true) {
-      const links = placeBindingGroups(entity, ui.engine.data);
+      const links = placeBindingGroups(entity, ui.engine.data).filter(link=>!link.autoTypeOverride);
       const result = await ui.ask({
         title: (entity.name || entity.label) + ' · 词条属性',
-        message: '已挂接 ' + links.length + ' 个词条。地域用于选择适用版本，地点正文可以为空。',
+        message: '已挂接 ' + links.length + ' 个词条。地点正文可以为空。',
         fields: [
-          { id: 'climateRegionId', label: '适用地域', value: climateRegionId, options: [{ value: '', label: '待确认地域' }, ...geographicRegionOptions(library())] },
           { id: 'bindingId', label: '已挂词条', value: selected, options: links.length ? links.map(binding => ({ value: binding.id, label: compactName(library(), binding.categoryId) + (binding.enabled === false ? '（已暂停）' : '') })) : [{ value: '', label: '尚未挂接词条' }] },
         ],
-        choices: [{ id: 'close', label: '关闭' }, { id: 'add', label: '新增挂接', primary: true }, ...(links.length ? [{ id: 'view', label: '查看资料' }, { id: 'toggle', label: '暂停／恢复' }, { id: 'remove', label: '解除挂接' }] : []), { id: 'region', label: '保存地域' }],
+        choices: [{ id: 'close', label: '关闭' }, { id: 'add', label: '新增挂接', primary: true }, ...(links.length ? [{ id: 'view', label: jumpLabel(ui.state?.page,'package','查看词条') }, { id: 'toggle', label: '暂停／恢复' }, { id: 'remove', label: '解除挂接' }] : [])],
       });
       if (result.id === 'close' || result.id === 'cancel') return;
-      climateRegionId = result.values.climateRegionId; selected = result.values.bindingId;
+      selected = result.values.bindingId;
       const link = links.find(binding => binding.id === selected);
       if (result.id === 'view' && link) {
-        const category = library().categories[link.categoryId];
-        await ui.locateMaterialNode(materialCategoryNodeId(category.id, category.layer === 'TN' ? climateRegionId || defaultMaterialRegion(library()) : ''));
+        const category = materialBindingTarget(library(),link.categoryId);
+        if (!category) continue;
+        await ui.locateMaterialNode(category.fragmentIds ? materialPackageId(category.fragmentIds[0]) :
+          materialCategoryNodeId(category.id));
         return;
       }
-      if (result.id === 'region') {
-        const value = raw();
-        value.places[id] = pointSnapshot(entity, climateRegionId);
-        await persist(value);
-      } else {
-        const categoryId = result.id === 'add' ? await chooseCategory() : link?.categoryId;
-        if (!categoryId) continue;
-        const enabled = result.id === 'remove' ? null : result.id === 'add' || link.enabled === false;
-        await saveBinding(entity, categoryId, enabled, false, climateRegionId);
-        selected = placeBindingGroups(entity, ui.engine.data).find(row => row.categoryId === categoryId)?.id || '';
-      }
-      ui.notify(result.id === 'remove' ? '挂接已解除，词条和正文保留' : result.id === 'toggle' ? '当前地点的挂接状态已保存' : result.id === 'region' ? '适用地域已保存' : '词条已挂接到当前地点');
+      const categoryId = result.id === 'add' ? await chooseCategory() : link?.categoryId;
+      if (!categoryId) continue;
+      const enabled = result.id === 'remove' ? null : result.id === 'add' || link.enabled === false;
+      await saveBinding(entity, categoryId, enabled, false);
+      selected = manualLink(placeBindingGroups(entity,ui.engine.data),categoryId)?.id || '';
+      ui.notify(result.id === 'remove' ? '挂接已解除，词条和正文保留' : result.id === 'toggle' ? '当前地点的挂接状态已保存' : '词条已挂接到当前地点');
     }
   }
 
   // LJ-R24-PLACE-BINDING-OWNER: edit the stored binding, never its generated catalog ID.
-  async function saveBinding(entity, categoryId, enabled, automatic, climateRegionId) {
+  async function saveBinding(entity, categoryId, enabled, automatic) {
     const owner = entityKey(entity), state = ui.bridge.store.read();
     const place = state.placeEdits?.created?.[owner] || state.placeEdits?.overrides?.[owner];
-    const existing = placeBindingGroups(entity, ui.engine.data).find(link => link.categoryId === categoryId);
-    const remove = enabled === null || (automatic && enabled && existing?.autoTypeOverride);
-    if (Array.isArray(place?.bindings)) {
-      const bindings = place.bindings.filter(binding => binding.categoryId !== categoryId);
-      if (!remove) {
-        const previous = place.bindings.find(binding => binding.categoryId === categoryId);
-        const changed = { ...previous, categoryId, enabled };
-        if (automatic && !previous) changed.autoTypeOverride = true;
-        if (previous) bindings.splice(place.bindings.indexOf(previous), 0, changed);
-        else bindings.push(changed);
-      }
+    const links=placeBindingGroups(entity,ui.engine.data);
+    const matches=link=>link.categoryId===categoryId && Boolean(link.autoTypeOverride)===automatic;
+    const existing=links.find(matches);
+    const remove=enabled===null || automatic && enabled;
+    const changed=existing ? {...bindingChoice(existing),enabled} : automatic
+      ? {categoryId,enabled:false,autoTypeOverride:true} : newPlaceBinding(categoryId,library());
+    const editHere=Array.isArray(place?.bindings) || (ui.bridge.session.runtime.savePlaceEdit &&
+      placeEditPermissions(entity,Boolean(state.placeEdits?.created?.[owner])).structure);
+    if (editHere) {
+      const bindings=links.flatMap(link=>matches(link) ? remove ? [] : [changed] : [bindingChoice(link)]);
+      if (!remove && !existing) bindings.push(changed);
       await ui.bridge.session.runtime.savePlaceEdit(owner, { bindings });
-      if (climateRegionId === pointRegion(entity)) { await ui.refresh(); return; }
+      await ui.refresh();
+      return;
     }
     const value = raw();
-    if (!Array.isArray(place?.bindings)) {
-      for (const key of existing?.bindingIds || [crypto.randomUUID()]) {
-        if (remove) delete value.bindings[key];
-        else value.bindings[key] = { ...library().bindings[key], id:key, entityId:owner, categoryId, enabled,
-          ...(automatic && !existing ? {autoTypeOverride:true} : {}) };
-      }
+    for (const key of existing?.bindingIds || [crypto.randomUUID()]) {
+      if (remove) delete value.bindings[key];
+      else value.bindings[key] = { ...library().bindings[key], id:key, entityId:owner, ...changed };
     }
-    value.places[owner] = pointSnapshot(entity, climateRegionId);
+    value.places[owner] = pointSnapshot(entity);
     await persist(value);
   }
 
   async function togglePlaceBinding(entity, categoryId, automatic = false) {
-    if (!isAuthor() || !library()?.categories[categoryId] || !(await allowed())) return false;
-    const existing = placeBindingGroups(entity, ui.engine.data).find(link => link.categoryId === categoryId);
+    if (!isAuthor() || !canAddPlaceBinding(library(),categoryId) || !(await allowed())) return false;
+    const existing = placeBindingGroups(entity, ui.engine.data).find(link => link.categoryId === categoryId && Boolean(link.autoTypeOverride)===automatic);
     if (!existing && !automatic) return false;
-    await saveBinding(entity, categoryId, existing?.enabled === false, automatic, pointRegion(entity));
+    await saveBinding(entity, categoryId, existing?.enabled === false, automatic);
     return true;
   }
 
   function placeInfo(entity) {
-    if (!library()) return { climateName: '', bindings: [] };
-    const climateRegionId = pointRegion(entity);
-    return { climateName: library().regions[climateRegionId]?.name || '待确认地域', bindings: placeBindingGroups(entity, ui.engine.data).map(binding => ({ ...binding, name: compactName(library(), binding.categoryId) })) };
+    if (!library()) return { bindings: [] };
+    return { bindings: placeBindingGroups(entity, ui.engine.data).map(binding => ({ ...binding, name: compactName(library(), binding.categoryId) })) };
   }
 
   return {
@@ -293,10 +287,7 @@ export function createMaterialEditor(ui) {
     placeInfo,
     togglePlaceBinding,
     isUserCategory,
-    isUserRegion,
     isUserFragment,
     deleteCategory,
-    renameRegion,
-    deleteRegion,
   };
 }

@@ -8,9 +8,10 @@ export const MATERIAL_LAYER_LABELS = {
   EV: '节庆与活动',
 };
 
-const family = (id, name, layer, children, options = {}) => [
-  { id, name, parentId: null, layer, ...options },
-  ...children.map(([suffix, label, parentId = id]) => ({ id: `${id}.${suffix}`, name: label, parentId, layer })),
+const family = (id, name, layer, children) => [
+  { id, name, parentId: null, layer, environmentKind:'folder' },
+  { id: id+'.metro', name:'首都城市圈', parentId:id, layer, environmentKind:'folder', authorRegionId:'metro', searchAliases:['首都圈'] },
+  ...children.map(([suffix, label]) => ({ id: `${id}.${suffix}`, name: label, parentId:id+'.metro', layer, environmentKind:'subject' })),
 ];
 
 function withNatureKeywords(category) {

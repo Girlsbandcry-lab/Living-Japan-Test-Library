@@ -1,8 +1,10 @@
 import { text, label, identifier, shortId, boolean, list, record, inspect } from './file-format.js';
 import { WRAPPER_IDS } from './wrapper-modes.js';
 import {calendarMonthDays,calendarWeekLength} from './material-calendar-axis.js';
-import { authorTimePeriods, validateConditions } from './material-conditions.js';
+import { authorTimePeriods, materialDaylightLabels, validateConditions } from './material-conditions.js';
 import { spatialMaterialFormat, spatialMaterialRelease } from './spatial-material-source.js';
+import {isEnvironmentDirectory} from './material-subject-targets.js';
+import {isMaterialNumber} from './material-numbers.js';
 import {tnWakeModes} from './tn-auto-regional.js';
 import {worldCalendarSchema, realmOverrideSchema, validateCalendarDefinition,materialRegionCalendar} from './world-calendar.js';
 
@@ -32,33 +34,44 @@ const condition = record({
 const headingMode = { enum: ['formal', 'category', 'none'] };
 export const spatialCategoryFields = {realmId:label,spatialKind:{enum:['folder','leaf']},badgeText:text,expansionTag:text,defaultExpansionTag:text,
   activationKeywords:list(label),headingMode,displayTitle:text};
-const category = record(
-  { id:key, name:label, parentId:key, layer:{enum:layers}, adultOnly:boolean, wakeMode:{enum:tnWakeModes}, semanticEmission:{enum:['auto','skip','flatten','subject_only']}, environmentKind:{enum:['folder','subject']},authorRegionId:key, regionWakeModes:{type:'object',additionalProperties:{enum:tnWakeModes}}, canonicalId:key,
-    nodeRole:{enum:['place_type','material_tag','category']}, ...spatialCategoryFields },
-  ['id', 'name', 'layer'],
-);
 const region = record({ id: key, name: label, parentId: key, prefectureCodes: list(label),realmOverride:realmOverrideSchema }, ['id', 'name']);
 const calendarPoint = record({ month: {type:'integer',minimum:1}, day: {type:'integer',minimum:-1},
-  weekday:{type:'integer',minimum:0}, ordinal:{type:'integer',minimum:-1} }, ['month']);
+  weekday:{type:'integer',minimum:0}, ordinal:{type:'integer',minimum:-1}, offsetDays:{type:'integer'} }, ['month']);
 const paragraphNumbers = list(nonnegative);
 const eventCalendar = record({ start: calendarPoint, end: calendarPoint, event:boolean, leadDays: nonnegative, tailDays: nonnegative, dayPart: {enum:['day','night']},
   japanSolarTerm: boolean, additionalDates: list(record({start:calendarPoint,end:calendarPoint},['start','end'])),
   timeWindows: list(record({from:{enum:authorTimePeriods},to:{enum:authorTimePeriods}},['from','to'])),
   phaseParagraphs: record({before:paragraphNumbers,during:paragraphNumbers,after:paragraphNumbers}) });
+const transitionMinutes={type:['integer','null'],minimum:0};
+const commonRules={subjectConditions:condition,subjectCalendar:eventCalendar,transitionMinutes};
+const environmentConditions=record({...condition.properties,daylightProfile:{enum:['',...Object.keys(materialDaylightLabels)]}});
+const workOrigin = record({
+  authorId:identifier, workId:identifier, version:base.version, title:label, sourceId:key,
+},['authorId','workId','version']);
+const sourceFields={targetId:key,origin:workOrigin,upstream:list(workOrigin)};
+const category = record(
+  { id:key, name:label, parentId:key, layer:{enum:layers}, adultOnly:boolean, wakeMode:{enum:tnWakeModes}, semanticEmission:{enum:['auto','skip','flatten','subject_only']}, environmentKind:{enum:['folder','subject']},authorRegionId:key, regionWakeModes:{type:'object',additionalProperties:{enum:tnWakeModes}}, canonicalId:key,
+    nodeRole:{enum:['place_type','material_tag','category']}, ...spatialCategoryFields,...commonRules,...sourceFields },
+  ['id', 'name', 'layer'],
+);
 const eventPlanning = record({
   leadDays: nonnegative, note: text, weekdays: list({ type: 'integer', minimum: 0 }),
   months: list({ type: 'integer', minimum: 1 }), floatingSession: boolean,
   dates: list(record({ start: calendarPoint, end: calendarPoint }, ['start','end'])), yearCycle: list(nonnegative),
 });
+const venueLinks = list(record({name:label,id:text},['name','id']));
+const venueScopes = list(record({ area: list(label), areaId:text, areaNames:list(label), names: list(label), anchors: list(label), links:venueLinks }));
 const eventPreview = record({
   placeNames: list(label), venueTypeIds:list(key), planning: eventPlanning, requiresYear: boolean, timingNote: text,
-  venueScopes: list(record({ area: list(label), names: list(label), anchors: list(label) })),
+  startTime:text,endTime:text,weatherTypes:list(label),defaultVenueTypeIds:list(key),scheduledAccess:{enum:['automatic','linked']},
+  scheduledLeadDays:{type:'integer',minimum:0,maximum:15},
+  venueScopes, placeLinks:venueLinks, leadOnly:boolean, localScope:boolean, defaultVenueScopes:venueScopes, defaultPlaceNames:list(label), defaultPlaceLinks:venueLinks,
 });
 const fragment = record(
-  { id: key, title: label, headingMode, displayTitle: text, categoryId: key, regionId: key, realmId:label, body: text, conditions: condition, calendar:eventCalendar, eventPreview,
+  { id: key, title: label, headingMode, displayTitle: text, categoryId: key, regionId: key, realmId:label, body: text, conditions: condition, calendar:eventCalendar, eventPreview,...sourceFields,supplement:boolean,
     typeId:label, type:label, summary:text, subjectName:label, environmentRole:{enum:['base','slice']}, adultOnly:boolean, ownBody:boolean,standingBody:boolean,familyId:label,
-    subjectId:key, activationKeywords:list(label), bodyRef:record({hash:{type:'string',pattern:'^[a-f0-9]{64}$'},hasText:boolean,charCount:nonnegative},['hash','hasText','charCount']),
-    pendingCondition:boolean, sourcePath:text, dateTrigger:boolean, defaultEnabled:boolean, scopeNote:text },
+    ...commonRules,subjectConditions:environmentConditions,venueTypeIds:list(key),subjectId:key, activationKeywords:list(label), bodyRef:record({hash:{type:'string',pattern:'^[a-f0-9]{64}$'},hasText:boolean,charCount:nonnegative},['hash','hasText','charCount']),
+    pendingCondition:boolean, sourcePath:text, dateTrigger:boolean, defaultEnabled:boolean, manualOnly:boolean, scopeNote:text, sliceLabel:text },
   ['id', 'title', 'categoryId', 'regionId', 'body'],
 );
 const binding = record({ entityId: shortId, categoryId: key, enabled: boolean }, ['entityId', 'categoryId']);
@@ -132,7 +145,8 @@ export const componentSchemas = {
   'living-japan-materials': schema(
     'living-japan-materials',
     'Living Japan 词条包',
-    { precompiled:{const:1},worldCalendar:worldCalendarSchema,realmId:label,categories: list(category), regions: list(region), fragments: list(fragment), bindings: list(binding) },
+    { precompiled:{const:1},worldCalendar:worldCalendarSchema,realmId:label,categories: list(category), regions: list(region), fragments: list(fragment), bindings: list(binding),
+      lineageId:{type:'string',pattern:'^[a-zA-Z0-9][a-zA-Z0-9_-]*/[a-zA-Z0-9][a-zA-Z0-9_-]*$'},basedOn:workOrigin,upstream:list(workOrigin) },
     ['categories', 'fragments'],
   ),
   'living-japan-config': schema('living-japan-config', 'Living Japan 可分享配置', { settings, wrappers }, []),
@@ -205,7 +219,10 @@ export function validateComponentFile(file) {
       regions = table('regions');
     const regionTable=Object.fromEntries(regions);
     const subjects = new Set(file.fragments.map(f=>f.subjectId).filter(Boolean));
-    table('fragments');
+    const pieces=table('fragments');
+    for (const f of pieces.values()) {
+      if (['IN','EX'].includes(categories.get(f.categoryId)?.layer) && !f.ownBody) subjects.add(f.id);
+    }
     tree('categories', categories);
     tree('regions', regions);
     for (const [i, f] of file.fragments.entries()) {
@@ -215,6 +232,7 @@ export function validateComponentFile(file) {
       const spec=materialRegionCalendar(file.worldCalendar,regionTable,f.regionId);
       try {
         validateConditions(f.conditions || {},spec);
+        validateConditions(f.subjectConditions || categories.get(f.categoryId)?.subjectConditions || {},spec);
         if (f.eventPreview?.planning) validateConditions(f.eventPreview.planning,spec);
       } catch (e) {
         issue(at + '.conditions', e.message);
@@ -233,15 +251,19 @@ export function validateComponentFile(file) {
           const last=calendarMonthDays(2000,point.month,spec), cycle=calendarWeekLength(spec);
           const fixed=last && point.day!==undefined && (point.day===-1 || point.day>=1 && point.day<=last);
           const weekday=last && point.weekday!==undefined && point.weekday < cycle && (point.ordinal===-1 || point.ordinal>=1 && point.ordinal<=(spec ? Math.ceil(last/cycle) : 5));
-          if (!(fixed && point.weekday===undefined && point.ordinal===undefined || weekday && point.day===undefined)) issue(at+'.calendar.'+name,'请填写有效月日，或指定该月第几个星期几');
+          if (!(fixed && point.weekday===undefined && point.ordinal===undefined && point.offsetDays===undefined ||
+            weekday && point.day===undefined && Number.isSafeInteger(point.offsetDays ?? 0))) issue(at+'.calendar.'+name,'请填写有效月日，或指定该月第几个星期几及前后天数');
         }
       }
     }
     const pairs = new Set();
+    const library=file.bindings?.length && {categories:Object.fromEntries(categories),fragments:Object.fromEntries(pieces)};
     for (const [i, b] of (file.bindings || []).entries()) {
       const pair = JSON.stringify([b.entityId, b.categoryId]);
-      if (pairs.has(pair) || !(categories.has(b.categoryId) || subjects.has(b.categoryId)))
+      if (pairs.has(pair) || !(categories.has(b.categoryId) || subjects.has(b.categoryId) || isMaterialNumber(b.categoryId.split('/').at(-1))))
         issue('$.bindings[' + i + ']', '地点与词条分类的挂接重复或缺少分类');
+      else if (!subjects.has(b.categoryId) && isEnvironmentDirectory(library,b.categoryId))
+        issue('$.bindings[' + i + ']', '天气与活动的目录不能挂接，请选择具体词条');
       pairs.add(pair);
     }
   } else if (file.format === 'living-japan-config') {

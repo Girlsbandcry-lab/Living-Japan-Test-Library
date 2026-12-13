@@ -1,0 +1,15 @@
+body .lj-condition-tag {
+  display:inline-flex;align-items:baseline;gap:3px;max-width:100%;box-sizing:border-box;
+  padding:1px 5px;border:1px solid var(--line);border-radius:4px;
+  font:500 13px/1.38 var(--lj-font-ui,sans-serif);font-variant-numeric:tabular-nums;
+  color:var(--ink);background:var(--surface-alt);overflow-wrap:anywhere;
+}
+body .lj-condition-tag.lj-weather-tag {
+  color:hsl(var(--lj-weather-hue) 72% 25%);background:hsl(var(--lj-weather-hue) 68% 92%);
+  border-color:hsl(var(--lj-weather-hue) 41% 76%);font-weight:600;
+}
+body[data-theme="night"] .lj-condition-tag.lj-weather-tag {
+  color:hsl(var(--lj-weather-hue) 86% 81%);background:hsl(var(--lj-weather-hue) 39% 19%);
+  border-color:hsl(var(--lj-weather-hue) 30% 39%);
+}
+body .lj-condition-tag.lj-time-tag { color:var(--accent); }

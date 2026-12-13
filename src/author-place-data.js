@@ -3,11 +3,12 @@ import { addUserSlotsToData } from './baseline.js';
 import { isPlaceEntityId } from './place-numbers.js';
 import { normalizeSurfacePlaceEntity, surfaceNameOf } from './place-surface-names.js';
 import { normalizePlaceExclusiveEntry } from './place-exclusive-entries.js';
+import { usesCalendar } from './world-calendar.js';
 import { pointTypeIndex } from './metro-point-categories.js';
 import { mergePlaceTopology } from './place-topology.js';
 
 // One composed author record per place. Batch composition leaves deferred author bodies as references.
-export function applyAuthorPlaces(source, { places = [], defaultSettings, withdrawnIds = [], fictionalStages, copyData = true } = {}) {
+export function applyAuthorPlaces(source, { places = [], defaultSettings, withdrawnIds = [], fictionalStages, placeEditionSources, copyData = true } = {}) {
   let data = copyData ? structuredClone(source) : source;
   if (fictionalStages?.length) data.fictionalStages = fictionalStages;
   const withdrawn = new Set([...withdrawnIds].filter(isPlaceEntityId));
@@ -45,6 +46,7 @@ export function applyAuthorPlaces(source, { places = [], defaultSettings, withdr
     delete data.canonicalPlaceContexts?.rows?.[id];
     delete data.authorPlaceExclusiveEntries?.[id];
     delete data.placeExclusiveEntries?.[id];
+    delete data.placeEditionSources?.[id];
   }
   for (const [key, id] of Object.entries(data.canonicalPlaceContexts?.aliases || {}))
     if (withdrawn.has(id) || withdrawn.has(key)) delete data.canonicalPlaceContexts.aliases[key];
@@ -111,10 +113,15 @@ export function applyAuthorPlaces(source, { places = [], defaultSettings, withdr
   data.authorPlaceExclusiveEntries ||= {};
   data.placeExclusiveEntries ||= {};
   for (const row of normalizedPlaces) {
+    if (placeEditionSources?.[row.id]) (data.placeEditionSources ||= {})[row.id] = placeEditionSources[row.id];
     if (Object.hasOwn(row, 'exclusiveEntries')) {
       const cleanExclusive = (Array.isArray(row.exclusiveEntries) ? row.exclusiveEntries : [])
         .map((entry) => normalizePlaceExclusiveEntry(entry, row.id, { defaultSource: 'author' }))
         .filter(Boolean);
+      if(!data.isolatedBoardRuntime)for(const entry of cleanExclusive){
+        const edition=placeEditionSources?.[row.id]?.exclusive?.[entry.id];
+        if((!edition || edition.key==='official') && usesCalendar(entry))entry.realmId='gregorian';
+      }
       if (cleanExclusive.length) {
         data.authorPlaceExclusiveEntries[row.id] = cleanExclusive;
         data.placeExclusiveEntries[row.id] = structuredClone(cleanExclusive);

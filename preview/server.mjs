@@ -7,17 +7,17 @@ import { createReadStream } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
-// LJ-FULL-PREVIEW-20261126: mount the distribution's shared blocks as installed files.
+// LJ-R81-SAMPLE: local catalog, no external region packs.
 const preview = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(preview, '..');
 const extension = root;
-const source = path.resolve(process.env.LIVING_JAPAN_REGION_PACKS || path.join(root, 'region-packs-v2'));
-const detector = path.join(root, 'detector');
+const source = path.join(root, "data", "light-region-packs");
 const check = process.argv.includes('--check');
-const withReserve = process.env.LIVING_JAPAN_PREVIEW_RESERVE === '1';
+const withReserve = false;
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const sourceConfig=JSON.parse(await readFile(path.join(extension,'data/region-pack-source.json'),'utf8'));
-const catalogName=process.env.LIVING_JAPAN_REGION_CATALOG || path.posix.basename(new URL(sourceConfig.catalogUrl).pathname);
+if (sourceConfig.catalogUrl !== 'data/light-region-packs/catalog.json') throw Error('本地样本目录设置不一致');
+const catalogName='catalog.json';
 const catalog = JSON.parse(await readFile(path.join(source,catalogName), 'utf8'));
 const registry = { schemaVersion: 2, setupComplete: true, packages: {}, chunks: {} };
 const assets = new Map(), allBlocks = new Map(), deltas = [];
@@ -120,10 +120,12 @@ const registryBytes = Buffer.from(JSON.stringify(registry));
 const registryTag = '"' + createHash('sha256').update(registryBytes).digest('hex') + '"';
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.gz': 'application/gzip', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8' };
 const entries = new Set(['/', '/index.html', '/desktop.html', '/portrait.html', '/mobile.html']);
+const checks=process.argv.includes('--headless') ? await import('./headless.mjs') : null;
 const server = http.createServer(async (request, response) => {
   if (!['GET','HEAD'].includes(request.method)) { response.writeHead(405).end(); return; }
   try {
     const url = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    if(checks?.checkRoute(url,response)) return;
     const directLayout = /^\/Living-Japan\/ui\/(desktop|portrait|mobile)\.html$/.exec(url);
     if (directLayout && request.headers['sec-fetch-dest'] === 'document') {
       response.writeHead(302, { Location: '/' + directLayout[1] + '.html', 'Cache-Control':'no-store', Vary:'Sec-Fetch-Dest' }).end();
@@ -144,12 +146,6 @@ const server = http.createServer(async (request, response) => {
     let file = assets.get(url);
     if (entries.has(url)) file = path.join(preview, 'index.html');
     if (url === '/preview/host.js') file = path.join(preview, 'host.js');
-    // LJ-005: serve the standalone validator unchanged with local sample files.
-    if (url === '/validator') file = path.join(detector, '作品文件校验.html');
-    if (url.startsWith('/detector/examples/')) {
-      const name = url.slice('/detector/examples/'.length);
-      if (name.endsWith('.json') && path.basename(name) === name && !name.includes('\\')) file = path.join(detector, 'examples', name);
-    }
     for (const [prefix, directory] of [['/Living-Japan/', extension], ['/region-packs/', source]]) {
       if (!url.startsWith(prefix)) continue;
       const candidate = path.resolve(directory, url.slice(prefix.length));
@@ -168,6 +164,23 @@ const server = http.createServer(async (request, response) => {
     response.writeHead(404).end();
   }
 });
-const host = process.env.HOST || '127.0.0.1';
-const port = Number(process.env.PORT || 4173);
-server.listen(port, host, () => console.log('Living Japan: http://' + host + ':' + server.address().port + '/'));
+const host = '127.0.0.1';
+const open=process.argv.includes('--open');
+const port = checks||open ? 0 : Number(process.env.PORT || 4173);
+server.listen(port,host,async ()=>{
+  const url='http://'+host+':'+server.address().port+'/';
+  if(!checks){
+    console.log('Living Japan · '+url);
+    console.log('预览期间请保留这个窗口。关闭窗口即可停止。');
+    if(open && process.platform==='win32'){
+      const {spawn}=await import('node:child_process');
+      const child=spawn('explorer.exe',[url],{windowsHide:true,stdio:'ignore'});
+      child.on('error',()=>console.log('请复制上方地址，在浏览器打开。'));
+      child.unref();
+    }
+    return;
+  }
+  try{await checks.checkBrowser(url);}
+  catch(error){console.error('未通过 · '+error.message);process.exitCode=1;}
+  finally{server.close();server.closeAllConnections();}
+});

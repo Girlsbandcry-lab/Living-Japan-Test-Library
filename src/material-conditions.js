@@ -1,4 +1,6 @@
 import {calendarDayNumber, calendarMonthDays, calendarMonthPart, calendarPartRange, calendarShift, calendarWeekday, calendarWeekLength, storyCalendarMonths} from './material-calendar-axis.js';
+import {calendarSeasonKey,daylightFor} from './realm-daylight.js';
+import {calendarSeasons,seasonConditionMonths} from './calendar-seasons.js';
 
 export const clock = value => { const m = String(value || '').match(/^(\d{2}):(\d{2})$/); return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : null; };
 export function monthDay(value, spec) {
@@ -10,6 +12,12 @@ export function monthDay(value, spec) {
 }
 export const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 export const WEEKDAY_SHORT_LABELS = { 1: '周一', 2: '周二', 3: '周三', 4: '周四', 5: '周五', 6: '周六', 0: '周日' };
+export const materialDaylightLabels={normal:'正常四季',reversed_season:'反季日照',sunless:'永夜',endless_day:'永昼',fixed:'固定日出日落'};
+
+export function daylightMismatchText({required,actual}) {
+  const local=actual==='unknown'?'各月日照不同，需确定月份':'当地为'+materialDaylightLabels[actual];
+  return local+'，词条仅适用'+materialDaylightLabels[required];
+}
 
 export function calendarWeekChoices(spec) {
   if (!calendarWeekLength(spec)) return [];
@@ -85,11 +93,25 @@ export function validateConditions(c = {}, spec) {
   if (c.monthParts !== undefined && (!Array.isArray(c.monthParts) || c.monthParts.some(part => !Number.isInteger(part) || part < 0 || part > 2))) throw new Error('旬应选择上旬、中旬或下旬');
   if (c.weekdays !== undefined && (!Array.isArray(c.weekdays) || c.weekdays.some(w => !Number.isInteger(w) || w < 0 || w >= maxWeek))) throw new Error('星期序号应为0至'+(maxWeek-1));
   if (c.daysOfMonth !== undefined && (!Array.isArray(c.daysOfMonth) || c.daysOfMonth.some(d => !Number.isInteger(d) || d < 1 || d > maxDay))) throw new Error('每月日期应为1至'+maxDay);
+  if(c.months?.length && c.daysOfMonth?.length){
+    const maximum=Math.max(...c.months.map(month=>calendarMonthDays(2000,month,spec)));
+    if(c.daysOfMonth.every(d=>d>maximum)){
+      const first=c.months[0];
+      const name=c.months.length===1 ? spec?.months?.[first-1]?.name || first+'月' : '所选月份';
+      throw Error(name+'最多有 '+maximum+' 天，请调整每月适用日');
+    }
+  }
   if ((c.startDate || c.endDate) && (monthDay(c.startDate,spec) === null || monthDay(c.endDate,spec) === null)) throw new Error('请完整填写起止月日，例如12-20和01-10');
   if ((c.startTime || c.endTime) && (clock(c.startTime) === null || clock(c.endTime) === null)) throw new Error('请完整填写起止时刻，例如22:00和02:00');
   if (c.periodIds && (!Array.isArray(c.periodIds) || c.periodIds.some(id=>typeof id!=='string' || spec && !spec.customPeriods?.some(period=>period.id===id)))) throw new Error('请选择本历法的时段');
-  if (c.seasons && (!Array.isArray(c.seasons) || c.seasons.some(s=>!['spring','summer','autumn','winter'].includes(s)))) throw new Error('请选择春夏秋冬');
+  if (c.seasons) {
+    const choices=calendarSeasons(spec?.cycleMode==='seasonal' || spec?.months?.length ? spec : {cycleMode:'seasonal'});
+    if (!Array.isArray(c.seasons) || c.seasons.some(id=>!choices.some(row=>row.id===id))) throw Error('请选择本历法的季节');
+    if (seasonConditionMonths(c,spec)?.length===0) throw Error('所选季节与月份不重叠，请调整其中一项');
+  }
   if (c.weatherTypes && (!Array.isArray(c.weatherTypes) || c.weatherTypes.some(x => typeof x !== 'string'))) throw new Error('天气条件格式无效');
+  if (c.daylightProfile!==undefined && c.daylightProfile!=='' &&
+      (typeof c.daylightProfile!=='string' || !Object.hasOwn(materialDaylightLabels,c.daylightProfile))) throw Error('适用日照无效');
 }
 
 // Shared by the place timeline and the author's named time windows.
@@ -189,6 +211,11 @@ function periodSample(state, minute, offset, spec) {
 
 export function evaluateConditionWindow(c = {}, storyState = {}, { allowPartialDate = false, allowUnknownWeather = false, calendarSpec = storyState?.calendarSpec } = {}) {
   if (calendarSpec && storyState?.calendarSpec !== calendarSpec) storyState = {...storyState,calendarSpec};
+  // LJ-R80-TN-LIGHT: check the story day before expanding seasons or shifting overnight windows.
+  if (c.daylightProfile) {
+    const actual=daylightFor(storyState).profile;
+    if (actual!==c.daylightProfile) return {matched:false,reason:'daylight_mismatch',daylightMismatch:{required:c.daylightProfile,actual}};
+  }
   const partialDate = storyState?.date;
   if (calendarSpec && allowPartialDate && partialDate && !Number.isInteger(partialDate.month)) {
     const months = storyCalendarMonths(partialDate,calendarSpec);
@@ -221,7 +248,6 @@ export function evaluateConditionWindow(c = {}, storyState = {}, { allowPartialD
     });
     if (!matches) return {matched:false,reason:'period_mismatch'};
   }
-  if (c.seasons?.length && !c.seasons.includes(storyState.date?.season || storyState.season)) return {matched:false,reason:'season_mismatch'};
   // LJ-PLACE-OVERNIGHT-20261129: this window's early hours belong to its previous evening.
   const crossesMidnight = sMin !== null && eMin !== null && sMin > eMin;
   const earlyHours = crossesMidnight && Number.isFinite(curMin) && curMin <= eMin;
@@ -236,16 +262,16 @@ export function evaluateConditionWindow(c = {}, storyState = {}, { allowPartialD
     day,
     monthPart: Number.isInteger(storyState?.date?.monthPart) ? storyState.date.monthPart : Number.isInteger(day) ? calendarMonthPart({day,month:Number(storyState?.date?.month ?? storyState?.month)},calendarSpec) : calendarNumber(storyState?.monthPart),
   };
-  let filterDate=currentDate;
-  if (calendarSpec && allowPartialDate && !Number.isInteger(day) && (offset || c.daysOfMonth?.length || c.monthParts?.length)) {
-    const range=calendarPartRange(currentDate.monthPart,currentDate.year,currentDate.month,calendarSpec);
-    if (range && range[0]<=range[1]) {
-      const middle=Math.floor((range[0]+range[1])/2);
-      filterDate={...currentDate,day:middle,monthPart:calendarMonthPart({...currentDate,day:middle},calendarSpec)};
+  // LJ-R63-KNOWN-DATE: a month or a named part of it never implies a particular day.
+  const dates = offset && (Number.isInteger(currentDate.day) || c.months?.length || c.daysOfMonth?.length || c.monthParts?.length || c.startDate)
+    ? shiftedCalendarDates(currentDate, storyState || {}, offset) : [currentDate];
+  if (c.seasons?.length) {
+    const season = date => calendarSpec?.months?.length && Number.isInteger(date.month)
+      ? calendarSpec.months[date.month-1]?.season : storyState.date?.season || storyState.season;
+    if (!dates.length || !dates.every(date=>c.seasons.includes(calendarSeasonKey(season(date))))) {
+      return {matched:false,reason:'season_mismatch'};
     }
   }
-  const dates = offset && (Number.isInteger(filterDate.day) || c.months?.length || c.daysOfMonth?.length || c.monthParts?.length || c.startDate)
-    ? shiftedCalendarDates(filterDate, storyState || {}, offset) : [filterDate];
   if (c.months?.length && (!dates.length || !dates.every(date => c.months.includes(date.month)))) {
     return { matched: false, reason: 'month_mismatch' };
   }
@@ -267,7 +293,7 @@ export function evaluateConditionWindow(c = {}, storyState = {}, { allowPartialD
     const matches = dates.length && dates.every(date => {
       if (!Number.isInteger(date.month) || sOrd===null || eOrd===null) return false;
       const precise=Number.isInteger(date.day);
-      if (!precise && !allowPartialDate) return false;
+      if (!precise && (!allowPartialDate || sOrd===eOrd)) return false;
       const range=precise ? [date.day,date.day] : calendarPartRange(date.monthPart,date.year,date.month,calendarSpec);
       if (!range || range[0]>range[1]) return false;
       const ordinal = day => calendarSpec ? calendarDayNumber({year:2000,month:date.month,day},calendarSpec) : date.month*100+day;

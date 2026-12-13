@@ -8,7 +8,7 @@ const presets = groups.map(([groupLabel,...tiers]) => tiers.flatMap((names,index
 }));
 export const boardContainerChoices = presets.flat();
 
-export function createContainerPicker(currentId, currentLabel) {
+export function createContainerPicker(currentId, currentLabel, local=false) {
   const group = presets.findIndex(rows => rows.some(row => row.id===currentId && row.name===currentLabel));
   const currentLevel=BOARD_ADMIN_LEVELS.find(level=>level.id===currentId);
   const state = {group:Math.max(0,group), level:currentId || BOARD_ADMIN_LEVELS[0].id,
@@ -25,7 +25,7 @@ export function createContainerPicker(currentId, currentLabel) {
       `<button type="button" data-container-group="${index}" aria-pressed="${state.group===index}">${label}</button>`).join('')}</div>
       <div class="lj-container-tiers">${BOARD_ADMIN_LEVELS.map(level =>
         `<div class="lj-container-tier">${option({id:level.id,name:level.label})}<div>${rows.filter(row=>row.id===level.id).map(row=>option(row)).join('')}</div></div>`).join('')}</div>
-      <div class="lj-container-custom"><label>自定义容器称谓<input type="text" data-container-custom aria-label="自定义容器称谓" value="${esc(state.text)}"></label>
+      <div class="lj-container-custom"><label>自定义容器称谓<input type="text" data-container-custom aria-label="自定义容器称谓"${local?' placeholder="自定时必填"':''} value="${esc(state.text)}"></label>
         <div><select data-container-level aria-label="自定义称谓层级">${BOARD_ADMIN_LEVELS.map(level =>
           `<option value="${level.id}" ${state.level===level.id?'selected':''}>${esc(level.label)}</option>`).join('')}</select>
           <button type="button" data-container-use ${state.text.trim()?'':'disabled'}>选用</button></div></div>`;

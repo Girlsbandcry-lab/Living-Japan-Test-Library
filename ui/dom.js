@@ -38,6 +38,8 @@ export function ask({ title, message, choices, fields = [], sections = [], tabs 
     dialog.className = 'lj-dialog' + (layout === 'conditions' ? ' lj-condition-dialog' : '') + (tabs.length ? ' lj-tabbed-dialog' : '');
 
     dialog.dataset.ljAsk = '';
+    const chooseParent=layout==='creation-target';
+    if (chooseParent) dialog.classList.add('lj-creation-target');
     const frame = document.defaultView?.frameElement;
 
     const monthMatrixHTML = field => {
@@ -108,10 +110,15 @@ export function ask({ title, message, choices, fields = [], sections = [], tabs 
     const activeTabMeta = tabs.find(t => t.id === currentTab);
     const initialMsg = activeTabMeta?.message ?? message ?? '';
 
+    const choiceClass = choice => {
+      if (choice.primary) return 'primary';
+      if (choice.id === 'discard') return 'lj-nav-back-accent';
+      return choice.id === 'cancel' && ['取消','返回','返回重选'].includes(choice.label) ? 'lj-nav-back-accent' : '';
+    };
     dialog.innerHTML =
-      `<div class="lj-dialog-head"><h3 data-dialog-title="${esc(title)}">${esc(title)}</h3>${tabsHTML}${initialMsg ? `<p class="lj-dialog-msg" data-dialog-message>${esc(initialMsg)}</p>` : '<p class="lj-dialog-msg" data-dialog-message hidden></p>'}</div>` +
+      `<div class="lj-dialog-head"><h3 data-dialog-title="${esc(title)}">${esc(title)}</h3>${chooseParent?'<button type="button" class="lj-button" data-choice="cancel" aria-label="关闭'+esc(title)+'" title="关闭（Esc）">×</button>':''}${tabsHTML}${initialMsg ? `<p class="lj-dialog-msg" data-dialog-message>${esc(initialMsg)}</p>` : '<p class="lj-dialog-msg" data-dialog-message hidden></p>'}</div>` +
       `<div class="lj-dialog-body">${review}${fieldsHTML}</div>` +
-      `<div class="lj-dialog-actions">${choices.map(c => `<button type="button" class="lj-button ${c.primary ? 'primary' : ''}" data-choice="${esc(c.id)}">${esc(c.id === 'save' && activeTabMeta?.saveLabel ? activeTabMeta.saveLabel : c.label)}</button>`).join('')}</div>`;
+      `<div class="lj-dialog-actions">${choices.map(c => `<button type="button" class="lj-button ${choiceClass(c)}" data-choice="${esc(c.id)}">${esc(c.id === 'save' && activeTabMeta?.saveLabel ? activeTabMeta.saveLabel : c.label)}</button>`).join('')}</div>`;
 
     const syncMonthUI = picker => {
       const input = $('input[name]', picker);

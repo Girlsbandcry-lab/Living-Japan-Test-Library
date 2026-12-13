@@ -1,7 +1,12 @@
 import { placeStorageId } from './place-identities.js';
+import { getPlaceEditionSources, localProse, placeEditionLabel } from './place-prose-sources.js';
 import { isPlaceEntityId, legacyOfficialExclusiveId } from './place-numbers.js';
 import { clock, monthDay, evaluateConditionWindow, validateConditions, calendarWeekChoices, formatWeekdaysLabel, normalizeWeekdays, WEEKDAY_ORDER, WEEKDAY_SHORT_LABELS } from './material-conditions.js';
 import { createSmartTextScanner } from './smart-name-folding.js';
+import {displayCalendarMonthDay,fixedCalendarMonthDay} from './material-calendar-axis.js';
+import {calendarSeasons,calendarSeasonLabel} from './calendar-seasons.js';
+import {fitsLocalCalendar,resolveWorldCalendar} from './world-calendar.js';
+import {ordinaryWeather} from './calendar-sandbox.js';
 
 // LJ-PLACE-EXCLUSIVE-ENTRIES-HOOK-V1
 // Reserved adapter & data contract for Place-Exclusive Conditional Entries
@@ -19,6 +24,17 @@ export function orderPlaceExclusiveEntries(entries, order) {
   const byId = new Map(entries.flatMap(entry => [[entry.id,entry],[stablePlaceExclusiveEntryId(entry),entry]]));
   const picked = new Set(order.map(ref => byId.get(typeof ref === 'string' ? ref : legacyOfficialExclusiveId(ref))).filter(Boolean));
   return [...picked, ...entries.filter(entry => !picked.has(entry))];
+}
+
+export function moveExclusiveEntries(entries, entryId, direction) {
+  const from = entries.findIndex(entry => entry.id === entryId || stablePlaceExclusiveEntryId(entry) === entryId);
+  if (from < 0) throw new Error('当前写入目标没有这条专属切片，请打开对应地点的编辑页。');
+  const to = from + direction;
+  if (to < 0 || to >= entries.length) return null;
+  const ordered = [...entries];
+  const [entry] = ordered.splice(from,1);
+  ordered.splice(to,0,entry);
+  return ordered;
 }
 
 export function normalizePlaceExclusiveOrderMap(value) {
@@ -80,6 +96,7 @@ export function normalizePlaceExclusiveEntry(raw = {}, fallbackPlaceId = '', { a
     id,
     placeId,
     ...(legacyOfficialExclusiveId(raw.legacyOfficialEntry) ? { legacyOfficialEntry:raw.legacyOfficialEntry } : {}),
+    ...(raw.realmId && {realmId:raw.realmId}),
     title,
     enabled: raw.enabled !== false,
     conditions: {
@@ -270,21 +287,25 @@ export function listPlaceExclusiveEntries(ui, entity) {
   );
 }
 
-export function exclusiveEntryConditionText(entry, { includeTime = true,calendarSpec } = {}) {
+export function exclusiveEntryConditionText(entry, { includeTime = true,includeKeywords = true,calendarSpec } = {}) {
   if (!entry) return '';
   const c = entry.conditions || {};
   const parts = [];
-  if (c.seasons?.length) parts.push(c.seasons.map(id=>({spring:'春',summer:'夏',autumn:'秋',winter:'冬'}[id])).join('／'));
+  if (c.seasons?.length) parts.push(c.seasons.map(id=>calendarSeasonLabel(id,calendarSpec)).join('／'));
   if (c.periodIds?.length) parts.push(c.periodIds.map(id=>calendarSpec?.customPeriods?.find(p=>p.id===id)?.name || '作品时段').join('／'));
-  if (c.months?.length) parts.push(`${c.months.join('、')}月`);
+  if (c.months?.length) parts.push(calendarSpec?.months?.length ? c.months.map(i=>calendarSpec.months[i-1]?.name || '原月份已移除').join('、') : `${c.months.join('、')}月`);
   if (c.monthParts?.length) parts.push(c.monthParts.map(p => ['上旬', '中旬', '下旬'][p]).filter(Boolean).join('、'));
-  if (c.startDate && c.endDate) parts.push(`${c.startDate}至${c.endDate}`);
-  if (c.weekdays?.length) parts.push(formatWeekdaysLabel(c.weekdays));
+  if (c.startDate && c.endDate) parts.push([c.startDate,c.endDate].map(d=>displayCalendarMonthDay(d,calendarSpec)).join('至'));
+  if (c.weekdays?.length) parts.push(calendarSpec?.weekMode==='custom_cycle' ?
+    c.weekdays.map(n=>calendarSpec.weekNames[n] || '原循环日已移除').join('、') :
+    calendarWeekChoices(calendarSpec).length ? formatWeekdaysLabel(c.weekdays) : '当地不区分星期');
   if (c.daysOfMonth?.length) parts.push('每月'+c.daysOfMonth.join('、')+'日');
   if (includeTime && c.startTime && c.endTime) parts.push(`${c.startTime}–${c.endTime}`);
-  if (c.weatherTypes?.length) parts.push(c.weatherTypes.map(w => WEATHER_LABELS[w] || w).join('／'));
-  if (entry.activationKeywords?.length) parts.push(`触发词×${entry.activationKeywords.length}`);
-  return parts.length ? parts.join(' · ') : !includeTime && c.startTime && c.endTime ? '' : '命中本地点时按设定条件触发';
+  if (c.weatherTypes?.length) parts.push(c.weatherTypes.map(w => calendarSpec?.customWeathers?.find(p=>p.id===w)?.name ||
+    WEATHER_LABELS[w] || (calendarSpec?'当地未设此天象':w)).join('／'));
+  if (includeKeywords && entry.activationKeywords?.length) parts.push(`触发词×${entry.activationKeywords.length}`);
+  if (parts.length) return parts.join(' · ');
+  return !includeTime && c.startTime && c.endTime || !includeKeywords && entry.activationKeywords?.length ? '' : '命中本地点时按设定条件触发';
 }
 
 export const exclusiveBodyChars = entry => String(entry.body || '').trim().length;
@@ -292,9 +313,12 @@ export function exclusiveCharTag(item) {
   const label = item.source === 'author' ? (item.customized ? '自带已改' : '自带') : '个人';
   return '<span class="lj-exclusive-char-tag">'+label+'·'+exclusiveBodyChars(item)+'字</span>';
 }
-export function exclusiveConditionPills(item) {
-  return '<div class="lj-exclusive-conditions">'+exclusiveCharTag(item)+exclusiveEntryConditionText(item,{includeTime:false}).split(' · ').filter(Boolean)
-    .map(text => '<span class="lj-exclusive-cond">'+esc(text)+'</span>').join('')+'</div>';
+export function exclusiveConditionPills(item,source,calendarSpec) {
+  const label = source?.base ? '原稿 · '+placeEditionLabel(source.base) : source?.key!==localProse && placeEditionLabel(source);
+  const edition = label ? '<span class="lj-exclusive-cond">'+esc(label)+'</span>' : '';
+  const words=item.activationKeywords?.length ? '<span class="lj-exclusive-cond lj-exclusive-words">场内触发词：'+esc(item.activationKeywords.join('、'))+'</span>' : '';
+  return '<div class="lj-exclusive-conditions">'+exclusiveCharTag(item)+edition+exclusiveEntryConditionText(item,{includeTime:false,includeKeywords:false,calendarSpec}).split(' · ').filter(Boolean)
+    .map(text => '<span class="lj-exclusive-cond">'+esc(text)+'</span>').join('')+words+'</div>';
 }
 export function exclusivePausedBadge(item) {
   return item.enabled === false ? '<span class="lj-paused-badge">⏸ 已暂停</span>' : '';
@@ -345,7 +369,12 @@ export function exclusiveProseView(ui, entity, context, entries) {
   }
   const collapsed = item => state.rows.get(item.id) ?? state.override ?? defaultFold;
   const allCollapsed = entries.every(collapsed);
+  const data = (ui?.engine || ui?.bridge?.session?.engine)?.data;
+  const placeId = data?.placeEditionSources && resolveExclusivePlaceId(ui,entity);
+  const sources = data?.placeEditionSources?.[placeId] && getPlaceEditionSources(data,placeId).exclusive;
+  const spec = data && entries.length ? resolveWorldCalendar(data,entity).calendarSpec : null;
   return {
+    conditions: item => exclusiveConditionPills(item,sources?.[item.id],spec),
     rowClass: item => collapsed(item) ? ' is-prose-collapsed' : '',
     title: item => {
       const c = item.conditions;
@@ -380,7 +409,7 @@ export function toggleExclusiveProse(ui, event) {
   event.stopPropagation();
   return true;
 }
-export function renderPlaceExclusiveSection(ui, entity, { context = 'detail', simple = false, entries = listPlaceExclusiveEntries(ui, entity), heading = '<strong>点位专属条件词条</strong>', cardFolded = false } = {}) {
+export function renderPlaceExclusiveSection(ui, entity, { context = 'detail', simple = false, entries = listPlaceExclusiveEntries(ui, entity), heading = '<strong>专属切片</strong>', cardFolded = false } = {}) {
   if (!entity || entity.browseOnly) return '';
   if (simple && !entries.length) return '';
   const cap = placeExclusiveCapability(ui);
@@ -391,13 +420,13 @@ export function renderPlaceExclusiveSection(ui, entity, { context = 'detail', si
     ? `<span class="lj-exclusive-badge is-count">${exclusiveCountMarkup(entries)}</span>`
     : cap.ready
       ? '<span class="lj-exclusive-badge">暂无</span>'
-      : '<span class="lj-exclusive-badge is-reserved" title="前端数据契约与展示槽位已就绪，待底层引擎接入点位专属条件词条判定逻辑后自动开放">接口预留 · 待引擎接入</span>';
+      : '<span class="lj-exclusive-badge is-reserved" title="当前版本暂不支持专属切片">暂不可用</span>';
 
   const actionHTML = simple
     ? ''
     : cap.ready
-      ? `<button type="button" class="lj-button is-accent lj-mini-act" data-exclusive-action="create" data-place-id="${esc(placeId)}">＋新增专属词条</button>`
-      : `<button type="button" class="lj-button lj-mini-act is-reserved-hook" data-exclusive-action="reserved-info" data-place-id="${esc(placeId)}" title="查看点位专属条件词条预留接口说明">＋专属词条（待接入）</button>`;
+      ? `<button type="button" class="lj-button is-accent lj-mini-act" data-exclusive-action="create" data-place-id="${esc(placeId)}">＋新增专属切片</button>`
+      : `<button type="button" class="lj-button lj-mini-act is-reserved-hook" data-exclusive-action="reserved-info" data-place-id="${esc(placeId)}" title="查看专属切片说明">专属切片说明</button>`;
 
   const liveStoryState = ui?.bridge?.session?.runtime?.getLastPreview?.()?.diagnostics?.storyState
     || ui?.bridge?.session?.runtime?.getLastActualInjection?.()?.diagnostics?.storyState || null;
@@ -406,48 +435,58 @@ export function renderPlaceExclusiveSection(ui, entity, { context = 'detail', si
       const action = (cmd, label, title = '', disabled = false) => `<button type="button" class="lj-button lj-mini-act" data-exclusive-action="${cmd}" data-place-id="${esc(placeId)}" data-entry-id="${esc(item.id)}"${title ? ' aria-label="'+title+'" title="'+title+'"' : ''}${disabled ? ' disabled' : ''}>${label}</button>`;
       const runtime = ui.bridge.session?.runtime;
       const order = entries.length > 1 && runtime?.movePlaceExclusiveEntry
-        ? action('move-up','↑','上移词条',index === 0) + action('move-down','↓','下移词条',index === entries.length-1) : '';
+        ? action('move-up','↑','上移切片',index === 0) + action('move-down','↓','下移切片',index === entries.length-1) : '';
       const controls = !simple && cap.ready ? order + action('edit','编辑') + action('duplicate','复制') + action('toggle',item.enabled===false?'▶ 恢复':'暂停') : '';
       const body = '<p class="lj-exclusive-prose">'+esc(item.body || '尚无正文')+'</p>';
-      return '<li class="lj-exclusive-item'+view.rowClass(item)+(item.enabled===false?' is-paused':'')+'" data-exclusive-entry="'+esc(item.id)+'" tabindex="-1"><div class="lj-exclusive-item-main"><span class="lj-exclusive-item-caption"><strong>'+view.title(item)+'</strong>'+exclusivePausedBadge(item)+exclusiveTimeStatusBadge(item, liveStoryState)+'</span><span class="lj-exclusive-tools">'+controls+'</span></div>'+exclusiveConditionPills(item)+body+'</li>';
+      return '<li class="lj-exclusive-item'+view.rowClass(item)+(item.enabled===false?' is-paused':'')+'" data-exclusive-entry="'+esc(item.id)+'" tabindex="-1"><div class="lj-exclusive-item-main"><span class="lj-exclusive-item-caption"><strong>'+view.title(item)+'</strong>'+exclusivePausedBadge(item)+exclusiveTimeStatusBadge(item, liveStoryState)+'</span><span class="lj-exclusive-tools">'+controls+'</span></div>'+view.conditions(item)+body+'</li>';
     }).join('')}</ul>`
+    : context === 'detail' && cap.ready ? ''
+    : context === 'editor' && cap.ready ? '<p class="lj-exclusive-note">只在此地点生效，还要满足本条设置的条件。</p>'
     : `<p class="lj-exclusive-note">非常驻 · 仅命中本地点且满足前置时段／天气／触发词时生效，留在本地点名下，不混入通用词条库${cap.ready ? '。' : '（前端接口已预留，待引擎接入判定后启用）。'}</p>`;
 
   const withdrawn = simple ? []
     : (ui.bridge.store?.read?.()?.[PLACE_EXCLUSIVE_STORAGE_KEY]?.[placeId] || []).filter(item => item.withdrawn);
-  const restoreRows = withdrawn.length ? '<details class="lj-withdrawn"><summary>已撤下 ' + withdrawn.length + ' 条自带词条 · 展开恢复</summary>' +
+  const restoreRows = withdrawn.length ? '<details class="lj-withdrawn"><summary>已撤下 ' + withdrawn.length + ' 条自带切片 · 展开恢复</summary>' +
     withdrawn.map(item => '<div class="lj-withdrawn-row"><span>' + esc(item.title || item.id) + '</span><button type="button" data-exclusive-action="restore" data-entry-id="' + esc(item.id) + '" data-place-id="' + esc(placeId) + '">恢复</button></div>').join('') + '</details>' : '';
   return `<section class="lj-exclusive-card${cardFolded ? ' is-browse-folded' : ''}" data-exclusive-section="${esc(context)}" data-exclusive-prose-scope="${esc(context)}" data-exclusive-ready="${cap.ready}">` +
     `<header class="lj-exclusive-head"><div class="lj-exclusive-title">${heading}${badgeHTML}</div><div class="lj-exclusive-head-actions">${view.toggleAll}${actionHTML}</div></header>` +
     `${listHTML}${restoreRows}</section>`;
 }
 
-export async function handlePlaceExclusiveAction(ui, buttonNode, entity, {onAfterSave} = {}) {
+export async function handlePlaceExclusiveAction(ui, buttonNode, entity, {onAfterSave, draft, writeTarget} = {}) {
   if (!buttonNode) return false;
   const cmd = buttonNode.dataset.exclusiveAction;
   if (!cmd) return false;
   const cap = placeExclusiveCapability(ui);
   const runtime = ui?.bridge?.session?.runtime;
   if (cmd === 'reserved-info' || !cap.ready) {
-    ui?.notify?.('点位专属条件词条前端接口已预留（独立归属本地点、不入通用词条库），待引擎接入条件判定后开放编辑。');
+    ui?.notify?.('专属切片只在此地点生效，当前版本暂不支持编辑。');
     return true;
   }
   if (['create','edit','duplicate'].includes(cmd) && typeof runtime?.openPlaceExclusiveEditor === 'function') {
     const id = buttonNode.dataset.entryId;
     const args = [entity, cmd === 'edit' ? id : null, buttonNode.ownerDocument];
-    if (ui.ask || onAfterSave || cmd === 'duplicate') args.push({ask:ui.ask, onAfterSave,
-      writeTarget:{type:'personal'},
+    if (ui.ask || onAfterSave || draft || cmd === 'duplicate') args.push({ask:ui.ask, onAfterSave, draft,
+      writeTarget:writeTarget || {type:'personal'},
       duplicateFromId:cmd === 'duplicate' ? id : null});
     return runtime.openPlaceExclusiveEditor(...args);
   }
+  if (draft) {
+    const id = buttonNode.dataset.entryId;
+    const rows = cmd === 'toggle'
+      ? draft.entries.map(row => row.id === id ? {...row,enabled:row.enabled === false} : row)
+      : cmd === 'move-up' || cmd === 'move-down' ? moveExclusiveEntries(draft.entries,id,cmd === 'move-up' ? -1 : 1) : null;
+    if (rows) draft.apply(rows);
+    return Boolean(rows);
+  }
   if (cmd === 'move-up' || cmd === 'move-down') {
     if (typeof runtime?.movePlaceExclusiveEntry !== 'function') return false;
-    await runtime.movePlaceExclusiveEntry(resolveExclusivePlaceId(ui, entity), buttonNode.dataset.entryId, cmd === 'move-up' ? -1 : 1);
+    await runtime.movePlaceExclusiveEntry(resolveExclusivePlaceId(ui, entity), buttonNode.dataset.entryId, cmd === 'move-up' ? -1 : 1, {writeTarget});
     return true;
   }
   if (cmd === 'toggle') {
     const placeId = resolveExclusivePlaceId(ui, entity);
-    if (runtime.togglePlaceExclusive) await runtime.togglePlaceExclusive(placeId,buttonNode.dataset.entryId);
+    if (runtime.togglePlaceExclusive) await runtime.togglePlaceExclusive(placeId,buttonNode.dataset.entryId,{writeTarget});
     else {
       const rows = listPlaceExclusiveEntries(ui, entity).map(item => item.id === buttonNode.dataset.entryId ? {...item,enabled:item.enabled===false} : item);
       await runtime.savePlaceExclusiveEntries(placeId,rows);
@@ -455,7 +494,7 @@ export async function handlePlaceExclusiveAction(ui, buttonNode, entity, {onAfte
     return true;
   }
   if (cmd === 'restore') {
-    return runtime.restoreWithdrawnExclusive(buttonNode.dataset.placeId, buttonNode.dataset.entryId);
+    return runtime.restoreWithdrawnExclusive(buttonNode.dataset.placeId, buttonNode.dataset.entryId, {writeTarget});
   }
   return false;
 }
@@ -466,10 +505,15 @@ export function matchPlaceExclusiveEntry(entry, storyState = {}, messageTexts = 
   const body = String(entry.body || '').trim();
   if (!body) return { matched: false, reason: 'empty_body' };
   const c = entry.conditions || {};
+  if(!fitsLocalCalendar(options.calendarSpec?options:storyState,entry))return {matched:false,reason:'realm_mismatch'};
   try { validateConditions(c,options.calendarSpec || storyState?.calendarSpec); } catch { return { matched: false, reason: 'invalid_condition' }; }
 
   const dated=['months','monthParts','weekdays','daysOfMonth','startDate','endDate'].some(key=>c[key]?.length);
-  const window = evaluateConditionWindow(c, storyState, {...options,allowUnknownWeather:dated});
+  const spec=options.calendarSpec || storyState?.calendarSpec;
+  const custom=c.weatherTypes?.some(id=>!ordinaryWeather.has(id));
+  if(custom && !c.weatherTypes.some(id=>ordinaryWeather.has(id) || spec?.customWeathers?.some(w=>w.id===id || w.name===id || w.aliases?.includes(id))))
+    return {matched:false,reason:'invalid_condition'};
+  const window = evaluateConditionWindow(c, storyState, {...options,allowUnknownWeather:dated && !custom});
   if (!window.matched) return window;
   if (Array.isArray(entry.activationKeywords) && entry.activationKeywords.length) {
     const records = (messageTexts || []).map(item =>
@@ -515,12 +559,12 @@ export async function requestLeavePlaceExclusiveModal(doc, ask) {
   return editor?.requestExclusiveLeave ? editor.requestExclusiveLeave(ask) : true;
 }
 
-function confirmExclusiveDraft(doc, ask, switching) {
+function confirmExclusiveDraft(doc, ask, switching, inDraft) {
   const title = '还有未保存的修改';
-  const message = '离开前可保存或放弃本次专属词条修改。';
+  const message = inDraft ? '将本片修改应用到地点草稿？保存地点后一起生效。' : '离开前可保存或放弃本次专属切片修改。';
   const choices = [
-    {id:'cancel', label:'继续编辑'}, {id:'discard', label:'放弃草稿'},
-    {id:'save', label:switching ? '保存并切换' : '保存并关闭', primary:true},
+    {id:'cancel', label:'继续编辑'}, {id:'discard', label:inDraft ? '放弃本片修改' : '放弃草稿'},
+    {id:'save', label:inDraft ? '应用到草稿' : switching ? '保存并切换' : '保存并关闭', primary:true},
   ];
   if (ask) return ask({title, message, choices});
   const dialog = doc.createElement('dialog');
@@ -543,10 +587,10 @@ function confirmExclusiveDraft(doc, ask, switching) {
 
 function confirmExclusiveDelete(doc, ask, isBuiltin, entryTitle) {
   const actionWord = isBuiltin ? '撤下' : '删除';
-  const title = `确认${actionWord}专属条件词条？`;
+  const title = `确认${actionWord}专属切片？`;
   const message = isBuiltin
-    ? `撤下「${entryTitle || '此条词条'}」后将不在本地点生效，之后仍可在详情页「已撤下」列表中恢复。`
-    : `永久删除自建专属词条「${entryTitle || '此条词条'}」，删除后不可恢复。`;
+    ? `撤下「${entryTitle || '此切片'}」后将不在本地点生效，之后仍可在详情页「已撤下」列表中恢复。`
+    : `永久删除自建专属切片「${entryTitle || '此切片'}」，删除后不可恢复。`;
   const choices = [
     { id: 'cancel', label: '取消' },
     { id: 'confirm', label: `确认${actionWord}`, primary: true },
@@ -570,10 +614,11 @@ function confirmExclusiveDelete(doc, ask, isBuiltin, entryTitle) {
   });
 }
 
-export async function openPlaceExclusiveModal({doc, entity, entryId = null, duplicateFromId, existingEntries = [], authorEntries = [], publicEvents = [], calendarSpec, ask, onSave, onAfterSave}) {
+export async function openPlaceExclusiveModal({doc, entity, draftHost, entryId = null, duplicateFromId, existingEntries = [], authorEntries = [], publicEvents = [], calendarSpec, ask, onSave, onAfterSave}) {
   const periods = calendarSpec?.months;
+  const seasons=calendarSeasons(calendarSpec),seasonOnly=calendarSpec?.cycleMode==='seasonal';
   const options = {...exclusiveOptions, ...(periods?.length && {months:periods.map((m,i)=>[i+1,m.name])}),
-    ...(calendarSpec?.cycleMode==='seasonal' && {seasons:['spring','summer','autumn','winter'].map((id,i)=>[id,'春夏秋冬'[i]])}),
+    ...(seasons.length && {seasons:seasons.map(({id,name})=>[id,name])}),
     ...(calendarSpec?.customPeriods?.length && {periodIds:calendarSpec.customPeriods.map(period=>[period.id,period.name])}),
     weekdays:calendarWeekChoices(calendarSpec),weatherTypes:[...exclusiveOptions.weatherTypes,...(calendarSpec?.customWeathers || []).filter(w=>!Object.hasOwn(WEATHER_LABELS,w.id)).map(w=>[w.id,w.name])]};
   const presetGroups = {...exclusivePresets,seasons:{'清空':[]},periodIds:{'清空':[]},...(periods?.length && {months:{'清空':[]}}),...(calendarSpec?.weekMode && calendarSpec.weekMode!=='seven_day' && {weekdays:{'清空':[]}})};
@@ -593,15 +638,16 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
   const wrap = doc.createElement('div');
   wrap.id = 'lj-place-exclusive-editor';
   wrap.setAttribute('data-lj-exclusive-modal','');
+  if (draftHost) wrap.setAttribute('data-lj-exclusive-draft','');
   const get = key => wrap.querySelector('[data-ex-'+key+']');
-  const field = (label,key,type,value='',extra='') => '<label>'+label+'<input data-ex-'+key+' type="'+type+'" value="'+esc(value)+'" '+extra+'></label>';
-  const eventLabels = new Map(publicEvents.map(row => [row.officialEventSourceId || row.id, row.title]));
+  const field = (label,key,type,value='',extra='') => '<label><span>'+label+'</span><input data-ex-'+key+' type="'+type+'" value="'+esc(value)+'" '+extra+'></label>';
+  const eventLabels = new Map(publicEvents.map(row => [row.officialEventSourceId || row.id, row]));
   let replacements;
   let initialSnapshot, savedAny = false, saving = false, confirming = false;
   const baseEntry = () => authorEntries.find(item => item.id === activeEntryId);
   const selectedEvents = () => [...replacements].map(id =>
-    '<button type="button" class="lj-button" data-clear-ready="true" data-ex-remove-event="'+esc(id)+'" aria-label="移除 '+esc(eventLabels.get(id)||id)+'">'+esc(eventLabels.get(id)||id)+' ×</button>').join('');
-  const heading = () => (activeEntryId ? '编辑' : '新增')+'专属条件词条';
+    '<button type="button" class="lj-button" data-clear-ready="true" data-ex-remove-event="'+esc(id)+'" aria-label="移除 '+esc(eventLabels.get(id)?.title || '原活动未载入')+'">'+esc(eventLabels.get(id)?.title || '原活动未载入')+' ×</button>').join('');
+  const heading = () => (activeEntryId ? '编辑' : '新增')+'专属切片' + (draftHost ? ' · 随地点保存' : '');
   function navigation() {
     if (!activeEntryId && liveEntries.length < 2) return '';
     const index = liveEntries.findIndex(item => item.id === activeEntryId);
@@ -615,40 +661,79 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
     return '<button class="lj-button" type="button" data-ex-delete'+(baseEntry()?' data-clear-ready="true">撤下':'>删除')+'</button>'+
       (current?.customized && baseEntry() ? '<button class="lj-button" type="button" data-ex-restore>恢复原稿</button>' : '');
   }
+  // LJ-R75-EXCLUSIVE-FORM: keep optional conditions editable in place, without including disclosure state in the draft.
+  const section=(id,title)=>'<details data-rule-block data-ex-section="'+id+'"><summary>'+title+'<span></span></summary><div>';
+  function describeSection(block,initial=false) {
+    const labels=key=>[...block.querySelectorAll('[data-ex-group="'+key+'"] [aria-pressed="true"]')].map(b=>b.textContent).join('、');
+    const between=(a,b,sep)=>a || b ? (a || '待填')+sep+(b || '待填') : '';
+    const key=block.dataset.exSection;
+    let items;
+    if (key==='dates') {
+      const days=get('month-days')?.value.trim();
+      const week=labels('weekdays');
+      items=[labels('months'),labels('seasons'),labels('monthParts'),labels('periodIds'),
+        between(get('start-date')?.value.trim(),get('end-date')?.value.trim(),' 至 '),
+        calendarSpec?.weekMode && calendarSpec.weekMode!=='seven_day' ? week :
+          week && formatWeekdaysLabel([...block.querySelectorAll('[data-ex-group="weekdays"] [aria-pressed="true"]')].map(b=>Number(b.dataset.exChoice))),
+        days && '每月'+days+'日'];
+    } else if (key==='climate') {
+      items=[between(get('start').value,get('end').value,'–'),labels('weatherTypes')];
+    } else {
+      items=[...replacements].map(id=>eventLabels.get(id)?.title || '原活动未载入');
+    }
+    const value=items.filter(Boolean).join(' · ');
+    const span=block.querySelector('summary span');
+    span.textContent=value || (key==='events'?'选填':'不限');
+    span.classList.toggle('has-value',!!value);
+    if (initial) block.open=!!value;
+  }
   function updateConditionClear(group) {
     if (group.hasAttribute('data-ex-time-group')) {
       group.querySelector('[data-ex-time="清空"]').dataset.clearReady = String(Boolean(get('start').value || get('end').value));
     } else {
       group.querySelector('[data-ex-preset="清空"]').dataset.clearReady = String(Boolean(group.querySelector('[data-ex-choice][aria-pressed="true"]')));
     }
+    describeSection(group.closest('details'));
   }
   function loadForm() {
     const c = current?.conditions || {};
+    const firstMonth=periods?.[0],shortDays=firstMonth?.days || 31;
+    const dateExample=firstMonth?firstMonth.name+'1日':'06-01';
+    const dateEnd=firstMonth?firstMonth.name+Math.min(shortDays,10)+'日':'06-30';
+    const weekLabel=calendarSpec?.weekMode==='custom_cycle'?'限定循环日':'限定星期';
     const timeShortcuts = Object.keys(exclusiveTimePresets).map(name => {
       const clearState = name === '清空' ? ' data-clear-ready="'+Boolean(c.startTime || c.endTime)+'"' : '';
       return '<button type="button" class="lj-button" data-ex-time="'+name+'"'+clearState+'>'+name+'</button>';
     }).join('');
     replacements = new Set(current?.supersededEventIds || []);
-    wrap.innerHTML = '<section class="lj-ex-dialog" role="dialog" aria-modal="true" aria-labelledby="lj-ex-heading">'+
+    wrap.innerHTML = '<section class="lj-ex-dialog" '+(draftHost?'role="region"':'role="dialog" aria-modal="true"')+' aria-labelledby="lj-ex-heading">'+
       '<header><div class="lj-ex-head-title"><h2 id="lj-ex-heading">'+heading()+'</h2><span>'+esc(entity.name||entity.id)+'</span></div>'+
       '<button type="button" class="lj-button lj-ex-head-close" data-ex-cancel aria-label="关闭">×</button>'+
-      '<nav data-ex-navigation aria-label="同地点专属词条">'+navigation()+'</nav></header>'+
-      '<div class="lj-ex-scroll">'+field('标题','title','text',current?.title)+
-      '<label>正文<textarea data-ex-body rows="4">'+esc(current?.body||'')+'</textarea></label>'+
-      '<label>有效触发词（每行一个）<textarea data-ex-kw rows="2">'+esc((current?.activationKeywords||[]).join('\n'))+'</textarea></label>'+
-      (options.seasons ? picker('seasons','限定季节',c) : picker('months','限定月份',c)+picker('monthParts','限定旬',c))+
+      '<nav data-ex-navigation aria-label="同地点专属切片">'+navigation()+'</nav></header>'+
+      '<div class="lj-ex-scroll"><div class="lj-ex-title-row">'+field('标题（必填）','title','text',current?.title,'placeholder="必填，例：放学后自习"')+
+      '<label class="lj-ex-enabled"><input type="checkbox" data-ex-enabled '+(current?.enabled===false?'':'checked')+'>启用本片</label></div>'+
+      '<label><span>专属正文</span><textarea data-ex-body rows="4" placeholder="推荐填写。留空可保存，写好后才会带出。">'+esc(current?.body||'')+'</textarea></label>'+
+      '<label><span>场内触发词（选填，每行一个）</span><textarea data-ex-kw rows="2" placeholder="例：考前自习。定位到这里后，需提到其中一个词。留空不要求提及。">'+esc((current?.activationKeywords||[]).join('\n'))+'</textarea></label>'+
+      section('dates',seasonOnly?'季节与周期':options.seasons?'季节与日期':options.weekdays.length?'日期与'+(calendarSpec?.weekMode==='custom_cycle'?'循环日':'星期'):'日期')+
+      (options.seasons ? picker('seasons','限定季节',c) : '')+
+      (seasonOnly ? '' : picker('months','限定月份',c)+picker('monthParts','限定旬',c))+
       (options.periodIds ? picker('periodIds','作品时段',c) : '')+
-      '<div class="lj-ex-pair">'+field('开始月日','start-date','text',c.startDate,'placeholder="MM-DD"')+field('结束月日','end-date','text',c.endDate,'placeholder="MM-DD"')+'</div>'+
-      picker('weekdays','限定星期',c)+field('每月固定日期','month-days','text',(c.daysOfMonth || []).join('、'),'placeholder="例如 1、15、28"')+
-      '<fieldset data-ex-time-group><legend>限定时段</legend><div class="lj-ex-pair">'+field('开始时刻','start','time',c.startTime)+field('结束时刻','end','time',c.endTime)+'</div>'+
+      (seasonOnly?'':'<div class="lj-ex-pair">'+field('开始月日','start-date','text',displayCalendarMonthDay(c.startDate,calendarSpec),'placeholder="与结束同填，如 '+esc(dateExample)+'"')+
+        field('结束月日','end-date','text',displayCalendarMonthDay(c.endDate,calendarSpec),'placeholder="与开始同填，如 '+esc(dateEnd)+'"')+'</div>')+
+      (options.weekdays.length?picker('weekdays',weekLabel,c):'')+
+      (seasonOnly?'':field('每月固定日期','month-days','text',(c.daysOfMonth || []).join('、'),'placeholder="指定日期才填，如 '+[1,15,28].filter(d=>d<=shortDays).join('、')+'"'))+
+      '</div></details>'+section('climate','时段与天气')+
+      '<fieldset data-ex-time-group><legend>限定时段（起止同填）</legend><div class="lj-ex-pair">'+field('开始时刻','start','time',c.startTime)+field('结束时刻','end','time',c.endTime)+'</div>'+
       '<div class="lj-ex-presets">'+timeShortcuts+'</div></fieldset>'+picker('weatherTypes','限定天气（不选即不限）',c)+
-      '<fieldset class="lj-ex-replacements"><legend>本条激活时自动替代的同题公共节庆</legend><div data-ex-selected-events>'+selectedEvents()+'</div>'+
+      '</div></details>'+section('events','替代公共节庆')+
+      '<fieldset class="lj-ex-replacements"><legend>本片生效时替代所选节庆</legend><div data-ex-selected-events>'+selectedEvents()+'</div>'+
       '<input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="search" data-ex-event-query placeholder="搜索节庆名称" aria-label="搜索节庆名称"><div data-ex-event-results></div></fieldset>'+
-      '<label class="lj-ex-enabled"><input type="checkbox" data-ex-enabled '+(current?.enabled===false?'':'checked')+'>启用这条词条</label></div>'+
+      '</div></details></div>'+
       '<div class="lj-exclusive-status" data-ex-status role="status"></div><footer><div data-ex-left>'+leftActions()+'</div>'+
       '<div class="lj-ex-save-actions"><button class="lj-button" type="button" data-ex-cancel>取消</button>'+
-      '<button class="lj-button" type="button" data-ex-save-stay>保存</button>'+
-      '<button class="lj-button is-accent" type="button" data-ex-save>保存并关闭</button></div></footer></section>';
+      '<button class="lj-button" type="button" data-ex-save-stay>'+(draftHost?'应用':'保存')+'</button>'+
+      '<button class="lj-button primary" type="button" data-ex-save>'+(draftHost?'应用并返回':'保存并关闭')+'</button></div></footer></section>';
+    for (const block of wrap.querySelectorAll?.('[data-ex-section]') || []) describeSection(block,true);
     initialSnapshot = readFormSnapshot();
     get('title').focus();
   }
@@ -658,7 +743,7 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
     node.textContent = message;
   }
   function formValues() {
-    const conditions = {startDate:get('start-date').value, endDate:get('end-date').value, startTime:get('start').value, endTime:get('end').value};
+    const conditions = {startDate:get('start-date')?.value || '', endDate:get('end-date')?.value || '', startTime:get('start').value, endTime:get('end').value};
     for (const [name,choices] of Object.entries(options)) {
       const pills = wrap.querySelectorAll('[data-ex-group="'+name+'"] [aria-pressed="true"]');
       const selected = new Set([...pills].map(pill => pill.dataset.exChoice));
@@ -667,7 +752,7 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
     for (const id of current?.conditions?.weatherTypes || []) if (!options.weatherTypes.some(([value])=>value===id)) conditions.weatherTypes.push(id);
     if (!options.weekdays.length) conditions.weekdays=current?.conditions?.weekdays || [];
     return {title:get('title').value, body:get('body').value, enabled:get('enabled').checked, conditions,
-      monthDays:get('month-days').value, activationKeywords:get('kw').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),
+      monthDays:get('month-days')?.value || '', activationKeywords:get('kw').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),
       supersededEventIds:[...replacements].sort()};
   }
   function readFormSnapshot() {
@@ -676,17 +761,25 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
   const isDirty = () => readFormSnapshot() !== initialSnapshot;
   function collectItem() {
     const {monthDays, ...values} = formValues();
-    const fail = (message, key) => { status(message,true); get(key).focus(); return null; };
+    const fail = (message, key) => {
+      status(message,true);
+      const target=key==='seasons'?wrap.querySelector('[data-ex-group="seasons"] [data-ex-choice]'):get(key);
+      const block=target.closest('[data-ex-section]');
+      if (block) block.open=true;
+      target.focus();
+      return null;
+    };
     if (!values.title.trim()) return fail('请填写词条标题','title');
     const c = values.conditions;
-    c.startDate = c.startDate.trim();
-    c.endDate = c.endDate.trim();
+    c.startDate = fixedCalendarMonthDay(c.startDate.trim(),calendarSpec);
+    c.endDate = fixedCalendarMonthDay(c.endDate.trim(),calendarSpec);
     if (monthDays.trim()) c.daysOfMonth = monthDays.trim().split(/[，,、\s]+/u).map(Number);
     try { validateConditions(c,calendarSpec); } catch(error) {
       let target = 'month-days';
+      if (error.message.includes('季节')) target='seasons';
       if (error.message.includes('月日')) target = monthDay(c.startDate,calendarSpec) === null ? 'start-date' : 'end-date';
       if (error.message.includes('时刻')) target = clock(c.startTime) === null ? 'start' : 'end';
-      return fail(error.message,target);
+      return fail(periods && error.message.includes('月日')?'请一起填写当地起止日期，如'+periods[0].name+'1日。':error.message,target);
     }
     return normalizePlaceExclusiveEntry({...(activeEntryId ? current : {}), ...values,
       id:activeEntryId || 'pex_'+(doc.defaultView?.crypto?.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2,8)),
@@ -694,7 +787,8 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
   }
   return new Promise(resolve => {
     const inertPeers = [];
-    for (const peer of doc.body?.children || []) {
+    if (draftHost) wrap.isExclusiveDirty = isDirty;
+    for (const peer of draftHost ? [draftHost] : doc.body?.children || []) {
       if (peer !== wrap && 'inert' in peer && !peer.inert) {
         peer.inert = true;
         inertPeers.push(peer);
@@ -724,7 +818,7 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
           get('navigation').innerHTML = navigation();
           get('left').innerHTML = leftActions();
         }
-        if (stay) status('✓ 已保存，可继续编辑');
+        if (stay) status(draftHost ? '已应用到地点草稿' : '✓ 已保存，可继续编辑');
         try { await onAfterSave?.(liveEntries, item); }
         catch (error) { status('已保存，页面刷新失败：'+error.message,true); }
         if (focused?.isConnected && wrap.contains(focused) && !wrap.contains(doc.activeElement)) focused.focus({preventScroll:true});
@@ -737,7 +831,7 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
     async function saveForm(stay) {
       if (saving) return false;
       if (stay && activeEntryId && !isDirty()) {
-        status('已是最新保存状态');
+        status(draftHost ? '已应用到地点草稿' : '已是最新保存状态');
         return true;
       }
       const item = collectItem();
@@ -751,7 +845,7 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
       const focus = doc.activeElement;
       confirming = true;
       try {
-        const choice = await confirmExclusiveDraft(doc,askOverride || ask,switching);
+        const choice = await confirmExclusiveDraft(doc,askOverride || ask,switching,Boolean(draftHost));
         if (choice === 'discard') return true;
         if (choice === 'save') return saveForm(false);
         if (focus?.isConnected) focus.focus({preventScroll:true});
@@ -778,9 +872,9 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
       loadForm();
     }
     function onKey(ev) {
-      if (confirming || doc.querySelector?.('dialog[open]')) return;
-      if (ev.key === 'Tab' && typeof wrap.querySelectorAll === 'function') {
-        const focusables = [...wrap.querySelectorAll('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),[tabindex]:not([tabindex="-1"])')]
+      if (confirming || doc.querySelector?.('dialog[open]') || draftHost && !wrap.contains(ev.target)) return;
+      if (!draftHost && ev.key === 'Tab' && typeof wrap.querySelectorAll === 'function') {
+        const focusables = [...wrap.querySelectorAll('summary,button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),[tabindex]:not([tabindex="-1"])')]
           .filter(el => !el.hidden && (typeof el.getClientRects !== 'function' || el.getClientRects().length > 0));
         if (focusables.length) {
           if (ev.shiftKey && (ev.target === focusables[0] || !wrap.contains(ev.target))) {
@@ -806,17 +900,19 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
     }
     function filterEvents() {
       const query = get('event-query').value.trim().toLocaleLowerCase();
-      get('event-results').innerHTML = query ? [...eventLabels].filter(([id,name]) =>
-        !replacements.has(id) && (id+' '+name).toLocaleLowerCase().includes(query)).slice(0,15)
-        .map(([id,name]) => '<button type="button" class="lj-button" data-ex-add-event="'+esc(id)+'">'+esc(name)+'</button>').join('') : '';
+      get('event-results').innerHTML = query ? [...eventLabels].filter(([id,row]) =>
+        !replacements.has(id) && [row.title,row.termNumber,row.shortNumber].join(' ').toLocaleLowerCase().includes(query)).slice(0,15)
+        .map(([id,row]) => '<button type="button" class="lj-button" data-ex-add-event="'+esc(id)+'">'+esc(row.title)+(row.shortNumber?' · '+esc(row.shortNumber):'')+'</button>').join('') : '';
     }
     wrap.addEventListener('input',ev => {
+      if (ev.target.hasAttribute('data-ex-enabled')) status(ev.target.checked?'定位到这里且条件符合时，可带出本片。':'只暂停本片，地点和其他资料仍按原设置。');
       if (ev.target.hasAttribute('data-ex-event-query')) filterEvents();
       if (ev.target.matches('[data-ex-start],[data-ex-end]')) updateConditionClear(ev.target.closest('fieldset'));
+      if (ev.target.matches('[data-ex-start-date],[data-ex-end-date],[data-ex-month-days]')) describeSection(ev.target.closest('details'));
     });
     wrap.addEventListener('click',async ev => {
       if (ev.target === wrap) {
-        if (isDirty()) status('有未保存修改，请点击「保存」或「取消」');
+        if (isDirty()) status(draftHost ? '有未应用修改，请点击「应用」或「取消」' : '有未保存修改，请点击「保存」或「取消」');
         return;
       }
       const btn = ev.target.closest('button');
@@ -825,7 +921,9 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
       if (btn.dataset.exNav) { await navigate(btn.dataset.exNav); return; }
       if (btn.hasAttribute('data-ex-add-event') || btn.hasAttribute('data-ex-remove-event')) {
         if (btn.dataset.exAddEvent) replacements.add(btn.dataset.exAddEvent); else replacements.delete(btn.dataset.exRemoveEvent);
-        get('selected-events').innerHTML = selectedEvents(); filterEvents(); return;
+        get('selected-events').innerHTML = selectedEvents();
+        describeSection(get('selected-events').closest('details'));
+        filterEvents(); return;
       }
       const group = btn.closest('[data-ex-group]');
       if (btn.hasAttribute('data-ex-choice')) {
@@ -866,7 +964,7 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
       if (btn.hasAttribute('data-ex-save') && await saveForm(false)) close();
     });
     doc.addEventListener('keydown',onKey,true);
-    doc.body.append(wrap);
+    (draftHost ? draftHost.parentElement : doc.body).append(wrap);
     loadForm();
   });
 }

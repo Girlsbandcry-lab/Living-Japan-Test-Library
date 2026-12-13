@@ -1,8 +1,7 @@
 import { readThemePreference } from './ui-preferences.js';
 import * as chapterContent from '../ui/workflow-chapters.js';
 
-// LJ-WORKFLOW-TOUR-20261204: refreshed v20261204 formal release tour with role routes, celebration card and hidden-tips chapter.
-export const WORKFLOW_TOUR_VERSION = '20261204-workflow-2';
+export const WORKFLOW_TOUR_VERSION = '20261213-workflow-3';
 
 export function createWorkflowOffer({ store, start }) {
   let pending = null;
@@ -25,8 +24,8 @@ export function createWorkflowTourHost({ baseUrl, store, layout = () => 'desktop
   let active = null, lastRole = null;
   const view = doc.defaultView;
   const roleChoices = [
-    ['user', '我是用户', '几分钟认熟路：怎么开关小山雀、看懂自动跟场与小日历、在地图找店，看看 AI 动笔前能拿到什么。'],
-    ['author', '我是作者', '走完日常用法后，再亲手给店铺写一段常驻正文、挂上雨天通用词条，核对整套注入效果。'],
+    ['user', '日常查用', '在地图找店、收藏和出发，用日历试日期，到诊断看哪些资料会带出。'],
+    ['author', '作者建资料', '从新建地点开始，练习分类、切片、环境、活动和历法，再核对改稿。'],
   ];
   const button = (text, action) => {
     const node = doc.createElement('button');
@@ -112,8 +111,8 @@ export function createWorkflowTourHost({ baseUrl, store, layout = () => 'desktop
 
   function askRole(run) {
     const root = doc.createElement('section'); root.className = 'lj-workflow-role';
-    const kicker = doc.createElement('p'); kicker.className = 'lj-workflow-role-kicker'; kicker.textContent = 'Living Japan · 新手互动导览（独立示例工作区，不改你的存档）';
-    const title = doc.createElement('h1'); title.id = 'lj-workflow-role-title'; title.textContent = '先选一下：你平时主要怎么用？';
+    const kicker = doc.createElement('p'); kicker.className = 'lj-workflow-role-kicker'; kicker.textContent = '本体导览 · 只用示例，可按章节跳看';
+    const title = doc.createElement('h1'); title.id = 'lj-workflow-role-title'; title.textContent = '想先试哪一件事？';
     run.panel.setAttribute('aria-labelledby', title.id);
     const actions = doc.createElement('div'); actions.className = 'lj-workflow-role-actions';
     for (const [role, name, description] of roleChoices) {

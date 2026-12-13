@@ -1,8 +1,10 @@
+import { jumpLabel } from './jump-label.js';
 import {MATERIAL_LAYER_LABELS} from '../src/material-catalog.js';
 import {materialBindingTarget} from '../src/material-subject-targets.js';
-import {materialCategoryControls,materialLayerGroupId,materialRegionGroupId,materialRegionPath} from '../src/material-library.js';
+import {materialCategoryControls,materialFragmentPath,materialLayerGroupId,materialRegionGroupId,materialRegionPath} from '../src/material-library.js';
 
 const adminPrefix='LJ_ADMIN_PLACE_';
+const switchLabel=page=>jumpLabel('diagnostic',page,'查看开关');
 // LJ-R12-DISABLED-OVERVIEW: current switches are independent of the recorded chat outcome.
 export function currentDisabledScopes(settings={},data={},placeById=()=>null) {
   const rows=[], groups=settings.groups || {}, library=data.materialLibrary;
@@ -17,7 +19,7 @@ export function currentDisabledScopes(settings={},data={},placeById=()=>null) {
     }
     return false;
   }
-  const common=(id,title)=>rows.push({kind:'common',id,title,action:'去开启 ›'});
+  const common=(id,title)=>rows.push({kind:'common',id,title,action:switchLabel('settings')});
   if (settings.masterEnabled===false) common('masterEnabled','提示注入总开关已关闭');
   else {
     for (const [layer,label] of Object.entries(MATERIAL_LAYER_LABELS)) {
@@ -27,13 +29,13 @@ export function currentDisabledScopes(settings={},data={},placeById=()=>null) {
     else {
       for (const key of closed.filter(id=>id.startsWith(adminPrefix))) {
         const id=key.slice(adminPrefix.length), node=admin(id);
-        if (!insideClosedAdmin(node?.parentId)) rows.push({kind:'admin',id,title:(node?.name || node?.label || '行政区 '+id)+'的地点全组已关闭',action:'去开启 ›'});
+        if (!insideClosedAdmin(node?.parentId)) rows.push({kind:'admin',id,title:(node?.name || node?.label || '行政区 '+id)+'的地点全组已关闭',action:switchLabel('region')});
       }
       for (const [id,on] of Object.entries(settings.placeSwitches || {})) {
         if (on!==false) continue;
         const point=placeById(id) || data.canonicalPlaceContexts?.rows?.[id];
         if (point?.adminPath?.some(entry=>insideClosedAdmin(typeof entry==='string'?entry:entry.id)) || insideClosedAdmin(point?.adminNodeId)) continue;
-        rows.push({kind:'point',id,title:'「'+(point?.name || point?.label || '地点 '+id)+'」的常驻正文已在地区页暂停',action:'去开启 ›'});
+        rows.push({kind:'point',id,title:'「'+(point?.name || point?.label || '地点 '+id)+'」的常驻正文已在地区页暂停',action:switchLabel('region')});
       }
     }
     const catalog=new Map((data.controlGroups || []).map(g=>[g.controlGroupId,g]));
@@ -60,7 +62,7 @@ export function currentDisabledScopes(settings={},data={},placeById=()=>null) {
         let parent=group.parentControlGroupId;
         while (parent && !ancestors.includes(parent)) { ancestors.push(parent);parent=catalog.get(parent)?.parentControlGroupId; }
       }
-      if (!ancestors.some(key=>closedSet.has(key))) rows.push({kind:'group',id,title:name+'全组已关闭',action:'去开启 ›'});
+      if (!ancestors.some(key=>closedSet.has(key))) rows.push({kind:'group',id,title:name+'全组已关闭',action:switchLabel('package')});
     }
 
     for(const pkg of data.packages || []) {
@@ -68,23 +70,25 @@ export function currentDisabledScopes(settings={},data={},placeById=()=>null) {
       if(settings.layers?.[pkg.layer]===false || closedSet.has(materialLayerGroupId(pkg.layer)) ||
          pkg.controlGroupIds?.some(id=>closedSet.has(id))) continue;
       rows.push({kind:'package',id:pkg.id,title:library?.fragments?.[pkg.materialFragmentId]?.title || pkg.displayName,
-        builtinDefault:pkg.defaultEnabled===false,action:'去开启 ›'});
+        builtinDefault:pkg.defaultEnabled===false,action:switchLabel('package')});
     }
     const pointFor=id=>placeById(id) || library?.places?.[id] || data.canonicalPlaceContexts?.rows?.[id] || {};
     const blockedPlace=id=> settings.placeSwitches?.[id]===false || insideClosedAdmin(pointFor(id).adminNodeId);
     if(settings.namedPlaceBodiesEnabled!==false) for(const [pid,list] of Object.entries(data.placeExclusiveEntries || {})) {
       if(blockedPlace(pid) || settings.layers?.EX===false) continue;
       for(const entry of list) if(entry.enabled===false && !entry.withdrawn)
-        rows.push({kind:'place-exclusive',id:pid,entryId:entry.id,title:(pointFor(pid).name || pid)+' · 专属词条「'+entry.title+'」已暂停',action:'去开启 ›'});
+        rows.push({kind:'place-exclusive',id:pid,entryId:entry.id,title:(pointFor(pid).name || pid)+' · 专属词条「'+entry.title+'」已暂停',action:switchLabel('region')});
     }
     const seenBindings=new Set();
     for(const binding of Object.values(library?.bindings || {})) {
       const pid=binding.entityId, cat=materialBindingTarget(library,binding.categoryId), key=pid+'/'+binding.categoryId;
+      const piece=cat?.fragmentIds && library.fragments[cat.fragmentIds[0]];
       if(binding.enabled!==false || seenBindings.has(key) || blockedPlace(pid) || !cat || settings.layers?.[cat.layer]===false ||
          closedSet.has(materialLayerGroupId(cat.layer)) ||
-         materialCategoryControls(library,cat.fragmentIds ? library.categories[cat.parentId] : cat,pointFor(pid).climateRegionId).some(key=>closedSet.has(key))) continue;
+         materialCategoryControls(library,piece ? library.categories[piece.categoryId] : cat,cat.regionId || '',
+           piece ? materialFragmentPath(library,piece) : undefined).some(key=>closedSet.has(key))) continue;
       seenBindings.add(key);
-      rows.push({kind:'place-binding',id:pid,categoryId:cat.id,title:(pointFor(pid).name || pid)+' · 关联词条「'+cat.name+'」已在本处停用',action:'去开启 ›'});
+      rows.push({kind:'place-binding',id:pid,categoryId:cat.id,title:(pointFor(pid).name || pid)+' · 关联词条「'+cat.name+'」已在本处停用',action:jumpLabel('diagnostic','region','查看挂接')});
     }
   }
   return rows;

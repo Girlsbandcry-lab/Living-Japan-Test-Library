@@ -1,18 +1,30 @@
 import { normalizeSearchText } from './search-text.js';
+import { spatialPlaceTypeIndex } from './spatial-place-types.js';
 
 // LJ-METRO-CATEGORY-SEARCH: explicit type queries read only the requested category's lists.
 export function placeCategoryPath(row) {
   const path = (row.typePathIds || []).filter(id => !id.startsWith('layer:'));
   if (path.length) return path;
+  if (row.typeId) return [row.typeId];
   const type = row.displayType || row.type;
   return type ? ['type:' + type] : [];
 }
 
-export function suggestPlaceCategories(index, query, limit = 6) {
+// LJ-R75-CATEGORY-SEARCH: 地图和地区以本板块当前分类为准，保留地区包的分类检索词。
+export function placeCategoryChoices(index, current) {
+  const spec = index?.canonicalPlaces;
+  const base = spec?.categorySearchIndex?.categories || spec?.categories || [];
+  if (!current) return base;
+  const rows = new Map(base.map(item => [item.id, item]));
+  for (const {id,name} of spatialPlaceTypeIndex(current).rows) {
+    if (rows.get(id)?.name !== name) rows.set(id, {id,name});
+  }
+  return [...rows.values()];
+}
+
+export function suggestPlaceCategories(index, query, limit = 6, categories = placeCategoryChoices(index)) {
   const key = normalizeSearchText(query);
   if (!key) return [];
-  const spec = index?.canonicalPlaces;
-  const categories = spec?.categorySearchIndex?.categories || spec?.categories || [];
   return categories.map(row => {
     const name = normalizeSearchText(row.name);
     const terms = [name, ...(row.typeNames || []).map(normalizeSearchText)];

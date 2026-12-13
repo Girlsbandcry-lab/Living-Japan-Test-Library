@@ -1233,7 +1233,7 @@ export function createCastInteractionUI({
       level2Slot.innerHTML =
         '<div class="lj-level2-pure-paper lj-cast-scroll" data-char-id="' + escapeHtml(activeVm.id) + '"' +
           (enteringChar ? ' data-drawer-entering="true"' : '') + '>' +
-          '<button type="button" class="lj-roster-back" data-cast-action="close-pc-drawer">‹ 返回名录</button>' +
+          '<button type="button" class="lj-roster-back" data-cast-action="close-pc-drawer">← 返回名录</button>' +
           '<div class="lj-level2-head">' +
             '<div class="lj-level2-title">' +
               '<span class="lj-seal" data-tone="' + escapeHtml(activeVm.tone) + '">' + escapeHtml(activeVm.seal) + '</span>' +
@@ -1400,7 +1400,7 @@ export function createCastInteractionUI({
         upwardSheetHtml =
           '<div class="lj-mob-upward-sheet" data-sheet="action"' + (sheetEntering ? ' data-sheet-entering="true"' : '') + '>' +
             '<div class="lj-mob-sheet-head">' +
-              '<button type="button" class="lj-mini-btn" data-cast-action="set-mobile-step" data-step="roster">‹ 换人</button>' +
+              '<button type="button" class="lj-mini-btn" data-cast-action="set-mobile-step" data-step="roster">← 换人</button>' +
               '<div class="lj-mob-sheet-title">' +
                 '<span class="lj-seal" data-tone="' + escapeHtml(activeVm.tone) + '">' + escapeHtml(activeVm.seal) + '</span>' +
                 '<span>' + escapeHtml(activeVm.name) + ' · ' + escapeHtml(activeVm.shortLabel) + '</span>' +

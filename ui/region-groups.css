@@ -1,0 +1,146 @@
+/* 地区页在同一个工作区切换行政结构和地区组合。 */
+.lj-show-region-groups > :is(.loc10-pagehead,.loc10-columns,.region-search,.region-list-scroll,.region-drawer,#regionCrumb,.lj-browse-category-strip),
+.lj-region-groups[hidden],#loc10AdminHead:has(.lj-rg-entry) .lj-admin-head-sub small { display:none!important }
+body[data-layout="desktop"] #ljLocationsPage #loc10AdminHead:has(.lj-rg-entry) {padding-inline:5px!important;gap:3px!important}
+body[data-layout] #loc10AdminHead:has(.lj-rg-entry) .lj-admin-head-sub {margin-left:auto}
+body[data-layout] #loc10AdminHead:has(.lj-rg-entry) .lj-admin-head-sub button {font-size:13px!important;padding-inline:3px!important}
+body[data-layout] #loc10AdminHead .lj-rg-entry {padding-inline:4px!important}
+body[data-layout] :is(#loc10AdminHead,.region-search) .lj-rg-entry {
+  flex:none;display:inline-flex;align-items:center;justify-content:center;height:31px;min-height:31px;
+  padding:0 6px;white-space:nowrap;font:400 13px/1 var(--lj-font-ui);background:var(--panel);
+  color:var(--accent);border:1px solid var(--control-line);border-radius:5px
+}
+body[data-layout] button.lj-region-calendar-entry {
+  display:block;flex:none;min-width:0;white-space:nowrap;align-self:center;min-height:31px;padding:0 8px;
+  color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 34%,var(--line));
+  border-radius:5px;background:var(--soft);font:400 14px/1.4 var(--lj-font-ui)
+}
+body[data-layout] button.lj-region-calendar-entry[hidden]{display:none!important}
+body[data-layout] button.lj-region-calendar-entry:hover{background:var(--hover)}
+body[data-layout]:not([data-layout=desktop]) .lj-region-calendar-entry {font-size:13px;padding-inline:5px}
+@media(max-width:620px) {
+  .lj-region-calendar-entry span {display:none}
+}
+body[data-layout] .lj-region-groups {
+  --lj-primary-weight:400;
+  display:grid;grid-template-columns:minmax(260px,32%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+  grid-area:1/1/-1/-1;min-width:0;min-height:0;height:100%;background:var(--paper);
+  color:var(--ink);font:400 14px/1.5 var(--lj-font-ui);overflow:hidden
+}
+.lj-region-groups :is(.lj-rg-side,.lj-rg-main) {
+  min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--panel);overflow:hidden
+}
+body[data-layout] dialog[data-rg-editor] {
+  box-sizing:border-box; inset:0; width:100%;height:100%;max-height:none;max-width:none;
+  padding:0;margin:0;border:0;border-radius:0;background:var(--paper);color:var(--ink);overflow:hidden
+}
+body[data-layout] .lj-region-groups.is-editing {grid-template-columns:minmax(0,1fr)}
+.lj-region-groups.is-editing>.lj-rg-side {display:none}
+body[data-layout] dialog[data-rg-editor] [data-rg=close] {min-width:34px;font-size:19px}
+.lj-region-groups .lj-rg-origin {display:inline-block;max-width:60vw;vertical-align:middle;margin-inline-start:12px;white-space:nowrap;overflow-x:auto;color:var(--accent);font:400 14px/1.5 var(--lj-font-ui)}
+.lj-region-groups.is-choosing>.lj-rg-head {grid-column:1/-1}
+body[data-layout] .lj-region-groups.is-choosing {grid-template-rows:auto minmax(0,1fr) auto}
+.lj-region-groups.is-choosing .lj-rg-main h4 {margin:0;max-height:35%;overflow-y:auto;background:var(--surface-alt);color:var(--ink);padding:10px;font:400 16px/1.45 var(--lj-font-display);overflow-wrap:anywhere}
+.lj-region-groups.is-choosing .lj-rg-main .lj-rg-body {padding:0;background:var(--panel)}
+.lj-region-groups .lj-rg-choice-path {padding:8px 12px;border-bottom:1px solid var(--line);font:400 14px/1.55 var(--lj-font-ui);overflow-wrap:anywhere;user-select:text}
+body[data-layout="desktop"] .lj-rg-side {border-right:1px solid var(--line)}
+body[data-layout="desktop"] .lj-region-groups.is-reading {
+  grid-template-columns:clamp(204px,22%,274px) minmax(256px,.96fr) minmax(330px,1.12fr)
+}
+.lj-region-groups.is-reading .lj-rg-main {border-inline-end:1px solid var(--line)}
+.lj-region-groups.is-reading .lj-rg-main .lj-rg-body {
+  display:flex;flex-direction:column;padding:0;overflow:hidden;background:var(--panel)
+}
+.lj-region-groups.is-reading .lj-rg-body>.region-list-scroll {
+  position:relative;inset:auto;flex:1;min-height:0;overflow-y:auto
+}
+.lj-rg-tools {display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.lj-rg-tools:empty {display:none}
+.lj-region-groups.is-reading .lj-rg-main h3 {flex:1 1 10em;max-height:3em;overflow-y:auto}
+body[data-layout] .lj-region-groups.is-reading .lj-rg-tools button[data-rg] {padding-inline:6px;font-size:13px}
+.lj-region-groups .lj-rg-head {
+  flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:6px;
+  min-height:46px;padding:6px 10px;background:var(--surface-alt);border-bottom:1px solid var(--line)
+}
+.lj-region-groups .lj-rg-head :is(h3,strong,[role="status"]) {flex:1;min-width:0;margin:0;overflow-wrap:anywhere}
+.lj-region-groups .lj-rg-head h3 {font:400 19px/1.45 var(--lj-font-display);font-synthesis:none}
+.lj-region-groups .lj-rg-head strong {font:500 15px/1.4 var(--lj-font-ui)}
+.lj-region-groups footer.lj-rg-head {border:0;border-top:1px solid var(--line)}
+.lj-region-groups [data-rg-name]::placeholder {color:var(--muted);opacity:1}
+.lj-rg-head [role="status"] {color:var(--muted);font-size:13px}
+.lj-rg-head [role="status"].is-dirty {color:var(--warn)}
+.lj-rg-search {display:flex;align-items:center;min-width:0;gap:4px}
+.lj-rg-side>.lj-rg-search {padding:8px;border-bottom:1px solid var(--line)}
+.lj-rg-search input {min-width:0;flex:1}
+.lj-rg-search input::-webkit-search-cancel-button {display:none}
+body[data-layout] .lj-rg-search button.lj-search-clear-btn:not([hidden]) {flex:none;width:29px;height:29px;font-size:18px;padding:0;line-height:1}
+.lj-rg-search [hidden] {display:none!important}
+.lj-region-groups .lj-rg-edit>label {display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.lj-region-groups .lj-rg-edit>label input {flex:1;min-width:0;max-width:40em}
+.lj-region-groups :is(.lj-rg-search input,[data-rg-name]) {
+  min-width:0;width:100%;flex:1;min-height:34px;padding:5px 8px;font:400 14px/1.35 var(--lj-font-ui);
+  background:var(--editor-bg,var(--panel));color:var(--ink);border:1px solid var(--control-line);border-radius:5px
+}
+.lj-region-groups :is(.lj-rg-list,.lj-rg-body) {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.lj-region-groups .lj-rg-body {padding:12px;background:var(--paper);container-type:inline-size}
+.lj-rg-body>section,.lj-region-groups .lj-rg-body.lj-rg-edit {background:var(--panel)}
+.lj-rg-body>section {border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.lj-rg-body>section+section {margin-top:12px}
+.lj-region-groups .lj-rg-body h4 {margin:0;padding:8px 11px;background:var(--surface-alt);font:500 15px/1.5 var(--lj-font-ui)}
+.lj-region-groups .lj-rg-edit h4 {display:flex;flex-wrap:wrap;align-items:center;min-height:46px;padding:6px 10px;background:var(--surface-alt);border-bottom:1px solid var(--line)}
+.lj-region-groups .lj-rg-edit h4 .lj-rg-usage {margin-inline-start:auto;padding-inline-start:6px;overflow-wrap:anywhere}
+.lj-rg-body h4 span {color:var(--muted);font:400 13px/1.35 var(--lj-font-ui);margin-left:5px}
+.lj-rg-channels {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;padding:5px 9px}
+body[data-layout] .lj-region-groups button[data-rg],body[data-layout] .lj-rg-chip {
+  font:400 14px/1.4 var(--lj-font-ui);min-height:31px;white-space:normal;overflow-wrap:anywhere
+}
+body[data-layout] .lj-region-groups .lj-rg-item {
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;min-height:44px;align-items:center;padding:8px 9px;
+  text-align:left;min-width:0;width:100%;height:auto;color:var(--ink);background:var(--panel);
+  border:0;border-bottom:1px solid var(--line);border-radius:0
+}
+.lj-rg-channel,.lj-rg-missing {display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;font-size:13px}
+.lj-rg-channel>span:last-child {min-width:34px;text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}
+.lj-rg-path,.lj-rg-channel>span:first-child,.lj-rg-missing>span {
+  overflow-wrap:anywhere;min-width:0;cursor:text;-webkit-user-select:text;user-select:text
+}
+.lj-rg-missing {padding:10px;color:var(--muted);border-bottom:1px solid var(--line)}
+.lj-rg-missing>small {font-size:13px;flex:none}
+body[data-layout] .lj-region-groups button.lj-rg-jump {
+  flex:none;min-width:34px;padding:4px 6px;white-space:nowrap;font-size:13px;
+  background:var(--soft);border:1px solid transparent;color:var(--accent);font-variant-numeric:tabular-nums
+}
+body[data-layout] .lj-region-groups button.lj-rg-jump:hover {border-color:var(--accent)}
+body[data-layout] .lj-region-groups button.lj-rg-jump:focus-visible {outline:2px solid var(--accent);outline-offset:1px}
+body[data-layout] .lj-region-groups :is(#loc10List,#regionList)>.lj-rg-member {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:0
+}
+.lj-rg-path {grid-column:1/-1;color:var(--muted);font:400 12px/1.45 var(--lj-font-ui)}
+body[data-layout] .lj-region-groups .lj-rg-name {font:400 16px/1.45 var(--lj-font-display);font-synthesis:none}
+.lj-rg-type,.lj-rg-total {white-space:nowrap;color:var(--muted);font:400 13px/1.45 var(--lj-font-ui)}
+.lj-rg-total {background:var(--soft);color:var(--accent);border-radius:4px;padding:1px 5px;font-variant-numeric:tabular-nums}
+.lj-rg-total.is-empty {background:var(--warn-soft);color:var(--warn)}
+body[data-layout] .lj-region-groups button.lj-rg-item:hover:enabled,
+body[data-layout] :is(#loc10AdminHead,.region-search) .lj-rg-entry:hover {background:var(--hover)}
+body[data-layout] .lj-region-groups .lj-rg-item[aria-pressed="true"] {background:var(--soft);box-shadow:inset 3px 0 var(--accent)}
+.lj-rg-links {display:flex;align-items:center;gap:5px;flex-wrap:wrap;font:400 13px/1.5 var(--lj-font-ui);color:var(--muted)}
+body[data-layout] .lj-rg-links .lj-rg-chip {background:var(--soft);color:var(--accent);padding:2px 7px;border-radius:4px;min-height:26px;font-size:13px}
+body[data-layout]:not([data-layout="desktop"]) .lj-region-groups {grid-template-columns:minmax(0,1fr)}
+body[data-layout]:not([data-layout="desktop"]) .lj-region-groups.is-focus>.lj-rg-side,
+body[data-layout]:not([data-layout="desktop"]) .lj-region-groups:not(.is-focus,.is-choosing)>.lj-rg-main {display:none}
+body[data-layout]:not([data-layout="desktop"]) .lj-region-groups.is-choosing {grid-template-rows:auto minmax(0,1.5fr) minmax(0,1fr) auto}
+@media(max-width:500px) {
+  dialog[data-rg-editor] .lj-rg-head [data-rg-status]:not(:empty) {flex-basis:100%}
+  dialog[data-rg-editor] .lj-rg-head [data-rg=discard] {margin-left:auto}
+  .lj-region-groups .lj-rg-origin {max-width:45vw}
+}
+@container (max-width: 245px) {
+  .lj-rg-channels {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:440px) {
+  .region-search .lj-rg-entry span {display:none}
+  .lj-region-groups .lj-rg-head {gap:4px;padding:5px 7px}
+  .lj-region-groups .lj-rg-head h3 {font-size:16px}
+  body[data-layout] .lj-region-groups .lj-rg-head button[data-rg] {font-size:13px;padding-inline:6px}
+  .lj-region-groups .lj-rg-body {padding:8px}
+}

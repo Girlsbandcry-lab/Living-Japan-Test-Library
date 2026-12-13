@@ -20,11 +20,12 @@ export function extractGeoCommentDestination(kind, body) {
   return '';
 }
 
-export function trafficChannelText(text, layer) {
-  return String(text ?? '').replace(GEO_COMMENT_RE, (_, kind, body) => {
-    if (layer === 'TN') return ' ';
-    const destination = extractGeoCommentDestination(kind, body);
-    return destination ? destination + '。' : ' ';
+export function trafficChannelText(text, layer, changes) {
+  return String(text ?? '').replace(GEO_COMMENT_RE, (match, kind, body, start) => {
+    const destination = layer === 'TN' ? '' : extractGeoCommentDestination(kind, body);
+    const replacement = destination ? destination + '。' : ' ';
+    changes?.push({kind:kind.toLowerCase(),start,length:match.length,size:replacement.length});
+    return replacement;
   });
 }
 
@@ -33,10 +34,10 @@ export function trafficChannelText(text, layer) {
 // EX and IN channels extract ONLY the pure destination(s) inside those comments and mask all
 // natural language outside the comments to spaces (preventing {{user}} or Japanese surname false-hits).
 // When no such comment is present, 100% falls back to full-text scanning.
-export function inputChannelPlaceText(text, layer, isCurrentUser = false) {
+export function inputChannelPlaceText(text, layer, isCurrentUser = false, changes) {
   const str = String(text ?? '');
   if (!isCurrentUser || (layer !== 'EX' && layer !== 'IN')) {
-    return trafficChannelText(str, layer);
+    return trafficChannelText(str, layer, changes);
   }
   GEO_COMMENT_RE.lastIndex = 0;
   if (!GEO_COMMENT_RE.test(str)) {
@@ -49,7 +50,9 @@ export function inputChannelPlaceText(text, layer, isCurrentUser = false) {
     const beforeLen = match.index - cursor;
     if (beforeLen > 0) masked += ' '.repeat(beforeLen);
     const destination = extractGeoCommentDestination(match[1], match[2]);
-    masked += destination ? (destination + '。') : ' ';
+    const replacement = destination ? destination + '。' : ' ';
+    changes?.push({kind:match[1].toLowerCase(),start:match.index,length:match[0].length,size:replacement.length});
+    masked += replacement;
     cursor = match.index + match[0].length;
   }
   if (cursor < str.length) masked += ' '.repeat(str.length - cursor);

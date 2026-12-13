@@ -35,7 +35,7 @@ function confirmUpdate(doc, win) {
       dialog.remove();
       resolve(confirmed);
     }, {once:true});
-    button('取消', () => dialog.close());
+    button('取消', () => dialog.close()).className = 'lj-nav-back-accent';
     button('更新并刷新', () => dialog.close('update'));
     show();
   });
@@ -44,7 +44,10 @@ function confirmUpdate(doc, win) {
 export function hostDraftChoice(doc, win, {title, message, choices}) {
   return new Promise(resolve => {
     const {dialog, button, show} = updateDialog(doc, win, title, message);
-    for (const choice of choices) button(choice.label, () => dialog.close(choice.id));
+    for (const choice of choices) {
+      const action = button(choice.label, () => dialog.close(choice.id));
+      if (choice.id === 'discard') action.className = 'lj-nav-back-accent';
+    }
     dialog.addEventListener('close', () => { const answer = dialog.returnValue; dialog.remove(); resolve(answer); }, {once:true});
     show();
   });

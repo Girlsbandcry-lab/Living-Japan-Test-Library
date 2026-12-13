@@ -205,11 +205,11 @@ export function removeCreatedPlaceData(data, container, targetId, packageIdForSl
   return { id: targetId, removed: true, reparentedCount: reparented.size, parentId: fallbackParent.parentId };
 }
 
-export function prunePersonalPlaces(container) {
+export function prunePersonalPlaces(container,affected) {
   for (const id of Object.keys(container.personalPlaces || {}))
-    if (!hasPersonalPlaceWork(container, id)) delete container.personalPlaces[id];
+    if ((!affected || affected.has(id)) && !hasPersonalPlaceWork(container, id)) delete container.personalPlaces[id];
   for (const [key, slot] of Object.entries(container.customSlots || {}))
-    if (slot.placeEditPrimary && !hasPersonalPlaceWork(container, slot.entityId))
+    if (slot.placeEditPrimary && (!affected || affected.has(slot.entityId)) && !hasPersonalPlaceWork(container, slot.entityId))
       delete container.customSlots[key];
   return container;
 }

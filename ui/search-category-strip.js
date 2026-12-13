@@ -11,6 +11,11 @@ export function updateCategoryOverflow(strip) {
   track.classList?.toggle('is-fade-left', overflowing && !atStart);
   track.classList?.toggle('is-fade-right', overflowing && !atEnd);
 }
+// LJ-R75-CATEGORY-CHOICE: the empty id returns to a keyword search with the same text.
+export function renderPlaceCategoryStrip(strip, spec, selected, buttonMarkup) {
+  renderCategoryStrip(strip, spec, selected ? '已选分类' : '按分类查',
+    item=>buttonMarkup(item,selected ? '改用关键词查' : item.name));
+}
 export function renderCategoryStrip(strip, spec, label, buttonMarkup) {
   strip.hidden=!spec.length;
   if (!spec.length) return;

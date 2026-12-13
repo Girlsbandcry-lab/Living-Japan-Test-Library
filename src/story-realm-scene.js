@@ -2,13 +2,27 @@ import { structuredSceneFields, placeScanText } from './structured-scene-fields.
 import { completePlaceNames } from './place-surface-names.js';
 import { hasCalendarCycle, hasWorldCalendar, resolveWorldCalendar } from './world-calendar.js';
 import { dateCandidates, structuredDateCandidates } from './story-calendar-tokens.js';
+import { cardReading } from './diagnostic-reading.js';
 
 export const olderRealmCards = Symbol('olderRealmCards');
 
-function timeText(entry) {
-  const fields = structuredSceneFields(entry.text).filter(field => field.kind === 'time');
-  return fields.length ? fields.map(field => field.value).join('\n') : entry.text;
+// LJ-R77-REALM: keep the source offsets, but do not read a weather or place name as a calendar token.
+export function timeAndProse(text,fields) {
+  let masked = '', cursor = 0;
+  for (const field of fields) {
+    if (field.kind === 'time') continue;
+    masked += text.slice(cursor,field.start) + ' '.repeat(field.end-field.start);
+    cursor = field.end;
+  }
+  return cursor ? masked + text.slice(cursor) : text;
 }
+
+function timeText(entry) {
+  const fields = structuredSceneFields(entry.text), times = fields.filter(field => field.kind === 'time');
+  return times.length ? times.map(field => field.value).join('\n') : timeAndProse(entry.text,fields);
+}
+
+const dateAnchorMark = mark => (mark.month && mark.day != null) || mark.precision === 'season';
 
 export function realmDateCandidates(text, realm, includeRelative = false, structured = false) {
   return realm?.calendarSpec && realm.calendarSpec.cycleMode!=='gregorian' ? structuredDateCandidates(text, realm.calendarSpec, includeRelative)
@@ -19,7 +33,24 @@ export function realmDateCandidates(text, realm, includeRelative = false, struct
 const scenePlaceReaders = new WeakMap();
 export function scenePlaceReader(data) {
   if (scenePlaceReaders.has(data)) return scenePlaceReaders.get(data);
-  let rows, regions, admins, places, names;
+  let rows, regions, admins, places, names, created, overrides, entities;
+  const parentOf = row => row.parentId ?? row.related?.find(edge=>edge.kind==='within')?.id ?? row.parents?.[0] ?? row.adminNodeId;
+  function ancestorScore(row,prefix) {
+    const visited = new Set([row.id]);
+    let score = 0;
+    function visit(ref) {
+      const id = typeof ref === 'string' ? ref : ref?.id;
+      if (!id || visited.has(id)) return;
+      visited.add(id);
+      const parent = entities.get(id) || (typeof ref === 'object' && ref);
+      if (!parent) return;
+      if (completePlaceNames(parent).some(name=>prefix.includes(name.normalize('NFKC').toLowerCase()))) ++score;
+      visit(parentOf(parent));
+    }
+    for (const ref of row.adminNodes?.length ? row.adminNodes : row.adminPath || []) visit(ref);
+    visit(parentOf(row));
+    return score;
+  }
   function placeIn(entry) {
     const fields = structuredSceneFields(entry.text);
     const field = fields.findLast(f => (f.kind === 'location' || f.kind === 'destination') && f.value);
@@ -27,11 +58,16 @@ export function scenePlaceReader(data) {
     if (!raw) return null;
     const catalog = data.canonicalPlaceContexts;
     const nextRegions = data.materialLibrary?.regions;
-    if (!names || rows !== catalog?.rows || admins !== catalog?.adminNodes || regions !== nextRegions || places !== data.materialLibrary?.places) {
+    if (!names || rows !== catalog?.rows || admins !== catalog?.adminNodes || regions !== nextRegions || places !== data.materialLibrary?.places ||
+        created !== data.placeEdits?.created || overrides !== data.placeEdits?.overrides) {
       rows = catalog?.rows; admins = catalog?.adminNodes; regions = nextRegions; places = data.materialLibrary?.places;
-      const entities = new Map();
+      created = data.placeEdits?.created; overrides = data.placeEdits?.overrides;
+      entities = new Map();
       for (const table of [data.worldCalendarContext?.places, regions, data.boardFolderRegions, admins, places, rows]) {
         for (const row of Object.values(table || {})) if (row?.id) entities.set(row.id,row);
+      }
+      for (const table of [created,overrides]) for (const [id,row] of Object.entries(table || {})) {
+        if (!rows?.[id]) entities.set(id,{...entities.get(id),...row,id});
       }
       names = [...entities.values()].flatMap(row => completePlaceNames(row).map(name => [name.normalize('NFKC').toLowerCase(),row]));
     }
@@ -46,8 +82,18 @@ export function scenePlaceReader(data) {
       bestEnd = end; bestLength = name.length; matches.push(row);
     }
     if (matches.length < 2) return matches[0];
-    const first = resolveWorldCalendar(data,matches[0]).realmId;
-    return matches.every(row => resolveWorldCalendar(data,row).realmId === first) ? matches[0] : null;
+    const prefix=text.slice(0,bestEnd-bestLength);
+    if (prefix) {
+      const scores=matches.map(row=>ancestorScore(row,prefix)), best=Math.max(...scores);
+      matches=matches.filter((_,i)=>scores[i]===best);
+      if (matches.length===1) return matches[0];
+    }
+    const first = resolveWorldCalendar(data,matches[0]);
+    return matches.slice(1).every(row => {
+      const other = resolveWorldCalendar(data,row);
+      return other.realmId===first.realmId && other.timeStasis===first.timeStasis && other.daylightProfile===first.daylightProfile &&
+        (other.daylightRules===first.daylightRules || JSON.stringify(other.daylightRules)===JSON.stringify(first.daylightRules));
+    }) ? matches[0] : null;
   }
   scenePlaceReaders.set(data,placeIn);
   return placeIn;
@@ -59,6 +105,7 @@ export function createRealmSceneReader(data) {
     if (!entry.text.includes('<time_loc>')) return [entry];
     const cards = [...entry.text.matchAll(/<time_loc>([\s\S]*?)<\/time_loc>/giu)];
     return cards.length < 2 ? [entry] : cards.reverse().map((match,index) => ({...entry,text:match[1],
+      ...cardReading(entry,match.index,match.index+match[0].length),
       ...(index ? {ljPreSendScene:undefined} : {})}));
   }
   return function resolveRealmScene(entries, focus) {
@@ -74,7 +121,7 @@ export function createRealmSceneReader(data) {
     const focusRealm = hint && !placeIn(entries[0]) ? hint : focus ? resolveWorldCalendar(data,focus) : null;
     const latestRealm = focusRealm || known.find(Boolean);
     const freshDate = latestRealm && realmDateCandidates(timeText(entries[0] || {text:''}),latestRealm,false,true)
-      .some(mark => mark.month && mark.day != null);
+      .some(dateAnchorMark);
     const tail = entries[0]?.[olderRealmCards];
     function* olderCards() {
       for (const entry of tail()) yield* separateCards(entry);
@@ -121,11 +168,11 @@ export function createRealmSceneReader(data) {
         if (!appendFrozen(next.value)) break;
       }
     }
-    const hasDate = current.some(entry => realmDateCandidates(timeText(entry),realm,false,true).some(mark => mark.month && mark.day != null));
+    const hasDate = current.some(entry => realmDateCandidates(timeText(entry),realm,false,true).some(dateAnchorMark));
     if (!hasDate && current.length) {
       function dateAnchor(entry) {
         const marks = realmDateCandidates(timeText(entry),realm,false,true);
-        const mark = marks.findLast(m => m.month && m.day != null);
+        const mark = marks.findLast(m => m.month && m.day != null) || marks.findLast(dateAnchorMark);
         return mark && {...entry,text:'Time：'+mark.raw,realmDateAnchor:true,locationBoundary:null};
       }
       let anchor;

@@ -4,6 +4,21 @@ const fields = ['id','placeId','entityId','parentId','mapStationId','livingAreaS
 const lists = ['favoritePlaceIds','unfavoritedPlaceIds','hiddenPlaceIds'];
 const entries = table=>Object.entries(table || {});
 
+// Area numbers and venue references are stored inside both an override and its inherited scope.
+export function venueReferenceIds(library) {
+  const ids=new Set();
+  for(const fragment of Object.values(library?.fragments || {})){
+    const p=fragment.eventPreview;
+    if(!p)continue;
+    for(const scope of [...(p.venueScopes || []),...(p.defaultVenueScopes || [])]){
+      if(scope.areaId)ids.add(scope.areaId);
+      for(const link of scope.links || [])if(link.id)ids.add(link.id);
+    }
+    for(const link of [...(p.placeLinks || []),...(p.defaultPlaceLinks || [])])if(link.id)ids.add(link.id);
+  }
+  return [...ids];
+}
+
 export function savedNumberReferences(state) {
   const ids = new Set(), settings=state.livingJapanSettings || {}, library=state.materialLibrary || {};
   const add=id=>{if(isOfficialPlaceNumber(id)) ids.add(id);};
@@ -16,6 +31,7 @@ export function savedNumberReferences(state) {
   for (const table of [state.customSlots,library.bindings,state.livingJapanTextOverrides?.records,state.livingJapanTextOverrides?.orphans])
     for (const row of Object.values(table || {})) for (const key of fields) add(row?.[key]);
   for (const key of lists) for (const id of settings[key] || []) add(id);
+  for (const id of venueReferenceIds(library)) add(id);
   return [...ids];
 }
 
@@ -50,6 +66,16 @@ export function projectSavedNumbers(state,aliases) {
     out.placeExclusiveOrder=Object.fromEntries([...order,...current]);
   }
   if (library) out.materialLibrary={...library,places:keyed(library.places),bindings:values(library.bindings,record)};
+  if (venueReferenceIds(library).some(id=>target(id)!==id)) {
+    const project=scope=>{
+      const next={...scope};
+      if(scope.areaId) next.areaId=target(scope.areaId);
+      for(const key of ['links','placeLinks','defaultPlaceLinks'])if(scope[key])next[key]=scope[key].map(record);
+      for(const key of ['venueScopes','defaultVenueScopes'])if(scope[key])next[key]=scope[key].map(project);
+      return next;
+    };
+    out.materialLibrary.fragments=values(library.fragments,row=>row.eventPreview?{...row,eventPreview:project(row.eventPreview)}:row);
+  }
   if (state.customSlots) out.customSlots=values(state.customSlots,record);
   if (settings) {
     out.livingJapanSettings={...settings};

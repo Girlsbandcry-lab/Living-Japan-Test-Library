@@ -424,7 +424,7 @@ async function sendViaSillyTavernProfile({
     const oai = ctx.chatCompletionSettings || {};
     const source = oai.chat_completion_source;
     if (!source) {
-      throw new Error('酒馆当前尚未配置聊天模型连接，请先在常用设置中配置独立副接口预设或选用酒馆已保存的连接方案。');
+      throw new Error('酒馆当前尚未配置聊天模型连接。请到「设置 → API 相关」新建独立副接口预设，或选用酒馆已保存的连接方案。');
     }
     const model = typeof ctx.getChatCompletionModel === 'function'
       ? ctx.getChatCompletionModel()
@@ -456,7 +456,7 @@ async function sendViaSillyTavernProfile({
     rawOut = {...rawOut, content:ctx.extractMessageFromData(rawOut,ctx.mainApi || 'openai') || extractReplyContent(rawOut), reasoning:extractReasoningContent(rawOut)};
   }
   if (rawOut === undefined) {
-    throw new Error('未检测到可用的酒馆连接方案，请先在「设置 → 常用设置 → 多渠道副接口预设库」填写独立副接口或保存酒馆连接方案。');
+    throw new Error('未检测到可用的酒馆连接方案。请到「设置 → API 相关 → 多渠道副接口预设库」填写独立副接口，或先在酒馆保存连接方案。');
   }
 
   if (typeof rawOut === 'function') {

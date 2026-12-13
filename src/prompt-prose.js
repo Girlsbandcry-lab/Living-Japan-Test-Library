@@ -1,28 +1,34 @@
+import {currentVenueScopes} from './venue-links.js';
 import { formatWeekdaysLabel } from './material-conditions.js';
 import { cleanMaterialDisplayTitle } from './material-library.js';
+import {ordinalOffsetText} from './material-leaf-import.js';
 
 // LJ-R23-P1: keep source paragraphs intact until an individual text enters the prompt.
 export function flattenPromptProse(value) {
   return String(value ?? '').replace(/\r\n?/g, '\n').trim().replace(/(?:\n[^\S\n]*){2,}/gu, '\n');
 }
 
-const formatDate = value => {
+const monthName=(month,spec)=>spec?.months?.[month-1]?.name || month+'月';
+const weekNames=(days,spec)=>spec?.weekMode==='custom_cycle' ? days.map(day=>spec.weekNames[day]).filter(Boolean).join('、') : formatWeekdaysLabel(days);
+const formatDate = (value,spec) => {
   if (typeof value === 'string') {
     const match = value.match(/^(?:\d{4}-)?(\d{1,2})-(\d{1,2})$/);
-    if (match) return Number(match[1]) + '月' + Number(match[2]) + '日';
+    if (match) return monthName(Number(match[1]),spec) + Number(match[2]) + '日';
   }
-  if (value?.month && value.day === -1) return value.month + '月底';
+  if (value?.month && value.day === -1) return monthName(value.month,spec) + '底';
   if (value?.month && value.ordinal && Number.isInteger(value.weekday)) {
     const week = value.ordinal === -1 ? '最后一个' : '第' + value.ordinal + '个';
-    return value.month + '月' + week + formatWeekdaysLabel([value.weekday]);
+    return monthName(value.month,spec) + week + weekNames([value.weekday],spec) + ordinalOffsetText(value.offsetDays);
   }
-  if (value?.month && value.day > 0) return value.month + '月' + value.day + '日';
+  if (value?.month && value.day > 0) return monthName(value.month,spec) + value.day + '日';
   return '';
 };
 
-function formatDateSpan({start, end}) {
-  if (start?.day === 1 && end?.day === -1 && start.month === end.month) return start.month + '月';
-  const first = formatDate(start), last = formatDate(end);
+function formatDateSpan({start, end},spec,noticeDate) {
+  if (!noticeDate && start?.day === 1 && end?.day === -1 && start.month === end.month) return monthName(start.month,spec);
+  const first = noticeDate || formatDate(start,spec), last = formatDate(end,spec);
+  if(noticeDate && start?.ordinal && start.month===end?.month && start.ordinal===end.ordinal && start.weekday===end.weekday &&
+    (start.offsetDays || 0)===(end.offsetDays || 0)) return first;
   return first && last && first !== last ? first + '—' + last : first || last;
 }
 
@@ -32,15 +38,15 @@ export function promptTimeWindow(item, fragment) {
   // LJ-R24-PROMPT-DATES: use the occurrence that was matched, or list all configured windows.
   const spans = item.matchedCalendarSpan ? [item.matchedCalendarSpan] : calendar?.start
     ? [calendar,...(calendar.additionalDates || [])] : [{start:c.startDate,end:c.endDate}];
-  const dates = [...new Set(spans.map(formatDateSpan).filter(Boolean))];
+  const dates = [...new Set(spans.map(span=>formatDateSpan(span,item.calendarSpec,item.eventPreviewDate)).filter(Boolean))];
   const parts = [];
   if (dates.length) parts.push(dates.join('、'));
   else if (c.months?.length || c.monthParts?.length) {
-    parts.push((c.months?.length ? c.months.join('、') + '月' : '') +
+    parts.push((c.months?.length ? item.calendarSpec?.months ? c.months.map(m=>monthName(m,item.calendarSpec)).join('、') : c.months.join('、') + '月' : '') +
       (c.monthParts || []).map(value => ['上旬','中旬','下旬'][value]).filter(Boolean).join('、'));
   }
   if (c.daysOfMonth?.length) parts.push('每月' + c.daysOfMonth.join('、') + '日');
-  if (c.weekdays?.length) parts.push(formatWeekdaysLabel(c.weekdays));
+  if (c.weekdays?.length) parts.push(weekNames(c.weekdays,item.calendarSpec));
   if (c.startTime && c.endTime) parts.push(c.startTime + '–' + c.endTime);
   return parts.filter(Boolean).join(' ');
 }
@@ -52,9 +58,34 @@ export function promptItemTitle(item, library, { time = true } = {}) {
   const title = item.promptHeading?.title || fragment?.displayTitle ||
     cleanMaterialDisplayTitle(item.displayName || fragment?.title, category?.name);
   if (time && item.eventPreviewDate && !item.placeExclusive && (item.layer || category?.layer) === 'EV') {
-    return title + ' · 节前街景参考（正日 ' + item.eventPreviewDate + '）';
+    return title + '（预告）';
   }
   return title;
+}
+
+// LJ-R63-EVENT-LINE: use the published schedule and venues, never editorial notes or guessed whereabouts.
+export function eventVenueLabel(fragment,data) {
+  const preview=fragment?.eventPreview;
+  const scopes=currentVenueScopes(fragment,data);
+  const names=scopes.map(scope=>{
+    const area=new Set([...(scope.area || []),...(scope.areaNames || [])]);
+    return [...(scope.anchors || []),...(scope.names || [])].find(name=>!area.has(name));
+  }).filter(Boolean);
+  const fallback=scopes.length || preview?.venueScopes?.length || preview?.placeLinks?.length?scopes.map(scope=>scope.area?.slice(-2).join('')).filter(Boolean):preview?.placeNames || [];
+  const places=[...new Set(names.length?names:fallback)];
+  return places.slice(0,2).join('、')+(places.length>2?'等':'');
+}
+
+export function promptEventBody(item,library,data) {
+  const body=flattenPromptProse(item.body);
+  const fragment=library?.fragments?.[item.materialFragmentId];
+  if(!fragment || item.placeExclusive || item.promptHeading?.mode==='none')return body;
+  const preview=fragment.eventPreview || {}, plan=preview.planning;
+  const conditions={months:plan?.months,weekdays:plan?.weekdays,startTime:preview.startTime,endTime:preview.endTime};
+  const schedule=promptTimeWindow({...item,conditions},fragment);
+  const date=schedule && plan?.floatingSession ? '约'+schedule : schedule;
+  const line=[date,eventVenueLabel(fragment,data)].filter(Boolean).join(' · ');
+  return line ? line+'\n'+body : body;
 }
 
 export function promptItemLine(item, library) {

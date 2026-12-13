@@ -6,7 +6,7 @@ import { normalizeSurfacePlaceEntity, registeredAliasesOf, searchableFullPlaceNa
 import { isOfficialPlaceNumber, isWorkPlaceId, legacyOfficialExclusiveId } from './place-numbers.js';
 import { workReferenceIds, placeFromWorkAnchor, effectiveWorkLayers } from './work-reserve-anchors.js';
 import { readPackAttributes } from './work-pack-attributes.js';
-import {workProseSource} from './place-prose-sources.js';
+import {placeFieldLabels,workEdition,workProseSource} from './place-prose-sources.js';
 
 function exclusiveId(entry) {
   return legacyOfficialExclusiveId(entry.legacyOfficialEntry) || entry.id;
@@ -27,9 +27,46 @@ function mergeSameWork(previous, patch) {
   return row;
 }
 
-// LJ-R51-WORK-OWNER: compare normalized place IDs and pick one external overlay before publishing any runtime views.
+// LJ-PLACE-EDITIONS: a complete adaptation owns its set of entries. Sparse edits only replace what they supply.
+function composePlaceEditions(builtin, overlays) {
+  let row = builtin?.row, parentSource = builtin?.work;
+  const sources = new Map(), fields = {}, entrySources = new Map();
+  const official = builtin && workProseSource(builtin.work,row);
+  let body = official ? builtin.source : undefined;
+  if (official) sources.set(official.key,official);
+  for (const {row:patch,work,source} of overlays) {
+    const edition = workProseSource(work,patch);
+    if (edition) {
+      body = source;
+      sources.set(edition.key,edition);
+    }
+    if (Object.hasOwn(patch,'parentId')) parentSource = work;
+    for (const key of Object.keys(placeFieldLabels))
+      if (Object.hasOwn(patch,key)) fields[key] = source;
+    const own = patch.exclusiveEntries || [];
+    if (edition && own.length) {
+      const inherited = new Set((patch.exclusiveEntryOrder || []).map(ref => typeof ref === 'object' ? legacyOfficialExclusiveId(ref) : ref));
+      const entries = (row?.exclusiveEntries || []).filter(entry => inherited.has(exclusiveId(entry)) || inherited.has(entry.id));
+      row = {...row,exclusiveEntries:entries};
+      delete row.exclusiveEntryOrder;
+    }
+    row = mergeSameWork(row,patch);
+    for (const entry of own) entrySources.set(exclusiveId(entry),source);
+    if (row.exclusiveEntryOrder) row.exclusiveEntries = orderPlaceExclusiveEntries(row.exclusiveEntries || [],row.exclusiveEntryOrder);
+  }
+  const [preferred,...other] = [...sources.values()].reverse();
+  if (preferred) {
+    if (preferred !== official) row.proseSources = [preferred,...other];
+    if (preferred.ref) { row.authorBodyRef=preferred.ref; delete row.body; }
+    else { row.body=preferred.body; delete row.authorBodyRef; }
+  }
+  const exclusive = Object.fromEntries((row.exclusiveEntries || []).map(entry=>[entry.id,entrySources.get(exclusiveId(entry)) || builtin?.source]));
+  return {row,parentSource,metadata:{body,fields,exclusive}};
+}
+
 async function mergeWorkRows(layers, mapWithdrawals, geography, base, carried, adminIds) {
-  const foundation = new Map(), winners = new Map(), removals = new Map(), editions = new Map();
+  const foundation = new Map(), winners = new Map(), removals = new Map(), overlays = new Map();
+  const placeEditionSources = {};
   const withdrawn = new Map([...mapWithdrawals].map(id => [id,Infinity]));
   for (const [rank,work] of layers.entries()) {
     const workRows = new Map();
@@ -41,12 +78,16 @@ async function mergeWorkRows(layers, mapWithdrawals, geography, base, carried, a
         throw new Error('内置行政编号 ' + id + ' 由行政目录管理');
       removals.set(id,rank);
     }
+    const source = workEdition(work);
     for (const [id,row] of workRows) {
-      (work.bundled ? foundation : winners).set(id,{row,rank,work});
-      const edition = !work.bundled && workProseSource(work,row);
-      if (edition) {
-        if (!editions.has(id)) editions.set(id,new Map());
-        editions.get(id).set(edition.key,edition);
+      const layer = {row,rank,work,source};
+      (work.bundled ? foundation : winners).set(id,layer);
+      if (!work.bundled) {
+        // Versions of the same work replace one another at this canonical place, including old-number aliases.
+        if (!overlays.has(id)) overlays.set(id,new Map());
+        const editions = overlays.get(id);
+        editions.delete(source.key);
+        editions.set(source.key,layer);
       }
     }
   }
@@ -56,42 +97,20 @@ async function mergeWorkRows(layers, mapWithdrawals, geography, base, carried, a
   }
   const rows = new Map(), parentOwners = new Map(), owners = new Map();
   for (const id of new Set([...foundation.keys(),...winners.keys()])) {
-    const builtin = foundation.get(id)?.row, winner = winners.get(id);
+    const winner = winners.get(id);
     const chosen = winner || foundation.get(id);
-    let row = chosen.row;
+    let row = chosen.row, parentSource = chosen.work;
     if (winner) {
-      row = mergeSameWork(builtin && {...builtin,exclusiveEntries:undefined},row);
-      // A work can explicitly order inherited official items without copying their prose into the package.
-      const inherited = new Set((winner.row.exclusiveEntryOrder || []).map(ref => typeof ref === 'object' ? legacyOfficialExclusiveId(ref) : ref));
-      const orderOnly = Boolean(winner.row.exclusiveEntryOrder) &&
-        Object.keys(winner.row).every(key=>key==='id' || key==='exclusiveEntryOrder');
-      const own = winner.row.exclusiveEntries || [];
-      const editsOfficial = orderOnly || winner.row.withdrawnLegacyOfficialEntries?.length ||
-        own.some(entry=>entry.legacyOfficialEntry);
-      const removed = new Set([...(winner.row.withdrawnExclusiveEntryIds || []),
-        ...(winner.row.withdrawnLegacyOfficialEntries || []).map(legacyOfficialExclusiveId)]);
-      const entries = new Map((builtin?.exclusiveEntries || []).filter(entry => (editsOfficial || inherited.has(exclusiveId(entry))) &&
-        !removed.has(exclusiveId(entry)) && !removed.has(entry.id)).map(entry => [exclusiveId(entry),entry]));
-      for (const entry of own) entries.set(exclusiveId(entry),entry);
-      row.exclusiveEntries = orderPlaceExclusiveEntries([...entries.values()],winner.row.exclusiveEntryOrder);
-      if (!Object.hasOwn(winner.row,'exclusiveEntryOrder')) delete row.exclusiveEntryOrder;
+      const composed = composePlaceEditions(foundation.get(id),overlays.get(id).values());
+      row = composed.row;
+      parentSource = composed.parentSource;
+      placeEditionSources[id] = composed.metadata;
     } else if (row.exclusiveEntryOrder) {
       row = {...row,exclusiveEntries:orderPlaceExclusiveEntries(row.exclusiveEntries || [],row.exclusiveEntryOrder)};
-    }
-    if (editions.has(id)) {
-      const sources = [...editions.get(id).values()].reverse();
-      const official = builtin && workProseSource(foundation.get(id).work,builtin);
-      if (official) sources.push(official);
-      // The default follows the existing whole-place overlay priority.
-      const preferred = workProseSource(chosen.work,chosen.row) || official || sources[0];
-      row = {...row,proseSources:[preferred,...sources.filter(source=>source.key !== preferred.key)]};
-      if (preferred.ref) { row.authorBodyRef=preferred.ref; delete row.body; }
-      else { row.body=preferred.body; delete row.authorBodyRef; }
     }
     owners.set(id, chosen);
     rows.set(id,row);
     if (Object.hasOwn(row,'parentId')) {
-      const parentSource = winner && Object.hasOwn(winner.row,'parentId') ? winner.work : foundation.get(id)?.work || chosen.work;
       parentOwners.set(id,'@work:' + parentSource.authorId + '/' + parentSource.workId + '/');
     }
   }
@@ -137,8 +156,8 @@ async function mergeWorkRows(layers, mapWithdrawals, geography, base, carried, a
       }
     }
   }
-  for (const id of withdrawn.keys()) { rows.delete(id); parentOwners.delete(id); }
-  return { rows, owners, parentOwners, withdrawn:new Set(withdrawn.keys()) };
+  for (const id of withdrawn.keys()) { rows.delete(id); parentOwners.delete(id); delete placeEditionSources[id]; }
+  return { rows, owners, parentOwners, withdrawn:new Set(withdrawn.keys()), placeEditionSources };
 }
 
 function missingAreaPackage(id,row,work,scope) {
@@ -254,7 +273,7 @@ export async function composeMapPlaces({
   };
   const adminIds = new Set((regionScope?.japan?.adminNodes || []).map(row=>row.id));
   const carried = new Map([...anchors].map(([id,anchor])=>[id,placeFromWorkAnchor(anchor)]));
-  const { rows:author, owners, parentOwners, withdrawn } = await mergeWorkRows(works,new Set(withdrawnIds),geography,rawBase,carried,adminIds);
+  const { rows:author, owners, parentOwners, withdrawn, placeEditionSources } = await mergeWorkRows(works,new Set(withdrawnIds),geography,rawBase,carried,adminIds);
   const selected = new Set([...geography.keys(), ...author.keys()].filter(id=>!withdrawn.has(id)));
   const official = id => withdrawn.has(id) ? null : rawBase(id);
   function missingArea(id,row,owner) {
@@ -375,6 +394,7 @@ export async function composeMapPlaces({
   else if (regionScope?.boardId) for (const row of places) row.regionCode = regionScope.boardId;
   const fictionalStages = collectFictionalStages(places,works,mapFile,owners,geography);
   return { places, withdrawnIds:[...withdrawn], defaultSettings: workSettings(works),
+    ...(Object.keys(placeEditionSources).length ? {placeEditionSources} : {}),
     ...(fictionalStages.length ? {fictionalStages} : {}),
     authoredCoordinateIds:[...authoredCoordinates],
     ...(skipped.size ? {missingReserveIds:[...skipped].sort()} : {}),

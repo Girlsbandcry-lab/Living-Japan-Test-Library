@@ -1,14 +1,28 @@
-import { evaluateConditionWindow } from '../src/material-conditions.js';
+import { daylightMismatchText, evaluateConditionWindow } from '../src/material-conditions.js';
 import { exclusiveEntryConditionText } from '../src/place-exclusive-entries.js';
+import {describeDate,displayCalendarMonthDay,fragmentConditionText} from './environment-condition-editor.js';
 
 // LJ-R11-DIAGNOSTIC-WORDING: describe what this record actually matched or missed.
 const conditionFields = {
   month_mismatch: ['months'], month_part_mismatch: ['monthParts'], day_mismatch: ['daysOfMonth'], weekday_mismatch: ['weekdays'],
   date_window_mismatch: ['startDate','endDate'], time_window_mismatch: ['startTime','endTime'], weather_mismatch: ['weatherTypes'],
+  season_mismatch:['seasons'], period_mismatch:['periodIds'],
 };
 const conditionLabels = {
   month_mismatch:'月份', month_part_mismatch:'上中下旬', day_mismatch:'每月日期', weekday_mismatch:'星期',
   date_window_mismatch:'日期', time_window_mismatch:'时段', weather_mismatch:'天气',
+  season_mismatch:'季节', period_mismatch:'时段',
+};
+
+export const administrativePlaceReasons = {
+  administrative_context_missing: '未读到地点对应的行政区。同一句里，区名写在地点前后都可以。程序也会从允许回看的 AI 回复里找。',
+  administrative_context_ambiguous: '行政区有重名。请补上所属城市或都道府县。',
+  administrative_context_mismatch: '读到的行政区与地点归属不符。请核对地点和区名。',
+  newer_administrative_context: '已读取到较新的行政区，前文地点不再适用',
+  place_administration_missing: '地点未登记可配对的行政区',
+  ambiguous_named_place: '有多个同名地点。请补上能区分的上级或地区名。',
+  independent_parent_mismatch: '前面写的上级与地点归属不符。请核对所属路径。',
+  independent_address_mismatch: '当前读到了其他行政区，这个地点属于独立空间。',
 };
 
 export function ambiguousAreaMessage(match) {
@@ -18,7 +32,7 @@ export function ambiguousAreaMessage(match) {
   return '文中提到的「'+info.trigger+'」在多处同名行政区出现（如'+examples+'）。请补充都道府县或城市名，例如「'+info.candidates[0]+'」。';
 }
 
-function unmetCondition(reason, conditions) {
+function unmetCondition(reason, conditions, calendarSpec) {
   const fields = conditionFields[reason];
   if (!fields) return '';
   if (!fields.every(key => conditions[key] != null && conditions[key].length > 0)) {
@@ -26,10 +40,14 @@ function unmetCondition(reason, conditions) {
   }
   const selected = Object.fromEntries(fields.map(key => [key, conditions[key]]));
   if (reason === 'date_window_mismatch') {
-    const monthDay = value => value.split('-').map(Number).join('月') + '日';
+    const monthDay = value => {
+      const [month,day]=value.split('-').map(Number);
+      return describeDate({month,day},calendarSpec);
+    };
     return '需要在' + monthDay(selected.startDate) + '至' + monthDay(selected.endDate) + '之间才会触发';
   }
-  const value = exclusiveEntryConditionText({conditions:selected});
+  const value = calendarSpec ? ruleLabels(selected,null,{calendarSpec}).slice(1).join('、') : exclusiveEntryConditionText({conditions:selected});
+  if(!value)return '当前历法没有对应的'+conditionLabels[reason];
   if (reason === 'weather_mismatch') return '需要' + value + '才会触发';
   return '需要在' + value + '才会触发';
 }
@@ -59,13 +77,17 @@ function unmetReason(code, input, conditions) {
   if (code === 'region_mismatch' || code === 'outside_legacy_metro_scope') {
     return evidence.keyword ? '聊天提到了这个词，但所在地域不符' : '当前地点不在这篇资料适用的地域内';
   }
+  if (code === 'venue_type_mismatch') return '当前地点不属于指定的场所类别';
+  if (code === 'venue_mismatch') return '当前地点不在指定的生效范围内';
   if (code === 'generic_venue_limit') return '本轮同类场所参考的名额已满';
   if (code === 'alternate_version') return '同组已有更贴合当前地区的版本，这篇不再重复附上';
   if (code === 'duplicate' || code === 'duplicate_body' || code === 'deduplicated') return '相同正文已经带出，这篇不再重复附上';
   if (code === 'pending_condition' || code === 'invalid_condition') return '这篇的触发条件还有待核实，本轮暂不采用';
   if (code === 'no_phase_text') return '活动已匹配，但这篇没有适合当前阶段的段落';
-  if (code === 'keyword_mismatch') return '已经读到该地点，本轮没有提到这篇所需的有效词';
+  if (code === 'keyword_mismatch') return kind === 'material' ? '已定位到地点，本次停留没有提到这张切片的场内触发词' : '已定位到地点，本次停留没有提到这篇专属正文的有效词';
   let cause = conditionReason || evidence.conditionReason || code;
+  if (cause === 'daylight_mismatch') return evidence.daylightMismatch ? daylightMismatchText(evidence.daylightMismatch) : '当地日照不符合这篇资料的要求';
+  if (cause === 'realm_mismatch') return '本轮地点使用的历法与这篇资料不同';
   if (cause === 'calendar_mismatch') return '本轮日期或时段不符合这项活动的会期或预告安排';
   // Older material records combined calendar and weather into a single reason.
   // A fragment calendar can itself reject the date independently of its ordinary conditions.
@@ -75,19 +97,64 @@ function unmetReason(code, input, conditions) {
     });
     if (!result.matched) cause = result.reason;
   }
-  const mismatch = unmetCondition(cause, conditions);
+  const mismatch = unmetCondition(cause, conditions, storyState?.calendarSpec);
   if (mismatch) return (originName && (evidence.attached || kind==='exclusive') ? '挂在「'+originName+'」下，' : '') + mismatch;
   if (code === 'time_or_weather_mismatch') return fragment.calendar ? '当前故事日期、时段或天气未满足这项活动的安排' : '当前故事时间或天气未满足这篇的条件';
   return '本轮已识别到这篇资料，但没有满足带出条件';
 }
 
-export function diagnosticWording({status, kind, detail={}, evidence={}, fragment={}, storyState, originName='',
+function ruleLabels(conditions={},calendar,state,regionId='@any',regionName) {
+  const spec=state?.calendarSpec;
+  const weather=state?.weather?.type || state?.weather?.id || state?.weatherType;
+  const rule={regionId,calendar,conditions};
+  if (weather && conditions.weatherTypes?.length) {
+    const custom=spec?.customWeathers?.find(w=>w.name===weather || w.aliases?.includes(weather));
+    rule.conditions={...conditions,weatherTypes:[custom?.id || weather]};
+  }
+  const library={regions:{[regionId]:{name:regionName}}};
+  const parts=fragmentConditionText(library,rule,{calendarSpec:spec,asParts:true});
+  const date=value=>{
+    const [month,day]=value.split('-').map(Number);
+    return describeDate({month,day},spec);
+  };
+  return parts.map(part=>{
+    if (conditions.startDate && part===displayCalendarMonthDay(conditions.startDate,spec)+' 至 '+displayCalendarMonthDay(conditions.endDate,spec))
+      return date(conditions.startDate)+'至'+date(conditions.endDate);
+    return part.replace(/^(\d\d:\d\d) 至 (\d\d:\d\d)$/u,'$1–$2');
+  });
+}
+
+function matchedLimits(rule,selected,state) {
+  const {regionName,currentRegion,subjectConditions,subjectCalendar,conditions,calendar}=rule;
+  const automatic=Boolean(selected.tnRule);
+  const [region,...own]=ruleLabels(conditions,calendar,state,automatic?selected.regionId:'@any',regionName);
+  const common=subjectConditions || subjectCalendar ? ruleLabels(subjectConditions,subjectCalendar,state).slice(1) : [];
+  const parts=[];
+  if (automatic) parts.push(currentRegion && regionName && currentRegion!==regionName ? currentRegion+'（适用'+regionName+'）' : region);
+  if (common.length) parts.push('整条 '+common.join(' · '));
+  if (own.length && (!common.length || Object.keys(conditions || {}).length || calendar)) {
+    parts.push((common.length?'本片 ':'')+own.join(' · '));
+  }
+  if (selected.overnightFromPreviousDay) parts.push('按前一晚计算');
+  if (selected.matchMode==='transition') parts.push('相邻时段衔接');
+  return parts.join(' · ');
+}
+
+export function diagnosticWording({status, kind, detail={}, evidence={}, fragment={}, rule, storyState, originName='',
   recordKind, previewInput, selected={}, conditionReason, layer} = {}) {
   // Callers may pass null when an old record has no material or selected-phase metadata.
   detail ||= {}; evidence ||= {}; fragment ||= {}; selected ||= {};
   const trigger = [evidence.trigger,detail.trigger].find(value => typeof value === 'string' && value.length) || '';
+  if (layer==='TN' && status==='injected' && (selected.regional || selected.calendar) && !selected.tnRule && !evidence.attached)
+    fragment={};
   const input = {kind, detail, evidence, fragment, selected, storyState, originName, recordKind, previewInput, conditionReason, layer};
   const source = sourceLabel(input, trigger);
+  if (kind==='material' && status==='injected') {
+    if (evidence.directKeyword || selected.directKeyword)
+      return {source,reason:trigger?'独立激活词「'+trigger+'」命中':'独立激活词命中',trigger};
+    if (layer==='TN' && selected.tnRule && !evidence.attached && !evidence.keyword)
+      return {source:selected.tnRule.regionName?'按地区自动匹配':'自动匹配',reason:matchedLimits(selected.tnRule,selected,storyState),trigger};
+  }
   const code = evidence.reason || detail.reason || '';
   const conditions = evidence.conditions || detail.conditions || fragment.conditions || {};
   const will = recordKind === 'actual' ? '已附上' : '会附上';
@@ -130,5 +197,12 @@ export function diagnosticWording({status, kind, detail={}, evidence={}, fragmen
   } else if (evidence.regional || selected.regional) {
     reason = '符合当前地域与时令，'+will+'这段描写';
   } else reason = '符合本轮读取条件，'+will+'这段资料';
+  if (status==='injected' && kind==='material' && !selected.directKeyword && (rule || evidence.sceneTrigger)) {
+    const event=layer==='EV' && (selected.phase || selected.phaseStage || selected.daysUntil>0);
+    const limits=rule && matchedLimits(rule,selected,storyState);
+    const scene=evidence.sceneTrigger && '命中场内触发词「'+evidence.sceneTrigger+'」';
+    const prefix=evidence.attached ? originName : trigger && '命中「'+trigger+'」';
+    reason=[prefix,event && reason,limits,scene].filter(Boolean).join(' · ') || reason;
+  }
   return {source,reason,trigger};
 }

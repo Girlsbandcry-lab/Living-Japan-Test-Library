@@ -3,6 +3,7 @@ import { placeScanText } from './structured-scene-fields.js';
 import {createPlaceRank,displayPlaceName} from './place-ranking.js';
 import { spatialParentIds } from './map-document-composition.js';
 import { matchesSearchFields, normalizeSearchText } from './search-text.js';
+import { placeCategoryChoices, placeCategoryPath, suggestPlaceCategories } from './place-category-search.js';
 import { createTextSearchSession } from './text-search-session.js';
 import { createMapSearchSession } from './map-search-session.js';
 import { hiddenPlaceId, normalizeHiddenPlaceIds } from './place-hidden.js';
@@ -14,6 +15,9 @@ import { cleanNameList, createSmartTextScanner } from './smart-name-folding.js';
 import { completePlaceNames, declaredPlaceNames, normalizeSurfacePlaceEntity, registeredAliasesOf, surfaceNameOf, searchableFullPlaceNames } from './place-surface-names.js';
 
 import { boardContainerLevel, boardContainerLabel, isPausedBoardRegion } from './board-region-containers.js';
+import { administrativePathJoin } from './place-admin-context.js';
+import { markAppendedPlace, readingDetails } from './diagnostic-reading.js';
+import { createLivingAreaExpansion } from './living-area-expansion.js';
 export { BOARD_ADMIN_LEVELS } from './board-region-containers.js';
 
 const SHORT_NAME_PREFIX_RE = /(?:去(?:了)?|到(?:了)?|在|从|從|往|向|回到?|返回|前往|来到|來到|抵达|抵達|路过|路過|经过|經過|住在|搬到|位于|位於|进入|進入|离开|離開|走进|走進|身处|身處|地点(?:是)?|地點(?:是)?|场景(?:在|是)?|場景(?:在|是)?|目的地(?:是)?|店名(?:是|叫)?|名叫|约在|約在)\s*[:：]?\s*$/u;
@@ -47,6 +51,7 @@ export function createBoardCatalog(board, {data} = {}) {
   }
   const publicBuiltins = new Map(builtins);
   let rows = new Map(), signature, revision = 0, graph, spatialCategories;
+  let categoryChoices = [], categoryNames = new Map();
   const personal = new Set();
 
   let searchHiddenIds = new Set(), hiddenSignature = '[]';
@@ -61,6 +66,8 @@ export function createBoardCatalog(board, {data} = {}) {
     const next = JSON.stringify([state.placeEdits, state.customSlots, state.materialLibrary?.places, state.personalPlaces, state.placeBodyOverrides]) + placeEditCategorySignature(categories);
     if (next === signature) return false;
     signature = next; revision++; personal.clear();
+    categoryChoices = placeCategoryChoices(null,categories);
+    categoryNames = new Map(categoryChoices.map(c=>[c.id,c.name]));
     const sources = new Map(builtins);
     for (const [id,row] of personalPlaceSnapshots(state)) {
       if (!sources.has(id)) {
@@ -165,15 +172,17 @@ export function createBoardCatalog(board, {data} = {}) {
   }
   synchronize();
 
-  function find(query, {entityIds, exactFirst} = {}) {
+  function find(query, {entityIds, exactFirst, categoryId} = {}) {
     const allowed = entityIds && new Set(entityIds);
-    if (isWorkPlaceId(query)) return rows.has(query) && (!allowed || allowed.has(query)) ? [rows.get(query)] : [];
+    if (!categoryId && isWorkPlaceId(query)) return rows.has(query) && (!allowed || allowed.has(query)) ? [rows.get(query)] : [];
     const shortQueryId = parseShortPlaceIdQuery(query);
     const matched = Array.from(rows.values()).filter(e => {
       if (e.id === rootId || searchHiddenIds.has(e.id) || (allowed && !allowed.has(e.id))) return false;
+      if (categoryId) return placeCategoryPath(e).includes(categoryId);
       if (shortQueryId && e.id === shortQueryId) return true;
       // Archival originalName is strictly excluded from search!
-      const ownFields = [surfaceNameOf(e), ...registeredAliasesOf(e), ...searchableFullPlaceNames(e), e.displayType, e.type, e.subtype];
+      const ownFields = [surfaceNameOf(e), ...registeredAliasesOf(e), ...searchableFullPlaceNames(e), e.displayType, e.type, e.subtype,
+        ...placeCategoryPath(e).map(id=>categoryNames.get(id)).filter(Boolean)];
       const contextFields=[],seen=new Set([e.id]);
       const pending=[...(e.parents || [])];
       while(pending.length){
@@ -284,14 +293,34 @@ export function createBoardCatalog(board, {data} = {}) {
     return out;
   }
 
-  if ((board.activationRule || 'folder') === 'folder') prepare.prepareRequest = async (messages, settings, {engine, requestType, focusPlaceId}) => {
+  // LJ-R64-BOARD-AREA: use the board's own parent links, including skipped levels and user-defined region names.
+  function qualifyAddress(text, spans) {
+    const [last,...earlier]=[...spans.values()].sort((a,b)=>b.end-a.end);
+    const path=[last];
+    for (const prior of earlier) {
+      const next=path[0];
+      if (prior.end<=next.end-next.length && administrativePathJoin.test(text.slice(prior.end,next.end-next.length))) path.unshift(prior);
+    }
+    if (path.length===1 || !path.some(span=>span.hits.some(hit=>boardContainerLevel(hit.row.typeId)))) return last;
+    let current=path[0];
+    for (const child of path.slice(1)) {
+      const hits=child.hits.filter(hit=>ancestorFoldersOf(hit.row).some(parent=>current.hits.some(prev=>prev.row.id===parent.id)));
+      if (!hits.length) break;
+      current={...child,hits};
+    }
+    return current;
+  }
+
+  if ((board.activationRule || 'folder') === 'folder') prepare.prepareRequest = async (messages, settings, {engine, requestType, focusPlaceId, calendarTrial, exclusiveFocus}) => {
     const entries = engine.collectChannelEntries(messages, 'EX', settings.historyDepth, requestType, settings)
       .map(entry => ({...entry, text:placeScanText(entry.text)}));
     let result = { directPlaceIds:[], matches:[], stopReason: settings.masterEnabled ? 'no_place_match' : 'master_disabled' };
-    if (settings.masterEnabled) for (const [index, entry] of entries.entries()) {
+    const focus=settings.masterEnabled && rows.get(focusPlaceId);
+    const fixed=focus && (calendarTrial || exclusiveFocus || boardContainerLevel(focus.typeId));
+    if (settings.masterEnabled && !fixed) for (const [index, entry] of entries.entries()) {
       const scanner = createSmartTextScanner([entry.text]);
       const normInput = scanner.normalizedInputs[0] || '';
-      let end = -1, length = 0, hits = [];
+      const spans = new Map();
       for (const row of rows.values()) {
         if (row === root || searchHiddenIds.has(row.id) || isPausedBoardRegion(row,settings)) continue;
         for (const { term, isPrimary, declared } of rowActivationSpecs(row)) {
@@ -302,14 +331,14 @@ export function createBoardCatalog(board, {data} = {}) {
               if (position < 0) break;
               const finish = position + rawSpan.length;
               if (shortBoardPlaceAllows(normInput, position, finish, rawSpan)) {
-                if (finish > end || (finish === end && rawSpan.length > length)) {
-                  hits = [];
-                  end = finish;
-                  length = rawSpan.length;
+                let span = spans.get(finish);
+                if (!span || rawSpan.length > span.length) {
+                  span={end:finish,length:rawSpan.length,hits:[]};
+                  spans.set(finish,span);
                 }
-                if (finish === end && rawSpan.length === length) {
-                  const existing = hits.find(hit => hit.row.id === row.id);
-                  if (!existing) hits.push({ row, name: rawSpan, isPrimary, declared });
+                if (rawSpan.length === span.length) {
+                  const existing = span.hits.find(hit => hit.row.id === row.id);
+                  if (!existing) span.hits.push({ row, name: rawSpan, isPrimary, declared });
                   else { existing.isPrimary ||= isPrimary; existing.declared ||= declared; }
                 }
                 break;
@@ -320,7 +349,8 @@ export function createBoardCatalog(board, {data} = {}) {
           }
         }
       }
-      if (!hits.length) continue;
+      if (!spans.size) continue;
+      let {hits,end,length}=qualifyAddress(normInput,spans);
       if (hits.some(hit => hit.row.fictionalStageBoost)) hits = hits.filter(hit => hit.row.fictionalStageBoost);
       if (hits.some(hit => hit.declared)) hits = hits.filter(hit => hit.declared);
       if (hits.length > 1) {
@@ -334,7 +364,9 @@ export function createBoardCatalog(board, {data} = {}) {
             hit,
             score: new Set(
               ancestorFoldersOf(hit.row)
-                .filter(owner => completePlaceNames(owner).some(t => qualScanner.hasMatch(t)))
+                .filter(owner => boardContainerLevel(owner.typeId)
+                  ? rowActivationSpecs(owner).some(({term})=>qualScanner.hasMatch(term))
+                  : completePlaceNames(owner).some(t => qualScanner.hasMatch(t)))
                 .map(owner => owner.id)
             ).size,
           }));
@@ -343,8 +375,8 @@ export function createBoardCatalog(board, {data} = {}) {
           if (hits.length === 1) break;
         }
       }
-      // Primary surface / custom fullNames beat secondary searchAliases when still tied
-      if (hits.length > 1) {
+      // A place name is insufficient to override an equally plausible regional alias.
+      if (hits.length > 1 && !hits.some(hit=>boardContainerLevel(hit.row.typeId))) {
         const primaryHits = hits.filter(hit => hit.isPrimary);
         if (primaryHits.length >= 1 && primaryHits.length < hits.length) {
           hits = primaryHits;
@@ -352,9 +384,12 @@ export function createBoardCatalog(board, {data} = {}) {
       }
       if (hits.length === 1) {
         const {row, name} = hits[0];
+        const source={source:entry.source,messageIndex:entry.messageIndex,historyIndex:entry.historyIndex,path:entry.path,tagNames:entry.tagNames,
+          ...readingDetails(entry,end-length,end)};
+        markAppendedPlace(boardCatalog,messages,entry,[{id:row.id,position:end-length,triggerEnd:end,source}]);
         result = {
           directPlaceIds:[row.id],
-          matches:[{id:row.id, displayName:row.name, trigger:name, source:{source:entry.source, historyIndex:entry.historyIndex, path:entry.path, tagNames:entry.tagNames}}],
+          matches:[{id:row.id, displayName:row.name, trigger:name, position:end-length,triggerEnd:end,source}],
           stopReason:'matched',
         };
       } else {
@@ -368,8 +403,21 @@ export function createBoardCatalog(board, {data} = {}) {
       }
       break;
     }
-    if (settings.masterEnabled && focusPlaceId && rows.has(focusPlaceId) && !isPausedBoardRegion(rows.get(focusPlaceId),settings)) result.directPlaceIds = [...new Set([focusPlaceId,...result.directPlaceIds])];
-    return { changed:false, directPlaceIds:result.directPlaceIds, placeMatchDiagnostics:result, focusPlace:rows.get(result.directPlaceIds[0]) };
+    if (focus && !isPausedBoardRegion(focus,settings)) {
+      if (fixed) {
+        const source={source:calendarTrial?'calendar_focus':'focus',messageIndex:0,historyIndex:0};
+        result={directPlaceIds:[focus.id],matches:[{id:focus.id,displayName:focus.name,source}],selectedEntry:source,stopReason:'matched'};
+      } else result.directPlaceIds = [...new Set([focusPlaceId,...result.directPlaceIds])];
+    }
+    const focusPlace=rows.get(result.directPlaceIds[0]);
+    if (boardContainerLevel(focusPlace?.typeId)) {
+      const hit=result.matches[0], evidence={...hit.source,trigger:hit.trigger};
+      const livingExpansion=createLivingAreaExpansion(engine.data,[],settings);
+      livingExpansion.materialContexts.push({entity:focusPlace,climateOnly:true});
+      result={directPlaceIds:[],matches:[],stopReason:'no_paired_place_in_context',activeAdministrativeContext:{...focusPlace,evidence}};
+      return {changed:false,directPlaceIds:[],placeMatchDiagnostics:result,focusPlace,livingExpansion};
+    }
+    return { changed:false, directPlaceIds:result.directPlaceIds, placeMatchDiagnostics:result, focusPlace };
   };
 
   prepare.resolve = async id => rows.get(id);
@@ -390,7 +438,7 @@ export function createBoardCatalog(board, {data} = {}) {
        (entity.parentId !== rootId && row.parentId === entity.parentId)))).slice(0, 8);
   }
 
-  return {
+  const boardCatalog = {
     castPathRevision: () => revision + '/' + hiddenSignature,
     prepare, setPersonalPlaces:syncPersonal, setPlaceRankSource(source){rankSource=source;rankStamp=null;},rankingRevision:()=>rankingContext().version,
     setAuthorPlaces(places, withdrawn = []) {
@@ -410,6 +458,7 @@ export function createBoardCatalog(board, {data} = {}) {
     browsePage:(id,opts)=>graph.page(id,{...opts,rankContext:rankingContext()}), browseNode:id=>graph.node(id), browseEntryId:e=>typeof e==='string'?e:e?.id,
     browseLocation:(e,o)=>graph.locate(typeof e==='string'?e:e.id,{...o,rankContext:rankingContext()}), navigationPath:(id,o)=>graph.path(id,o), ancestorPaths:(id,o)=>graph.ancestorPaths(id,o),
     normalizeBrowseState:async state=>({...state, current:rows.has(state.current)?state.current:rootId}),
+    searchCategories:q=>suggestPlaceCategories(null,q,3,categoryChoices),
     search:async(q,o={})=>find(q,o).slice(0,o.limit??100), startTextSearch:(q,o)=>start(text,q,o), startMapSearch:(q,o)=>start(map,q,o),
     textSearchPage:async(id,o)=>text.page(id,o), mapSearchPage:async(id,o)=>map.page(id,o),
     cancelSearch:scope=>{searchEpoch.set(scope,(searchEpoch.get(scope)||0)+1); text.cancel(scope); map.cancel(scope); callbacks.delete(scope);},
@@ -418,4 +467,5 @@ export function createBoardCatalog(board, {data} = {}) {
     relatedDisplay, relatedDisplayRevision:()=>rankingContext().version,
     destroy(){text.clear(); map.clear(); callbacks.clear();}
   };
+  return boardCatalog;
 }

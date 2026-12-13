@@ -1,6 +1,6 @@
 import { startLivingJapan } from '../src/app.js';
 import { createWorkflowData, createWorkflowStore, DEMO_CHAT } from '../src/workflow-demo-data.js';
-import { createWorkflowDriver, waitForWorkflow, workflowElementRendered, workflowTargetRect } from './workflow-actions.js';
+import { createWorkflowDriver, revealWorkflowTarget, waitForWorkflow, workflowElementRendered, workflowTargetRect } from './workflow-actions.js';
 import { workflowChapters } from './workflow-chapters.js';
 
 const $ = id => document.getElementById(id);
@@ -9,18 +9,12 @@ const scope = params.get('scope') || 'all';
 const role = params.get('role') === 'user' ? 'user' : 'author';
 const theme = params.get('theme') === 'night' ? 'night' : 'day';
 const layout = ['desktop', 'portrait', 'mobile'].includes(params.get('layout')) ? params.get('layout') : 'desktop';
-const chapters = workflowChapters(scope, role);
+const chapters = structuredClone(workflowChapters(scope, role));
 const doneByChapter = chapters.map(() => new Set());
-const chapterSettings = [];
 const partner = window.frameElement;
 const source = partner?.workflowConfig || parent.LivingJapanBridge?.engine?.data;
 const protectedDocuments = new WeakSet();
 const updates = { getState: () => ({ supported: false, version: '演示', available: false }), subscribe: () => () => {}, check: async () => ({ supported: false, available: false }) };
-const defaultPractice = new Set([
-  'interface:assembled', 'map:search', 'map:choose', 'locations:children', 'locations:star',
-  'edit:save', 'bindings:choose', 'bindings:complete', 'packages:save', 'packages:return',
-  'conditions:save', 'places:save', 'check:retry', 'check:text',
-]);
 const isIntroRoute = scope === 'all' && (role === 'user' || role === 'author');
 const CONFETTI_COLORS = ['#f59e0b', '#ef4444', '#10b981', '#3b82f6', '#a855f7', '#ec4899', '#eab308'];
 
@@ -39,7 +33,7 @@ let noteAnchor = null, dockTarget = null, saveNotePlace = null;
 document.documentElement.dataset.theme = theme === 'night' ? 'dark' : 'light';
 document.body.dataset.workflowRole = role;
 const roleLabel = $('workflowRole');
-if (roleLabel) roleLabel.textContent = role === 'user' ? '用户路线' : '作者路线';
+if (roleLabel) roleLabel.textContent = role === 'user' ? '日常查用' : '作者建资料';
 const signal = (name, detail) => partner?.dispatchEvent(new CustomEvent(name, { detail }));
 const isCelebrating = () => Boolean(celebration && !celebration.hidden);
 
@@ -56,14 +50,17 @@ observer.observe($('workflowChrome'));
 function blocker(event) {
   if (!event.isTrusted) return;
   const target = event.target;
-  const chrome = target.closest?.('#workflowChrome,#workflowIllustration,#workflowNote,#workflowCelebration');
+  // The native submit belongs to the highlighted save button, even during a demonstration click.
+  if (event.type==='submit' && event.submitter?.matches(chapters[chapterIndex]?.steps[stepIndex]?.target)
+      && event.submitter.form===target && (pendingAction || busy)) return;
+  const chrome = target.closest?.('#workflowChrome,#workflowNote,#workflowCelebration');
   const allowedPractice = !isCelebrating() && Boolean(practice && !busy && !checking && target.ownerDocument === practice.owner && target.closest?.(practice.selector));
   const halt = () => { event.preventDefault(); event.stopImmediatePropagation(); };
   if(event.type==='pointerdown'&&target.closest?.('#workflowChrome button,#workflowNote button,#workflowCelebration button')&&$('living-japan-floating-menu')?.hidden===false){
     event.stopPropagation();
     return;
   }
-  if (event.type === 'keydown' && event.key === 'Escape' && !allowedPractice) { halt(); exit(); return; }
+  if (event.type === 'keydown' && event.key === 'Escape' && (!allowedPractice || target.tagName!=='SELECT')) { halt(); exit(); return; }
   if (event.type === 'keydown' && event.key === 'Tab') {
     const focusable = 'button:not(:disabled),select:not(:disabled),input:not(:disabled),textarea:not(:disabled),[tabindex="0"]';
     const activeOverlay = isCelebrating() ? celebration : note;
@@ -120,13 +117,12 @@ function openCelebration() {
   clearTimeout(playTimer);
   playing = false;
   celebrationShown = true;
-  showIllustration(null);
   note.hidden = true;
   setNoteShelf(0);
   $('workflowRing').hidden = true;
   if ($('workflowPointer')) $('workflowPointer').hidden = true;
   const badge = $('workflowCelebrateBadge');
-  if (badge) badge.textContent = `🎉 礼炮鸣放 · ${role === 'user' ? '用户 4 章' : '作者 5 章'}主线通关`;
+  if (badge) badge.textContent = (role==='user'?'日常查用':'作者建资料')+' · '+chapters.length+' 章已完成';
   celebration.hidden = false;
   launchConfetti();
   controls();
@@ -141,62 +137,30 @@ function openBonusTipsChapter() {
     bonusUnlocked = true;
     chapters.push(bonus);
     doneByChapter.push(new Set());
-    const selector = $('workflowChapterSelect');
-    if (selector) {
-      const option = document.createElement('option');
-      option.value = bonus.id;
-      option.textContent = '✨ ' + (bonus.label || bonus.title);
-      selector.append(option);
-    }
+    renderPicker();
   }
   const targetIndex = chapters.findIndex(item => item.id === 'tips');
   if (targetIndex >= 0) void changeChapter(targetIndex);
 }
 
-function showIllustration(description) {
-  const host = $('workflowIllustration');
-  if (host.contains(note)) document.body.append(note);
-  host.hidden = !description;
-  host.replaceChildren();
-  if (!description) return;
-  const panel = document.createElement('article'); panel.className = 'workflow-illustration';
-  const label = document.createElement('small'); label.textContent = description.kicker || '操作速览 · 在真实酒馆中的对照步骤';
-  const title = document.createElement('h2'); title.textContent = description.title || '操作流程';
-  const stages = document.createElement('div'); stages.className = 'workflow-stages';
-  for (const [index, item] of (description.stages || []).entries()) {
-    const stage = document.createElement('section');
-    stage.className = 'workflow-stage' + (index === (description.active || 0) ? ' active' : '');
-    const count = document.createElement('span'); count.textContent = index + 1;
-    const heading = document.createElement('b'); heading.textContent = item.title;
-    const text = document.createElement('p'); text.textContent = item.text;
-    stage.append(count, heading, text); stages.append(stage);
-  }
-  panel.append(note, label, title, stages); host.append(panel);
-}
-
 function setChatVisible(step) {
-  const action = step?.action;
-  document.body.classList.toggle('show-demo-chat', ['host.chat', 'map.append', 'map.depart', 'map.doubleClickAppend'].includes(action) || Boolean(step?.target?.includes('send_textarea')));
-  document.body.classList.toggle('show-demo-fab', ['host.quickMenu', 'host.quickMode', 'host.quickScene'].includes(action) || Boolean(step?.target?.includes('living-japan-floating')));
+  document.body.classList.toggle('show-demo-chat', step.target==='#send_textarea' || step.result==='#send_textarea');
   renderSize();
 }
-
 async function reset(ticket) {
   currentTarget = null;
   $('workflowRing').hidden = true;
   closeCelebration();
-  showIllustration(null);
-  bridge?.destroy(); bridge = null; driver = null;
-  const fixture = createWorkflowData({ wrappers: source?.wrappers, layout, theme, role });
-  const savedSettings = chapterSettings.slice(0, chapterIndex + 1).findLast(Boolean);
-  if (savedSettings) fixture.user.livingJapanSettings = structuredClone(savedSettings);
+  bridge?.destroy(); bridge=null; driver=null;
+  const current=chapters[chapterIndex];
+  const fixture = createWorkflowData({ wrappers:source?.wrappers,layout,theme,role,calendarEvent:current.calendarEvent });
   const store = await createWorkflowStore(fixture.user);
   const initialChat = chapters[chapterIndex]?.demoChat ?? DEMO_CHAT;
   const priorReplies = (chapters[chapterIndex]?.demoHistory || []).map(mes => ({ is_user: false, mes }));
   const context = { chat: [...priorReplies, { is_user: true, mes: initialChat }] };
   $('send_textarea').value = initialChat;
   if (exited || ticket !== runNumber) return false;
-  const temporary = await startLivingJapan({ baseUrl: new URL('../', import.meta.url), store, context, fetcher: fixture.fetcher, metroNames: {}, updates, workflowDemo: true });
+  const temporary = await startLivingJapan({ baseUrl: new URL('../', import.meta.url), store, context, fetcher: fixture.fetcher, metroNames: {}, updates, workflowDemo: current.calendarPractice?{calendarPractice:true}:true });
   if (exited || ticket !== runNumber) { temporary.destroy(); return false; }
   bridge = temporary;
   await bridge.open();
@@ -206,8 +170,9 @@ async function reset(ticket) {
   if (exited || ticket !== runNumber) return false;
   protect(frame.contentDocument);
   frame.addEventListener('load', () => { if (frame.contentDocument) protect(frame.contentDocument); });
-  driver = createWorkflowDriver({ bridge, getView: () => { const current = activeFrame(); return { ...current.contentWindow.LivingJapanView, uiDocument: current.contentDocument }; }, hostDocument: document, context, showIllustration });
-  window.workflowDemo = { bridge, fixture, get driver() { return driver; }, get progress() { return { chapterIndex, stepIndex, busy, practice: Boolean(practice), pendingAction, completed, playing, role, celebrating: isCelebrating(), bonusUnlocked }; }, go };
+  driver = createWorkflowDriver({ bridge, getView: () => { const current = activeFrame(); return { ...current.contentWindow.LivingJapanView, uiDocument: current.contentDocument }; }, hostDocument: document, context });
+  await driver.begin(current.begin);
+  window.workflowDemo = { bridge, fixture, get driver() { return driver; }, get progress() { return { chapterIndex, stepIndex, busy:busy || checking || advancing, practice: Boolean(practice), pendingAction, completed, playing, role, celebrating: isCelebrating(), bonusUnlocked }; }, go };
   renderSize();
   return true;
 }
@@ -232,16 +197,10 @@ function placeNote(rect, target, phase, header) {
     return;
   }
   note.dataset.phase = phase;
-  if (!$('workflowIllustration').hidden) {
-    note.hidden = false;
-    note.dataset.placement = 'inline';
-    setNoteShelf(0);
-    return;
-  }
   note.hidden = false;
   if (busy) return;
   // Keep the confirmation where the reader clicked when a save bar disappears.
-  const manualSave = !playing && chapters[chapterIndex]?.steps[stepIndex]?.action.endsWith('.save');
+  const manualSave = !playing && chapters[chapterIndex]?.steps[stepIndex]?.id==='save';
   if (manualSave && saveNotePlace && ((!rect && pendingAction) || (completed && rect))) {
     const { placement, left, top } = saveNotePlace;
     if (placement === 'dock') {
@@ -273,7 +232,8 @@ function placeNote(rect, target, phase, header) {
       left: [rect.left - gap - width, y], right: [rect.right + gap, y],
       above: [x, rect.top - gap - height], below: [x, rect.bottom + gap],
     };
-    const order = innerWidth >= 650 ? ['right','left','above','below'] : ['above','below','right','left'];
+    const order = target.matches('[name="seasonNames"]') ? ['below','right','left','above']
+      : innerWidth >= 650 ? ['right','left','above','below'] : ['above','below','right','left'];
     const side = order.find(key => {
       const [left, top] = sides[key];
       return left >= edge && top >= minY && left + width <= innerWidth - edge && top + height <= maxY;
@@ -317,7 +277,7 @@ function positionRing() {
     if (!saveNotePlace) setNoteShelf(0);
   }
   const canPoint=phase==='result'||!target?.matches(':disabled,[aria-disabled="true"]');
-  const rect = !busy&&canPoint&&$('workflowIllustration').hidden
+  const rect = !busy&&canPoint
     ? workflowTargetRect(target,document,{top:header.bottom,left:2,right:innerWidth-2,bottom:innerHeight-2}) : null;
   chrome.dataset.phase = rect ? phase : 'reading';
   placeNote(rect, target, phase, header);
@@ -346,7 +306,7 @@ function positionRing() {
 }
 
 function shouldCelebrateOnFinish() {
-  return isIntroRoute && !bonusUnlocked && !celebrationShown && chapterIndex === chapters.length - 1;
+  return isIntroRoute && completionSignaled && !bonusUnlocked && !celebrationShown && chapterIndex === chapters.length - 1;
 }
 
 function controls() {
@@ -359,10 +319,15 @@ function controls() {
   const locked = busy || checking || advancing;
   previous.disabled = locked || previous.hidden;
   const nextButton = $('workflowNext');
-  const nextLabel = pendingAction ? (chapter?.steps[stepIndex]?.actionLabel || '看这步示范') : '下一步';
+  const answer=practice?.answer?.();
+  const nextLabel = pendingAction && !answer?.value ? '看这步示范' : '下一步';
+  if (answer) {
+    const help = answer.error || practice.hint;
+    if ($('workflowStatus').textContent!==help) $('workflowStatus').textContent=help;
+  }
   if (nextButton.textContent !== nextLabel) nextButton.textContent = nextLabel;
   const finishButton = $('workflowFinish');
-  const finishLabel = shouldCelebrateOnFinish() ? '🎉 鸣放通关礼炮' : '完成并返回';
+  const finishLabel = shouldCelebrateOnFinish() ? '完成导览' : '结束并返回';
   if (finishButton.textContent !== finishLabel) finishButton.textContent = finishLabel;
   for (const [id, visible] of [
     ['workflowNext', pendingAction || (completed && !last)],
@@ -371,7 +336,7 @@ function controls() {
   ]) {
     const button = $(id);
     button.hidden = !visible;
-    button.disabled = !visible || locked;
+    button.disabled = !visible || locked || (button===nextButton && Boolean(answer?.error));
   }
   const play = $('workflowPlay');
   play.textContent = playing ? '暂停播放' : '自动播放';
@@ -381,7 +346,7 @@ function controls() {
   const replay = $('workflowReplay');
   if (replay) { replay.hidden = isCelebrating() || !last || !completed; replay.disabled = locked; }
   const picker = $('workflowChapterSelect');
-  if (picker) { picker.disabled = locked; picker.value = chapter?.id || ''; }
+  if (picker) { picker.disabled = locked; picker.value = chapter ? chapter.id+'/'+(chapter.steps[stepIndex]?.section||0) : ''; }
   const progress = $('workflowProgress');
   if (progress) {
     progress.max = chapter?.steps.length || 1;
@@ -425,76 +390,19 @@ function setPlaying(value) {
 }
 
 function finishedStatus(routeComplete) {
-  const last = stepIndex === chapters[chapterIndex].steps.length - 1;
-  const finalChapter = chapterIndex === chapters.length - 1;
-  let status = playing ? '稍后会自动继续。' : '这步做好了。';
-  if (!playing && chapters[chapterIndex].steps[stepIndex].action === 'settings.save') {
-    status = '设置已存好，确认一眼再点「下一步」。';
-  }
-  if (last) {
-    status = shouldCelebrateOnFinish() ? '主线走完啦！点右边按钮领通关礼炮。'
-      : finalChapter && routeComplete ? (role === 'user' ? '用户路线' : '作者路线') + '已全部完成。'
-      : finalChapter ? '本章已看完。'
-      : playing ? '稍后自动翻到下一章。' : '本章已看完。';
-  }
-  $('workflowStatus').textContent = status;
-}
-
-// LJ-TOUR-PASSAGES: point into this run's real prompt, preserving its text and order.
-function showPassages(pre, passages) {
-  const bar = $('workflowPassages');
-  const doc = pre.ownerDocument;
-  const text = pre.textContent;
-  const marks = passages.map(({ text: phrase }) => {
-    const start = text.indexOf(phrase);
-    if (start < 0) throw new Error('全文中没有找到这一段演示描写。');
-    return { phrase, start, mark: doc.createElement('mark') };
-  });
-  const fragment = doc.createDocumentFragment();
-  let offset = 0;
-  for (const { phrase, start, mark } of [...marks].sort((a, b) => a.start - b.start)) {
-    mark.dataset.workflowPassage = '';
-    mark.textContent = phrase;
-    fragment.append(text.slice(offset, start), mark);
-    offset = start + phrase.length;
-  }
-  fragment.append(text.slice(offset));
-  pre.replaceChildren(fragment);
-
-  function locate(index) {
-    Array.from(bar.children).forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
-    currentTarget = marks[index].mark;
-    renderSize();
-    currentTarget.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
-    scheduleRing();
-  }
-  if (passages.length > 1) {
-    for (const [index, passage] of passages.entries()) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = passage.label;
-      button.addEventListener('click', () => { setPlaying(false); locate(index); });
-      bar.append(button);
-    }
-    bar.hidden = false;
-  }
-  locate(0);
+  const chapter=chapters[chapterIndex], step=chapter.steps[stepIndex];
+  const end=stepIndex===chapter.steps.length-1;
+  const final=end && chapterIndex===chapters.length-1;
+  const status=step.done || (final && routeComplete?'全部章节已看完。':end?'本章已看完。':playing?'稍后自动继续。':step.practice?'已完成，确认后再往下看。':'');
+  $('workflowStatus').textContent=status;
 }
 
 function markDone(target) {
   practice = null; pendingAction = false;
   currentTarget = target || null;
-  const passages = chapters[chapterIndex].steps[stepIndex].passages;
-  if (passages) {
-    const pre = target?.matches('pre') ? target : document.querySelector('#living-japan-shell iframe:not([hidden])')?.contentDocument.querySelector('.check11-reading pre,.lj-diagnostic-reading pre');
-    if (!pre) throw new Error('本步的提示词全文还没有打开。');
-    showPassages(pre, passages);
-  } else if(target&&!workflowTargetRect(target,document))target.scrollIntoView({block:'nearest',inline:'nearest'});
+  revealWorkflowTarget(target,document);
   completed = true;
   doneByChapter[chapterIndex].add(stepIndex);
-  if (scope === 'all' && stepIndex === chapters[chapterIndex].steps.length - 1) {
-    chapterSettings[chapterIndex + 1] = bridge.store.read().livingJapanSettings;
-  }
   const mainCount = bonusUnlocked ? chapters.length - 1 : chapters.length;
   const routeComplete = scope === 'all' && chapters.slice(0, mainCount).every((row, i) => doneByChapter[i].size === row.steps.length);
   if (routeComplete && !completionSignaled) {
@@ -523,8 +431,6 @@ async function go(next, { restart = false } = {}) {
   const ticket = ++runNumber;
   saveNotePlace = null;
   stepIndex = next;
-  $('workflowPassages').replaceChildren();
-  $('workflowPassages').hidden = true;
   busy = true; completed = false; practice = null; pendingAction = false; currentTarget = null; pendingStep = next;
   clearTimeout(playTimer);
   $('workflowRetry').hidden = true;
@@ -549,31 +455,11 @@ async function go(next, { restart = false } = {}) {
     if (exited || ticket !== runNumber) return false;
     setChatVisible(step);
     if (!ready) { ready = true; signal('lj-workflow-ready'); }
-    showIllustration(null);
-    if (step.practice ?? defaultPractice.has((step.sourceChapterId || chapter.id) + ':' + step.id)) {
-      const activity = await driver.preparePractice(step);
-      if (exited || ticket !== runNumber) return false;
-      if (activity) {
-        if (activity.alreadyDone) markDone(driver.resultTarget(step)||activity.target());
-        else {
-          practice = activity; pendingAction = true;
-          const target = activity.target();
-          target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-          $('workflowStatus').textContent = activity.hint;
-        }
-        return true;
-      }
-    }
-    const cue = await driver.cueTarget(step);
-    if (exited || ticket !== runNumber) return false;
-    if (step.action === 'host.quickMenu' && cue) {
-      markDone(cue);
-      return true;
-    }
-    if (cue || playing) {
-      currentTarget = cue; pendingAction = true;
-      cue?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      $('workflowStatus').textContent = workflowTargetRect(cue,document) ? '请看橘色框标出来的位置。' : '正在准备这一项…';
+    if (step.practice) {
+      practice=await driver.preparePractice(step);
+      if (exited || ticket!==runNumber) return false;
+      pendingAction=true;
+      $('workflowStatus').textContent=practice.hint;
       return true;
     }
     const result = await driver.perform(step);
@@ -588,9 +474,14 @@ async function go(next, { restart = false } = {}) {
   }
 }
 
-async function checkPractice() {
+async function checkPractice(confirm=false) {
   if (!practice || busy || checking || exited || isCelebrating()) return;
   const activity = practice;
+  if (activity.answer) {
+    const {value,error}=activity.answer();
+    if (!confirm || !value || error) { controls();return; }
+    activity.keep(value);
+  }
   checking = true;
   try {
     if (!activity.verify()) return;
@@ -603,7 +494,7 @@ async function checkPractice() {
 
 async function showPractice(automatic = false) {
   if (!pendingAction || busy || checking || exited) return;
-  await checkPractice();
+  await checkPractice(automatic);
   if (!pendingAction || busy || checking || exited || document.hidden || (automatic && !playing)) return;
   busy = true; practice = null;
   $('workflowStatus').textContent = '正在演示这步操作…';
@@ -624,6 +515,7 @@ async function advanceFromCard() {
   advancing = true;
   controls();
   try {
+    if (pendingAction && practice?.answer?.().value) await checkPractice(true);
     if (pendingAction) {
       await showPractice();
       return;
@@ -637,12 +529,13 @@ async function advanceFromCard() {
   }
 }
 
-function changeChapter(index) {
-  if (busy || checking || exited || !chapters[index]) return;
+function changeChapter(index,start=0) {
+  if (busy || checking || exited || !chapters[index]?.steps[start]) return;
   closeCelebration();
-  if (index === chapterIndex && stepIndex === 0) return;
-  chapterIndex = index; stepIndex = -1;
-  return go(0, { restart: true });
+  if (index===chapterIndex && stepIndex===start && completed) return;
+  chapterIndex=index;
+  stepIndex=-1;
+  return go(start,{restart:true});
 }
 
 function cleanup() {
@@ -657,16 +550,28 @@ function cleanup() {
 function exit() { cleanup(); signal('lj-workflow-exit'); }
 
 const selector = $('workflowChapterSelect');
-if (selector) {
-  selector.closest('label').hidden = scope !== 'all';
-  for (const chapter of chapters) {
-    const option = document.createElement('option');
-    option.value = chapter.id; option.textContent = chapter.label || chapter.title;
-    selector.append(option);
+function renderPicker() {
+  selector.replaceChildren();
+  selector.closest('label').hidden=chapters.length===1 && chapters[0].sections.length<2;
+  for (const [index,chapter] of chapters.entries()) {
+    const group=document.createElement('optgroup');
+    group.label=(scope==='all'?(index+1)+' · ':'')+chapter.label;
+    for (const [i,section] of chapter.sections.entries()) {
+      const option=document.createElement('option');
+      option.value=chapter.id+'/'+i;
+      option.textContent=(scope==='all'?chapter.label+' › ':'')+section.label;
+      group.append(option);
+    }
+    selector.append(group);
   }
+}
+if(selector) {
+  renderPicker();
   selector.addEventListener('change', () => {
-    const index = chapters.findIndex(chapter => chapter.id === selector.value);
-    setPlaying(false); changeChapter(index);
+    const [id,part]=selector.value.split('/');
+    const index=chapters.findIndex(chapter=>chapter.id===id);
+    setPlaying(false);
+    changeChapter(index,chapters[index]?.sections[part]?.start);
   });
 }
 $('workflowPlay')?.addEventListener('click', () => setPlaying(!playing));

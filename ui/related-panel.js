@@ -83,7 +83,7 @@ export function createRelatedPanel({ catalog, summaries, favoriteIds, summary, m
     const count = page.total ? `<small>·${page.total}</small>` : '';
     const pager = !mapUnifiedRows && pages > 1 ? `<div class="lj-related-pager" role="group" aria-label="地点分页">${number > 1 ? button('prev','‹','','上一页') : ''}<span>${number} / ${pages}</span>${number < pages ? button('next','›','','下一页') : ''}</div>` : '';
     const switchList = page.ownChildren ? button('peers','看附近','','查看当前地点的附近地点') : view.peers ? button('own','看下辖','','返回当前地点的下辖地点') : '';
-    const head = `<div class="lj-related-toolbar">${stack.length ? button('back','‹ 返回') : ''}<b>${label}${count}</b>${switchList}${pager}</div>`;
+    const head = `<div class="lj-related-toolbar">${stack.length ? button('back','← 返回') : ''}<b>${label}${count}</b>${switchList}${pager}</div>`;
     if (!page.items.length) return head;
     const marks=placeMarks?.();
     const rows = page.items.map(row => {

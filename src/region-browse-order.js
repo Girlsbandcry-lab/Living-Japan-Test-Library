@@ -1,3 +1,5 @@
+import {foldSmartKey} from './smart-name-folding.js';
+import {surfaceNameOf,registeredAliasesOf} from './place-surface-names.js';
 import {compareNaturalPlaceName} from './place-ranking.js';
 import {isAdultPlaceRow} from './adult-place-types.js';
 
@@ -7,8 +9,13 @@ function isContainer(row) {
     row.hasChildren || row.childCount || row.livingAreaRole || row.peer?.livingAreaRole);
 }
 
-export function matchesRegionFilter(item, {oneLiner, packCodes, hideAdultPlaces, adultTypeIds} = {}, hasProse = false, allowDirectories = false) {
+export function matchesMemberName(row,term) {
+  return [surfaceNameOf(row),...registeredAliasesOf(row)].some(label=>foldSmartKey(label,{compactSpaces:true}).includes(term));
+}
+
+export function matchesRegionFilter(item, {oneLiner, packCodes, hideAdultPlaces, adultTypeIds, memberName} = {}, hasProse = false, allowDirectories = false) {
   if (hideAdultPlaces && isAdultPlaceRow(item, adultTypeIds)) return false;
+  if (memberName && !matchesMemberName(item.entity || item,memberName)) return false;
   if (!oneLiner && !packCodes?.length) return true;
   const row = item.entity || item;
   const codes = (row.regionCodes || [row.regionCode]).filter(Boolean).map(String);

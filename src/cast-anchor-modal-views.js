@@ -1,3 +1,4 @@
+import { jumpLabel } from '../ui/jump-label.js';
 import { ANCHOR_PROFILE_FIELDS } from './cast-anchor-task-prompts.js';
 import { scopeBulkControls } from '../ui/scope-selection.js';
 import { anchorBudgetButton } from './cast-anchor-request-budget.js';
@@ -21,6 +22,7 @@ export function createAnchorViews({
   modalState, beginScopePick, tip, currentSettings, isAnchorCrossPack, getBackNavigation,
   extraInventoryBooks,
 }) {
+  const pickLabel = (target, label) => jumpLabel(modalState.origin, target, label);
   function formatSlotDisplay(slotObj) {
     if (!slotObj?.path) return '未设置';
     const tail = String(slotObj.placeName || slotObj.path.split('·').at(-1) || slotObj.path).trim();
@@ -56,17 +58,17 @@ export function createAnchorViews({
                 `</div>` +
                 `<div class="lj-cmodal-slot-line">` +
                   `<span class="lj-cmodal-slot-copy">🏠 住处：${formatSlotDisplay(c.home)}</span>` +
-                  `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="overview-map-pick" data-char-idx="${idx}" data-slot="home">去地图换点 ↗</button>` +
+                  `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="overview-map-pick" data-char-idx="${idx}" data-slot="home">${pickLabel('map','地图选点')}</button>` +
                 `</div>` +
                 [['school','🏫 学校'],['work','🏢 工作／兼职']].filter(([slot])=>c[slot]?.path).map(([slot,label])=>
                   `<div class="lj-cmodal-slot-line"><span class="lj-cmodal-slot-copy">${label}：${formatSlotDisplay(c[slot])}</span>` +
-                  `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="overview-map-pick" data-char-idx="${idx}" data-slot="${slot}">去地图换点 ↗</button></div>`
+                  `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="overview-map-pick" data-char-idx="${idx}" data-slot="${slot}">${pickLabel('map','地图选点')}</button></div>`
                 ).join('') +
                 (c.hangouts?.length
                   ? c.hangouts.map((h, hIdx) =>
                       `<div class="lj-cmodal-slot-line">` +
                         `<span class="lj-cmodal-slot-copy">☕ 常去${c.hangouts.length > 1 ? hIdx + 1 : ''}：${formatSlotDisplay(h)}</span>` +
-                        `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="overview-map-pick" data-char-idx="${idx}" data-slot="hangout:${hIdx}">去地图换点 ↗</button>` +
+                        `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="overview-map-pick" data-char-idx="${idx}" data-slot="hangout:${hIdx}">${pickLabel('map','地图选点')}</button>` +
                       `</div>`
                     ).join('')
                   : '') +
@@ -122,12 +124,12 @@ export function createAnchorViews({
           `<div class="lj-cmodal-slot-card-head">` +
             `<div>` +
               `<strong>${esc(title)}</strong>` +
-              `<div class="lj-cmodal-slot-bound">${slotObj?.path ? `已选实景路径：<b>${esc(slotObj.path)}</b>` : '<span class="lj-cmodal-muted">尚未选定地图点位，请点右侧去地图挑点或直接搜索</span>'}</div>` +
+              `<div class="lj-cmodal-slot-bound">${slotObj?.path ? `已选实景路径：<b>${esc(slotObj.path)}</b>` : '<span class="lj-cmodal-muted">尚未选定地图点位，可用「地图选点」或直接搜索</span>'}</div>` +
             `</div>` +
             `<div class="lj-cmodal-char-btns">` +
               `<button type="button" class="lj-cmodal-btn is-mini" data-clear-ready="${filled}" data-anchor-action="clear-manual-slot" data-slot="${slotKey}" ${!filled && !removable ? 'disabled' : ''}>${removable ? '移除' : '清空'}</button>` +
               `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="toggle-manual-search" data-slot="${slotKey}">${searchingThis ? '收起快搜' : '快搜地点'}</button>` +
-              `<button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="manual-map-pick" data-slot="${slotKey}">🗺 去地图／地区页挑点 ↗</button>` +
+              `<button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="manual-map-pick" data-slot="${slotKey}">${pickLabel('map','地图选点')}</button>` +
             `</div>` +
           `</div>` +
           (searchingThis
@@ -416,7 +418,7 @@ export function createAnchorViews({
             `<div class="lj-cmodal-char-btns">` +
               `<button type="button" class="lj-cmodal-btn" data-anchor-action="toggle-inline-scopes">${modalState.inlineScopeDrawerOpen ? '收起快选列表 ▴' : '列表快选行政区 ▾'}</button>` +
               (typeof beginScopePick === 'function'
-                ? `<button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="jump-main-scope-pick" aria-label="到主面板地区页勾选行政区" title="到主面板地区页勾选行政区">到地区页勾选 ↗</button>`
+                ? `<button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="jump-main-scope-pick" aria-label="到主面板地区页勾选行政区" title="到主面板地区页勾选行政区">${pickLabel('region','选择行政区')}</button>`
                 : '') +
             `</div>` +
           `</div>` +
@@ -526,7 +528,7 @@ export function createAnchorViews({
       `<div class="lj-cmodal-overview-tools">` +
         (shared ? '' : '<span class="lj-cmodal-muted">各槽都可留空。</span>') +
         (typeof beginScopePick === 'function'
-          ? `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="jump-main-scope-pick">＋ 去地区页增选其他行政区 ↗</button>`
+          ? `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="jump-main-scope-pick">${pickLabel('region','增选行政区')}</button>`
           : '') +
       `</div>` +
       charCard;
@@ -619,7 +621,7 @@ export function createAnchorViews({
               const place=candidates[i], prefix=cIdx+':'+slot+':'+i+':', caption=label+' '+(place.placeName || place.path);
               return `<div class="lj-cmodal-two-col"><input type="text" class="lj-cmodal-input is-compact" data-step3-slot-edit="${prefix}storyName" aria-label="${esc(caption)}的故事称呼" value="${esc(place.storyName || '')}" placeholder="${esc(caption)} · 故事称呼" /><input type="text" class="lj-cmodal-input is-compact" data-step3-slot-edit="${prefix}note" aria-label="${esc(caption)}的备注" value="${esc(place.note || '')}" placeholder="备注" /></div>`;
             }).join('');
-            return `<div class="lj-cmodal-cand-block"><div class="lj-cmodal-cand-head"><strong>${label}候选${slot==='hangout'?'（多选）':''}</strong><button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="step3-map-pick" data-char-idx="${cIdx}" data-slot="${slot}">去地图／地区页挑 ↗</button></div><div class="lj-cmodal-cand-chips">${chips}</div>${edits}</div>`;
+            return `<div class="lj-cmodal-cand-block"><div class="lj-cmodal-cand-head"><strong>${label}候选${slot==='hangout'?'（多选）':''}</strong><button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="step3-map-pick" data-char-idx="${cIdx}" data-slot="${slot}">${pickLabel('map','地图选点')}</button></div><div class="lj-cmodal-cand-chips">${chips}</div>${edits}</div>`;
           }).join('') +
         `</article>`
       );

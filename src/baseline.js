@@ -17,6 +17,7 @@ import { applyAuthorPlaces } from './author-place-data.js';
 import { mergePlaceExclusiveMaps, normalizePlaceExclusiveMap } from './place-exclusive-entries.js';
 import { isPlaceEntityId } from './place-numbers.js';
 import {selectPlaceProse} from './place-prose-sources.js';
+import {projectPublishedVenues} from './venue-link-storage.js';
 
 // LJ-EXT-BASELINE
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -41,8 +42,9 @@ export function createBaselineEngine(data, userData = {}) {
 }
 
 export function addUserDataToData(data, container = {}) {
-  const materialLibrary = boardMaterialRegistrations(data, container.materialLibrary);
+  const materialLibrary = boardMaterialRegistrations(data, container.materialLibrary, container);
   const registration = placeEditMaterialLibrary(data, { ...container, materialLibrary });
+  projectPublishedVenues(registration, container);
   const placeData = applyPersonalPlaceContexts(clone(data), container);
   selectPlaceProse(placeData,container);
   const withPlaceSlots = addUserSlotsToData(placeData, personalPrimarySlots(data, container, placeEditUserSlots(container, placeData)), {copyData:false});

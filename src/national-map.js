@@ -2021,7 +2021,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     };
     const header = element('div', 'lj-map-pick-head');
     if (state.stack?.length) {
-      const backBtn = button('lj-map-pick-back', '‹ 返回', () => {
+      const backBtn = button('lj-map-pick-back', '← 返回', () => {
         const previous = state.stack[state.stack.length - 1], stack = state.stack.slice(0, -1);
         startCapitalPick({...previous, stack});
         const items=pickLayer?.querySelector('.lj-map-pick-items');if(items)items.scrollTop=previous.scroll || 0;

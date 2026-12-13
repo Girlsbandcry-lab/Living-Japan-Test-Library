@@ -17,18 +17,23 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
   const roots = choices.filter(row=>row.level===1);
   const isBoard = row => row.section==='board';
   const boarding = choices.filter(isBoard);
-  const containers = boarding.length ? createContainerPicker(isBoard(current || {}) ? currentId : '',currentLabel) : null;
+  const local = host.classList.contains('lj-place-editor');
+  const containers = boarding.length ? createContainerPicker(isBoard(current || {}) ? currentId : '',currentLabel,local) : null;
   const byId = new Map(choices.map(row=>[row.id,row]));
   const sections = roots.some(row=>row.section==='private') ? ['IN','EX','private'] : ['IN','EX'];
   let section = current?.section || 'IN';
   let rootId = current?.groupId || roots.find(row=>row.section===section)?.id;
+  // LJ-R79-PARENT: opening a branch for browsing is not a choice of parent.
+  let chosenGroup = current?.selectable ? current.id : '';
   const backdrop = doc.createElement('div');
   backdrop.className = 'lj-type-sheet-backdrop';
   const unclassified = currentLabel && !current?.selectable && current?.section!=='board';
   backdrop.innerHTML = `<section class="lj-type-sheet" role="dialog" aria-modal="true" aria-label="地点分类">
     <header class="lj-type-sheet-head"><strong>地点分类</strong>${onCreate ? '<button type="button" data-type-new>＋新建分类</button>' : ''}<button type="button" data-type-close aria-label="关闭分类选择">收起 ×</button></header>
     <div class="lj-type-sheet-search"><input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="search" data-type-query aria-label="搜索分类或组名" placeholder="搜名称、拼音或首字母"><button type="button" data-type-clear aria-label="清空搜索">×</button></div>
-    ${unclassified ? `<small class="lj-type-sheet-note">当前为「${esc(currentLabel)}」，更改时请选择目录中的分类。</small>` : ''}
+    ${unclassified ? `<small class="lj-type-sheet-note">${local && containers && currentLabel==='未分类'
+      ? '建地区目录时选「'+typeSections.board+'」，下级可沿用本区历法。'
+      : '当前为「'+esc(currentLabel)+'」，更改时请选择目录中的分类。'}</small>` : ''}
     <div class="lj-type-sheet-body"><nav class="lj-type-sheet-groups" aria-label="分类分组"></nav><div class="lj-type-sheet-leaves"></div></div></section>`;
   host.append(backdrop);
   const query = backdrop.querySelector('[data-type-query]');
@@ -74,11 +79,13 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
   function newCategory() {
     const body=backdrop.querySelector('.lj-type-sheet-body');
     if (body.querySelector('[data-type-form]')) return;
+    const title=backdrop.querySelector('.lj-type-sheet-head strong');
+    if(local)title.textContent='新建分类';
     nav.hidden=leaves.hidden=true;
     backdrop.querySelector('.lj-type-sheet-search').hidden=true;
     const form=doc.createElement('form');
     form.dataset.typeForm='';
-    form.innerHTML='<label>所属通道<select name="layer"><option value="IN">场馆与店铺</option><option value="EX">街区与户外</option></select></label><label>上级分类<select name="parent"></select></label><label>分类名称<input name="name" required autocomplete="off"></label><label hidden>图标缩略字（选填，1～3 字）<input name="badgeText" autocomplete="off"></label><span role="status"></span><div><button type="button" data-type-cancel>取消</button><button type="submit">建立并选用</button></div>';
+    form.innerHTML='<label>'+(local?'分类归属':'所属通道')+'<select name="layer"><option value="IN">场馆与店铺</option><option value="EX">街区与户外</option></select></label><label>上级分类<select name="parent"></select></label><label>分类名称'+(local?'（必填）':'')+'<input name="name" required placeholder="例：风铃工坊" autocomplete="off"></label><label hidden>图标缩略字（选填，1～3 字）<input name="badgeText" autocomplete="off"></label><span role="status"></span><div><button type="button" data-type-cancel>取消</button><button type="submit">保存分类并选用</button></div>';
     body.append(form);
     if (editExpansionTag) form.querySelector('[role="status"]').insertAdjacentHTML('beforebegin',
       '<label>展开归纳签（选填）<input name="expansionTag" autocomplete="off" placeholder="例：咖啡和蛋糕"></label>');
@@ -86,14 +93,16 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
     fields.layer.value=section==='EX'?'EX':'IN';
     function parents() {
       const rows=choices.filter(row=>row.selectable && row.layer===fields.layer.value);
-      fields.parent.innerHTML='<option value="">通道顶层</option>'+rows.map(row=>`<option value="${esc(row.id)}">${esc((row.pathNames || [row.name]).join(' › '))}</option>`).join('');
-      fields.parent.value=rows.some(row=>row.id===currentId) ? currentId : rows.some(row=>row.id===rootId) ? rootId : '';
+      fields.parent.innerHTML='<option value="">'+(local?'不设上级':'通道顶层')+'</option>'+rows.map(row=>`<option value="${esc(row.id)}">${esc((row.pathNames || [row.name]).join(' › '))}</option>`).join('');
+      const proposed=local ? chosenGroup : rows.some(row=>row.id===currentId) ? currentId : rootId;
+      fields.parent.value=rows.some(row=>row.id===proposed) ? proposed : '';
     }
     fields.layer.onchange=parents; parents();
     fields.name.value=query.value.trim();
     const badgeText=bindSpatialBadgeField(form,()=>!fields.parent.value);
     fields.name.focus();
     form.querySelector('[data-type-cancel]').onclick=()=>{
+      if(local)title.textContent='地点分类';
       form.remove();leaves.hidden=false;backdrop.querySelector('.lj-type-sheet-search').hidden=false;refresh();query.focus();
     };
     form.onkeydown=event=>{
@@ -163,10 +172,11 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
       selectContainer(btn.dataset.containerId,btn.dataset.containerName);
     }else if(btn.dataset.typeSection){
       section=section===btn.dataset.typeSection ? '' : btn.dataset.typeSection;
+      chosenGroup='';
       rootId=roots.find(row=>row.section===section)?.id;refresh();
       nav.querySelector(`[data-type-section="${btn.dataset.typeSection}"]`)?.focus({preventScroll:true});
     }else if(btn.dataset.typeGroup){
-      rootId=btn.dataset.typeGroup;refresh();
+      rootId=chosenGroup=btn.dataset.typeGroup;refresh();
       nav.querySelector('[data-type-group][aria-pressed="true"]')?.focus({preventScroll:true});
     }else if(btn.dataset.typeOption){
       const row=byId.get(btn.dataset.typeOption);

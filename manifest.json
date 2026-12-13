@@ -6,8 +6,10 @@
   "js": "index.js",
   "css": "style.css",
   "author": "Girlsbandcry-lab",
-  "version": "20261210.1",
-  "hooks": { "update": "onLivingJapanHostUpdated" },
-  "homePage": "https://github.com/Girlsbandcry-lab/Living-Japan",
+  "version": "20261214.1",
+  "hooks": {
+    "update": "onLivingJapanHostUpdated"
+  },
+  "homePage": "https://github.com/Girlsbandcry-lab/Living-Japan-Test-Library/tree/test",
   "auto_update": false
 }

@@ -61,7 +61,7 @@ function remap(owner, name, keyFor, adjust) {
   for (const [id, row] of Object.entries(owner[name])) {
     const key = keyFor(id);
     if (adjust && object(row)) adjust(row, id);
-    if (!result.has(key) || key === id) result.set(key, row);
+    if (!result.has(key) || (name==='bindings' ? row?.enabled===false : key===id)) result.set(key,row);
   }
   owner[name] = Object.fromEntries(result);
 }
@@ -106,7 +106,9 @@ function bindingRow(row, id) {
 function personalPlace(row) {
   if (!object(row)) return;
   field(row, 'climateRegionId', region);
-  if (Array.isArray(row.bindings)) for (const link of row.bindings) if (object(link)) bindingRow(link, link.id);
+  for (const rows of [row.bindings,row.bindingRemovals]) if (Array.isArray(rows)) {
+    for (const link of rows) if (object(link)) bindingRow(link, link.id);
+  }
 }
 
 function textRecord(row) {

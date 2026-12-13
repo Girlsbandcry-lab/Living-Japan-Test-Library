@@ -1,4 +1,5 @@
 import { isRetiredLegacyMaterialId as retired } from './material-catalog.js';
+import { bindingMap } from './place-binding-edits.js';
 import { sharedMaterialId } from './material-identifiers.js';
 import { samePublicationContent } from './portable-components.js';
 import { LEGACY_CATEGORY_REDIRECTS } from './place-taxonomy-v3.js';
@@ -49,7 +50,7 @@ function migrateBindings(links) {
     if (prefix) id = prefix + target;
     else if (key.startsWith('place-edit:')) id = key.slice(0,key.lastIndexOf(':') + 1) + target;
     else if (row.entityId && key === JSON.stringify([row.entityId,old])) id = JSON.stringify([row.entityId,target]);
-    links[id] ??= {...row, ...(row.id ? {id} : {}), categoryId:target};
+    if (!links[id] || row.enabled===false) links[id] = {...row, ...(row.id ? {id} : {}), categoryId:target};
   }
 }
 
@@ -137,14 +138,16 @@ export function purgeRetiredMaterialScaffolds(source) {
   }
   migrateBindings(library.bindings);
   for (const table of [library.places,source.personalPlaces,source.customSlots,source.placeEdits?.created,source.placeEdits?.overrides]) {
-    for (const [,place] of entries(table)) if (Array.isArray(place?.bindings)) {
-      place.bindings = place.bindings.filter(row => {
+    for (const [,place] of entries(table)) for (const key of ['bindings','bindingRemovals']) {
+      if (!Array.isArray(place?.[key])) continue;
+      const migrated = place[key].filter(row => {
         if (!retired(row?.categoryId)) return true;
         const target = targetOf(row.categoryId);
         if (!target) return false;
         row.categoryId = target;
         return true;
       });
+      place[key]=[...bindingMap(migrated).values()];
     }
   }
   for (const key of Object.keys(settings.groups || {})) if (retiredGroup(key)) delete settings.groups[key];

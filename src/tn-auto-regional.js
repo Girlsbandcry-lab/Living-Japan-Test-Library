@@ -16,7 +16,7 @@ export function tnWakeMode(category,sourceRegionId,focusRegionPath) {
 export function tnLeafChoices(library) {
   const rows = Object.values(library?.categories || {}).filter(row=>row.layer==='TN');
   const parents = new Set(rows.map(row=>row.parentId));
-  return rows.filter(row=>!parents.has(row.id));
+  return rows.filter(row=>row.environmentKind!=='folder' && !parents.has(row.id));
 }
 
 // LJ-R23-P2: each built-in TN leaf has one position; personal leaves follow the built-in sequence.

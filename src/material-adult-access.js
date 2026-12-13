@@ -1,3 +1,4 @@
+import {linkedVenueId} from './venue-links.js';
 import { isAdultPeerCategory, allowsAdultPlaces } from './peer-quota-profiles.js';
 import { environmentSubjectName } from './environment-material-subjects.js';
 import { pointTypeIndex } from './metro-point-categories.js';
@@ -5,14 +6,30 @@ import { registeredAliasesOf, surfaceNameOf, searchableFullPlaceNames } from './
 
 const venueIndexes = new WeakMap();
 const normalized = name => String(name || '').trim().normalize('NFKC').toLowerCase();
-const namedVenues = preview => [...(preview?.placeNames || []), ...(preview?.venueScopes || []).flatMap(scope=>[...(scope.names || []),...(scope.anchors || [])])];
+function collectVenues(preview,places,index) {
+  const claimed=new Set();
+  function add(name,id){
+    if(id){
+      const place=index.byId.get(id);
+      if(place)places.push(place);
+    } else places.push(...(index.byName.get(normalized(name)) || []));
+  }
+  for(const scope of preview.venueScopes || []){
+    for(const name of [...(scope.names || []),...(scope.anchors || [])]){
+      claimed.add(name);
+      add(name,linkedVenueId(scope,name));
+    }
+  }
+  for(const name of preview.placeNames || []) if(!claimed.has(name))add(name,preview.placeLinks?.find(link=>link.name===name)?.id);
+}
 
 function venueIndex(data, types) {
   const library = data.materialLibrary || {}, canonical = data.canonicalPlaceContexts?.rows;
   const cached = venueIndexes.get(library);
-  if (cached && cached.canonical === canonical && cached.places === library.places && cached.types === types && cached.bindings === library.bindings && cached.legacy === data.places) return cached;
+  if (cached && cached.canonical === canonical && cached.linkRows === data.venueLinkRows && cached.places === library.places && cached.types === types && cached.bindings === library.bindings && cached.legacy === data.places) return cached;
   const rows = new Map();
   for (const row of data.places || []) if (row.placeId || row.id) rows.set(row.placeId || row.id,row);
+  for (const row of data.venueLinkRows || []) rows.set(row.id,row);
   for (const [id,row] of Object.entries(canonical || {})) rows.set(id,row);
   for (const [id,row] of Object.entries(library.places || {})) rows.set(id,{...rows.get(id),...row});
   const byId = new Map(), byName = new Map();
@@ -40,7 +57,7 @@ function venueIndex(data, types) {
     if (!bound.has(b.categoryId)) bound.set(b.categoryId,[]);
     bound.get(b.categoryId).push(byId.get(b.entityId));
   }
-  const result = {byId,byName,bound,canonical,places:library.places,types,bindings:library.bindings,legacy:data.places};
+  const result = {byId,byName,bound,canonical,linkRows:data.venueLinkRows,places:library.places,types,bindings:library.bindings,legacy:data.places};
   venueIndexes.set(library,result);
   return result;
 }
@@ -64,9 +81,10 @@ export function createAdultMaterialAccess(data = {},settings = {},{storyState,ex
       visited.add(at.id);
       if (at.adultOnly === true) {marked=true;break;}
     }
-    const venueTypes = [fragment?.typeId,...(fragment?.eventPreview?.venueTypeIds || [])].filter(id=>isAdultPeerCategory(id,types));
+    const venueTypes = [fragment?.typeId,...(fragment?.venueTypeIds || []),...(fragment?.eventPreview?.venueTypeIds || [])].filter(id=>isAdultPeerCategory(id,types));
     const places = hasBindings ? [...(getVenues().bound.get(category.id) || []),...(getVenues().bound.get(fragment.subjectId) || [])] : [];
-    for (const name of namedVenues(fragment?.eventPreview)) places.push(...(getVenues().byName.get(normalized(name)) || []));
+    const preview=fragment?.eventPreview;
+    if(preview?.venueScopes?.length || preview?.placeNames?.length)collectVenues(preview,places,getVenues());
     if (!marked && !venueTypes.length && !places.length) return true;
     if (mode !== 'night_open') return false;
     if (fragment?.title && named(environmentSubjectName(category,fragment))) return true;

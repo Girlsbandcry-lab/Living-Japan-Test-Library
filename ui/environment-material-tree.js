@@ -1,67 +1,57 @@
-import { buildEnvironmentSubjects } from '../src/environment-material-subjects.js';
-import { environmentSubjectControlId, categoryPath, materialCategoryNodeId, materialGroupId, materialRegionPath } from '../src/material-library.js';
+import {buildEnvironmentSubjects} from '../src/environment-material-subjects.js';
+import {isEnvironmentDirectory} from '../src/material-subject-targets.js';
+import {folderScope} from '../src/environment-directory.js';
+import {environmentSubjectControlId,materialCategoryNodeId,materialGroupId,MATERIAL_ANY_REGION_ID} from '../src/material-library.js';
 
-const group = (id, regionId) => ({kind:'group', id:materialGroupId(id, regionId)});
-
-export function addEnvironmentTree(data, nodes, packageNodes, readingOnly, acceptsFragment) {
-  const library = data.materialLibrary, subjects = buildEnvironmentSubjects(data,{includeDrafts:!readingOnly,acceptsFragment});
-  const categories = Object.values(library.categories).filter(row => ['TN','EV'].includes(row.layer));
-  const parents = new Set(categories.map(category => category.parentId));
-  const packages = new Map(data.packages.filter(pkg => pkg.materialFragmentId).map(pkg => [pkg.materialFragmentId,pkg]));
-  const counts = new Map();
-  const categoryKey = subject => materialCategoryNodeId(subject.categoryId, subject.layer === 'TN' ? subject.regionId : '');
-  for (const subject of subjects) counts.set(categoryKey(subject),(counts.get(categoryKey(subject)) || 0) + 1);
-  const add = node => {
-    if (!nodes.has(node.id)) nodes.set(node.id,{...node,children:[]});
-    return nodes.get(node.id);
-  };
-  const directory = (category,regionId,parentId) => add({
-    id:materialCategoryNodeId(category.id,regionId), name:category.name, categoryId:category.id,
-    layer:category.layer, regionId, parentId, kind:'material-category', type:'分类目录',
-    terms:category.searchAliases || [], control:group(category.id,regionId),
-  });
-  function regionBranch(root,regionId) {
-    let parentId = materialCategoryNodeId(root.id);
-    for (const region of materialRegionPath(library,regionId).filter(row=>library.isolatedBoard || row.id!=='jp' || row.id===regionId)) {
-      parentId = add({id:materialCategoryNodeId(root.id,region.id),layer:'TN',categoryId:root.id,regionId:region.id,
-        name:region.id==='@any'?'通用·不限地域':region.name,kind:'material-region',type:'适用地域',parentId,
-        terms:region.searchAliases || [],control:group(root.id,region.id)}).id;
-    }
-    return parentId;
+// LJ-R74-TREE: only a real parent owns a row. Region membership controls applicability, never the directory path.
+export function addEnvironmentTree(data,nodes,packageNodes,readingOnly,acceptsFragment) {
+  const library=data.materialLibrary;
+  const subjects=buildEnvironmentSubjects(data,{includeDrafts:!readingOnly,acceptsFragment});
+  const packages=new Map(data.packages.filter(pkg=>pkg.materialFragmentId).map(pkg=>[pkg.materialFragmentId,pkg]));
+  const sample=subject=>subject.base || subject.slices[0].fragment;
+  const targetId=subject=>sample(subject).subjectId || subject.categoryId;
+  const counts=new Map();
+  for (const subject of subjects) counts.set(targetId(subject),(counts.get(targetId(subject)) || 0)+1);
+  const parentNode=(layer,id)=>id ? materialCategoryNodeId(id) : 'layer:'+layer;
+  function add(info) {
+    const node={...info,children:[]};
+    nodes.set(node.id,node);
+    return node;
   }
-  for (const category of categories) {
-    if (acceptsFragment && !acceptsFragment({},category)) continue;
-    if (category.environmentKind==='subject' && !parents.has(category.id)) continue;
-    if (!category.parentId) directory(category,'','layer:'+category.layer);
-    else if (category.layer === 'EV') directory(category,'',materialCategoryNodeId(category.parentId));
-    else if (!readingOnly && category.environmentKind==='folder') {
-      const chain=categoryPath(library,category.id), regionId=category.authorRegionId || '@any';
-      let parentId=regionBranch(chain[0],regionId);
-      for(const part of chain.slice(1)) parentId=directory(part,regionId,parentId).id;
-    }
+  function scopeFields(parentId,regionId,providerId,explicit) {
+    const region=library.regions?.[regionId];
+    const parentScope=parentId && folderScope(library,parentId);
+    return {regionId:regionId || MATERIAL_ANY_REGION_ID,scopeProviderId:providerId,explicitScope:explicit,
+      parentScopeId:parentScope?.providerId,
+      separateScope:Boolean(explicit && parentScope?.providerId),
+      contextTerms:region ? [region.name,...(region.searchAliases || [])] : []};
+  }
+  for (const category of Object.values(library.categories)) {
+    if (!isEnvironmentDirectory(library,category.id) || acceptsFragment && !acceptsFragment({},category)) continue;
+    const {id,layer,parentId}=category;
+    const scope=folderScope(library,id);
+    const own=Boolean(category.authorRegionId);
+    add({id:materialCategoryNodeId(id),name:category.name,categoryId:id,layer,
+      parentId:parentNode(layer,parentId),kind:'material-category',type:'分类目录',
+      ...scopeFields(parentId,scope.regionId,scope.providerId,own),
+      terms:[...(category.searchAliases || []),...(own ? library.regions?.[scope.regionId]?.searchAliases || [] : [])],
+      control:{kind:'group',id:materialGroupId(id)}});
   }
   for (const subject of subjects) {
-    const chain = categoryPath(library,subject.categoryId), root = chain[0], category = chain.at(-1);
-    const isWeather = subject.layer === 'TN';
-    const directoryId = categoryKey(subject);
-    const multiEntry = counts.get(directoryId) > 1;
-    const topSubject = !multiEntry && !parents.has(category.id) && !category.parentId && category.environmentKind==='subject';
-    const merge = topSubject || counts.get(directoryId) === 1 && !parents.has(category.id) && subject.name === category.name && category !== root;
-    let parentId = materialCategoryNodeId(root.id);
-    if (topSubject) parentId='layer:'+subject.layer;
-    else if (isWeather) {
-      parentId=regionBranch(root,subject.regionId);
-      for (const subcategory of chain.slice(1,merge ? -1 : undefined)) parentId = directory(subcategory,subject.regionId,parentId).id;
-    } else {
-      const parent = category.parentId ? materialCategoryNodeId(category.parentId) : 'layer:EV';
-      parentId = merge ? parent : directory(category,'',parent).id;
-    }
-    const id = merge ? directoryId : 'environment-subject:'+subject.id;
-    if (merge) nodes.delete(id);
-    const node = add({id, name:subject.name, layer:subject.layer, kind:'material-subject', type:isWeather ? '环境词条' : '活动词条',
-      categoryId:category.id, regionId:subject.regionId, parentId, environmentSubject:subject,
-      showEventRegion:!isWeather && multiEntry && category.environmentKind==='subject', sliceIds:[], bodyControls:[],
-      terms:[category.name,...(category.searchAliases || [])], control:{kind:'group',id:environmentSubjectControlId(category,subject.base || subject.slices[0].fragment)}});
+    const category=library.categories[subject.categoryId],fragment=sample(subject),target=targetId(subject);
+    const directoryId=Object.hasOwn(fragment,'subjectParentId') ? fragment.subjectParentId :
+      isEnvironmentDirectory(library,category.id) ? category.id : category.parentId;
+    const parentId=parentNode(subject.layer,directoryId);
+    const multiple=counts.get(target)>1;
+    const id=multiple || nodes.has(materialCategoryNodeId(target)) ? 'environment-subject:'+subject.id : materialCategoryNodeId(target);
+    const inherited=fragment.inheritRegion===true;
+    const scope=inherited && directoryId && folderScope(library,directoryId);
+    const node=add({id,name:subject.name,layer:subject.layer,kind:'material-subject',type:subject.layer==='TN'?'环境词条':'活动词条',
+      categoryId:category.id,parentId,environmentSubject:subject,targetId:target,
+      ...scopeFields(directoryId,subject.regionId,scope?.providerId,!inherited),
+      showEventRegion:multiple,sliceIds:[],bodyControls:[],
+      terms:directoryId!==category.id && isEnvironmentDirectory(library,category.id) ? [] : [category.name,...(category.searchAliases || [])],
+      control:{kind:'group',id:environmentSubjectControlId(category,fragment)}});
     const entries = subject.base ? [{fragment:subject.base,title:'常设基底'},...subject.slices] : subject.slices;
     for (const {fragment,title} of entries) {
       const pkg = packages.get(fragment.id);

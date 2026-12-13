@@ -1,4 +1,5 @@
 import { $$, esc } from './dom.js';
+import {jumpLabel} from './jump-label.js';
 import { interfaceMode } from './interface-mode.js';
 
 const PAGE_NAMES = {
@@ -43,7 +44,7 @@ export function createContextReturn(ui) {
       const bar = document.createElement('div');
       bar.className = 'lj-context-return-bar';
       bar.setAttribute('role', 'region');
-      bar.setAttribute('aria-label', '跨页借道返回');
+      bar.setAttribute('aria-label', '返回原页');
       bar.hidden = true;
       header.after(bar);
       bar.addEventListener('click', async event => {
@@ -81,6 +82,11 @@ export function createContextReturn(ui) {
         event.preventDefault();
         event.stopPropagation();
         if (button.dataset.contextReturn === 'dismiss') {
+          if (ui.state.page==='region' && ui.state.regionGroupReturn) {
+            delete ui.state.regionGroupReturn;
+            renderContextReturn();
+            return;
+          }
           clearContextReturn();
           return;
         }
@@ -92,6 +98,9 @@ export function createContextReturn(ui) {
   }
 
   function activeEntry() {
+    if (ui.state.page==='region' && ui.state.regionGroupReturn) {
+      return {label:ui.state.regionGroupReturn.label,onReturn:ui.regionGroups.returnFromMember};
+    }
     const simple = interfaceMode(ui) === 'simple';
     if (!simple && ui.state.page === 'package' && ui.canReturnToPlace?.()) {
       const draft = ui.state.placeEditor;
@@ -99,7 +108,7 @@ export function createContextReturn(ui) {
       return {
         kind: 'place-material',
         targetPage: 'region',
-        label: `← 返回地点编辑：${placeName}`,
+        label: `返回地点编辑：${placeName}`,
         note: '词条单独保存 · 地点草稿已保留',
         dismissible: false,
       };
@@ -222,7 +231,7 @@ export function createContextReturn(ui) {
       const toggleBtnHtml = target
         ? `<button type="button" class="lj-context-return-back${allTargetIn ? ' is-picked' : ''}" data-cast-scope-action="toggle-ids" data-scope-ids="${esc(target.ids.join(','))}">${esc(allTargetIn ? `✓ 已选：${target.label}` : `＋ 加入：${target.label}`)}</button>`
         : '';
-      const backLabel = scopePick.returnLabel ? `← 放弃选区，退回：${scopePick.returnLabel}` : '← 放弃选区返回';
+      const backLabel = scopePick.returnLabel ? `取消选区 · 返回${scopePick.returnLabel}` : '取消选区并返回';
 
       for (const bar of nodes) {
         bar.hidden = false;
@@ -232,7 +241,7 @@ export function createContextReturn(ui) {
           `<span class="lj-cast-scope-pick-status"><strong>📍 勾选活动行政区</strong><small>已选 ${selectedSet.size} 区（${esc(previewNames)}）</small></span>` +
           toggleBtnHtml +
           `<span class="lj-context-return-spacer"></span>` +
-          `<button type="button" class="lj-cast-scope-pick-btn is-primary" data-cast-scope-action="confirm">✓ 完成勾选（${selectedSet.size} 区），带回原步骤</button>`;
+          `<button type="button" class="lj-cast-scope-pick-btn is-primary" data-cast-scope-action="confirm">选用 ${selectedSet.size} 区并返回</button>`;
       }
       return;
     }
@@ -247,8 +256,8 @@ export function createContextReturn(ui) {
       const canBind = Boolean(focused);
       const targetDesc = placePick.slotLabel ? `${placePick.charName} · ${placePick.slotLabel}` : (placePick.charName || '角色位置');
       const backLabel = placePick.returnLabel
-        ? `← 放弃选点，退回：${placePick.returnLabel}`
-        : `← 放弃选点，退回：${targetDesc}`;
+        ? `取消选点 · 返回${placePick.returnLabel}`
+        : `取消选点 · 返回${targetDesc}`;
       const focusedName = canBind ? (focused.name || focused.label) : '';
 
       for (const bar of nodes) {
@@ -258,7 +267,7 @@ export function createContextReturn(ui) {
           `<button type="button" class="lj-context-return-back lj-nav-back-accent" data-cast-place-action="cancel">${esc(backLabel)}</button>` +
           `<span class="lj-cast-scope-pick-status"><strong>📍 为「${esc(targetDesc)}」挑点</strong><small>${canBind ? `当前已聚焦：${esc(focusedName)}` : '可在地图或地区页搜索、定位并点选具体地点'}</small></span>` +
           `<span class="lj-context-return-spacer"></span>` +
-          `<button type="button" class="lj-cast-scope-pick-btn is-primary" data-cast-place-action="confirm" ${canBind ? '' : 'disabled'}>${canBind ? `✓ 选定「${esc(focusedName)}」，带回原步骤` : '请先点选具体地点'}</button>`;
+          `<button type="button" class="lj-cast-scope-pick-btn is-primary" data-cast-place-action="confirm" ${canBind ? '' : 'disabled'}>${canBind ? `选用「${esc(focusedName)}」并返回` : '请先点选具体地点'}</button>`;
       }
       return;
     }
@@ -269,6 +278,8 @@ export function createContextReturn(ui) {
     }
     const entry = activeEntry();
     const visible = Boolean(entry && !ui.state.placeEditor?.picker);
+    const label=visible ? jumpLabel(ui.state.page,entry.sourcePage || entry.targetPage,
+      '<span>'+esc(entry.label)+'</span>') : '';
     if (document.body?.dataset) document.body.dataset.hasContextReturn = String(visible);
     for (const bar of nodes) {
       bar.classList.remove('is-cast-scope-pick');
@@ -278,7 +289,7 @@ export function createContextReturn(ui) {
         continue;
       }
       bar.innerHTML =
-        `<button type="button" class="lj-context-return-back lj-nav-back-accent" data-context-return="back">${esc(entry.label)}</button>` +
+        `<button type="button" class="lj-context-return-back lj-nav-back-accent" data-context-return="back">${label}</button>` +
         (entry.note ? `<span class="lj-context-return-note">${esc(entry.note)}</span>` : '<span class="lj-context-return-spacer"></span>') +
         (entry.dismissible !== false
           ? '<button type="button" class="lj-context-return-dismiss" data-context-return="dismiss" title="留在当前页并收起返回条" aria-label="留在当前页并收起返回条">×</button>'
@@ -289,7 +300,7 @@ export function createContextReturn(ui) {
   function pushContextReturn({ sourcePage = ui.state.page, activeOnPage = null, targetName = '', label = '', note = '', onReturn = null } = {}) {
     if (!sourcePage || (activeOnPage && sourcePage === activeOnPage)) return;
     const sourceLabel = PAGE_NAMES[sourcePage] || '上一页';
-    const text = label || `← 返回${sourceLabel}${targetName ? `：${targetName}` : ''}`;
+    const text = label || `返回${sourceLabel}${targetName ? `：${targetName}` : ''}`;
     const nextEntry = {
       kind: 'general',
       sourcePage,
@@ -299,17 +310,19 @@ export function createContextReturn(ui) {
       dismissible: true,
       onReturn,
     };
-    const filtered = readStack().filter(item =>
-      item && !(item.activeOnPage === activeOnPage && item.sourcePage === sourcePage) && item.activeOnPage !== activeOnPage
-    );
-    filtered.push(nextEntry);
-    while (filtered.length > MAX_RETURN_STACK) filtered.shift();
-    ui.state.contextReturnStack = filtered;
+    // LJ-R80-RETURN: revisiting a page via another task must not erase the earlier return.
+    const stack = readStack().slice();
+    const last = stack.at(-1);
+    if (last && last.activeOnPage === activeOnPage && last.sourcePage === sourcePage) stack.pop();
+    stack.push(nextEntry);
+    if (stack.length > MAX_RETURN_STACK) stack.shift();
+    ui.state.contextReturnStack = stack;
     syncLegacyTop();
     renderContextReturn();
   }
 
   function clearContextReturn() {
+    delete ui.state.regionGroupReturn;
     delete ui.state.contextReturnStack;
     delete ui.state.contextReturn;
     renderContextReturn();

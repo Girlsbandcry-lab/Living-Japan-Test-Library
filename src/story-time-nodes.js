@@ -34,7 +34,7 @@ export function nextCalendarDay(year, month, day) {
 }
 
 // LJ-R7-MONTAGE: keep the whole natural clause with its date, including a date written at the end.
-function storyClauses(text, records) {
+function storyClauses(text, records, reading) {
   const pieces = [], preamble = [];
   let start = 0, next = 0;
   const boundaries = /[。！？!?；;\n]|(?<!\d)[:：]|[:：](?!\d)|$/gu;
@@ -66,7 +66,8 @@ function storyClauses(text, records) {
     }
     start = end + separator[0].length;
   }
-  return {sharedPlaceText:preamble.join('。'),clauses:pieces.map(part=>text.slice(part.start,part.end).trim())};
+  const clauses=pieces.map(({start,end})=>({text:text.slice(start,end).trim(),reading:reading.slice(start,end).trim()}));
+  return {sharedPlaceText:preamble.join('。'),clauses};
 }
 // LJ-R30-DAYPART: the reader and calendar use the same representative clock.
 export const storyPeriods = [
@@ -240,10 +241,10 @@ function daypart(text, minutes) {
   if (!marked) return ['白天',12];
   return ['晚间',20];
 }
-export function storyTimeNodes(text, records, anchor, parseTimeRangeState, parseWeatherState) {
+export function storyTimeNodes(text, records, anchor, parseTimeRangeState, parseWeatherState, reading=text) {
   if(records.length<2) return [];
   const input = records.slice(0,4), nodes=[];
-  const {clauses,sharedPlaceText}=storyClauses(text,records);
+  const {clauses,sharedPlaceText}=storyClauses(text,records,reading);
   let year=anchor?.date?.year || null;
   let cursor=anchor?.date?.month && anchor.date.day ? calendar(year || 2001,anchor.date.month,anchor.date.day) : null;
   let lastWeekday=anchor?.effectiveWeekday ?? anchor?.weekday?.exact ?? (year&&cursor?cursor.getUTCDay():null);
@@ -251,8 +252,8 @@ export function storyTimeNodes(text, records, anchor, parseTimeRangeState, parse
   const middle=text.slice(input[0].index+input[0][0].length,input[1].index).trim();
   const range=input.length===2 && input.every(r=>r[3]) && /^(?:至|到|[-~～—–])$/u.test(middle);
   function add(date, weekday, clause, hasYear, monthDay) {
-    const timeRange=parseTimeRangeState(clause), parsed=timeRange?.endPoint;
-    const [period,hour]=daypart(clause,parsed?.minutes);
+    const timeRange=parseTimeRangeState(clause.reading), parsed=timeRange?.endPoint;
+    const [period,hour]=daypart(clause.reading,parsed?.minutes);
     const clockEndpoint=parsed||{minutes:hour*60,hour,minute:0,period};
     if (parsed?.dayOffset === 1) {
       if (date) date = nextCalendarDay(hasYear ? date.getUTCFullYear() : null, date.getUTCMonth()+1, date.getUTCDate());
@@ -269,8 +270,8 @@ export function storyTimeNodes(text, records, anchor, parseTimeRangeState, parse
     const sameAnchorDay = dayState
       ? day === anchor?.date?.day && month === anchor.date.month && (anchor.date.year == null || dayState.year === anchor.date.year)
       : nodeDay === 0 && Number.isInteger(weekday) && weekday === (anchor?.effectiveWeekday ?? anchor?.weekday?.exact);
-    const weather = parseWeatherState(clause) || (sameAnchorDay ? anchor?.weather : null) || null;
-    nodes.push({key,label,text:clause,sharedPlaceText,state:{...anchor,date:dayState,weekday:weekdayState,scannedWeekday:monthDay?null:weekdayState,
+    const weather = parseWeatherState(clause.reading) || (sameAnchorDay ? anchor?.weather : null) || null;
+    nodes.push({key,label,text:clause.text,sharedPlaceText,state:{...anchor,date:dayState,weekday:weekdayState,scannedWeekday:monthDay?null:weekdayState,
       effectiveWeekday:weekday,weekdayCorrected:false,clockEndpoint,timeRange:timeRange||null,weather}});
   }
   for(const [i,mark] of input.entries()){
@@ -283,11 +284,11 @@ export function storyTimeNodes(text, records, anchor, parseTimeRangeState, parse
       if(range && i===1 && cursor && date>cursor){
         const start=cursor.getTime(),finish=date.getTime();
         for(let time=start+86400000;time<finish && nodes.length<3;time+=86400000) {
-          const d=new Date(time);add(d,year?d.getUTCDay():null,text,year,mark[0]);
+          const d=new Date(time);add(d,year?d.getUTCDay():null,{text,reading},year,mark[0]);
         }
       }
       cursor=date;lastWeekday=year?date.getUTCDay():mark.weekday??null;
-      add(date,lastWeekday,range?text:clause,year,mark[0]);
+      add(date,lastWeekday,range?{text,reading}:clause,year,mark[0]);
     } else {
       const weekday=mark.weekday;
       if(Number.isInteger(lastWeekday)) {

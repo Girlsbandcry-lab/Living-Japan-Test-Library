@@ -189,7 +189,7 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
     const placed={...board,maps:pair.mapFile?.sheets || board.maps,work:works?.at(-1) || null,works,mapFile:pair.mapFile,
       knownWorkPlaceIds:pair.knownWorkPlaceIds,mapWithdrawals:pair.withdrawnIds || []};
     const identity=!pair.ephemeral && board.id===JAPAN_BOARD_ID && manager ? await packSha256(packJsonBytes([
-      PLACE_CACHE_FORMAT,'work-owner-v3',core.version,file.mapId,pair.layerHashes,pair.geometry?.release?.hash,placed.mapWithdrawals,
+      PLACE_CACHE_FORMAT,'work-owner-v4',core.version,file.mapId,pair.layerHashes,pair.geometry?.release?.hash,placed.mapWithdrawals,
       [pair.mapFile,...works].filter(Boolean).map(part => [part.workId, readPackAttributes(part)]),
       pair.knownWorkPlaceIds,placementRuntimeKey({mapId:board.id,baseBoardId:board.baseBoardId}),currentMetroNames()])) : null;
     const remembered=identity && await compositions.read(file.mapId,identity);

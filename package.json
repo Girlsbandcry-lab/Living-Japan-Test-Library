@@ -6,6 +6,8 @@
     "node": ">=20.11"
   },
   "scripts": {
-    "test": "node --test"
+    "preview": "node preview/server.mjs",
+    "browser:install": "node preview/verify.mjs --install",
+    "test": "node preview/verify.mjs"
   }
 }

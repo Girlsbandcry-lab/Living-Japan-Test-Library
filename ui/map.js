@@ -1,4 +1,5 @@
-import {renderCategoryStrip as renderSearchCategoryStrip, updateCategoryOverflow} from './search-category-strip.js';
+import { jumpLabel } from './jump-label.js';
+import {renderPlaceCategoryStrip, updateCategoryOverflow} from './search-category-strip.js';
 import {playerAdultVisibility} from '../src/player-adult-visibility.js';
 import {pointTypeIndex} from '../src/metro-point-categories.js';
 import {paintEntityCircleIcon} from '../src/national-map.js';
@@ -285,6 +286,7 @@ export function mountMap(ui, initialState = ui.state) {
   function focusIntent(id = null) { map?.releaseLivingFocus(id); return ++focusRequest; }
   const focusCurrent = ticket => !dead && ticket === focusRequest;
   const resolve = async id => entities.get(id) || catalog.get(id) || await catalog.resolve(id, { regionCode: local.regionCode });
+  const regionLabel = jumpLabel('map','region','查看地点');
   const attr = entity => `data-map-entity="${esc(entity.id)}"`;
   const action = (name, text, entity = null, extra = '') => `<button type="button" data-lj-map="${name}" ${entity ? attr(entity) : ''} ${extra}>${esc(text)}</button>`;
   const pin = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.1 7-12A7 7 0 1 0 5 9c0 5.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.3"/></svg>';
@@ -354,12 +356,16 @@ export function mountMap(ui, initialState = ui.state) {
     else node.textContent = labels[0];
   }
   function proseButtonState(entity) {
-    if (!entity) return { text: '查看正文', disabled: true, empty: false, write: false, title: '请先在地图或搜索列表中点选地点' };
+    if (!entity) return { text: '阅读正文', disabled: true, empty: false, write: false, title: '请先在地图或搜索列表中点选地点' };
     const stats=bridge.placeReadingIndex.stats(entity);
     const action=readingAction(stats,interfaceMode(ui)==='author');
-    const { chars, indepCount, genCount, hasProse } = stats;
+    if (action.write) action.text=jumpLabel('map','region',action.text);
+    const { chars, indepCount, hasProse } = stats;
+    const genCount=stats.genericSubjects?.length ?? stats.genCount;
     let labels;
-    if (!desktop && hasProse) {
+    if (!desktop && action.write) {
+      labels = [action.text, jumpLabel('map','region','撰写正文'), jumpLabel('map','region','撰写')];
+    } else if (!desktop && hasProse) {
       const length = chars ? ' ' + chars + '字' : '';
       const counts = indepCount || genCount ? ' · ' + indepCount + '/' + genCount : '';
       labels = ['正文' + length + counts, '正文' + length, '正文'];
@@ -428,7 +434,7 @@ export function mountMap(ui, initialState = ui.state) {
       $('#mapCompact7').innerHTML = `<div class="map-compact-head"><div class="map-compact-title"><strong data-map-title></strong></div>
         ${locateButton(null, 'lj-search-pin')}<button type="button" class="lj-full-detail-toggle" data-lj-map="details" aria-controls="mapFullRelated7"></button><button type="button" data-lj-map="collapse-card" aria-label="收起地点卡片">▾</button></div>
         <div class="lj-full-detail"><div class="lj-full-path"></div><p class="lj-place-summary lj-selected-summary" hidden></p>
-        <div class="map-compact-actions">${action('read', '查看正文')}${action('locate-region', '去地区管理')}${action('append', '＋追加')}</div>
+        <div class="map-compact-actions">${action('read', '阅读正文')}${action('locate-region', regionLabel)}${action('append', '＋追加')}</div>
         <div class="lj-full-route-row" aria-label="当前地点路线操作">${action('origin', '设为起点', null, 'data-map-endpoint="origin"')}<button type="button" class="lj-ep-swap" data-lj-map="swap-route" title="互换起点与终点" aria-label="互换起点与终点" hidden>⇄</button>${action('destination', '设为终点', null, 'data-map-endpoint="destination"')}</div>
         <div class="lj-map-cast-strip" data-map-cast-strip hidden></div>
         </div>`;
@@ -1017,11 +1023,11 @@ export function mountMap(ui, initialState = ui.state) {
     });
     for(const button of $$('[data-lj-map="toggle-favorite"]')) updateFocusFavorite(button,entity,favorite,hasContent);
     $$('[data-lj-map="locate"],[data-lj-map="append"],[data-lj-map="locate-region"]').filter(node => !node.dataset.mapEntity).forEach(node => node.disabled = !entity);
-    const regionLabel = interfaceMode(ui) === 'simple' ? '去地区查看' : '去地区管理';
-    $$('[data-lj-map="locate-region"]').forEach(node => { const compact = node.closest('#dockActions');
-      const label = compact ? '地区' : regionLabel;
-      if (node.textContent !== label) node.textContent = label;
-      if (compact) node.title = regionLabel; });
+
+    $$('[data-lj-map="locate-region"]').forEach(node => {
+      if (node.textContent !== regionLabel) node.textContent = regionLabel;
+    });
+
     syncProseButtons(entity);
     for (const card of $$('[data-map-search-focus]')) syncSearchFocus(card, entity);
     if (typeof renderCastMapPickBar === 'function') renderCastMapPickBar(entity);
@@ -1093,7 +1099,7 @@ export function mountMap(ui, initialState = ui.state) {
     const html =
       `<div class="lj-map-cast-pick-row">` +
         `<button type="button" class="lj-button primary lj-cast-card-bind-btn" data-lj-map="cast-pick-confirm">✓ 选定此地点给 ${esc(targetLabel)}</button>` +
-        `<button type="button" class="lj-button" data-go="region">去地区目录</button>` +
+        `<button type="button" class="lj-button" data-go="region">${jumpLabel('map','region','查看地区目录')}</button>` +
       `</div>`;
     for (const s of strips) { s.hidden = false; s.innerHTML = html; }
   }
@@ -1149,7 +1155,8 @@ export function mountMap(ui, initialState = ui.state) {
           ? `${item.displayName}（空槽 · 点击将当前「${sel.name}」就地存入）`
           : `${item.displayName}（空槽 · 点击前往设置选择常用地点）`;
       const currentFav = Boolean(filled && sel?.id && sel.id === item.entityId);
-      return `<button type="button" class="${filled ? 'is-filled' : 'is-empty-fav'}${currentFav ? ' is-current-fav' : ''}" data-lj-map="favorite" data-map-favorite="${index}" data-compact-label="常${index + 1}" title="${esc(hint)}"><span class="lj-fav-label">${formatFavLabel(item.displayName)}</span></button>`;
+      const slotLabel = text => filled || canQuickSave ? text : jumpLabel('map','settings',text);
+      return `<button type="button" class="${filled ? 'is-filled' : 'is-empty-fav'}${currentFav ? ' is-current-fav' : ''}" data-lj-map="favorite" data-map-favorite="${index}" data-compact-label="${slotLabel('常'+(index+1))}" title="${esc(hint)}"><span class="lj-fav-label">${formatFavLabel(slotLabel(item.displayName))}</span></button>`;
     }).join(''));
     const visibleHistory = local.history.filter(visibility.acceptsPlace);
     $$('[data-map-history]').forEach(host => {
@@ -1201,10 +1208,10 @@ export function mountMap(ui, initialState = ui.state) {
     return null;
   }
   function renderCategoryStrip(strip, spec) {
-    renderSearchCategoryStrip(strip, spec, local.searchCategoryId ? '名称' : '分类', item => {
+    renderPlaceCategoryStrip(strip, spec, local.searchCategoryId, (item,label) => {
       const tier = schoolTierBadge(item.id);
       const badge = tier ? `<i class="lj-school-tier-dot" data-school-tier="${tier[0]}" aria-hidden="true">${tier[1]}</i>` : '';
-      return `<button type="button" class="lj-button" data-lj-map="search-category" data-category-id="${esc(item.id)}" data-category-name="${esc(item.name)}"${tier ? ` data-school-tier="${tier[0]}"` : ''}>${badge}${esc(item.name)}</button>`;
+      return `<button type="button" class="lj-button" data-lj-map="search-category" data-category-id="${esc(item.id)}" data-category-name="${esc(item.name)}"${tier ? ` data-school-tier="${tier[0]}"` : ''}>${badge}${esc(label)}</button>`;
     });
   }
   function syncSearchTapHints() {
@@ -1291,7 +1298,7 @@ export function mountMap(ui, initialState = ui.state) {
     if (card.hidden) return;
     if (!card.firstElementChild) {
       card.innerHTML = `<div class="lj-search-focus-head"><strong></strong><button type="button" class="lj-focus-favorite" data-lj-map="toggle-favorite"></button><button type="button" data-lj-map="collapse-search-focus" aria-label="收起卡片">收起卡片 ▴</button></div>
-        <div class="lj-search-focus-actions">${action('read','查看正文')}${action('locate-region','去地区查看')}${action('append','＋追加')}</div>
+        <div class="lj-search-focus-actions">${action('read','阅读正文')}${action('locate-region',regionLabel)}${action('append','＋追加')}</div>
         <div class="lj-search-focus-route">${action('origin','设为起点')}${action('swap-route','⇄',null,'aria-label="互换起终点" title="互换起终点"')}${action('destination','设为终点')}</div>`;
     }
     card.querySelector('strong').textContent = entity.name;
@@ -1300,7 +1307,7 @@ export function mountMap(ui, initialState = ui.state) {
       isFavoritePlace(entity, effectiveFavoritePlaceIds(settings, data), data), bridge.placeReadingIndex.hasIndependentContent(entity));
     const read = card.querySelector('[data-lj-map="read"]'), info = proseButtonState(entity);
     setReadButton(read, info);
-    card.querySelector('[data-lj-map="locate-region"]').textContent = interfaceMode(ui) === 'simple' ? '去地区查看' : '去地区管理';
+    card.querySelector('[data-lj-map="locate-region"]').textContent = regionLabel;
     for (const button of card.querySelectorAll('[data-lj-map="origin"],[data-lj-map="destination"]')) button.disabled = Boolean(board) || isAdministrativeEndpoint(entity);
   }
   function renderSearchRows(host, list, items, page, empty) {
@@ -1905,7 +1912,7 @@ export function mountMap(ui, initialState = ui.state) {
       await map.locate(target && map.hasAnchor(target) ? target : district,{avoidControls:true,
         isCurrent:()=>areaDrawing===ticket});
       if (areaDrawing!==ticket) return false;
-      ticket.control=createLivingAreaDraw({surface,map,catalog,district,draft,notify:(...args)=>ui.notify(...args),
+      ticket.control=createLivingAreaDraw({surface,map,catalog,district,draft,returnPage:ticket.returnPage,notify:(...args)=>ui.notify(...args),
         onCancel:()=>cancelLivingAreaDraw(),
         onCommit:async ({action,geometry,anchor,membership,targetId})=>{
           if (areaDrawing!==ticket) return;
@@ -2149,8 +2156,9 @@ export function mountMap(ui, initialState = ui.state) {
       ? (picker.candidate.mapId ? boardCoordinateLabel(picker.candidate) : `${Number(picker.candidate.longitude).toFixed(5)}, ${Number(picker.candidate.latitude).toFixed(5)}`)
       : '';
     const parentHint = picker.parentEntity?.name ? `（虚线圈为默认上级「${picker.parentEntity.name}」参考范围）` : '';
+    const returnLabel = text => jumpLabel('map',picker.returnPage || 'region',text);
     const toolbar=document.createElement('div');toolbar.className='lj-position-picker';toolbar.dataset.positionPicker='';
-    toolbar.innerHTML=`<div class="lj-picker-copy" role="status"><strong>选定落点 · ${esc(targetName)}</strong><span>${coordText ? `已选坐标：<b>${esc(coordText)}</b>${esc(parentHint)}` : `在地图上单击目标位置落针${esc(parentHint)}`}</span></div><div class="lj-picker-btns"><button type="button" class="lj-button" data-lj-map="pick-cancel">取消</button><button type="button" class="lj-button primary" data-lj-map="pick-confirm" ${picker.candidate?'':'disabled'}>✓ 确认此位置</button></div>`;
+    toolbar.innerHTML=`<div class="lj-picker-copy" role="status"><strong>选定落点 · ${esc(targetName)}</strong><span>${coordText ? `已选坐标：<b>${esc(coordText)}</b>${esc(parentHint)}` : `在地图上单击目标位置落针${esc(parentHint)}`}</span></div><div class="lj-picker-btns"><button type="button" class="lj-button" data-lj-map="pick-cancel">${returnLabel('取消')}</button><button type="button" class="lj-button primary" data-lj-map="pick-confirm" ${picker.candidate?'':'disabled'}>${returnLabel('确认此位置')}</button></div>`;
     surface.append(toolbar);
   }
   function syncDesktopRouteHost() {
@@ -2224,11 +2232,11 @@ export function mountMap(ui, initialState = ui.state) {
     }
     const answer = await ui.ask({
       title: `存入${defaultLabel}`,
-      message: `将当前选中地点「${sel.name}」直接存入${defaultLabel}（之后可在「设置 → 常用地点」随时更换）：`,
+      message: `将当前选中地点「${sel.name}」直接存入${defaultLabel}（之后可在「设置 → 地点设置 → 四个常用地点」随时更换）：`,
       fields: [{ id: 'displayName', label: '按钮简称（最多 8 字，超长自动渐隐）', value: String(sel.name || '').slice(0, 8) }],
       choices: [
         { id: 'cancel', label: '取消' },
-        { id: 'settings', label: '去设置管理' },
+        { id: 'settings', label: jumpLabel('map','settings','设置常用地点') },
         { id: 'save', label: '存入此槽', primary: true },
       ],
     });
@@ -2406,7 +2414,7 @@ export function mountMap(ui, initialState = ui.state) {
           ui.pushContextReturn?.({
             sourcePage: 'map',
             activeOnPage: 'region',
-            label: `← 返回地图：${resolved.name || ''}`,
+            label: `返回地图：${resolved.name || ''}`,
             note: '撰写保存后可一键回图',
             onReturn: async () => ui.showPage('map'),
           });

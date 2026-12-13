@@ -1,11 +1,13 @@
+import { directPlaceAreas,regionGroupUsage } from '../src/region-groups.js';
+import {jumpLabel} from './jump-label.js';
 import { boardCoordinateLabel } from '../src/board-map.js';
 import { BOARD_ADMIN_LEVELS, allowsBoardRegionContainers, boardContainerLabel } from '../src/board-region-containers.js';
 import { $, esc, confirmTextDraftExit, pulseCue } from './dom.js';
 import { permitsPlaceField, isEditableRailStationType, livingAreaTypeRole } from '../src/place-edits.js';
 import { resolveCanonicalTypeId } from '../src/place-taxonomy-v3.js';
 import { isPlaceNumber, isWorkPlaceId } from '../src/place-numbers.js';
-import { renderPlaceExclusiveSection, handlePlaceExclusiveAction, toggleExclusiveProse } from '../src/place-exclusive-entries.js';
-import { createPlaceMaterialsPanel, commitPendingMaterials } from './place-materials.js';
+import { listPlaceExclusiveEntries, renderPlaceExclusiveSection, handlePlaceExclusiveAction, requestLeavePlaceExclusiveModal, toggleExclusiveProse } from '../src/place-exclusive-entries.js';
+import { createPlaceMaterialsPanel, commitPendingMaterials, ensurePlaceEditorStyles } from './place-materials.js';
 import {placeProsePill,placeProseDrawer,handleProseEdition} from './place-prose-pill.js';
 import { interfaceMode } from './interface-mode.js';
 import { openPlaceTypePicker } from './place-type-picker.js';
@@ -20,7 +22,7 @@ export async function canDeletePersonalPlace(ui, id) {
 }
 export async function confirmPersonalPlaceDeletion(ui, id) {
   if (interfaceMode(ui) === 'simple') return false;
-  const edits = ui.bridge.store.read().placeEdits || {};
+  const state = ui.bridge.store.read(), edits=state.placeEdits || {};
   const saved = edits.created?.[id];
   if (!saved) return false;
   const children = new Set(), districtReturns = new Set();
@@ -34,14 +36,34 @@ export async function confirmPersonalPlaceDeletion(ui, id) {
   }
   const directReturns = children.size-districtReturns.size;
   const title = saved.name || id;
+  const data=ui.engine.data;
+  const groups=Object.values(state.materialLibrary?.regions || {}).filter(r=>r.scopeKind==='group' && r.memberIds.includes(id));
+  const areas=directPlaceAreas(data,id);
+  const usage=rows=>regionGroupUsage(data,new Set(rows.map(r=>r.id)));
+  const direct=usage(areas);
+  const ranges=[...groups,...areas.filter(row=>row.memberIds || direct.total || direct.folders)];
+  const empty=ranges.filter(row=>(row.memberIds?.length ?? 1)===1).length;
+  const links=[];
+  if (groups.length) links.push({id:'groups',label:'地区组合·'+groups.length+' →'});
+  if (direct.total) links.push({id:'direct',label:jumpLabel('region','package','直接指定·'+direct.total+' 条')});
+  if (direct.folders) links.push({id:'folders',label:jumpLabel('region','package','直接指定·'+direct.folders+' 个目录')});
+  const summary=({total,folders})=>[total && total+' 条词条',folders && folders+' 个目录'].filter(Boolean).join('、');
+  const combined=ranges.length>3 && summary(usage(ranges));
+  const affected=ranges.length<=3 ? ranges.map(r=>{
+    const count=summary(usage([r]));
+    return (r.scopeKind==='group'?'组合':'指定地区')+'「'+r.name+'」'+(count?' · '+count:'')+'，删除后剩 '+((r.memberIds?.length ?? 1)-1)+' 处。';
+  }) : ['将从 '+ranges.length+' 个范围移除'+(combined?'，涉及 '+combined:'')+'。'];
   const message = [
-    `将永久删除个人自建点位「${title}」（#${id}），并一并清理其常驻正文、专属条件词条、通用词条挂接与收藏记录。`,
+    `将永久删除个人自建点位「${title}」（#${id}），并一并清理其常驻正文、专属切片、通用词条挂接与收藏记录。`,
     districtReturns.size ? `框选收编的 ${districtReturns.size} 处地点将退回原所属市区町村。` : '',
     directReturns ? (districtReturns.size ? `其余 ${directReturns} 处子点位将自动归到上一级。` : `该点位下现有的 ${directReturns} 处子点位将自动上移归属至上一级。`) : '',
+    ...affected,
+    empty?empty+' 个范围将缺少成员，相关词条暂停按地区自动带出，补选后恢复。':'',
     '删除后不可撤销。',
   ].filter(Boolean).join('\n');
   const answer = await ui.ask({title:`删除自建点位「${title}」？`, message,
-    choices:[{id:'cancel',label:'取消'},{id:'delete',label:'确认删除',primary:true}]});
+    choices:[{id:'cancel',label:'取消'},...links,{id:'delete',label:'确认删除',primary:true}]});
+  if (links.some(link=>link.id===answer)) await ui.showPlaceReferences(id,answer);
   return answer === 'delete' && interfaceMode(ui) !== 'simple';
 }
 
@@ -56,6 +78,8 @@ export function createPlaceDraft(snapshot) {
     snapshot: copy(snapshot),
     id: snapshot.id,
     isNew: snapshot.isNew,
+    // LJ-R70-NEW-PLACE-EXCLUSIVE
+    ...(snapshot.isNew ? {exclusiveEntries:[]} : {}),
     writeTarget: copy(snapshot.writeTarget),
     personalShadowed: snapshot.personalShadowed,
     values: copy(snapshot.values),
@@ -97,6 +121,7 @@ export function placeDraftPayload(draft) {
   }));
   const bindingsChanged = !restored.includes('bindings') && (!equal(draft.bindings, draft.snapshot.bindings || []) || draft.restoreAll && !equal(draft.bindings, draft.snapshot.builtin?.bindings || []));
   return { isNew: draft.isNew, fields, bodies,
+    ...(draft.isNew && draft.exclusiveEntries?.length ? {exclusiveEntries:copy(draft.exclusiveEntries)} : {}),
     ...(draft.writeTarget ? {writeTarget:copy(draft.writeTarget)} : {}),
     ...(draft.livingAreaMembership ? {livingAreaMembership:copy(draft.livingAreaMembership)} : {}),
     ...(bindingsChanged ? { bindings: copy(draft.bindings) } : {}), restoreFields: restored, restoreBodies, restoreAll: draft.restoreAll };
@@ -109,22 +134,20 @@ export function createPlaceEditor(ui) {
     const allowRegions=draft.snapshot.allowRegionContainers ?? allowsBoardRegionContainers({boardId:ui.bridge.board?.id || ui.bridge.board?.mapId});
     return allowRegions ? choices.concat(placeTypeChoices(BOARD_ADMIN_LEVELS)) : choices;
   };
-  if (!$('#ljPlaceEditorStyle')) {
-    const link = document.createElement('link');
-    link.id = 'ljPlaceEditorStyle'; link.rel = 'stylesheet'; link.href = new URL('./place-editor.css', import.meta.url).href;
-    document.head.append(link);
-  }
+  ensurePlaceEditorStyles();
   let host = null, busy = false, parentResults = [], stationResults = [];
   let parentSearchTimer = null, stationSearchTimer = null, composingSearch = false;
   const current = () => ui.state.placeEditor;
   const runtime = () => ui.bridge.session.runtime;
   let wasDirty = false;
   const materials = createPlaceMaterialsPanel(ui, { render, getHost: () => host, changed: () => { updateFieldState('bindings'); syncSaveFooter(); } });
+  const saveStatus = changed => changed ? '● 有未保存修改 · Ctrl+S 保存'
+    : current()?.isNew ? '新地点尚未保存' : '已是最新保存 · 可继续编辑或返回';
   function syncSaveFooter() {
     if (!host) return;
     const isNowDirty = dirty();
     const statusEl = host.querySelector('footer>[role="status"]');
-    if (statusEl && !busy) statusEl.textContent = isNowDirty ? '● 有未保存修改 · Ctrl+S 保存' : '已是最新保存 · 可继续编辑或返回';
+    if (statusEl && !busy) statusEl.textContent = saveStatus(isNowDirty);
     const saveBtn = host.querySelector('[data-place-edit="save"]');
     if (saveBtn) {
       saveBtn.classList.toggle('is-dirty-ready', isNowDirty && !busy);
@@ -133,7 +156,9 @@ export function createPlaceEditor(ui) {
     wasDirty = isNowDirty;
   }
 
+  const draftPanel = () => host?.parentElement?.querySelector('[data-lj-exclusive-draft]');
   function suspend() {
+    if (draftPanel()) return;
     clearTimeout(parentSearchTimer); clearTimeout(stationSearchTimer);
     const d = current(), textarea = host?.querySelector('[data-place-body]');
     if (d && textarea) {
@@ -148,7 +173,7 @@ export function createPlaceEditor(ui) {
   function dirty() {
     const d = current(); if (!d) return false;
     if (d.materials?.pending?.length || d.livingAreaMembership?.adoptIds.length || d.livingAreaMembership?.releaseIds.length) return true;
-    if (d.isNew) return !equal(d.values, d.snapshot.values) || !equal(d.bindings, d.snapshot.bindings || []) || !equal(d.bodies, Object.fromEntries(d.snapshot.bodyVariants.map(v => [v.slotKey, v.body || ''])));
+    if (d.isNew) return Boolean(d.exclusiveEntries?.length || draftPanel()?.isExclusiveDirty?.()) || !equal(d.values, d.snapshot.values) || !equal(d.bindings, d.snapshot.bindings || []) || !equal(d.bodies, Object.fromEntries(d.snapshot.bodyVariants.map(v => [v.slotKey, v.body || ''])));
     const p = placeDraftPayload(d);
     return Boolean(p.restoreAll || p.restoreFields.length || p.restoreBodies.length || Object.keys(p.fields).length || Object.keys(p.bodies).length || p.bindings);
   }
@@ -162,6 +187,7 @@ export function createPlaceEditor(ui) {
 
   async function requestLeave({ returnToSource = false, ask = ui.ask } = {}) {
     if (busy) return false; if (!current()) return true;
+    if (draftPanel() && !await requestLeavePlaceExclusiveModal(document, ask)) return false;
     const answer = dirty() ? await confirmTextDraftExit(ui, current().materials?.pending?.length, ask) : 'discard';
     if (answer === 'save') return save({ navigate: returnToSource });
     if (answer !== 'discard') return false;
@@ -204,13 +230,13 @@ export function createPlaceEditor(ui) {
     if (options.readerReturn) draft.readerReturn = options.readerReturn;
     if (snapshot.values.parentId) {
       const parent = await ui.bridge.catalog.browseNode(snapshot.values.parentId);
-      draft.parentLabel = parent?.name || parent?.label || '';
+      draft.selectedParent = parentSummary(parent);
     }
     if (snapshot.values.mapStationId) {
       const station = await ui.bridge.catalog.resolve(snapshot.values.mapStationId);
       draft.stationLabel = station?.name || snapshot.values.mapStationId;
     }
-    if (draft.tab === 'text') await readWorkExclusive(draft);
+    await readWorkExclusive(draft);
     if (!(await ui.showPage('region', { keepPlaceDraft: true }))) return false;
     ui.state.placeEditor = draft; render(); return true;
   }
@@ -240,7 +266,7 @@ export function createPlaceEditor(ui) {
     const view = captureEditorView();
     materials.capture(host);
     const { readerReturn, ...fields } = d, savingDraft = copy(fields);
-    commitPendingMaterials(savingDraft); busy = true; render();
+    commitPendingMaterials(savingDraft,ui.engine.data.materialLibrary); busy = true; render();
     let saved;
     try { saved = await runtime().savePlaceEdit(d.id, placeDraftPayload(savingDraft)); }
     catch (error) { ui.notify(error.message, 'error'); return false; }
@@ -252,7 +278,7 @@ export function createPlaceEditor(ui) {
       const next = createPlaceDraft(saved);
       if (saved.bodyVariants.some(v => v.slotKey === d.bodyKey)) next.bodyKey = d.bodyKey;
       Object.assign(next, { tab: d.tab, compareBody: d.compareBody, readerReturn,
-        parentLabel: d.parentLabel, stationLabel: d.stationLabel, allowSimple: Boolean(placement),
+        selectedParent:d.selectedParent, namesOpen:d.namesOpen, stationLabel: d.stationLabel, allowSimple: Boolean(placement),
         unassigned: placement,
         wasCreatedInSession: Boolean(d.isNew || d.wasCreatedInSession), textScroll: d.textScroll,
         bodyPositions: { ...d.bodyPositions } });
@@ -262,6 +288,7 @@ export function createPlaceEditor(ui) {
         if (next.materials.view === 'choose') Object.assign(next.materials, { view: 'linked', preview: null });
       }
       ui.state.placeEditor = next;
+      await readWorkExclusive(next);
       await ui.refresh();
       if (current() === next) {
         if (!host) render();
@@ -295,19 +322,13 @@ export function createPlaceEditor(ui) {
   }
 
   function updateFieldState(field) {
+    const titleNode = host?.querySelector('[data-place-header-title]');
+    if (titleNode && field === 'name') titleNode.textContent = editorTitle(current());
     const group = host?.querySelector(`[data-place-state="${field}"]`); if (!group) return;
     const { restored, changed } = fieldState(field);
     group.hidden = !restored && !changed;
     group.querySelector('small').textContent = restored ? '待存恢复' : '已改';
     group.querySelector('button').hidden = restored;
-    const titleNode = host?.querySelector('[data-place-header-title]');
-    if (titleNode && field === 'name') {
-      const d = current(), v = d.values;
-      const parentName = placeParentLabel(d);
-      titleNode.textContent = d.isNew
-        ? (v.name?.trim() ? `新增点位：${v.name.trim()}` : `新增点位${v.parentId ? `（上级：${parentName}）` : ''}`)
-        : `${v.name || d.snapshot.values?.name || d.id}`;
-    }
   }
 
   function bodyRestoreControl(variant) {
@@ -343,8 +364,28 @@ export function createPlaceEditor(ui) {
     return `<div class="lj-place-field"><div class="lj-place-label"><label for="${id}">${label}</label>${restoreButton(field)}</div>${multiline ? `<textarea id="${id}" data-place-field="${field}" rows="${rows}" ${disabled ? 'disabled' : ''} ${extra}>${esc(value)}</textarea>` : `<input id="${id}" data-place-field="${field}" value="${esc(value)}" ${disabled ? 'disabled' : ''} ${extra}>`}</div>`;
   }
 
+  // LJ-R75-PLACE-FORM: distinguish same-name parents using the path already in the results or the local catalog.
+  function parentSummary(row) {
+    if(!row)return null;
+    const get=id=>ui.bridge.catalog.get?.(id);
+    const chain=new Map();
+    for(const node of row.adminNodes?.length ? row.adminNodes : (row.adminPath || []).map(get)){
+      if(node && node.id!==row.id)chain.set(node.id,node.name || node.label);
+    }
+    const seen=new Set([row.id]), middle=[];
+    for(let id=row.parentId;id && !seen.has(id) && !chain.has(id);){
+      const next=get(id);
+      if(!next)break;
+      seen.add(id);middle.unshift(next.name || next.label);id=next.parentId;
+    }
+    return {id:row.id,name:row.name || row.label,path:[...chain.values(),...middle].filter(Boolean).join(' › ')};
+  }
+
   function parentOptionsMarkup() {
-    return parentResults.map(e => `<button type="button" data-place-edit="parent" data-id="${esc(e.id)}"><b>${esc(e.name || e.label)}</b><small>${esc([e.displayType || e.type || '', e.id].filter(Boolean).join(' · '))}</small></button>`).join('');
+    return parentResults.map(e => {
+      const {name,path}=parentSummary(e);
+      return `<button type="button" data-place-edit="parent" data-id="${esc(e.id)}"><b>${esc(name)}</b><small>${esc([path,e.displayType || e.type,'#'+e.id].filter(Boolean).join(' · '))}</small></button>`;
+    }).join('');
   }
 
   function stationOptionsMarkup() {
@@ -403,8 +444,8 @@ export function createPlaceEditor(ui) {
   function openTypeSheet() {
     const trigger = host.querySelector('.lj-place-type-trigger');
     if (!trigger || trigger.disabled) return;
-    const d = current(), {typeId,type} = d.values;
-    openPlaceTypePicker({host,trigger,choices:choicesFor(d),currentId:typeId,currentLabel:boardContainerLabel(d.values) || type,
+    const d = current(), {typeId} = d.values;
+    openPlaceTypePicker({host,trigger,choices:choicesFor(d),currentId:typeId,currentLabel:trigger.querySelector('[data-type-name]').textContent,
       onCreate: runtime().createSpatialCategory && (fields=>runtime().createSpatialCategory(fields)),
       onPick(row) {
         if (current()!==d) return;
@@ -419,11 +460,12 @@ export function createPlaceEditor(ui) {
   function stationField(d) {
     if (!ui.bridge.catalog.searchMapStations || !(d.snapshot.permissions.builtinStation || isEditableRailStationType(d.values.typeId))) return '';
     const id = d.values.mapStationId, label = id ? ui.bridge.catalog.get(id)?.name || d.stationLabel || id : '未另选（使用自身或最近站）';
-    return `<div class="lj-place-field"><div class="lj-place-label"><label for="lj-place-station-query">对应地图车站</label>${restoreButton('mapStationId')}</div><div class="lj-place-selected"><span class="lj-selected-pill ${id ? 'is-set' : ''}">${esc(label)}</span>${id ? '<button type="button" data-clear-ready="true" data-place-edit="station-clear">清空</button>' : ''}</div><div class="lj-place-inline"><input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" id="lj-place-station-query" type="search" data-place-station-query placeholder="输入站名或编号即时查找…" value="${esc(d.stationQuery || '')}"><button type="button" class="lj-inline-clear-btn" data-clear-ready="true" data-place-edit="station-query-clear" aria-label="清空车站搜索" ${d.stationQuery ? '' : 'hidden'}>×</button><button type="button" data-place-edit="station-search">查找</button></div><div class="lj-place-options" data-station-options>${stationOptionsMarkup()}</div></div>`;
+    return `<div class="lj-place-field"><div class="lj-place-label"><label for="lj-place-station-query">对应地图车站（选填）</label>${restoreButton('mapStationId')}</div><div class="lj-place-selected"><span class="lj-selected-pill ${id ? 'is-set' : ''}">${esc(label)}</span>${id ? '<button type="button" data-clear-ready="true" data-place-edit="station-clear">清空</button>' : ''}</div><div class="lj-place-inline"><input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" id="lj-place-station-query" type="search" data-place-station-query placeholder="输入站名或编号即时查找…" value="${esc(d.stationQuery || '')}"><button type="button" class="lj-inline-clear-btn" data-clear-ready="true" data-place-edit="station-query-clear" aria-label="清空车站搜索" ${d.stationQuery ? '' : 'hidden'}>×</button><button type="button" data-place-edit="station-search">查找</button></div><div class="lj-place-options" data-station-options>${stationOptionsMarkup()}</div></div>`;
   }
 
   function draftExclusiveEntity(d) {
     if (d.snapshot.administrativeReferenceOnly || d.values?.type === '行政区') return null;
+    if (d.isNew) return {...d.values, id:d.id, name:editorTitle(d)};
     return ui.bridge.catalog.get?.(d.id) || { id: d.id, name: d.values?.name || d.id, type: d.values?.type || '具名地点' };
   }
 
@@ -432,12 +474,18 @@ export function createPlaceEditor(ui) {
     d.exclusiveEntries = await runtime().readPlaceExclusiveEntries?.(d.id,{writeTarget:d.writeTarget});
   }
 
-  function placeParentLabel(d) {
+  function editorTitle(d) {
+    const name=d.values.name?.trim();
+    return name || (d.isNew ? '新增地点' : d.snapshot.values?.name || d.id);
+  }
+
+  function placeParentLabel(d,short=false) {
     const v = d.values;
     if (v.parentId) {
-      const known = ui.bridge.catalog.get(v.parentId)?.name || d.parentLabel;
+      const row=d.selectedParent?.id===v.parentId ? d.selectedParent : parentSummary(ui.bridge.catalog.get?.(v.parentId));
+      const known=[!short && row?.path,row?.name].filter(Boolean).join(' › ');
       const status = d.unassigned?.parentId === v.parentId ? d.unassigned : null;
-      return status ? unassignedPlaceLabel(status) : known || ('上级 #' + v.parentId.replace(/^#/, ''));
+      return status ? unassignedPlaceLabel(status) : known || ((short ? '#' : '上级 #') + v.parentId.replace(/^#/, ''));
     }
     const board = ui.bridge.board;
     const snapshot = d.snapshot.values;
@@ -448,6 +496,7 @@ export function createPlaceEditor(ui) {
   }
 
   function render() {
+    if (draftPanel()) return;
     const d = current(); suspend();
     if (!d?.active || d.picker || d.rangeEditing || ui.state.page !== 'region'
         || interfaceMode(ui) === 'simple' && !d.allowSimple) return;
@@ -459,13 +508,17 @@ export function createPlaceEditor(ui) {
     const typeChoices = choicesFor(d);
     const typeById = new Map(typeChoices.map(row=>[row.id,row]));
     const choice = typeById.get(v.typeId) || typeById.get(resolveCanonicalTypeId(v.typeId));
-    const currentTypeName = boardContainerLabel(v) || choice?.name || v.type || '具名地点';
+    const currentTypeName = boardContainerLabel(v) || choice?.name || (!v.typeId && (!v.type || v.type==='具名地点') ? '未分类' : v.type);
     const selectedTypeId = choice?.id || '';
+    // LJ-R75-PLACE-TYPE-CHOICE: 两页用同一分类选择器与变更事件。
+    const typeControl = () => `<button id="lj-place-type-trigger" class="lj-place-type-trigger" type="button" data-place-edit="open-type-sheet" aria-haspopup="dialog" ${locked ? 'disabled' : ''}><span data-type-name>${esc(currentTypeName)}</span><small data-type-badge ${choice ? '' : 'hidden'}>${esc(typeBadges[choice?.section] || '')}</small><span>${choice?'更换分类':currentTypeName==='未分类'?'选分类以匹配同类资料':'选择分类'} ▾</span></button><select id="lj-place-type" data-place-type hidden ${locked ? 'disabled' : ''}><option value="" ${selectedTypeId ? '' : 'selected'}>${esc(v.type || '具名地点')}（当前）</option>${typeChoices.map(c => `<option value="${esc(c.id)}" ${selectedTypeId === c.id ? 'selected' : ''}>${esc(c.label || c.name)}</option>`).join('')}</select>`;
     if (desktop) { const dock = $('#loc10DetailBody'); if (!dock) return; dock.append(host); }
     else { $('#device').append(host); document.body.classList.add('lj-place-editing'); }
 
     const variants = d.snapshot.bodyVariants;
     const parentName = placeParentLabel(d);
+    const exEntity = draftExclusiveEntity(d);
+    const entries=exEntity ? d.exclusiveEntries ?? listPlaceExclusiveEntries(ui,exEntity) : [];
     let content = '', materialView = null;
 
     if (d.tab === 'data') {
@@ -476,28 +529,28 @@ export function createPlaceEditor(ui) {
         && !d.snapshot.hasBuiltin && d.snapshot.permissions.coordinates && !v.boundaryGeometry;
       const clearCoordinate = canClearCoordinate
         ? '<button type="button" class="lj-button" data-clear-ready="true" data-place-edit="clear-coordinate">清空落点</button>' : '';
-      const typeField = `<div class="lj-place-field"><div class="lj-place-label"><label for="lj-place-type-trigger">点位类型</label>${restoreButton('type')}</div><button id="lj-place-type-trigger" class="lj-place-type-trigger" type="button" data-place-edit="open-type-sheet" aria-haspopup="dialog" ${locked ? 'disabled' : ''}><span data-type-name>${esc(currentTypeName)}</span><small data-type-badge ${choice ? '' : 'hidden'}>${esc(typeBadges[choice?.section] || '')}</small><span>更换分类 ▾</span></button><select id="lj-place-type" data-place-type hidden ${locked ? 'disabled' : ''}><option value="" ${selectedTypeId ? '' : 'selected'}>${esc(v.type || '具名地点')}（当前）</option>${typeChoices.map(c => `<option value="${esc(c.id)}" ${selectedTypeId === c.id ? 'selected' : ''}>${esc(c.label || c.name)}</option>`).join('')}</select></div>`;
+      const typeField = `<div class="lj-place-field"><div class="lj-place-label"><label for="lj-place-type-trigger">点位分类${locked ? '' : '（选填）'}</label>${restoreButton('type')}</div>${typeControl()}</div>`;
       const beltRole = !ui.bridge.board?.id || ui.bridge.board.id==='japan' ? livingAreaTypeRole(v.typeId) : null;
-      const coordField = `<div class="lj-place-field"><div class="lj-place-label"><label>地图落点</label>${restoreButton('coordinates')}</div><div class="lj-place-coord-box"><span class="lj-coord-badge ${hasCoord ? 'is-set' : 'is-unset'}">${esc(coordinates)}</span>${d.snapshot.permissions.coordinates ? '<button type="button" class="lj-pick-btn" data-place-edit="pick">📍 选点</button>' : '<small class="lj-place-note">固定锚点</small>'}${clearCoordinate}</div>${beltRole && d.snapshot.permissions.coordinates ? '<div class="lj-place-coordinate-actions"><button type="button" class="lj-button" data-place-edit="area-draw">'+(v.boundaryGeometry ? '调整大致范围圈' : '划定大致范围圈')+'</button>'+(v.boundaryGeometry ? restoreButton('boundaryGeometry') : '')+'</div>' : ''}</div>`;
+      const coordField = `<div class="lj-place-field"><div class="lj-place-label"><label>地图落点${d.snapshot.permissions.coordinates ? '（选填）' : ''}</label>${restoreButton('coordinates')}</div><div class="lj-place-coord-box"><span class="lj-coord-badge ${hasCoord ? 'is-set' : 'is-unset'}">${hasCoord || !d.snapshot.permissions.coordinates ? esc(coordinates) : '地图标记需选点'}</span>${d.snapshot.permissions.coordinates ? '<button type="button" class="lj-pick-btn" data-place-edit="pick">📍 选点</button>' : '<small class="lj-place-note">固定锚点</small>'}${clearCoordinate}</div>${beltRole && d.snapshot.permissions.coordinates ? '<div class="lj-place-coordinate-actions"><button type="button" class="lj-button" data-place-edit="area-draw">'+(v.boundaryGeometry ? '调整大致范围圈' : '划定大致范围圈')+'</button>'+(v.boundaryGeometry ? restoreButton('boundaryGeometry') : '')+'</div>' : ''}</div>`;
 
-      const cardNames = modern
-        ? `<section class="lj-place-card"><div class="lj-place-card-title">名称与检索触发</div>` +
-          `<div class="lj-place-grid-2">${field('name', '表面名（主展示名）', v.name, { extra: 'placeholder="必填；未翻译点位直接填原名"' })}${field('originalName', '原名（未改译留空；仅留档对照）', v.originalName, { extra: 'placeholder="可编辑；不参与搜索与激活，未改译时留空"' })}</div>` +
-          `<div class="lj-place-grid-2">${field('searchAliases', '著名中文别名（无则留空，每行一个）', (v.searchAliases || []).join('\n'), { multiline: true, rows: 2, extra: 'placeholder="仅知名地点填跨词根中文俗称；可搜索并触发激活"' })}${field('fullNames', '完整激活名（留空＝表面名，每行一个）', (v.fullNames || []).join('\n'), { multiline: true, rows: 2, extra: 'placeholder="选填私人触发词；填后表面名仍生效并额外认此处名称"' })}</div>` +
-          `</section>`
-        : `<section class="lj-place-card"><div class="lj-place-card-title">名称与激活触发</div>` +
-          `${field('name', '点位名称', v.name)}` +
-          `${field('fullNames', '完整激活词（每行一个）', (v.fullNames || []).join('\n'), { multiline: true, rows: 2 })}` +
-          `</section>`;
+      const extraNames=modern && (v.originalName || v.searchAliases?.length) || v.fullNames?.length;
+      const namesOpen=d.namesOpen ?? Boolean(extraNames);
+      const cardNames = `<section class="lj-place-card">` +
+        field('name',modern?'表面名（必填）':'点位名称（必填）',v.name,{extra:'aria-required="true" placeholder="例：风铃馆。未翻译时可直接填原名"'})+
+        `<details class="lj-place-other-names"${namesOpen?' open':''}><summary>${modern?'原名、别名与额外激活名':'完整激活词'}（选填）</summary>`+
+        (modern ? field('originalName','原名（仅供对照，不参与搜索和激活）',v.originalName,{extra:'placeholder="例：風鈴館。未改译时留空"'})+
+          '<div class="lj-place-grid-2">'+field('searchAliases','中文别名（每行一个）',(v.searchAliases || []).join('\n'),{multiline:true,extra:'placeholder="例：风铃博物馆。可搜索和激活"'}) : '')+
+        field('fullNames',modern?'额外完整激活名（每行一个）':'完整激活词（每行一个）',(v.fullNames || []).join('\n'),{multiline:true,
+          extra:modern?'placeholder="例：银月王都风铃馆。表面名仍可激活"':'placeholder="例：银月王都风铃馆"'})+
+        (modern?'</div>':'')+'</details></section>';
 
-      const parentSection = `<div class="lj-place-field"><div class="lj-place-label"><label for="lj-place-parent-query">直接上级（行政区或所属空间容器）</label>${restoreButton('parentId')}</div>` +
+      const parentSection = `<div class="lj-place-field"><div class="lj-place-label"><label for="lj-place-parent-query">直接上级${permission('parentId') && !v.parentId ? '（下辖地点推荐选，独立空间留空）' : ''}</label>${restoreButton('parentId')}</div>` +
         `<div class="lj-place-selected"><span class="lj-selected-pill ${v.parentId ? 'is-set' : ''}">${esc(parentName)}</span>${permission('parentId') && v.parentId ? '<button type="button" data-clear-ready="true" data-place-edit="parent-clear">清空</button>' : ''}</div>${d.unassigned?.parentId && d.unassigned.parentId === v.parentId ? '<small class="lj-place-note">直接保存会保留原上级。</small>' : ''}` +
-        `${!permission('parentId') ? '' : `<div class="lj-place-inline"><input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" id="lj-place-parent-query" type="search" placeholder="输入区名、片区、车站或楼宇名即时查找…" data-place-parent-query value="${esc(d.parentQuery || '')}"><button type="button" class="lj-inline-clear-btn" data-clear-ready="true" data-place-edit="parent-query-clear" aria-label="清空上级搜索" ${d.parentQuery ? '' : 'hidden'}>×</button><button type="button" data-place-edit="parent-search">查找</button></div><div class="lj-place-options" data-parent-options>${parentOptionsMarkup()}</div>`}</div>`;
+        `${!permission('parentId') ? '' : `<div class="lj-place-inline"><input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" id="lj-place-parent-query" type="search" placeholder="搜名称或编号，再选所属地区或地点" data-place-parent-query value="${esc(d.parentQuery || '')}"><button type="button" class="lj-inline-clear-btn" data-clear-ready="true" data-place-edit="parent-query-clear" aria-label="清空上级搜索" ${d.parentQuery ? '' : 'hidden'}>×</button><button type="button" data-place-edit="parent-search">查找</button></div><div class="lj-place-options" data-parent-options>${parentOptionsMarkup()}</div>`}</div>`;
 
-      const cardSpatial = `<section class="lj-place-card"><div class="lj-place-card-title">分类、空间归属与地图坐标</div>` +
+      const cardSpatial = `<section class="lj-place-card"><div class="lj-place-card-title">归属与分类</div>` +
         `${locked ? '<p class="lj-place-note">站区和地图车站各自保留固定编号。</p>' : ''}` +
-        `<div class="lj-place-grid-2">${typeField}${coordField}</div>` +
-        `${parentSection}${stationField(d)}</section>`;
+        `${parentSection}<div class="lj-place-grid-2">${typeField}${coordField}</div>${stationField(d)}</section>`;
 
       content = cardNames + cardSpatial;
     } else if (d.tab === 'bindings') {
@@ -505,44 +558,52 @@ export function createPlaceEditor(ui) {
       content = materialView.content;
     } else {
       const variant = variants.find(row => row.slotKey === d.bodyKey) || variants[0];
-      const comparison = variant ? `<button type="button" class="${d.compareBody ? 'lj-nav-back-accent' : ''}" data-place-edit="compare-body" aria-pressed="${Boolean(d.compareBody)}">${d.compareBody ? '返回修改稿' : '查看内置原文'}</button>` : '';
-      const bodyField = !variant ? '<p>此点位暂无正文空位</p>' : d.compareBody
+      const comparison = variant?.builtinBody?.trim() ? `<button type="button" class="${d.compareBody ? 'lj-nav-back-accent' : ''}" data-place-edit="compare-body" aria-pressed="${Boolean(d.compareBody)}">${d.compareBody ? '返回修改稿' : '查看内置原文'}</button>` : '';
+      const bodyField = !variant ? '<p>此点位暂无正文空位</p>' : comparison && d.compareBody
         ? `<pre class="lj-place-original" tabindex="0" aria-label="内置原文">${esc(variant.builtinBody || '此空位没有内置原文。')}</pre>`
-        : `<textarea id="lj-place-body" data-place-body="${esc(variant.slotKey)}" spellcheck="false" placeholder="在此输入本地点常驻独立正文…">${esc(d.bodies[variant.slotKey] || '')}</textarea>`;
-      const exEntity = !d.isNew ? draftExclusiveEntity(d) : null;
+        : `<textarea id="lj-place-body" data-place-body="${esc(variant.slotKey)}" spellcheck="false" placeholder="${d.snapshot.administrativeReferenceOnly ? '选填，仅供自己查阅' : '推荐填本地点独有的内容。启用后取代同类自动补充，留空仍可用专属切片和手挂词条。'}">${esc(d.bodies[variant.slotKey] || '')}</textarea>`;
       const sourceDrawer = d.writeTarget?.type==='work' ? '' : placeProseDrawer(ui.engine.data,variant?.packageId,runtime().readPlaceData?.().placeBodyOverrides?.[d.id]?.main?.body);
-      const exclusiveHTML = exEntity ? renderPlaceExclusiveSection(ui, exEntity, { context: 'editor', simple: false, entries: d.exclusiveEntries }) : '';
+      const exclusiveHTML = exEntity ? renderPlaceExclusiveSection(ui, exEntity, {
+        context: 'editor', simple: false, entries,
+        ...(d.isNew ? {heading:'<strong>专属切片</strong><span class="lj-exclusive-badge">随地点保存</span>'} : {}),
+      }) : '';
       content = `${d.snapshot.administrativeReferenceOnly ? '<p class="lj-place-note">行政区的一句话介绍与备注仅供自己查阅，不会注入 AI。</p>' : ''}` +
-        `<section class="lj-place-card">${field('summary', '一句话介绍（展示于地图卡片与附近列表）', v.summary || '', { multiline: true, rows: 2, extra: 'placeholder="简明概括点位特征，可留空"' })}</section>` +
+        `<section class="lj-place-card">${field('summary', '一句话介绍（展示于地图卡片与附近列表）', v.summary || '', { multiline: true, rows: 2, extra: 'placeholder="选填，例：商店街尽头的两层小馆，门前挂满玻璃风铃"' })}</section>` +
         `<section class="lj-place-card lj-place-body-card"><div class="lj-place-field lj-place-body"><div class="lj-place-label"><label for="lj-place-body">常驻正文 ${bodyPill(d,variant)}</label>${sourceDrawer}<span class="lj-place-body-actions">${comparison}${bodyRestoreControl(variant)}</span></div>${variants.length > 1 ? `<select data-place-body-select aria-label="选择正文">${variants.map(row => `<option value="${esc(row.slotKey)}" ${row.slotKey === d.bodyKey ? 'selected' : ''}>${esc(row.title || '正文')}</option>`).join('')}</select>` : ''}${bodyField}</div></section>` +
         `${exclusiveHTML}`;
     }
 
-    const number = !d.isNew && isPlaceNumber(d.id) ? ` <small class="lj-place-number">#<span>${esc(d.id)}</span></small>` : '';
-    const titleName = d.isNew
-      ? (v.name?.trim() ? `新增点位：${esc(v.name.trim())}` : `新增点位${v.parentId ? `（上级：${esc(parentName)}）` : ''}`)
-      : `${esc(v.name || d.snapshot.values?.name || d.id)}`;
-    const backBtn = `<button type="button" class="lj-place-back lj-nav-back-accent" data-place-edit="cancel" title="返回详情（未改动时直接退出，有改动时弹出保存确认）">‹ 返回详情</button>`;
+    const context = d.isNew && v.parentId ? `<small class="lj-place-parent-caption">上级 · ${esc(placeParentLabel(d,true))}</small>`
+      : !d.isNew && isPlaceNumber(d.id) ? `<small class="lj-place-number">#<span>${esc(d.id)}</span></small>` : '';
+    const titleName = esc(editorTitle(d));
+    const backBtn = `<button type="button" class="lj-place-back lj-nav-back-accent" data-place-edit="cancel" title="${d.isNew ? '返回' : '返回详情'}（有修改时先确认）">← ${d.isNew ? '返回' : '返回详情'}</button>`;
     const addPlaceHeaderBtn = !d.isNew && interfaceMode(ui) !== 'simple'
       ? '<button type="button" class="is-accent" data-place-edit="add-place">＋新增</button>' : '';
     const headerAction = d.snapshot.hasBuiltin
       ? '<button type="button" data-place-edit="restore-all">恢复内置</button>'
       : d.snapshot.canDeletePersonalPlace
-        ? '<button type="button" class="is-danger" data-place-edit="delete-place" title="永久删除此自建点位及其关联正文与专属词条">删除点位</button>'
+        ? '<button type="button" class="is-danger" data-place-edit="delete-place" title="永久删除此自建点位及其关联正文与专属切片">删除点位</button>'
         : '';
-    const defaultHeader = `${backBtn}<strong><span data-place-header-title>${titleName}</span>${number}</strong>${addPlaceHeaderBtn}${headerAction}`;
+    const defaultHeader = `<strong data-place-header-title>${titleName}</strong>${backBtn}${context}${addPlaceHeaderBtn}${headerAction}`;
     const bodyChars = bodyTotal(d);
-    const tabs = `<nav aria-label="地点编辑分页"><button type="button" data-place-edit="tab" data-tab="data" aria-pressed="${d.tab === 'data'}">点位资料</button><button type="button" data-place-edit="tab" data-tab="bindings" aria-pressed="${d.tab === 'bindings'}">通用词条 <span>(${d.bindings.length})</span></button><button type="button" data-place-edit="tab" data-tab="text" aria-pressed="${d.tab === 'text'}">正文与介绍 <span data-place-tab-body-count ${bodyChars ? '' : 'hidden'}>(${bodyChars}字)</span></button></nav>`;
+    const manualCount=d.bindings.filter(b=>!b.autoTypeOverride).length;
+    const tabs = `<nav aria-label="地点编辑分页"><button type="button" data-place-edit="tab" data-tab="data" aria-pressed="${d.tab === 'data'}">点位资料</button><button type="button" data-place-edit="tab" data-tab="bindings" aria-pressed="${d.tab === 'bindings'}">通用词条${manualCount?'<span>手挂 '+manualCount+'</span>':''}</button><button type="button" data-place-edit="tab" data-tab="text" aria-pressed="${d.tab === 'text'}">正文与介绍 <span data-place-tab-body-count ${bodyChars ? '' : 'hidden'}>${bodyChars}字</span>${entries.length?'<span>专属 '+entries.length+'</span>':''}</button></nav>`;
     wasDirty = dirty();
-    const defaultFooter = `<span role="status">${busy ? '正在保存…' : wasDirty ? '● 有未保存修改 · Ctrl+S 保存' : '已是最新保存 · 可继续编辑或返回'}</span><button type="button" data-place-edit="cancel">返回</button><button type="button" data-place-edit="save-stay">保存</button><button type="button" class="primary${wasDirty && !busy ? ' is-dirty-ready' : ''}" data-place-edit="save">保存并返回</button>`;
-    host.innerHTML = `<header>${materialView?.header || defaultHeader}</header>${materialView?.immersive ? '' : tabs}<div class="lj-place-content">${content}</div><footer>${materialView?.footer || defaultFooter}</footer>`;
+    const defaultFooter = `<span role="status">${busy ? '正在保存…' : saveStatus(wasDirty)}</span><button type="button" class="lj-nav-back-accent" data-place-edit="cancel">返回</button><button type="button" data-place-edit="save-stay">保存</button><button type="button" class="primary${wasDirty && !busy ? ' is-dirty-ready' : ''}" data-place-edit="save">保存并返回</button>`;
+    host.innerHTML = `<header class="lj-place-head${d.isNew ? ' is-new' : ''}">${materialView?.header || defaultHeader}</header>${materialView?.immersive ? '' : tabs}<div class="lj-place-content">${content}</div><footer>${materialView?.footer || defaultFooter}</footer>`;
 
+    const names=host.querySelector('.lj-place-other-names');
+    names?.addEventListener('toggle',()=>{if(names.isConnected)d.namesOpen=names.open;});
     if (d.tab === 'text') {
       host.querySelector('.lj-place-content').scrollTop = d.textScroll || 0;
       const body = host.querySelector('[data-place-body]'), position = d.bodyPositions?.[body?.dataset.placeBody];
       if (body && position) { body.setSelectionRange(position.start, position.end); body.scrollTop = position.top; }
     }
-    if (materialView) materials.restore(host);
+    if (materialView) {
+      const quickType=host.querySelector('[data-place-choose-type]');
+      if(quickType) quickType.outerHTML=typeControl();
+      materials.restore(host);
+    }
     if (busy) host.querySelectorAll('input,textarea,select,button').forEach(n => { n.disabled = true; });
 
     host.addEventListener('compositionstart', event => {
@@ -603,7 +664,7 @@ export function createPlaceEditor(ui) {
         const variant = d.snapshot.bodyVariants.find(row => row.slotKey === n.dataset.placeBody);
         host.querySelector('[data-place-body-count]').outerHTML = bodyPill(d,variant);
         const total = bodyTotal(d), tabCount = host.querySelector('[data-place-tab-body-count]');
-        tabCount.textContent = `(${total}字)`; tabCount.hidden = !total;
+        tabCount.textContent = `${total}字`; tabCount.hidden = !total;
       }
       if (n.hasAttribute('data-place-parent-query')) {
         d.parentQuery = n.value;
@@ -641,7 +702,7 @@ export function createPlaceEditor(ui) {
           delete d.livingAreaMembership;
           if (d.values.boundaryGeometry) d.values.boundaryGeometry=null;
         }
-        if (railChanged || previousBelt!==nextBelt) {
+        if (d.tab==='bindings' || railChanged || previousBelt!==nextBelt) {
           if (railChanged && !isEditableRailStationType(d.values.typeId) && !d.snapshot.permissions.builtinStation) {
             if (Object.hasOwn(d.snapshot.values,'mapStationId')) d.values.mapStationId=null;
             else delete d.values.mapStationId;
@@ -652,7 +713,8 @@ export function createPlaceEditor(ui) {
         else {
           updateFieldState('type');
           const row=type || choice;
-          host.querySelector('[data-type-name]').textContent=boardContainerLabel(d.values) || row?.name || d.values.type || '具名地点';
+          host.querySelector('[data-type-name]').textContent=boardContainerLabel(d.values) || row?.name || currentTypeName;
+          host.querySelector('.lj-place-type-trigger > span:last-child').textContent=row?'更换分类 ▾':'选择分类 ▾';
           const badge=host.querySelector('[data-type-badge]'); badge.hidden=!row; badge.textContent=typeBadges[row?.section] || '';
         }
       }
@@ -690,8 +752,10 @@ export function createPlaceEditor(ui) {
         const entity = draftExclusiveEntity(d);
         const readCards = async () => {
           const view = captureEditorView();
-          await readWorkExclusive(d);
-          await ui.refreshExclusivePlace(entity);
+          if (!d.isNew) {
+            await readWorkExclusive(d);
+            await ui.refreshExclusivePlace(entity);
+          }
           return view;
         };
         const refreshCards = async () => {
@@ -700,7 +764,10 @@ export function createPlaceEditor(ui) {
           render();
           restoreEditorView(view);
         };
-        void handlePlaceExclusiveAction(ui, exBtn, entity, {onAfterSave:refreshCards})
+        const options = d.isNew
+          ? {writeTarget:d.writeTarget, draft:{host,entries:d.exclusiveEntries,apply:rows => { d.exclusiveEntries = rows; return rows; }}}
+          : {writeTarget:d.writeTarget,onAfterSave:refreshCards};
+        void handlePlaceExclusiveAction(ui, exBtn, entity, options)
           .then(async updated => {
             if (updated) {
               const view = await readCards();
@@ -794,10 +861,10 @@ export function createPlaceEditor(ui) {
     }
     if (cmd === 'parent') {
       if (d.values.parentId!==n.dataset.id) delete d.livingAreaMembership;
-      d.values.parentId = n.dataset.id; d.parentLabel = parentResults.find(row => row.id === n.dataset.id)?.name || '';
+      d.values.parentId = n.dataset.id; d.selectedParent=parentSummary(parentResults.find(row=>row.id===n.dataset.id));
       d.parentQuery = ''; parentResults = []; render();
     }
-    if (cmd === 'parent-clear') { d.values.parentId = null; delete d.livingAreaMembership; d.parentLabel = ''; render(); }
+    if (cmd === 'parent-clear') { d.values.parentId = null; delete d.livingAreaMembership; d.selectedParent = null; render(); }
     if (cmd === 'station-search') await findStations(host.querySelector('[data-place-station-query]').value, true);
     if (cmd === 'station-query-clear') {
       const inp = host.querySelector('[data-place-station-query]');

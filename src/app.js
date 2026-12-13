@@ -148,6 +148,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   if (otherBundledReleases.length) baseline.data.usesOfficialJapanVenues = true;
   const terms = sharedMaterialTransportFor && createSharedMaterials({
     mapId: board?.mapId || board?.id || 'japan', transportFor: sharedMaterialTransportFor,
+    includeMetro:!externalBoard && !baseline.data.disableBuiltinMaterials,
     bundledRelease, otherBundledReleases, freeMaterialWorkKeys:directory?.works.flatMap(work => work.keys),
   });
   if (terms) await terms.load();
@@ -900,6 +901,12 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       bookEventListeners.push([readyEvent, onReady]);
     }
   }
+  const updateMaterials = async (change,...args)=>{
+    await change(...args, fixed => createBaselineEngine({...baseline.data,sharedMaterials:fixed},store.read()),regionRows());
+    baseline.data.sharedMaterials=terms.registration(undefined,regionRows());
+    await session.refresh(true);
+    emit();
+  };
   const bridge = {
     reportSubApiDiagnostic:onDiagnostic, readSubApiDiagnostic:subApiDiagnostics.read,
     reconcileSubApiBindings: () => bindingSync.refresh(),
@@ -945,11 +952,11 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       }
       warmOtherLayout(true);
     },
-    sharedMaterials: terms ? { list:terms.list, readEdition:terms.readEdition, receive:terms.receive, previousFragments:terms.previousFragments, registration:terms.registration, ensureBodies:terms.ensureBodies, async adopt(key,version) {
-      await terms.adopt(key,version, fixed => createBaselineEngine({...baseline.data,sharedMaterials:fixed},store.read()), regionRows());
-      baseline.data.sharedMaterials = terms.registration(undefined, regionRows());
-      await session.refresh(true); emit();
-    }} : null,
+    sharedMaterials: terms ? { list:terms.list, readEdition:terms.readEdition, receive:terms.receive, previousFragments:terms.previousFragments,
+      registration:terms.registration,ensureBodies:terms.ensureBodies,sources:terms.sources,
+      adopt:(key,version)=>updateMaterials(terms.adopt,key,version),
+      chooseSource:(targetId,key)=>updateMaterials(terms.chooseSource,targetId,key),
+    } : null,
     workflowDemo, workflowTour:workflowTour && { ...workflowTour, async start(...args) {
       await beforeTour();
       return !disposed && workflowTour.start(...args);

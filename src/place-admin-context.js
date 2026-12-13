@@ -1,4 +1,5 @@
 import { createSmartTextScanner, foldSmartKey } from './smart-name-folding.js';
+import { readingDetails } from './diagnostic-reading.js';
 import { isPlaceEntityId } from './place-numbers.js';
 
 // LJ-ADMIN-PLACE-PAIR-20261103: named places and appended routes share the same saved administrative identity.
@@ -32,6 +33,8 @@ export function spokenPlaceGreeting(text, start, end) {
 }
 
 const addressJoin = /^[\t ・·/／｜|的]*$/u;
+// LJ-R64-ADMIN-PATH: the directory's › separates levels within one address, not a change of scene.
+export const administrativePathJoin = /^[\t ]*[›>〉→・·/／｜|][\t ]*$/u;
 const addressSeparator = /[\s\p{P}\p{S}]/u;
 const adminShortSuffix = {prefecture:/[都府县縣県]$/u, city:/市$/u, ward:/[区區]$/u, special_ward:/[区區]$/u};
 
@@ -225,6 +228,14 @@ export function createAdministrativePlaceMatcher(entries, candidates, data = {},
   const advance = (context, event) => {
     let ids = event.ids;
     if (context?.ids.length === 1 && event.placeAdminIds?.has(context.ids[0]) && !ids.includes(context.ids[0])) return context;
+    if (context && context.evidence.entry === event.entry) {
+      const start = context.stoppedAt ?? context.evidence.end;
+      if (administrativePathJoin.test(normalize(event.entry.text).slice(start,event.position))) {
+        const compatible = ids.filter(id => context.ids.some(parent => pathFor(id).includes(parent) || pathFor(parent).includes(id)));
+        if (context.stoppedAt != null || !compatible.length) return {...context,stoppedAt:event.end};
+        ids = compatible;
+      }
+    }
     if (context?.ids.length === 1 && context.evidence.entry === event.entry) {
       const upper = nodes.get(context.ids[0]), previous = context.evidence;
       const withinAddress = previous.end <= event.position && addressJoin.test(normalize(event.entry.text).slice(previous.end,event.position));
@@ -351,7 +362,10 @@ export function createAdministrativePlaceMatcher(entries, candidates, data = {},
         regionCode,
         adminNodeId: node.id,
         adminPath: pathNodes.map(n => n.id),
-        evidence: context.evidence ? { trigger: context.evidence.trigger, source: context.evidence.entry?.source, historyIndex: context.evidence.entry?.historyIndex || 0 } : null,
+        evidence: context.evidence ? { trigger:context.evidence.trigger, source:context.evidence.entry?.source,
+          historyIndex:context.evidence.entry?.historyIndex || 0,
+          path:context.evidence.entry?.path,tagNames:context.evidence.entry?.tagNames,
+          ...readingDetails(context.evidence.entry,context.evidence.position,context.evidence.end) } : null,
       };
     },
     pair(entity, entry, position, end, match = {}) {
@@ -362,7 +376,7 @@ export function createAdministrativePlaceMatcher(entries, candidates, data = {},
             ends[i] && ends[i].evidence?.entry === newer)) {
         return {matched:true, reason:'declared_full_name', administrativeId:identity?.id || null, administrativeLabel:identity?.label};
       }
-      if (entity.unassigned && match.reason === 'direct' && match.triggerTier === 'full' &&
+      if ((entity.unassigned || entity.independentAncestors) && match.reason === 'direct' && match.triggerTier === 'full' &&
           !ends[index] && !entries.slice(0,index).some((newer,i) => ends[i] || hardBoundaries.has(newer))) {
         const text = normalize(entry.text), term = text.slice(position,end);
         const exactNames = [entity.name, ...(entity.searchAliases || []), ...(entity.fullNames || []), ...(entity.personalActivationAliases || [])];
@@ -370,11 +384,13 @@ export function createAdministrativePlaceMatcher(entries, candidates, data = {},
         if (matchesName && (!isGreetingPlaceName(term) || entry.locationBoundary != null ||
             visitsGreetingPlace(text.slice(0,position),text.slice(end)))) {
           const competingAddress = fullNameSpans.some(span => span.entry === entry && span.position === position &&
-            span.end === end && span.item.id !== entity.id && !span.item.unassigned);
+            span.end === end && span.item.id !== entity.id && !span.item.unassigned && !span.item.independentAncestors);
           if (competingAddress) return {matched:false,reason:'administrative_context_ambiguous',administrativeId:null};
           return {matched:true,reason:'unassigned_place_name',administrativeId:null};
         }
       }
+      if (!identity && entity.independentAncestors && (ends[index] || ends.slice(0,index).some(Boolean)))
+        return {matched:false,reason:'independent_address_mismatch',administrativeId:null};
       if (!identity) return { matched: false, reason: 'place_administration_missing', administrativeId: null };
       if (position < travelBoundaries[index] && movedToIncompatiblePlace(index,entity) ||
         travelBoundaries.slice(0,index).some((start,i) => start && movedToIncompatiblePlace(i,entity))) {
