@@ -19,9 +19,15 @@ export function venueReferenceIds(library) {
   return [...ids];
 }
 
+export function savedShortcutIds(state) {
+  const slots=[state.extensionUi?.favorites,state.livingJapanUIPreferences?.transitFavoritePlaces?.slots];
+  return slots.filter(Array.isArray).flat().map(slot=>slot?.entityId || slot?.endpoint?.id).filter(Boolean);
+}
+
+// LJ-PLACE-REDIRECT · 只按资料包登记的转号读取，改写和还原只处理同一地点的同一项。
 export function savedNumberReferences(state) {
   const ids = new Set(), settings=state.livingJapanSettings || {}, library=state.materialLibrary || {};
-  const add=id=>{if(isOfficialPlaceNumber(id)) ids.add(id);};
+  const add=id=>{if(isOfficialPlaceNumber(id) && !Object.hasOwn(state.placeEdits?.created || {},id)) ids.add(id);};
   for (const table of [state.personalPlaces,state.placeEdits?.overrides,state.placeEdits?.created,
     state.placeBodyOverrides,state.placeProseChoices,state.placeExclusiveEntries,state.placeExclusiveOrder,library.places,settings.placeSwitches])
     for (const [id,row] of entries(table)) {
@@ -31,6 +37,7 @@ export function savedNumberReferences(state) {
   for (const table of [state.customSlots,library.bindings,state.livingJapanTextOverrides?.records,state.livingJapanTextOverrides?.orphans])
     for (const row of Object.values(table || {})) for (const key of fields) add(row?.[key]);
   for (const key of lists) for (const id of settings[key] || []) add(id);
+  for (const id of savedShortcutIds(state)) add(id);
   for (const id of venueReferenceIds(library)) add(id);
   return [...ids];
 }
@@ -77,6 +84,14 @@ export function projectSavedNumbers(state,aliases) {
     out.materialLibrary.fragments=values(library.fragments,row=>row.eventPreview?{...row,eventPreview:project(row.eventPreview)}:row);
   }
   if (state.customSlots) out.customSlots=values(state.customSlots,record);
+  const projectSlots=slots=>slots.map(slot=>{
+    if (slot?.entityId) return {...slot,entityId:target(slot.entityId)};
+    if (slot?.endpoint?.id) return {...slot,endpoint:{...slot.endpoint,id:target(slot.endpoint.id)}};
+    return slot;
+  });
+  if (Array.isArray(state.extensionUi?.favorites)) out.extensionUi={...state.extensionUi,favorites:projectSlots(state.extensionUi.favorites)};
+  const transit=state.livingJapanUIPreferences?.transitFavoritePlaces;
+  if (Array.isArray(transit?.slots)) out.livingJapanUIPreferences={...state.livingJapanUIPreferences,transitFavoritePlaces:{...transit,slots:projectSlots(transit.slots)}};
   if (settings) {
     out.livingJapanSettings={...settings};
     for (const key of lists) if (settings[key]) out.livingJapanSettings[key]=[...new Set(settings[key].map(target))];
@@ -85,4 +100,20 @@ export function projectSavedNumbers(state,aliases) {
   const texts=state.livingJapanTextOverrides;
   if (texts) out.livingJapanTextOverrides={...texts,records:values(texts.records,record),orphans:values(texts.orphans,record)};
   return out;
+}
+
+export function readPlaceState(bridge) {
+  return bridge.session?.runtime?.readPlaceData?.() || bridge.store.read();
+}
+
+export function editPlaceMarks(bridge,id,kind,update) {
+  return bridge.store.update(draft=>{
+    const settings=draft.livingJapanSettings ||= {};
+    const ids=bridge.session?.runtime?.storedPlaceIds?.(id) || [id];
+    const fields=kind==='hidden' ? ['hiddenPlaceIds'] : ['favoritePlaceIds','unfavoritedPlaceIds'];
+    if(ids.length>1) for(const key of fields) {
+      if(settings[key])settings[key]=[...new Set(settings[key].map(value=>ids.includes(value)?id:value))];
+    }
+    update(draft);
+  });
 }

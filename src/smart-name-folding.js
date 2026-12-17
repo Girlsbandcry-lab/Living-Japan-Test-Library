@@ -120,7 +120,7 @@ export function foldSmartKey(value, { stripHanKanaConnector = false, compactSpac
   return compactSpaces ? joined : joined.trim();
 }
 
-function buildAlignedProjection(rawText, { stripHanKanaConnector = false, compactSpaces = false } = {}) {
+function buildAlignedProjection(rawText, { stripHanKanaConnector = false } = {}) {
   const chars = [];
   const uStarts = [];
   const uEnds = [];
@@ -154,7 +154,7 @@ function buildAlignedProjection(rawText, { stripHanKanaConnector = false, compac
 
     if (SPACE_RE.test(ch)) {
       prevFoldedHan = '';
-      if (!compactSpaces && !prevWasSpace) {
+      if (!prevWasSpace) {
         pushMapped(' ', sOff, eOff);
         prevWasSpace = true;
       }
@@ -187,7 +187,7 @@ function buildAlignedProjection(rawText, { stripHanKanaConnector = false, compac
 
 const ASCII_WORD_RE = /[a-z0-9]/i;
 
-function collectSpansFromProjection(proj, fk, outSet) {
+function collectSpansFromProjection(proj, fk, visit) {
   if (!fk || !proj.str) return;
   let pos = proj.str.indexOf(fk);
   if (pos < 0) return;
@@ -200,20 +200,25 @@ function collectSpansFromProjection(proj, fk, outSet) {
     const leftOk = !checkLeftAscii || pos === 0 || !ASCII_WORD_RE.test(proj.str[pos - 1]);
     const rightOk = !checkRightAscii || lastIdx === proj.str.length - 1 || !ASCII_WORD_RE.test(proj.str[lastIdx + 1]);
     if (cleanStart && cleanEnd && leftOk && rightOk) {
-      const rawSlice = proj.rawText.slice(proj.starts[pos], proj.ends[lastIdx]);
-      if (rawSlice) outSet.add(rawSlice);
+      visit(proj.rawText, proj.starts[pos], proj.ends[lastIdx]);
     }
     pos = proj.str.indexOf(fk, pos + 1);
   }
+}
+
+// LJ-WHOLE-NAME-SPACE · 仅登记词自身有空格且合写后至少三个字，才接受整词紧写。
+export function compactRegisteredKey(key) {
+  if (!key.includes(' ')) return '';
+  const compact=key.replaceAll(' ','');
+  return Array.from(compact).length>=3 ? compact : '';
 }
 
 export function createSmartTextScanner(rawTexts = [], dictionaryKeys) {
   const normalizedInputs = (rawTexts || []).map(t =>
     String(t ?? '').normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g, '').toLocaleLowerCase()
   );
-  const keepProjections = normalizedInputs.map(t => buildAlignedProjection(t, { stripHanKanaConnector: false, compactSpaces: false }));
-  const dropKeProjections = normalizedInputs.map(t => buildAlignedProjection(t, { stripHanKanaConnector: true, compactSpaces: false }));
-  const compactProjections = normalizedInputs.map(t => buildAlignedProjection(t, { stripHanKanaConnector: false, compactSpaces: true }));
+  const keepProjections = normalizedInputs.map(t => buildAlignedProjection(t, { stripHanKanaConnector: false }));
+  const dropKeProjections = normalizedInputs.filter(t => /[ヶケヵ]/u.test(t)).map(t => buildAlignedProjection(t, { stripHanKanaConnector: true }));
   const cache = new Map();
 
   function matchedRawSpans(term) {
@@ -221,36 +226,36 @@ export function createSmartTextScanner(rawTexts = [], dictionaryKeys) {
     const key = term.trim();
     if (!key) return [];
     if (cache.has(key)) return cache.get(key);
+    const found = new Set();
+    visitMatches(key, (text,start,end)=>found.add(text.slice(start,end)));
+    const res = [...found];
+    cache.set(key, res);
+    return res;
+  }
 
+  function visitMatches(key, visit) {
     let fk = dictionaryKeys?.get(key);
     if (fk === undefined) {
       fk = foldSmartKey(key, { stripHanKanaConnector: false, compactSpaces: false });
       dictionaryKeys?.set(key, fk);
     }
-    if (!fk) {
-      cache.set(key, []);
-      return [];
-    }
-    const found = new Set();
+    if (!fk) return;
     for (const proj of keepProjections) {
-      collectSpansFromProjection(proj, fk, found);
+      collectSpansFromProjection(proj, fk, visit);
     }
     // Allow connector-elided DB names (e.g. 保土谷区, 市谷站, 霞关站) to match chat 保土ケ谷区 / 市ヶ谷駅 / 霞ヶ関駅,
     // while DB names that explicitly retain ヶ (e.g. 三ヶ岛) require ヶ/ケ and never false-match 三岛.
-    if (!key.includes('ヶ') && !key.includes('ケ') && !key.includes('ヵ') && Array.from(fk).length >= 3) {
+    if (dropKeProjections.length && !key.includes('ヶ') && !key.includes('ケ') && !key.includes('ヵ') && Array.from(fk).length >= 3) {
       for (const proj of dropKeProjections) {
-        collectSpansFromProjection(proj, fk, found);
+        collectSpansFromProjection(proj, fk, visit);
       }
     }
-    const fkCompact = fk.replace(/\s+/gu, '');
-    if (Array.from(fkCompact).length >= 3 && /\s/u.test(key)) {
-      for (const proj of compactProjections) {
-        collectSpansFromProjection(proj, fkCompact, found);
+    const fkCompact = compactRegisteredKey(fk);
+    if (fkCompact) {
+      for (const proj of keepProjections) {
+        collectSpansFromProjection(proj, fkCompact, visit);
       }
     }
-    const res = [...found];
-    cache.set(key, res);
-    return res;
   }
 
   function hasMatch(term) {
@@ -259,7 +264,7 @@ export function createSmartTextScanner(rawTexts = [], dictionaryKeys) {
 
   function dictionaryInitials() {
     const initials = new Set();
-    for (const projection of [...keepProjections,...dropKeProjections,...compactProjections]) {
+    for (const projection of [...keepProjections,...dropKeProjections]) {
       for (const char of projection.str) initials.add(char);
     }
     return initials;
@@ -277,9 +282,9 @@ export function createSmartTextScanner(rawTexts = [], dictionaryKeys) {
       }
     };
     const inputs = new Set(normalizedInputs);
-    for (const projection of [...keepProjections,...dropKeProjections,...compactProjections]) inputs.add(projection.str);
+    for (const projection of [...keepProjections,...dropKeProjections]) inputs.add(projection.str);
     for (const input of inputs) add(input);
     return prefixes;
   }
-  return { matchedRawSpans, hasMatch, normalizedInputs, dictionaryInitials, dictionaryPrefixes };
+  return { matchedRawSpans, hasMatch, visitMatches, normalizedInputs, dictionaryInitials, dictionaryPrefixes };
 }

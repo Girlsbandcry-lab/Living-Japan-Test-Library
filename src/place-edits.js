@@ -4,11 +4,11 @@ import { isPlaceEntityId, isShortPlaceNumber } from './place-numbers.js';
 import { isRailStation } from './station-presentation.js';
 import { METRO_POINT_CATEGORIES } from './metro-point-categories.js';
 import { MAP_POINT_CATEGORIES } from './map-point-categories.js';
-import { resolveCanonicalTypeId } from './place-taxonomy-v3.js';
+import { resolveCanonicalTypeId, canonicalPlaceTypePath } from './place-taxonomy-v3.js';
 import { spatialPlaceTypeIndex } from './spatial-place-types.js';
 import { normalizeLivingAreaBoundary, withLivingAreaParentFallback } from './living-area-draw.js';
 import { boardContainerLevel, boardContainerLabel } from './board-region-containers.js';
-import { registeredAliasesOf, storedPlaceNames, surfaceActivationNames, surfaceContextActivationNames, surfaceNameOf, usesSurfaceNames } from './place-surface-names.js';
+import { registeredSurfaceText, registeredAliasesOf, storedPlaceNames, surfaceActivationNames, surfaceContextActivationNames, surfaceNameOf, usesSurfaceNames } from './place-surface-names.js';
 
 // LJ-PERSONAL-PLACE-20261102: sparse personal fields always compose over the current builtin identity.
 const clone = value => value === undefined ? undefined : structuredClone(value);
@@ -16,13 +16,13 @@ const object = value => value !== null && typeof value === 'object' && !Array.is
 const own = (value, key) => Object.hasOwn(value || {}, key);
 const fields = ['name', 'nameSurfaceVersion', 'originalName', 'searchAliases', 'type', 'displayType', 'typeId', 'subtype', 'fullNames', 'parentId', 'parentIsNavigation', 'parentMembershipKind', 'mapStationId', 'adminNodeId', 'adminPath', 'adminNodes', 'regionCode', 'coordinates', 'boundaryGeometry', 'livingAreaSourceAdminId', 'summary', 'bindings', 'bindingRemovals','realmOverride'];
 export const PLACE_EDIT_TYPES = [...METRO_POINT_CATEGORIES, ...MAP_POINT_CATEGORIES];
-const editableRailStations = new Set(['in.transport.rail-station.mega-terminal','in.transport.rail-station.commuter-station','in.transport.rail-station.unmanned-station']);
+const editableRailStations = new Set(['IN_C000346','IN_C000347','IN_C000349']);
 export const isEditableRailStationType = id => editableRailStations.has(resolveCanonicalTypeId(id));
 const typeById = new Map(PLACE_EDIT_TYPES.map(row => [row.id, row]));
 export function livingAreaTypeRole(typeId) {
   for(let row=typeById.get(resolveCanonicalTypeId(typeId));row;row=typeById.get(row.parentId)){
-    if(row.id==='ex.living-belt.large-belt')return 'large';
-    if(row.id==='ex.living-belt.small-belt')return 'small';
+    if(row.id==='EX_C000002')return 'large';
+    if(row.id==='EX_C000005')return 'small';
   }
 }
 export const placeEditSlotId = id => 'place-edit:' + id;
@@ -41,7 +41,7 @@ export function normalizePlaceEdits(raw = {}) {
       if (Array.isArray(record.venueRefs) && record.venueRefs.length) row.venueRefs = clone(record.venueRefs);
       if (own(row, 'mapStationId') && row.mapStationId !== null && !isPlaceEntityId(row.mapStationId)) throw new Error('对应地图车站的地点编号无效');
       for (const field of ['name', 'originalName', 'type', 'displayType', 'subtype', 'summary']) if (own(row, field) && typeof row[field] !== 'string') throw new Error('地点文字资料格式无效');
-      if (own(row, 'name') && (!row.name.trim() || isPlaceholderNone(row.name))) throw new Error('请填写地点表面名');
+      if (own(row, 'name') && !registeredSurfaceText(row)) throw new Error('请填写地点表面名');
       if (own(row, 'originalName')) {
         row.originalName = isPlaceholderNone(row.originalName) ? '' : row.originalName.trim();
         if (own(row, 'name') && row.originalName === row.name.trim()) row.originalName = '';
@@ -71,6 +71,20 @@ export function normalizePlaceEdits(raw = {}) {
       result[table][id] = row;
     }
   }
+  // LJ-PILOT-MOVE-BRANCH · 下辖只保存自己的上级，行政路径随上级整支移动，旧存档读取也适用。
+  const visited=new Set();
+  const follow=id=>{
+    const row=result.created[id] || result.overrides[id];
+    if(!row || visited.has(id))return row;
+    visited.add(id);
+    const parent=row.parentId && follow(row.parentId);
+    if(parent && own(parent,'parentId') && !boardContainerLevel(parent.typeId)){
+      for(const field of ['adminNodeId','adminPath','adminNodes','regionCode'])
+        if(own(parent,field))row[field]=clone(parent[field]);
+    }
+    return row;
+  };
+  for(const id of [...Object.keys(result.created),...Object.keys(result.overrides)])follow(id);
   return result;
 }
 
@@ -88,7 +102,7 @@ export function placeEditRecord(entity, state = {}) {
 }
 
 export function placeEditPermissions(builtin, isNew = false) {
-  if(!isNew&&!builtin?.personalPlace&&!boardContainerLevel(builtin?.typeId)&&(builtin?.isAdministrative || builtin?.type==='行政区'))return {coordinates:false,structure:false,builtinStation:false,administrativeReferenceOnly:true};
+  if(!isNew&&!builtin?.personalPlace&&!boardContainerLevel(builtin?.typeId)&&(builtin?.isAdministrative || builtin?.type==='行政区'))return {coordinates:false,structure:false,builtinStation:false,administrativeReferenceOnly:true,editableAliases:!['country','county','navigation-region'].includes(builtin.kind)};
   const builtinStation = !isNew && isRailStation(builtin);
   return { coordinates: true, structure: !builtinStation, builtinStation, ...(usesSurfaceNames(builtin) ? {editableNames:true} : {}) };
 }
@@ -96,6 +110,7 @@ export function placeEditPermissions(builtin, isNew = false) {
 // LJ-PERSONAL-STATION-EDIT-20261124
 export function permitsPlaceField(permission, key) {
   if (key === 'venueRefs') return false;
+  if (permission.administrativeReferenceOnly) return key==='summary' || key==='searchAliases' && permission.editableAliases;
   if (key === 'coordinates' || key === 'boundaryGeometry') return permission.coordinates;
   if (permission.builtinStation && ['parentId','parentMembershipKind','parentIsNavigation','adminNodeId','adminPath','adminNodes','regionCode','livingAreaSourceAdminId','mapStationId','name','originalName','searchAliases','fullNames'].includes(key)) return true;
   return permission.structure || key === 'summary' || permission.editableNames && ['name','originalName','searchAliases','fullNames'].includes(key);
@@ -118,10 +133,20 @@ export function applyPlaceEdit(builtin, state = {}) {
   const record = placeEditRecord(builtin, state);
   const categories = state.spatialCategories || state.materialLibrary?.categories;
   const liveTypes = categories && spatialPlaceTypeIndex(categories).byId;
-  const sourceType = builtin.typeId || builtin.materialTypeId;
+  const sourceType = builtin.typeId || builtin.materialTypeId || builtin.classificationId || builtin.typePathIds?.at(-1);
   const liveType = liveTypes?.get(sourceType);
   if (liveType && (state.isolatedBoardRuntime || !typeById.has(sourceType) || builtin.typeId && builtin.materialTypeId && builtin.typeId !== builtin.materialTypeId)) {
     builtin = {...builtin, ...spatialTypeFields(liveType)};
+  } else if (liveType) {
+    const stored = builtin.typePathIds || canonicalPlaceTypePath(sourceType);
+    const offset = stored[0]?.startsWith('layer:') ? 1 : 0;
+    if (stored.length !== liveType.pathIds.length + offset || liveType.pathIds.some((id,i)=>id!==stored[i+offset])) {
+      builtin = {...builtin,typePathIds:['layer:'+liveType.layer,...liveType.pathIds]};
+    }
+    if (builtin.nameSurfaceVersion===1 && (builtin.displayType || builtin.type)===typeById.get(sourceType)?.label &&
+        liveType.name!==(builtin.displayType || builtin.type)) {
+      builtin={...builtin,displayType:liveType.name,...((!builtin.displayType || builtin.type===builtin.displayType) && {type:liveType.name})};
+    }
   }
   if (!record) {
     const role = !builtin.livingAreaRole && livingAreaTypeRole(builtin.typeId || builtin.materialTypeId);
@@ -130,6 +155,10 @@ export function applyPlaceEdit(builtin, state = {}) {
   const allowed = placeEditPermissions(builtin, record.isNew), patch = withLivingAreaParentFallback(record.fields,state.activeWorkPlaces);
   const applied = Object.fromEntries(Object.entries(patch).filter(([key]) => key !== 'bindings' && key !== 'bindingRemovals' && permitsPlaceField(allowed, key)));
   const result = { ...builtin, ...clone(applied), personalEdited: true, builtinStationLocked: allowed.builtinStation, ...(record.isNew ? { personalPlace: true, userCreated: true, canonicalPlace: true } : {}) };
+  if (allowed.administrativeReferenceOnly) {
+    if (own(applied,'searchAliases')) result.aliases = result.searchAliases = registeredAliasesOf(result);
+    return result;
+  }
   if (own(applied, 'type') || own(applied, 'displayType') || own(applied, 'typeId') || own(applied, 'subtype')) {
     result.displayType = result.type; delete result.typePathIds; delete result.materialTypeId; delete result.categoryCode; delete result.classificationId;
     if ((own(applied, 'type') || own(applied, 'typeId')) && !own(applied, 'subtype')) result.subtype = '';
@@ -143,19 +172,27 @@ export function applyPlaceEdit(builtin, state = {}) {
     }
     const unassigned = applied.typeId === '' && applied.type === '未分类';
     if (unassigned) delete result.livingAreaRole;
-    const spatial = !level && !unassigned && (applied.typeId ? liveTypes?.get(applied.typeId)
-      : applied.type && categories ? spatialPlaceTypeIndex(categories).rows.find(row => row.name === applied.type) : liveTypes?.get(result.typeId));
-    const selected = spatial || !level && !unassigned && !state.isolatedBoardRuntime && (typeById.get(applied.typeId) || typeById.get(resolveCanonicalTypeId(applied.typeId)) || PLACE_EDIT_TYPES.find(row => row.label === result.type));
+    const currentId=applied.typeId || sourceType;
+    const current=liveTypes?.get(currentId);
+    const byName=(rows,name)=>{
+      const matches=rows.filter(row=>(row.name || row.label)===name);
+      return matches.find(row=>row.id===currentId) || (matches.length===1 ? matches[0] : undefined);
+    };
+    const spatial=!level && !unassigned && (!applied.typeId && applied.type && categories
+      ? byName(spatialPlaceTypeIndex(categories).rows,applied.type) || current : current);
+    const selected = spatial || !level && !unassigned && !state.isolatedBoardRuntime &&
+      (typeById.get(applied.typeId) || typeById.get(resolveCanonicalTypeId(applied.typeId)) ||
+        !applied.typeId && (byName(PLACE_EDIT_TYPES,result.type) || typeById.get(currentId)));
     if (selected) {
       result.typeId = selected.id; result.materialTypeId = selected.id; result.type = selected.label; result.displayType = selected.label;
       const role=livingAreaTypeRole(selected.id);
       if(role)result.livingAreaRole=role;
       else if(own(applied,'type') || own(applied,'typeId'))delete result.livingAreaRole;
       if (spatial) Object.assign(result, spatialTypeFields(spatial));
-      else if (selected.id.includes('.')) {
-        const path = [], seen = new Set(); let current = selected;
-        while (current && !seen.has(current.id)) { seen.add(current.id); path.unshift(current.id); current = typeById.get(current.parentId); }
-        result.typePathIds = ['layer:' + (selected.layer || selected.id.slice(0, 2).toUpperCase()), ...path];
+      else if (selected.layer === 'IN' || selected.layer === 'EX') {
+        result.typePathIds = ['layer:' + selected.layer, ...canonicalPlaceTypePath(selected.id)];
+        result.classificationId = selected.id;
+        result.categoryCode = selected.prefix;
       } else result.categoryCode = selected.id;
     }
   }
@@ -231,7 +268,7 @@ export function placeEditCategorySignature(categories) {
 
 export function placeEditValues(entity = {}) {
   const parentId = entity.parentId ?? entity.parents?.[0]?.id ?? entity.related?.find(edge => edge.kind === 'within')?.id ?? entity.adminNodeId ?? entity.adminPath?.at(-1) ?? null;
-  const names = usesSurfaceNames(entity)
+  const names = usesSurfaceNames(entity) || entity.isAdministrative && Array.isArray(entity.searchAliases)
     ? { nameSurfaceVersion: 1, name: entity.name || '', originalName: entity.originalName || '', searchAliases: registeredAliasesOf(entity), fullNames: storedPlaceNames(entity) }
     : { name: entity.name || entity.label || '', fullNames: clone(entity.personalFullTriggers || entity.fullNames || [entity.activationName || entity.name].filter(Boolean)) };
   return { ...names, type: entity.type || '具名地点', typeId: resolveCanonicalTypeId(entity.typeId || entity.typePathIds?.at(-1) || entity.materialTypeId) || entity.typeId || entity.typePathIds?.at(-1) || entity.materialTypeId || entity.categoryCode || '', subtype: entity.subtype || '',
@@ -255,6 +292,11 @@ export function applyPlaceEditsToData(data, container = {}) {
   const activeWorkPlaces = new Set(Object.values(contexts.rows).filter(row=>!row.personalPlace && !row.userCreated).map(row=>row.id));
   const editState = {placeEdits:data.placeEdits, activeWorkPlaces, spatialCategories:data.materialLibrary?.categories, isolatedBoardRuntime:data.isolatedBoardRuntime};
   for (const [id, row] of Object.entries(contexts.rows)) contexts.rows[id] = applyPlaceEdit(row, editState);
+  // LJ-ADMIN-EDITS · 场景、储备和聊天都取本次编辑后的行政表。空列表也覆盖包内别名。
+  for (const [id, patch] of Object.entries(data.placeEdits.overrides)) {
+    const node=contexts.adminNodes?.[id];
+    if (node && own(patch,'searchAliases')) contexts.adminNodes[id]=applyPlaceEdit({...node,isAdministrative:true},editState);
+  }
   for (const [id, patch] of Object.entries({ ...data.placeEdits.overrides, ...data.placeEdits.created })) {
     const rowId = id, row = contexts.rows[id];
     if (!row || !own(patch, 'parentId') || !permitsPlaceField(placeEditPermissions(row, own(data.placeEdits.created, id)), 'parentId')) continue;

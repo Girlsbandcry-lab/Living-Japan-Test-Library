@@ -52,7 +52,7 @@ export function mountQuickControls(menu, {
   }
   menu.classList.add('lj-quick-controls');
   menu.setAttribute('role', 'menu');
-  menu.setAttribute('aria-label', 'Living Japan 快捷开关');
+  menu.setAttribute('aria-label', '活点地图 快捷开关');
   const make = (tag, className, text) => {
     const node = doc.createElement(tag);
     if (className) node.className = className;
@@ -88,7 +88,7 @@ export function mountQuickControls(menu, {
     const head = make('div', 'lj-entry-head');
     const copy = make('div', 'lj-entry-head-copy');
     subtitle = make('div', 'lj-entry-menu-note');
-    copy.append(make('div', 'lj-entry-menu-title', 'Living Japan'), subtitle);
+    copy.append(make('div', 'lj-entry-menu-title', '活点地图'), subtitle);
     const modes = group('lj-entry-mode-choices', '界面模式');
     for (const [id, label] of [['simple', '用户'], ['author', '作者']]) {
       const row = makeButton('lj-entry-mode-choice', 'menuitemradio', label);
@@ -183,7 +183,7 @@ export function mountQuickControls(menu, {
     castSectionTitle, castModeChoices, macroSwitchRow);
   if (openCastBtn) menu.append(openCastBtn);
   if (host) {
-    openPanel = makeButton('lj-entry-open-panel', 'menuitem', '打开 Living Japan 面板');
+    openPanel = makeButton('lj-entry-open-panel', 'menuitem', '打开活点地图 面板');
     menu.append(openPanel);
   }
   const errorNote = make('div', 'lj-entry-error');

@@ -93,6 +93,11 @@ function matchesPath(path,parts) {
   return i===parts.length;
 }
 
+export function localVenueAnchors(rule,name) {
+  if(!name || !rule.names?.includes(name) || rule.anchors?.includes(name))return [];
+  return (rule.anchors || []).filter(n=>n && !rule.areaNames?.includes(n));
+}
+
 export function lookupVenue(data,rule={},name='',owner) {
   const place=Boolean(name);
   const id=place?linkedVenueId(rule,name):rule.areaId;
@@ -101,19 +106,30 @@ export function lookupVenue(data,rule={},name='',owner) {
     const row=venueRow(data,id);
     return {id,status:row?'linked':'missing',row,candidates:row?[row]:[]};
   }
+  const anchors=localVenueAnchors(rule,name);
+  if(anchors.length===1) {
+    const main=lookupVenue(data,rule,anchors[0],owner);
+    if(main.id)return main;
+  }
   const parts=(rule.area || []).map(venueKey);
   const key=place?venueKey(name):parts.at(-1);
   if (!key) return {status:'pending',candidates:[]};
   const {lookup,regions}=directory(data);
-  const candidates=[];
+  const primary=[],aliases=[];
   for(const row of lookup.get(key) || []) {
     if (place===regions.has(row.id) || !withinOwner(data,row,owner)) continue;
     const path=venueLine(data,row);
     if (place && rule.areaId ? !path.some(node=>node.id===rule.areaId) : !matchesPath(path,parts)) continue;
-    candidates.push(row);
+    (venueKey(surfaceNameOf(row))===key?primary:aliases).push(row);
   }
+  const candidates=primary.concat(aliases);
   if(candidates.length!==1)return {status:candidates.length?'ambiguous':'pending',candidates};
   const [row]=candidates;
+  // 同组有多个主名且已有落点时，未指明归属的简称不能再自动增挂另一家。
+  if(anchors.length>1) {
+    const targets=anchors.map(n=>lookupVenue(data,rule,n,owner).id).filter(Boolean);
+    if(targets.length && !targets.includes(row.id))return {status:'pending',candidates};
+  }
   return {status:'linked',row,id:row.id,candidates};
 }
 

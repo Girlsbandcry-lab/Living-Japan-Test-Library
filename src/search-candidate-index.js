@@ -1,4 +1,5 @@
 import { packSha256 } from './region-pack-resources.js';
+import {matchesWholeField} from './search-text.js';
 
 export async function searchPresentationKey({stationNames = {}, placeMetadata = {}, metroNames = {}} = {}) {
   return packSha256(new TextEncoder().encode(JSON.stringify([stationNames, placeMetadata, metroNames])));
@@ -71,7 +72,7 @@ export function createSearchCandidateLookup({spec, read, lightParts, presentatio
     return loading.get(shard.path);
   }
 
-async function lookup(tokens, {signal, paths, expandedFields = false, tokenCoverage} = {}) {
+async function lookup(tokens, {signal, paths, expandedFields = false, tokenCoverage,manual=false} = {}) {
     const result = new Map();
     if (spec?.version !== 1 || !Array.isArray(spec.parts) || !tokens.length ||
         tokens.some(token => token.length > 256)) return result;
@@ -93,12 +94,12 @@ async function lookup(tokens, {signal, paths, expandedFields = false, tokenCover
       if (!wanted.length) continue;
       let data;
       try { data = await load(shard); } catch (error) {
-        check(signal); console.warn('[Living Japan] 搜索分片未能读取，改用原地区目录。', shard.path, error);
+        check(signal); console.warn('[活点地图] 搜索分片未能读取，改用原地区目录。', shard.path, error);
         continue;
       }
       check(signal);
       const tests = new Map();
-      const suffixByToken = expandedFields ? tokens.map(token=>
+      const suffixByToken = expandedFields && !manual ? tokens.map(token=>
         Array.from({length:token.length-1}, (_,i)=>separator+token.slice(i+1))) : [];
       for (const descriptor of wanted) {
         const part = data.byPath.get(descriptor.path);
@@ -110,7 +111,10 @@ async function lookup(tokens, {signal, paths, expandedFields = false, tokenCover
           const group = part.contextIds[row];
           if (typeof part.own[row] !== 'string' || !Number.isInteger(group) || typeof data.contexts[group] !== 'string') { valid = false; break; }
           const own=part.own[row];
-          if(expandedFields){
+          if(manual){
+            if(tokens.some(token=>own.includes(token) || own.includes(' ') &&
+              own.split(separator).some(field=>matchesWholeField(field,token))))hits.add(row);
+          }else if(expandedFields){
             let matched=false;
             for(let i=0;i<tokens.length;i++){
               if(own.includes(tokens[i]) || suffixByToken[i].some(s=>own.includes(s))){

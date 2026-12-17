@@ -1,7 +1,7 @@
 import {parseAdvancedFields} from './sub-api-advanced-fields.js';
 import {portableExtraBody, publicSubApiUrl} from './sub-api-options-backup.js';
 
-const storageKey = 'living_japan_sub_api_private_fields_v1';
+const storageKey = 'huodian_map_sub_api_private_fields_v1';
 let memory = {};
 const own = (object,key) => Object.hasOwn(object,key);
 const idOf = preset => String(preset?.id || preset?.presetId || 'custom_default');

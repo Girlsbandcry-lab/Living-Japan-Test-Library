@@ -87,7 +87,7 @@ export function createFloatingMapPreferences(transport) {
   }
   function publish(key) {
     for (const listener of listeners) {
-      try { listener(key); } catch (error) { console.error('[Living Japan] 界面偏好刷新失败', error); }
+      try { listener(key); } catch (error) { console.error('[活点地图] 界面偏好刷新失败', error); }
     }
   }
   const getKeepBirdWithPanel = () => saved.keepBirdWithPanel === true;

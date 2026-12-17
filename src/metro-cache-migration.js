@@ -2,6 +2,10 @@
 export const PLACE_CACHE_FORMAT = '20261211.35';
 export const LEGACY_CACHE_MARK = '\u0000metro-cache-' + PLACE_CACHE_FORMAT;
 const browserUpgradeVersion = PLACE_CACHE_FORMAT + '.1';
+// HD-BROWSER-STORAGE · 读取、更新和卸载共用本版库名，旧版浏览器存储原样保留。
+export const COMPOSITION_DATABASE = 'huodian-map-compositions';
+export const WORKER_READ_DATABASE = 'huodian-map-worker-reads';
+const cleanupKey = 'huodian_map_browser_cleanup_version';
 
 function writeStore(database, table, keyPath, change) {
   return new Promise((resolve, reject) => {
@@ -19,8 +23,8 @@ function writeStore(database, table, keyPath, change) {
 }
 
 const writes = [
-  ['living-japan-compositions','maps',null],
-  ['living-japan-worker-reads','answers',['identity','key']],
+  [COMPOSITION_DATABASE,'maps',null],
+  [WORKER_READ_DATABASE,'answers',['identity','key']],
 ];
 export async function clearLegacyMetroCaches() {
   const results = await Promise.allSettled(writes.map(([database,table,keyPath]) => writeStore(database,table,keyPath,store => {
@@ -57,15 +61,14 @@ export async function releaseUninstalledRegionCaches() {
   ]);
   const done = results.every(result=>result.status === 'fulfilled');
   if (!done) {
-    try { globalThis.localStorage?.setItem('living_japan_browser_cleanup_version',PLACE_CACHE_FORMAT); } catch {}
+    try { globalThis.localStorage?.setItem(cleanupKey,PLACE_CACHE_FORMAT); } catch {}
   }
   return done;
 }
 
 export async function upgradeBrowserCaches(storage, readRegionRegistry) {
-  const key = 'living_japan_browser_cleanup_version';
   let previous;
-  try { previous = storage?.getItem(key); } catch { storage = null; }
+  try { previous = storage?.getItem(cleanupKey); } catch { storage = null; }
   if (previous === browserUpgradeVersion) return;
   let complete = await clearLegacyMetroCaches();
   if (complete && previous === PLACE_CACHE_FORMAT && readRegionRegistry) {
@@ -73,7 +76,7 @@ export async function upgradeBrowserCaches(storage, readRegionRegistry) {
     if (!hasInstalledRegion(registry)) complete = await releaseUninstalledRegionCaches();
   }
   try {
-    for (const id of ['living_japan_wb_quick_tags_v2','living_japan_worldbook_categories_v3']) storage?.removeItem(id);
-    if (complete) storage?.setItem(key,browserUpgradeVersion);
+    for (const id of ['huodian_map_wb_quick_tags_v2','huodian_map_worldbook_categories_v3']) storage?.removeItem(id);
+    if (complete) storage?.setItem(cleanupKey,browserUpgradeVersion);
   } catch { /* The next permitted browser session retries. */ }
 }

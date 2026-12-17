@@ -1,5 +1,8 @@
-import {resolveWorldCalendar,registeredWorldCalendars,usesCalendar,lightCalendarTargets} from './world-calendar.js';
+import {calendarWeather,weatherCalendar} from './gregorian-preset.js';
+import {calendarNumberConflict,recordScopeNumber,rememberScopeNumbers,numberedScopeId} from './scope-numbers.js';
+import {resolveWorldCalendar,registeredWorldCalendars,usesCalendar,lightCalendarTargets,calendarNumbers,calendarReference,movedWeekday,calendarWeekProblem} from './world-calendar.js';
 import {calendarScopePath} from './calendar-scopes.js';
+import {calendarScopeConflict} from './region-groups.js';
 import {calendarSeasons,seasonConditionMonths} from './calendar-seasons.js';
 import {calendarSeasonKey} from './realm-daylight.js';
 import {retainPersonalMaterialCalendars} from './material-library.js';
@@ -16,10 +19,17 @@ function bindings(raw){
     .filter(r=>r && !r.worldCalendar).map(ruleKey).filter(Boolean));
 }
 
-export function releaseUnusedCalendars(raw){
+export function releaseUnusedCalendars(raw,placeEntries){
   if(!raw?.calendarByRealm)return;
   const referenced=bindings(raw);
+  for(const entries of rows(placeEntries))for(const entry of entries)if(!entry.withdrawn && entry.realmId)referenced.add(entry.realmId);
   for(const item of [...rows(raw.fragments),...rows(raw.categories)])if(item.realmId)referenced.add(item.realmId);
+  for(const category of rows(raw.categories))for(const rule of rows(category.subjectRules))
+    if(rule.realmId)referenced.add(rule.realmId);
+  for(const ref of referenced) {
+    const key=calendarReference({materialLibrary:raw},ref);
+    if(key)referenced.add(key);
+  }
   for(const id of Object.keys(raw.calendarByRealm))if(!referenced.has(id))delete raw.calendarByRealm[id];
   if(!Object.keys(raw.calendarByRealm).length)delete raw.calendarByRealm;
 }
@@ -38,8 +48,17 @@ function visitConditions(row,oldSpec,spec,report,changedSeason){
     if(day>target.days && day<=old.days)report(old.name+'第 '+day+' 日超出新的 '+target.days+' 天');
     return target.index;
   }
+  function weekday(index){
+    if(['none','ten_day_xun'].includes(spec.weekMode))return index;
+    const target=movedWeekday(index,oldSpec,spec);
+    if(target>=0)return target;
+    const old=oldSpec.weekNames?.[index];
+    report('仍在用'+(old?'「'+old+'」':'第 '+(index+1)+' 个循环日')+'，请先改条件');
+    return index;
+  }
   function point(p){
     if(p?.month)p.month=month(p.month,p.day);
+    if(Number.isInteger(p?.weekday))p.weekday=weekday(p.weekday);
   }
   function range(calendar){
     point(calendar?.start);point(calendar?.end);
@@ -71,21 +90,13 @@ function visitConditions(row,oldSpec,spec,report,changedSeason){
       const next=month(m,d);
       if(next!==m)c[key]=pad(next)+'-'+pad(d);
     }
-    for(const [field,collection] of [['weatherTypes','customWeathers'],['periodIds','customPeriods']]){
+    for(const [field,collection] of [['weatherTypes','customWeathers'],['excludedWeatherTypes','customWeathers'],['periodIds','customPeriods']]){
       for(const key of c[field] || []){
         const old=oldSpec[collection]?.find(m=>m.id===key);
         if(old && !spec[collection]?.some(m=>m.id===key))report('仍在用「'+old.name+'」，请先改条件');
       }
     }
-    if(c.weekdays?.length && spec.weekMode==='custom_cycle'){
-      c.weekdays=c.weekdays.map(i=>{
-        const old=oldSpec.weekMode==='custom_cycle' && oldSpec.weekNames?.[i];
-        if(old && spec.weekNames.includes(old))return spec.weekNames.indexOf(old);
-        if(i>=spec.weekNames.length || old && spec.weekNames.length!==oldSpec.weekNames.length)
-          report('仍在用'+(old?'「'+old+'」':'第 '+(i+1)+' 个循环日')+'，请先改条件');
-        return i;
-      });
-    }
+    if(c.weekdays?.length)c.weekdays=c.weekdays.map(weekday);
   }
   condition(row.conditions);
   condition(row.subjectConditions);
@@ -102,18 +113,22 @@ function visitConditions(row,oldSpec,spec,report,changedSeason){
 export function prepareCalendarChange(data,raw={},next,personal={}){
   const problems=new Set(),affected=new Set(),notes=new Set();
   let placeExclusiveEntries;
+  const originalId=ref=>calendarReference(data,ref) || ref;
+  for(const rule of [next.boardRealmOverride,...rows(next.regions).map(row=>row.realmOverride)]){
+    if(rule?.realmId && !rule.worldCalendar && numberedScopeId(rule.realmId))
+      rule.realmId=originalId(rule.realmId);
+  }
   function inspect(oldSpec,spec,key,scope){
     const linked=bindings(next).has(key);
     const old=oldSpec || {};
-    if(linked || next.calendarByRealm?.[key]){
-      (next.calendarByRealm ||= {})[key]=structuredClone(spec || old);
-    }
+    // 先按原历法核对变动，最后由 releaseUnusedCalendars 统一按尚存引用取舍。
+    (next.calendarByRealm ||= {})[key]=structuredClone(spec || old);
     if(!spec && linked)notes.add('其他地区继续共用原历法');
     const scan=(row,name,local)=>{
-      if(!usesCalendar(row,old))return;
+      if(!usesCalendar(row) && !row.eventPreview?.weatherTypes?.length)return;
       const owner=row.realmId || data.materialLibrary?.fragments?.[row.id]?.realmId ||
         data.materialLibrary?.categories?.[row.categoryId]?.realmId || local.realmId;
-      if(owner!==key)return;
+      if(originalId(owner)!==key)return;
       if(!spec){
         if(row.realmId || row.categoryId && data.materialLibrary?.fragments?.[row.id]?.realmId) {
           affected.add(name);
@@ -140,19 +155,23 @@ export function prepareCalendarChange(data,raw={},next,personal={}){
       }
     };
     const board=resolveWorldCalendar(data);
-    for(const row of rows(next.categories))scan(row,row.name || data.materialLibrary?.categories?.[row.id]?.name || '分类',board);
+    for(const row of rows(next.categories)){
+      const name=row.name || data.materialLibrary?.categories?.[row.id]?.name || '分类';
+      scan(row,name,board);
+      for(const rule of rows(row.subjectRules))scan(rule,name,board);
+    }
     for(const row of rows(next.fragments)){
       const source=data.materialLibrary?.fragments?.[row.id];
       const local=row.realmId || source?.realmId ? board : resolveWorldCalendar(data,source?.regionId || row.regionId);
-      const name=row.sliceLabel || row.title || source?.title || row.subjectName || '词条';
+      const label=row.sliceLabel ?? (row.title && row.title!==source?.title ? row.title : source?.sliceLabel ?? row.title ?? source?.title);
+      const name=label || row.subjectName || source?.subjectName || data.materialLibrary?.categories?.[source?.categoryId || row.categoryId]?.name || '词条';
       scan(row,name,local);
     }
     if(personal.placeExclusiveEntries){
       placeExclusiveEntries ||= structuredClone(personal.placeExclusiveEntries);
       for(const [id,entries] of Object.entries(placeExclusiveEntries)){
         const local=resolveWorldCalendar(data,id);
-        if(local.realmId!==key)continue;
-        for(const row of entries)if(!row.withdrawn)scan(row,calendarScopePath(data,id)+' · '+(row.title || '地点专属片'),local);
+        for(const row of entries)if(!row.withdrawn && originalId(row.realmId || local.realmId)===key)scan(row,calendarScopePath(data,id)+' · '+(row.title || '地点专属片'),local);
       }
     }
   }
@@ -163,42 +182,71 @@ export function prepareCalendarChange(data,raw={},next,personal={}){
     regions[id]={...regions[id],...next.regions?.[id],id,realmOverride:ruleAt(next,id)};
   const updated={...data,materialLibrary:{...data.materialLibrary,regions,boardRealmOverride:next.boardRealmOverride,
     calendarByRealm:next.calendarByRealm}};
+  const conflict=calendarScopeConflict(data,updated,changed);
+  if(conflict)problems.add(conflict);
   if(changed.some(id=>{
     const a=ruleAt(raw,id),b=ruleAt(next,id);
     return ruleKey(a)!==ruleKey(b) || !same(a?.worldCalendar,b?.worldCalendar);
-  }))retainPersonalMaterialCalendars(next,data,updated);
+  })){
+    retainPersonalMaterialCalendars(next,data,updated);
+    for(const [id,entries] of Object.entries(personal.placeExclusiveEntries || {})){
+      const unbound=row=>!row.withdrawn && !row.realmId && usesCalendar(row);
+      if(!entries.some(unbound))continue;
+      const old=resolveWorldCalendar(data,id);
+      if(old.missingCalendar || old.calendarConflicts?.length || old.realmId===resolveWorldCalendar(updated,id).realmId ||
+        !registeredWorldCalendars(data).has(old.realmId))continue;
+      placeExclusiveEntries ||= structuredClone(personal.placeExclusiveEntries);
+      for(const row of placeExclusiveEntries[id])if(unbound(row))row.realmId=old.realmId;
+    }
+  }
   for(const id of changed){
     const before=ruleAt(raw,id),after=ruleAt(next,id);
     const oldSpec=namedSpec(before),spec=namedSpec(after);
+    const weekProblem=calendarWeekProblem(spec);
+    if(weekProblem){problems.add(weekProblem);continue;}
     const key=ruleKey(before) || resolveWorldCalendar(data,id || null).realmId;
     const target=ruleKey(after) || 'gregorian';
     if(oldSpec && key!=='gregorian' && !same(oldSpec,spec))inspect(oldSpec,key===target?spec:null,key,id);
     if(spec && target!=='gregorian'){
+      if(calendarNumberConflict(target,spec))
+        problems.add('历法编号与定义不一致，请重新选择原历法。');
+      recordScopeNumber(next,target);
       const existing=rows(next.regions).find(row=>row.id!==id && namedSpec(row.realmOverride) && ruleKey(row.realmOverride)===target);
       if(existing || id && namedSpec(next.boardRealmOverride) && ruleKey(next.boardRealmOverride)===target)
         problems.add('已有其他地区使用相同标识。请选共用历法，或留空自动生成。');
       const kept=registeredWorldCalendars(data).get(target);
-      if(kept && !oldSpec && !same(kept,spec))inspect(kept,spec,target,id);
+      if(kept && (!oldSpec || key!==target) && !same(kept,spec))inspect(kept,spec,target,id);
       if(next.calendarByRealm?.[target])next.calendarByRealm[target]=structuredClone(spec);
     }
   }
-  releaseUnusedCalendars(next);
-  const lightScopes=[...ids].filter(id=>ruleAt(next,id)?.daylightRules?.length);
-  const seasonalPlaces=Object.entries(personal.placeExclusiveEntries || {}).filter(([,entries])=>
-    entries.some(row=>!row.withdrawn && !row.realmId && row.conditions?.seasons?.length));
-  if(lightScopes.length || seasonalPlaces.length){
+  if(changed.length){
     updated.materialLibrary.calendarByRealm=next.calendarByRealm;
-    for(const [id,entries] of seasonalPlaces){
+    rememberScopeNumbers(next,calendarNumbers(updated));
+  }
+  releaseUnusedCalendars(next,placeExclusiveEntries || personal.placeExclusiveEntries);
+  const lightScopes=[...ids].filter(id=>ruleAt(next,id)?.daylightRules?.length);
+  const localPlaces=Object.entries(personal.placeExclusiveEntries || {}).filter(([,entries])=>
+    entries.some(row=>!row.withdrawn && !row.realmId && (row.conditions?.seasons?.length ||
+      row.conditions?.weatherTypes?.length || row.conditions?.excludedWeatherTypes?.length)));
+  if(lightScopes.length || localPlaces.length){
+    updated.materialLibrary.calendarByRealm=next.calendarByRealm;
+    for(const [id,entries] of localPlaces){
       const old=resolveWorldCalendar(data,id),local=resolveWorldCalendar(updated,id);
       if(old.realmId===local.realmId)continue;
       const before=calendarSeasons(old.calendarSpec),after=calendarSeasons(local.calendarSpec);
       for(const row of entries){
         const c=row.conditions;
-        if(row.withdrawn || row.realmId || !c?.seasons?.length)continue;
+        if(row.withdrawn || row.realmId || !c)continue;
+        const notice=reason=>problems.add(calendarScopePath(data,id)+' · '+(row.title || '地点专属片')+' · '+reason+'，请先改条件');
+        for(const key of [...(c.weatherTypes || []),...(c.excludedWeatherTypes || [])]){
+          const weather=calendarWeather(key,weatherCalendar(old)),target=calendarWeather(key,weatherCalendar(local));
+          if(weather && (target?.id!==weather.id || target?.name!==weather.name))
+            notice('新历法没有对应的「'+weather.name+'」');
+        }
+        if(!c.seasons?.length)continue;
         const missing=before.find(s=>c.seasons.includes(s.id) && !after.some(t=>s.id===t.id));
-        const reason=missing?'新历法没有「'+missing.name+'」':
-          seasonConditionMonths(c,local.calendarSpec)?.length===0?'所选月份与季节不再重叠':'';
-        if(reason)problems.add(calendarScopePath(data,id)+' · '+(row.title || '地点专属片')+' · '+reason+'，请先改条件');
+        if(missing)notice('新历法没有「'+missing.name+'」');
+        else if(seasonConditionMonths(c,local.calendarSpec)?.length===0)notice('所选月份与季节不再重叠');
       }
     }
     for(const id of lightScopes){

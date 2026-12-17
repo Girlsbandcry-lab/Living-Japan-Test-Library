@@ -1,11 +1,19 @@
+import { spatialCategoryId } from './legacy-spatial-ids.js';
+import { canonicalPlaceTypeNode, canonicalPlaceTypePath } from './place-taxonomy-v3.js';
 import { normalizeSearchText } from './search-text.js';
 import { spatialPlaceTypeIndex } from './spatial-place-types.js';
 
 // LJ-METRO-CATEGORY-SEARCH: explicit type queries read only the requested category's lists.
-export function placeCategoryPath(row) {
+export function placeCategoryPath(row, directory) {
   const path = (row.typePathIds || []).filter(id => !id.startsWith('layer:'));
-  if (path.length) return path;
-  if (row.typeId) return [row.typeId];
+  const id = spatialCategoryId(path.at(-1) || row.typeId || row.materialTypeId || row.classificationId);
+  const current = directory?.get(id)?.pathIds;
+  if (current) return current;
+  if (path.length > 1) return path.map(spatialCategoryId);
+  if (id) {
+    const parents = canonicalPlaceTypePath(id);
+    return parents.length ? parents : [id];
+  }
   const type = row.displayType || row.type;
   return type ? ['type:' + type] : [];
 }
@@ -14,10 +22,22 @@ export function placeCategoryPath(row) {
 export function placeCategoryChoices(index, current) {
   const spec = index?.canonicalPlaces;
   const base = spec?.categorySearchIndex?.categories || spec?.categories || [];
-  if (!current) return base;
-  const rows = new Map(base.map(item => [item.id, item]));
-  for (const {id,name} of spatialPlaceTypeIndex(current).rows) {
-    if (rows.get(id)?.name !== name) rows.set(id, {id,name});
+  const rows = new Map();
+  for (const item of base) {
+    const id = spatialCategoryId(item.id);
+    if (item.id !== id && rows.has(id)) continue;
+    const parentId = spatialCategoryId(item.parentId);
+    const label=canonicalPlaceTypeNode(id)?.name;
+    if (label && label!==item.name) rows.set(id,{id,name:label,parentId});
+    else rows.set(id, item.id === id && item.parentId === parentId ? item : {...item,id,...(parentId && {parentId})});
+  }
+  for (const {id,name,parentId,pathIds} of spatialPlaceTypeIndex(current).rows) {
+    const previous = rows.get(id);
+    const original = canonicalPlaceTypePath(id);
+    const moved = original.length !== pathIds.length || pathIds.some((key,i) => original[i] !== key);
+    if (previous?.name !== name || moved) {
+      rows.set(id,{...(previous?.name === name && previous),id,name,parentId,...(moved && {pathIds})});
+    }
   }
   return [...rows.values()];
 }
@@ -45,5 +65,5 @@ export function packCategoryItem(row, name) {
 export function unpackCategoryItem(tuple, part) {
   const [id, name, type, kind, adminNodeId, coordinates, extra] = tuple;
   return { ...extra, id, name, type, displayType: type, kind, adminNodeId, coordinates,
-    nameSurfaceVersion: 1, regionCode: part.regionCodes[0], typePathIds: part.typePathIds };
+    nameSurfaceVersion: 1, regionCode: part.regionCodes[0], typePathIds: part.typePathIds?.map(spatialCategoryId) };
 }

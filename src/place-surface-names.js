@@ -1,4 +1,5 @@
-import { cleanNameList, isPlaceholderNone } from './smart-name-folding.js';
+import { cleanNameList, createSmartTextScanner, isPlaceholderNone } from './smart-name-folding.js';
+import { matchesWholeField, normalizeSearchText } from './search-text.js';
 import { isSpatialPlace } from './place-admin-context.js';
 
 // LJ-METRO-SURFACE-NAMES: lean surface names + dual search/activation famous aliases + additive personal fullNames; originalName never searches or activates.
@@ -11,8 +12,15 @@ const cleanText = value => {
 };
 const key = value => cleanText(value).normalize('NFKC').toLocaleLowerCase().replace(/\s+/gu, ' ');
 
+// LJ-PILOT-LITERAL-NAME · 登记的单字店名「無」和空容器、原名、别名中的占位符分开。
+export function registeredSurfaceText(entity) {
+  const value=text(entity?.name);
+  if(value==='無' && usesSurfaceNames(entity) && (!entity.kind || entity.kind==='poi' || entity.kind==='content_object') &&
+    !entity.livingAreaRole && !entity.hasChildren && !entity.childCount)return value;
+  return cleanText(value);
+}
 export function surfaceNameOf(entity) {
-  return cleanText(entity?.name) || cleanText(entity?.label);
+  return registeredSurfaceText(entity) || cleanText(entity?.label);
 }
 
 export function registeredAliasesOf(entity) {
@@ -24,6 +32,15 @@ export function registeredAliasesOf(entity) {
     seen.add(normalized);
     return [name];
   });
+}
+
+// LJ-NAME-TIER · 整词范围和登记来源分开。别名也保护完整字串，但不能代替它自己的上级。
+export function matchesRegisteredAlias(entity, term) {
+  if (!term || !entity?.searchAliases?.length) return false;
+  const word = normalizeSearchText(term);
+  const matches = name => matchesWholeField(normalizeSearchText(name),word);
+  return Boolean(word) && !matches(surfaceNameOf(entity)) &&
+    registeredAliasesOf(entity).some(matches) && !declaredPlaceNames(entity).some(matches);
 }
 
 const uniqueNames = names => [...new Set(names.map(cleanText).filter(Boolean))];
@@ -53,6 +70,49 @@ export function surfaceContextActivationNames(entity) {
 export function completePlaceNames(entity) {
   // Surface name always remains active; custom fullNames (personalActivationAliases) and famous searchAliases add onto it.
   return uniqueNames([surfaceNameOf(entity), ...registeredActivationNames(entity), ...surfaceContextActivationNames(entity)]);
+}
+
+// LJ-PILOT-JOINED-ADDRESS · 连写只在地点栏内按真实父子拆词；普通检索仍保留英文词界。
+const joinText=value=>value.normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/gu,'').toLocaleLowerCase();
+export function placeRecallScanner(texts,joined=false) {
+  const scanner=createSmartTextScanner(texts || []);
+  if (!joined) return scanner;
+  return {...scanner,hasMatch:term=>scanner.hasMatch(term) ||
+    Boolean(term && scanner.normalizedInputs.some(line=>line.includes(joinText(term))))};
+}
+
+function addressParents(row) {
+  return [...directSpaceParentIds(row),...(row.activationParentIds || []),...(row.independentAncestors || []),row.parentId];
+}
+export function joinedAddressTerms(value,rows,parentsOf=addressParents) {
+  const joined=new Map();
+  if (!value) return joined;
+  const text=joinText(value);
+  if (!/[a-z0-9]{2}/u.test(text)) return joined;
+  const spans=[];
+  for (const row of rows) {
+    for (const name of completePlaceNames(row)) {
+      const term=joinText(name);
+      if (!term || !/^[a-z0-9]|[a-z0-9]$/u.test(term)) continue;
+      for (let start=text.indexOf(term);start>=0;start=text.indexOf(term,start+1)) {
+        const end=start+term.length;
+        const left=/[a-z0-9]/u.test(term[0]) && /[a-z0-9]/u.test(text[start-1] || '');
+        const right=/[a-z0-9]/u.test(term.at(-1)) && /[a-z0-9]/u.test(text[end] || '');
+        if (left || right) spans.push({id:row.id,term,start,end,left,right,parents:new Set(parentsOf(row))});
+      }
+    }
+  }
+  // Both ends of a joined sequence must belong to whole words, even on three or more levels.
+  const connects=(p,c)=>p.end===c.start && p.id!==c.id && c.parents.has(p.id);
+  spans.sort((a,b)=>a.start-b.start);
+  for(const hit of spans) hit.startOK=!hit.left || spans.some(p=>p.startOK && connects(p,hit));
+  for(const hit of spans.reverse()){
+    hit.endOK=!hit.right || spans.some(c=>c.endOK && connects(hit,c));
+    if (!hit.startOK || !hit.endOK) continue;
+    if (!joined.has(hit.id)) joined.set(hit.id,new Set());
+    joined.get(hit.id).add(hit.term);
+  }
+  return joined;
 }
 
 export function searchableFullPlaceNames(entity) {
@@ -172,7 +232,7 @@ export async function completePersonalMatchParents(rows, catalog) {
 export function normalizeSurfacePlaceEntity(entity) {
   if (!entity || typeof entity !== 'object') return entity;
   const out = { ...entity, nameSurfaceVersion: 1 };
-  const surface = cleanText(out.name) || cleanText(out.label);
+  const surface = surfaceNameOf(out);
   if (surface) out.name = surface;
   const orig = cleanText(out.originalName);
   if (orig && key(orig) !== key(surface)) {
@@ -181,7 +241,7 @@ export function normalizeSurfacePlaceEntity(entity) {
     delete out.originalName;
     delete out.originalNeedsContext;
   }
-  const mergedAliases = cleanNameList([...(out.searchAliases || []), ...(out.aliases || [])]);
+  const mergedAliases = cleanNameList(out.searchAliases ?? out.aliases ?? []);
   out.searchAliases = registeredAliasesOf({ ...out, searchAliases: mergedAliases });
   out.aliases = out.searchAliases;
   if (Array.isArray(out.fullNames)) {

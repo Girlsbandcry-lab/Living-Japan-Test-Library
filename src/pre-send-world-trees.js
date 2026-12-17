@@ -1,4 +1,5 @@
-import { categoryPath, cleanMaterialDisplayTitle, materialHasDateTrigger, materialRegionPath, materialCategoryControls, materialLayerGroupId, materialPackageId } from './material-library.js';
+import { stripMaterialVersion, materialHasDateTrigger, materialRegionPath, materialCategoryControls, materialLayerGroupId, materialPackageId, materialFragmentPath, environmentSubjectControlId } from './material-library.js';
+import {regionalWakePath} from './region-groups.js';
 import { isSharedMaterialId } from './material-identifiers.js';
 import { isHiddenPlace } from './place-hidden.js';
 import { placeIntroduction, shortPlaceIntroduction } from './place-metadata.js';
@@ -6,13 +7,14 @@ import { directSpaceParentIds, surfaceNameOf } from './place-surface-names.js';
 import { isFloorSection } from './place-expansion-options.js';
 import { foldSemanticTree } from './semantic-place-tree.js';
 import {buildEnvironmentSubjects} from './environment-material-subjects.js';
-import {TN_NINE_TIER_ORDER, tnWakeMode} from './tn-auto-regional.js';
+import {tnWakeMode} from './tn-auto-regional.js';
+import {METRO_TN_SUBJECTS} from './builtin-metro-tn-rules.js';
 import {createAdultMaterialAccess} from './material-adult-access.js';
 export {semanticFocusRegion} from './pre-send-material-focus.js';
 import {hasCalendarCycle,boardCalendarContext,calendarWorkKey,realmMaterialVisible} from './world-calendar.js';
 
 const indexes = new WeakMap();
-const japanEnvironment = new Set(TN_NINE_TIER_ORDER.flat());
+const japanEnvironment = new Set(Object.keys(METRO_TN_SUBJECTS));
 
 export function usesStageSemanticCalendar(data = {}, realm) {
   if (realm) return realm.calendarBase === 'free' || Boolean(realm.calendarSpec);
@@ -37,9 +39,9 @@ export function semanticWorkDirectory(board, composed) {
 }
 
 // LJ-QUEUE33-SUBJECT-DIRECTORY: only adopted prose can be selected by the model and resolved locally.
-import {ordinaryWeather} from './calendar-sandbox.js';
+import {calendarWeather,weatherCalendar} from './gregorian-preset.js';
 
-function materialIndex(data,realm,focusRegion) {
+function materialIndex(data,realm,focusRegion,regionIds) {
   const free = usesStageSemanticCalendar(data,realm);
   const calendarDriven = !free || hasCalendarCycle(realm?.calendarSpec);
   const nativeStage = free && data.isolatedBoardRuntime && !data.workCalendarBase;
@@ -47,8 +49,8 @@ function materialIndex(data,realm,focusRegion) {
   if (!library?.fragments) return [];
   const works = data.semanticWorkDirectory?.works || [];
   const workRealms = new Map(works.flatMap(work => work.keys.map(key=>[key,work.realmId])));
-  const weather = new Set([...ordinaryWeather,...(realm?.calendarSpec?.customWeathers || []).flatMap(w=>[w.id,w.name,...(w.aliases || [])])]);
-  const focusPath = library.regions?.[focusRegion] ? materialRegionPath(library,focusRegion).map(region=>region.id) : [];
+  const sky=weatherCalendar(realm || data);
+  const focusPath = regionIds ?? (library.regions?.[focusRegion] ? materialRegionPath(library,focusRegion).map(region=>region.id) : []);
   const territory = new Set(['@any',...focusPath,...(realm?.isolationRegionIds || [])]);
   const belongs = (fragment,category) => {
     const key = fragment.semanticWorkKey || category.semanticWorkKey;
@@ -66,21 +68,29 @@ function materialIndex(data,realm,focusRegion) {
   const rows = [];
   for (const {name:sourceName,layer,categoryId,regionId,base,slices} of subjects) {
     if (!territory.has(regionId || '@any')) continue;
-    const path = categoryPath(library,categoryId), category = path.at(-1);
+    const sample=base || slices[0].fragment,category=library.categories[categoryId];
+    const path=materialFragmentPath(library,sample);
     if (path.some(part=>part.semanticEmission==='skip')) continue;
     const subjectOnly = path.some(part=>part.semanticEmission==='subject_only');
     const scriptedTn = layer==='TN' && calendarDriven && !subjectOnly;
     if (scriptedTn && japanEnvironment.has(category.canonicalId || category.id)) continue;
-    const regional = scriptedTn && tnWakeMode(category,regionId,focusPath)==='auto_regional';
+    const regional = scriptedTn && tnWakeMode(category,regionId,regionalWakePath(library,regionId,focusPath))==='auto_regional';
     const fragments = [base,...slices.map(slice=>slice.fragment)].filter(fragment=>fragment && fragment.semanticEmission!=='skip' && !fragment.pendingCondition &&
-      belongs(fragment,category) && !(regional && (fragment.conditions?.weatherTypes || []).every(type=>weather.has(type))));
+      belongs(fragment,category) && !(regional && (fragment.conditions?.weatherTypes || []).every(type=>calendarWeather(type,sky))));
     if (!fragments.length) continue;
     const controls = materialCategoryControls(library,category,regionId,path);
-    if (layer==='TN' && focusRegion && focusRegion!==regionId) controls.push(...materialCategoryControls(library,category,focusRegion,path));
-    const name = cleanMaterialDisplayTitle(sourceName);
+    controls.push(environmentSubjectControlId(category,sample));
+    if (layer==='TN' && library.isolatedBoard && focusRegion && focusRegion!==regionId && !library.regions?.[focusRegion]?.scopeKind)
+      controls.push(...materialCategoryControls(library,category,focusRegion,path));
+    // LJ-SUBJECT-NAME · 保留正式名称，避免同前缀词条在候选树里串号。
+    let name = sourceName.trim();
+    if (layer==='TN' && !sample.subjectId && !sample.subjectName) {
+      const legacy = stripMaterialVersion(name).replace(/〔[大小]带〕$/u,'').trim();
+      if (legacy && legacy!==name && fragments.some(f=>f.title?.startsWith(legacy+'·'))) name=legacy;
+    }
     if (!name) continue;
     const parents = path.filter(part=>part.semanticEmission!=='flatten' && (hasSubject.has(part.id) || part.activationKeywords?.length))
-      .map(part=>cleanMaterialDisplayTitle(part.name)).filter(label=>label && label!==name);
+      .map(part=>part.name.trim()).filter(label=>label && label!==name && label!==sourceName.trim());
     const segments = [...parents,name];
     rows.push({layer,name,segments,controls,category,fragments,dated:layer==='EV' && calendarDriven});
   }
@@ -173,9 +183,9 @@ function spatialRows(data, hidden, realm) {
 
 export function buildSemanticWorldTrees(data = {}, settings = {}, realm,focusRegion,context = {}) {
   let index = indexes.get(data);
-  const scopeKey=JSON.stringify([realm?.realmId,realm?.calendarBase,realm?.calendarSpec,realm?.isolateParentUniversal,realm?.isolationRegionIds,focusRegion]);
+  const scopeKey=JSON.stringify([realm?.realmId,realm?.calendarBase,realm?.calendarSpec,realm?.isolateParentUniversal,realm?.isolationRegionIds,focusRegion,context.regionIds]);
   if (!index || index.scopeKey!==scopeKey) {
-    index = {scopeKey,materialRows:materialIndex(data,realm,focusRegion)};
+    index = {scopeKey,materialRows:materialIndex(data,realm,focusRegion,context.regionIds)};
     indexes.set(data, index);
   }
   const hidden = settings.hiddenPlaceIds || [];

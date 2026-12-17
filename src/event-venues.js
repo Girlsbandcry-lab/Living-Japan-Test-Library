@@ -1,3 +1,4 @@
+import { isLivingBeltType } from './spatial-place-types.js';
 import {venueKey,venueLine,venueRow,linkedVenueId,lookupVenue} from './venue-links.js';
 export {venueKey} from './venue-links.js';
 import {eventRegionTree} from './event-regions.js';
@@ -9,7 +10,7 @@ import { foldSmartKey } from './smart-name-folding.js';
 export function matchesVenueType(fragment,entity,library) {
   const required=fragment?.venueTypeIds;
   if (!required?.length) return true;
-  if (!entity || entity.climateOnly || entity.areaFallbackOnly || entity.attachedOnly) return false;
+  if (!entity || entity.climateOnly || entity.attachedOnly) return false;
   const seen=new Set();
   for (let id of [entity.typeId,entity.materialTypeId,entity.classificationId,...(entity.typePathIds || [])]) {
     while (id && !seen.has(id)) {
@@ -84,7 +85,7 @@ export function matchingEventAreas(library,data,contexts,currentLocation) {
     areaRules.set(library,rules);
   }
   if (!rules.length) return result;
-  const places=(contexts || []).filter(row=>!row.attachedOnly && !row.climateOnly && !row.areaFallbackOnly)
+  const places=(contexts || []).filter(row=>!row.attachedOnly && !row.climateOnly)
     .map(row=>row.entity || canonicalPlaceContext(row.package?.placeId,data));
   const tree=eventRegionTree(data);
   const location=areaNames(currentLocation,data);
@@ -232,7 +233,7 @@ export function matchSceneEventVenues(index, data, entries, placeMatch, spatialC
     if (entity) actual.push({entity});
   }
   for (const context of actual) {
-    if (context.climateOnly || context.areaFallbackOnly) continue;
+    if (context.climateOnly) continue;
     const row = context.entity || canonicalPlaceContext(context.package?.placeId, data);
     if (!row) continue;
     const area = areaNames(row,data);
@@ -240,7 +241,7 @@ export function matchSceneEventVenues(index, data, entries, placeMatch, spatialC
     if (byId?.size) {
       for (const target of venueLine(data,row)) {
         const rules=byId.get(target.id);
-        if (!rules || target.id!==row.id && !target.livingAreaRole && target.kind!=='life_area' && !target.typeId?.startsWith('ex.living-belt.')) continue;
+        if (!rules || target.id!==row.id && !target.livingAreaRole && target.kind!=='life_area' && !isLivingBeltType(target.typeId) && !target.typePathIds?.some(isLivingBeltType)) continue;
         for(const rule of inScene(rules,path,row)) note(result,rule.id,row);
       }
     }

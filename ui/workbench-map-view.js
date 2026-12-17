@@ -1,4 +1,4 @@
-import {workbenchCalendarContext} from '../src/workbench-calendar.js';
+import {workbenchConditionSpec} from '../src/workbench-calendar.js';
 import { esc, SVG_ICONS, withPreservedScrollAndFocus } from './workbench-shell.js';
 import { isOfficialPlaceNumber } from '../src/place-numbers.js';
 import { workbenchPlaceTypeMarkup } from './workbench-place-type.js';
@@ -284,7 +284,7 @@ export function createWorkbenchMapView({
   }
 
   function renderPlaceFormMarkup(draft, node, parentCandidates, externalOfficialParent, activeContainer) {
-    const spec=node.exclusiveEntries?.length ? workbenchCalendarContext(draft,node.id).calendarSpec : null;
+    const spec=node.exclusiveEntries?.length ? workbenchConditionSpec(draft,node.id) : null;
     const tokens=[...(spec?.cycleMode==='seasonal'?['春季','夏季','秋季','冬季']:[]),...(spec?.months || []).map(m=>m.name),
       ...(spec?.customPeriods || []).map(p=>p.name),...(spec?.customWeathers || []).map(w=>w.name)];
 
@@ -402,14 +402,14 @@ export function createWorkbenchMapView({
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:7px;border-bottom:1px solid var(--wb-line);">
             <div>
               <strong style="font-size:15px;color:var(--wb-accent);">点位专属条件词条（共 ${exclusives.length} 条 · ↑/↓ 调整顺序）</strong>
-              <div class="wb-help">标题支持「短标题·后台备注」，圆点后备注不会发给聊天模型</div>
+              <div class="wb-help">切片名会完整显示在正文前</div>
             </div>
             <button type="button" class="wb-btn wb-btn-soft" data-form-act="add-slice">＋新增词条</button>
           </div>
 
           <div style="display:flex;flex-direction:column;gap:8px;">
             ${exclusives.length ? exclusives.map((ex, idx) => {
-              const displayTitle = String(ex.title || '专属词条').split('·')[0].trim();
+              const displayTitle = String(ex.title || '专属词条').trim();
               const condSummary = formatConditionSummary(ex.conditions, state.sliceRawConds.get(ex.id) || '',spec);
               if (state.editingSliceId === ex.id) {
                 return `
@@ -421,7 +421,7 @@ export function createWorkbenchMapView({
                         <button type="button" class="wb-btn wb-btn-primary" data-slice-done="${esc(ex.id)}" style="min-height:26px;padding:2px 9px;">完成</button>
                       </div>
                     </div>
-                    <input type="text" data-slice-id="${esc(ex.id)}" data-slice-field="title" value="${esc(ex.title || '')}" placeholder="短标题·后台备注" />
+                    <input type="text" data-slice-id="${esc(ex.id)}" data-slice-field="title" value="${esc(ex.title || '')}" placeholder="切片短名" />
                     <input type="text" data-slice-id="${esc(ex.id)}" data-slice-field="cond" value="${esc(condSummary === '满足条件时触发' ? '' : condSummary)}" placeholder="自然中文条件，如：6月-8月 · 19:00-02:00 · 雨 · 触发词：停电" />
                     ${tokens.length ? '<select data-slice-token aria-label="添加作品触发条件"><option value="">＋作品历法条件</option>'+tokens.map(name=>'<option>'+esc(name)+'</option>').join('')+'</select>' : ''}
 

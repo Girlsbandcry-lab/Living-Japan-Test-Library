@@ -1,6 +1,6 @@
 import {currentVenueScopes,venueRow} from '../src/venue-links.js';
 import {regionMember,regionIdsForPlace} from '../src/region-groups.js';
-import {placeAdministrativeIdentity} from '../src/place-admin-context.js';
+import {calendarFocusPlace,placeAdministrativeIdentity} from '../src/place-admin-context.js';
 import {eventRegionTree,ancestors} from '../src/event-regions.js';
 import {foldSmartKey} from '../src/smart-name-folding.js';
 import {hasWorldCalendar,resolveWorldCalendar} from '../src/world-calendar.js';
@@ -10,6 +10,7 @@ const key=node=>foldSmartKey(nameOf(node));
 const shortPrefecture=name=>name.replace(/[都府县]$/u,'');
 
 function address(data,place,nodes) {
+  place=calendarFocusPlace(place,data.canonicalPlaceContexts?.adminNodes);
   const identity=placeAdministrativeIdentity(place,data,nodes);
   if(identity)return identity.path;
   const source={...data.canonicalPlaceContexts?.rows?.[place.id],...place};

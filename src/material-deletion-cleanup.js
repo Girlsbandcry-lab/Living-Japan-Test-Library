@@ -36,7 +36,7 @@ export function detachBoardArea(draft,data,id) {
 
 // LJ-R72-MATERIAL-CLEANUP: only retire controls owned by entries lost in this save.
 export function cleanupDeletedMaterialState(draft,before,after) {
-  releaseUnusedCalendars(draft.materialLibrary);
+  releaseUnusedCalendars(draft.materialLibrary,draft.placeExclusiveEntries);
   const old=before.materialLibrary, next=after.materialLibrary;
   const {groups,packages}=draft.livingJapanSettings || {};
   const dropGroup=id=>{

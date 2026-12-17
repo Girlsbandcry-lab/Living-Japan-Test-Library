@@ -1,3 +1,4 @@
+import { canonicalPlaceTypePath, resolveCanonicalTypeId } from './place-taxonomy-v3.js';
 import { estimateEntryTokens } from './cast-character-reader.js';
 import { stageScopeGroup, stageScopeAreas } from './cast-anchor-stage-priority.js';
 import { collectAnchorVenueRows, readAnchorDirectoryChildren, isAdminDirectoryNode, isStreetCornerReserveEntity } from './cast-anchor-venue-rows.js';
@@ -15,7 +16,8 @@ export const SUBZONE_INTERMEDIATE_THRESHOLD = 150;
 
 const ADMIN_KINDS = new Set(['prefecture', 'city', 'ward', 'special_ward', 'town', 'village']);
 const PARK_OR_VENUE_RE = /(?:公园|庭园|动物园|植物园|游乐园|水族馆|美术馆|博物馆|神社|寺院|寺庙|教堂|医院|诊所|酒店|旅馆|餐厅|食堂|酒场|居酒屋|拉面|咖啡|茶屋|甜品|书店|百货|商场|超市|便利店|药妆|电影院|剧场|游戏中心|卡拉OK|钱汤|温泉)/u;
-const PARK_OR_SHOP_TYPE_ID_RE = /^(?:in\.(?!transport\.station)|ex\.(?:park-garden|nature-water|historic-sando|stalls-vendors))/i;
+const homeAreas = new Set(['EX_C000049','EX_C000105','EX_C000010','EX_C000001']);
+const outdoorVenues = new Set(['EX_C000085','EX_C000121','EX_C000063']);
 const RESIDENTIAL_AREA_HINT_RE = /(?:生活带|生活圈|住宅|街区|车站|站前|东口|西口|南口|北口|中央口|一带|周边|沿线|团地|下町|学园都市)/u;
 export const SCHOOL_KEYWORD_RE = /(?:大学|大学院|短期大学|高校|高中|中学|初中|小学|学园|学院|校区|专门学校|预备校|学生|在读|上学|上课|放学|部活|社团|图书馆看书|年级)/u;
 
@@ -144,13 +146,14 @@ export function isValidHomeGeographicAnchor(entity) {
   const typeId = String(entity.materialTypeId || entity.typeId || entity.peer?.materialTypeId || '').trim();
   const name = cleanName(entity);
 
+  const path = canonicalPlaceTypePath(resolveCanonicalTypeId(typeId));
   if (isLivingArea(entity)) return true;
   if (['area', 'life_area', 'street', 'neighborhood'].includes(entity.kind)) return true;
-  if (entity.kind === 'station' || entity.mapRole === 'station' || /^in\.transport\.station\b/i.test(typeId)) return true;
-  if (/^ex\.(?:residential|street|neighborhood|area|commercial-street)/i.test(typeId)) return true;
+  if (entity.kind === 'station' || entity.mapRole === 'station' || path.includes('IN_C000345')) return true;
+  if (homeAreas.has(path[0])) return true;
 
   // Explicit single-venue, shop, restaurant, campus, or park rejection
-  if (PARK_OR_SHOP_TYPE_ID_RE.test(typeId)) return false;
+  if (path[0]?.startsWith('IN_C') || outdoorVenues.has(path[0])) return false;
   if (PARK_OR_VENUE_RE.test(typeLabel) && !RESIDENTIAL_AREA_HINT_RE.test(typeLabel)) return false;
 
   // Independent 19 boards or standalone-board folder containers

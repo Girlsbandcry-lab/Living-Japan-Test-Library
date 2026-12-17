@@ -1,6 +1,23 @@
-// LJ-R46-TEXTAREA-HEIGHTS: only native resize gestures change the saved field height.
+// LJ-PAPER-HEIGHTS · 草稿随表单重绘，退出后不把切片高度写进个人偏好。
+const owners = new WeakMap(), sessions = new WeakMap();
+export function bindHeightSession(host, token) {
+  owners.set(host, token);
+}
+function heightSession(field, slot) {
+  const slice = field.closest('[data-height-slice]')?.dataset.heightSlice;
+  const root = field.closest('.lj-place-editor,.lj-material-editor,[data-realm-editor],[data-lj-exclusive-modal],.lj-settings-live');
+  if (!root || root.matches('.lj-settings-live') && !field.dataset.wrapperField) return;
+  const embedded = root.hasAttribute('data-lj-exclusive-draft');
+  const owner = embedded ? root.parentElement.querySelector('.lj-place-editor') : root;
+  const token = owners.get(owner) || root;
+  if (!sessions.has(token)) sessions.set(token, new Map());
+  return { sizes:sessions.get(token), key:slot+'|'+(slice ?? field.dataset.placeBody ?? ''),
+    persistent:root.hasAttribute('data-lj-exclusive-modal') && !embedded };
+}
+
 function fieldSlot(field) {
   if (field.readOnly || field.disabled) return '';
+  if (field.dataset.wrapperField) return 'wrapper:'+field.dataset.wrapperField;
   if (field.hasAttribute('data-ex-body')) return 'exclusiveBody';
   if (field.hasAttribute('data-ex-kw')) return 'exclusiveKw';
   if (field.hasAttribute('data-place-body')) return 'placeBody';
@@ -26,7 +43,10 @@ export function mountTextareaHeights(doc, store, initialPreferences, notify) {
   function restore(force=false, candidates=fields) {
     for (const field of candidates) {
       if (!force && restored.has(field)) continue;
-      const height = heights[fieldSlot(field)];
+      const slot = fieldSlot(field);
+      if (!slot) continue;
+      const session = heightSession(field,slot);
+      const height = session?.sizes.get(session.key) ?? (!session || session.persistent ? heights[slot] : undefined);
       if (Number.isFinite(height) && height > 0) apply(field,height);
       restored.add(field);
     }
@@ -60,8 +80,13 @@ export function mountTextareaHeights(doc, store, initialPreferences, notify) {
     if (!next || Math.abs(next-height) < 6) { cancel(); return; }
     drag = null;
     apply(field,next);
-    heights[slot] = Math.round(parseFloat(field.style.height));
-    const retained = heights[slot];
+    const retained = Math.round(parseFloat(field.style.height));
+    const session = heightSession(field,slot);
+    if (session) {
+      session.sizes.set(session.key, retained);
+      if (!session.persistent) return;
+    }
+    heights[slot] = retained;
     try {
       await store.update(state => {
         const preferences = state.livingJapanUIPreferences ||= {};

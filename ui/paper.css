@@ -1,0 +1,15 @@
+@import url("./paper-grain.css");
+body[data-layout] textarea:not([readonly]):not([disabled]):not([hidden]):not([data-dummy]){
+  resize:vertical;overflow-y:auto;max-width:100%;box-sizing:border-box;
+}
+body[data-layout] :is(textarea[data-ex-body], textarea[data-place-body],.lj-reader-main textarea.text-editor,
+  .lj-material-editor textarea,.lj-place-editor textarea,.lj-editor-body textarea,
+  .lj-condition-dialog textarea,.lj-realm-scroll textarea,.lj-settings textarea,
+  textarea[data-wrapper-field],textarea[data-prompt-slot],textarea[data-setting],textarea[name="body"],textarea[name="sliceBody"],
+  textarea[data-height-slice],textarea[data-raw-text],.lj-inspector textarea){
+  background:var(--lj-sheet-core) local!important;font-family:var(--lj-font-prose)!important;color:var(--ink);
+}
+body[data-layout] textarea:not(:disabled):not([readonly])::-webkit-resizer {
+  background:linear-gradient(135deg,transparent 46%,var(--muted) 47% 54%,transparent 55% 68%,var(--muted) 69% 76%,transparent 77%) center / 11px 11px no-repeat;
+}
+body[data-layout] :is(button,summary,[tabindex="0"]):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}

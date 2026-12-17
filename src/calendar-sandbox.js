@@ -1,16 +1,49 @@
 import {calendarMonthDays,calendarMonthPart,calendarWeekday,calendarWeekLength} from './material-calendar-axis.js';
 import {calendarSeasonKey} from './realm-daylight.js';
-import {calendarSeasons} from './calendar-seasons.js';
+import {calendarSeasons,calendarSeasonLabel} from './calendar-seasons.js';
 import {structuredDateCandidates} from './story-calendar-tokens.js';
-import {structuredClock} from './story-time-nodes.js';
+import {periodEndpoint} from './story-time-nodes.js';
+import {builtinWeather,gregorianPreset,weatherLabels,weatherCalendar,calendarWeatherLabels} from './gregorian-preset.js';
+import {weatherStateForIds,weatherTypeIds} from './material-conditions.js';
+import {createRealmSceneReader} from './story-realm-scene.js';
+import {movedWeekday} from './world-calendar.js';
 
-export const ordinaryWeather=new Set(['clear','cloudy','breeze','rain','rainstorm','light_rain','steady_rain','heavy_rain',
-  'snow','light_snow','heavy_snow','snow_cover','typhoon_approach','typhoon','post_typhoon','strong_wind','not_raining']);
+export const ordinaryWeather=new Set(gregorianPreset.weather.map(row=>row.id));
 
-export function selectedCalendarWeather(weather,spec){
-  if(!weather || ordinaryWeather.has(weather.type))return weather || null;
-  const local=spec?.customWeathers?.find(w=>w.id===weather.type);
-  return local?{...weather,trigger:local.name}:null;
+// LJ-PILOT-REALM-TRIAL · 试句、附近名单和最终选片共用草稿历法，手工选择的时刻优先。
+export function calendarSceneReader(data,reader,projection,focus){
+  if(!projection)return reader;
+  if(!focus)return entries=>({entries,realm:projection.realm});
+  return createRealmSceneReader({...data,materialLibrary:projection.library});
+}
+
+// LJ-WEATHER-TRIAL · 换时刻沿用整组天气，手选天气只保留新选项。
+export function selectedCalendarWeather(weather,spec,labels=weatherLabels){
+  const ids=weatherTypeIds(weather,spec);
+  if(!ids.length)return null;
+  const names=calendarWeatherLabels(spec,labels);
+  const selected=weatherStateForIds(ids,spec);
+  return selected?{...selected,trigger:weatherTypeIds(selected,spec).map(id=>names.get(id)).join(' · ')}:null;
+}
+
+// LJ-TRIAL-SELECTION · 先按号重读日历选择，再组装试句。直接输入的原句不在这里重写。
+export function refreshTrialSelection(request,realm,labels=weatherLabels){
+  if(request?.placeText==null || !request.state || !realm)return;
+  const {state}=calendarSandboxTime(request.state,realm);
+  const {date,weekday,clockEndpoint:at,calendarSpec:spec}=state;
+  const periodName=at?.periodId && spec?.customPeriods?.find(row=>row.id===at.periodId)?.name;
+  if(periodName)state.periodName=periodName;
+  const pad=n=>String(n).padStart(2,'0');
+  const stamp=date && [date.year?date.year+'年':'',date.month?(spec?.months?.[date.month-1]?.name || date.month+'月'):calendarSeasonLabel(date.season,spec),
+    date.day?date.day+'日':['上旬','中旬','下旬'][date.monthPart]].join('');
+  const time=Number.isInteger(at?.hour)?pad(at.hour)+':'+pad(at.minute):'';
+  request.timeText=[stamp,!date?.year && weekday?.label,time,periodName].filter(Boolean).join(' ');
+  const sky=weatherCalendar(realm);
+  const weather=realm.missingCalendar ? null : selectedCalendarWeather(state.weather,sky,labels);
+  const word=weather?.type==='not_raining' && builtinWeather(weather.type,sky) && weatherTypeIds(weather,sky).length===1?'雨停了':weather?.trigger;
+  request.state={...state,weather};
+  request.weather=weather;
+  request.text=[request.timeText,word,request.placeText].filter(Boolean).join(' ');
 }
 
 // LJ-R79-SEASON-TRIAL: a season has candidate months in the current calendar, never a selected date.
@@ -48,9 +81,13 @@ export function calendarSandboxTime(selection,realm,source){
     const period=spec?.customPeriods?.find(p=>p.id===clockEndpoint.periodId);
     if(!period)clockEndpoint=null;
     else if(!Number.isInteger(clockEndpoint.minutes) || clockEndpoint.precision==='period')
-      clockEndpoint=structuredClock(period.name,spec)?.endPoint || null;
+      clockEndpoint=periodEndpoint(period);
   }
   let weekday=calendarWeekLength(spec) && !input.weekday?.derivedFromDate ? input.weekday || null : null;
+  if(weekday && input.calendarSpec && (spec?.weekMode==='custom_cycle' || input.calendarSpec.weekMode==='custom_cycle')){
+    const exact=movedWeekday(weekday.exact,input.calendarSpec,spec);
+    weekday=exact<0?null:{exact,weekdays:[exact],label:spec.weekNames[exact]};
+  }
   const calculated=calendarWeekday(date,spec);
   if(calculated!=null){
     const label=spec?.weekNames?.[calculated] || '周'+'日一二三四五六'[calculated];
@@ -58,8 +95,9 @@ export function calendarSandboxTime(selection,realm,source){
   }
   if(date && weekday)Object.assign(date,{weekday:weekday.exact,weekdays:weekday.weekdays,weekdayDerived:!!weekday.derivedFromDate});
   const timeRange=clockEndpoint?{kind:'point',start:null,endPoint:clockEndpoint}:null;
-  const weather=selectedCalendarWeather(input.weather,spec);
+  const weather=selectedCalendarWeather(input.weather,weatherCalendar(realm));
   const state={date,weekday,effectiveWeekday:weekday?.exact ?? null,timeRange,clockEndpoint,weather,
+    ...(realm?.missingCalendar && {missingCalendar:true}),
     ...(realm?.daylightRules && {daylightRules:realm.daylightRules}),
     ...(realm && {realmId,calendarBase:realm.calendarBase,calendarSpec:spec,daylightProfile:realm.daylightProfile,timeStasis:realm.timeStasis})};
   const sources={};

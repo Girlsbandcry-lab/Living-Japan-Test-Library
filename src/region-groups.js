@@ -2,10 +2,18 @@ import {MATERIAL_REGIONS,prefectureCode,prefectureName} from './material-climate
 import {environmentSubjectKey,isEnvironmentDirectory} from './material-subject-targets.js';
 import {folderScope} from './environment-directory.js';
 import {boardContainerLevel} from './board-region-containers.js';
+import {nextScopeNumber,personalScopeNumber,recordScopeNumber,scopeNumbers,rememberScopeNumbers,scopeNumberQuery} from './scope-numbers.js';
 import {isLivingArea} from './living-area-map.js';
 
 // LJ-R70-REGIONS: geography owns the tree. A group is a flat selection of its nodes.
 const official=new Map(MATERIAL_REGIONS.map(r=>[r.id,r]));
+// LJ-PILOT-SCOPE-ORDER · 成员决定是否命中，同一成员上的层级由预设身份决定，改勾选不提升优先级。
+export function regionScopeOrder(library,row) {
+  if(row.scopeKind==='direct')return 4;
+  const preset=!library.isolatedBoard && official.get(row.id);
+  if(preset)return preset.id==='jp'?0:preset.parentId==='jp'?1:2;
+  return row.scopeKind==='group'?3:0;
+}
 const remembered=new WeakMap(), indexes=new WeakMap();
 const keyOf=row=>typeof row==='string'?row:row?.id;
 const unique=ids=>[...new Set(ids.filter(Boolean))];
@@ -28,11 +36,7 @@ function geography(data) {
 }
 
 function officialMembers(data,group) {
-  const {nodes,codes}=geography(data);
-  if(group.id==='jp') {
-    const root=[...nodes.values()].find(n=>n.kind==='country');
-    if(root)return [root.id];
-  }
+  const {codes}=geography(data);
   const all=Array.from({length:47},(_,i)=>String(i+1).padStart(2,'0'));
   return (group.id==='jp'?all:group.prefectureCodes || []).map(code=>codes.get(code) || 'jp:pref:'+code);
 }
@@ -49,6 +53,9 @@ export function rememberRegionMember(data,row) {
 
 function memberSource(data,id,geo=geography(data)) {
   return geo.ctx?.rows?.[id] || remembered.get(data)?.get(id) || geo.nodes.get(id) || data.placeEdits?.created?.[id];
+}
+export function regionMemberPlace(data,id){
+  return memberSource(data,canonicalMember(data,id));
 }
 function memberParent(data,id,row) {
   const edit=data.placeEdits?.overrides?.[id];
@@ -97,18 +104,50 @@ export function regionMembers(data) {
   return [...geography(data).nodes.keys()].map(id=>regionMember(data,id));
 }
 
-function asGroup(data,row) {
-  const def=official.get(row.id);
-  const custom=row.scopeKind==='group';
-  return {...row,scopeKind:'group',builtin:!!def,modified:!!def && custom,
-    memberIds:unique((custom ? row.memberIds : officialMembers(data,def)).map(id=>canonicalMember(data,id)))};
-}
-export function regionGroups(data) {
-  return Object.values(data.materialLibrary?.regions || {}).filter(r=>r.scopeKind==='group' ||
-    (!data.materialLibrary.isolatedBoard && official.has(r.id))).map(r=>asGroup(data,r));
+// LJ-PILOT-PRESET-MEMBERS · 改名和调整勾选顺序不改变内置组合的层级。
+export function projectRegionPreset(data,def,saved) {
+  if(saved?.scopeKind!=='group')return {...saved,...def};
+  const members=new Set(saved.memberIds.map(id=>canonicalMember(data,id)));
+  const initial=officialMembers(data,def);
+  if(members.size===initial.length && initial.every(id=>members.has(id))){
+    const {scopeKind,memberIds,memberLabels,...settings}=saved;
+    return {...settings,...def,name:saved.name};
+  }
+  return {...def,...saved,parentId:null};
 }
 
+function asGroup(data,row) {
+  const def=!data.materialLibrary?.isolatedBoard && official.get(row.id);
+  const custom=row.scopeKind==='group';
+  return {...row,scopeKind:'group',builtin:!!def,modified:!!def && (custom || row.name!==def.name),
+    memberIds:unique((custom ? row.memberIds : officialMembers(data,def)).map(id=>canonicalMember(data,id)))};
+}
+function numberedGroups(data) {
+  const library=data.materialLibrary || {};
+  const rows=Object.values(library.regions || {}).filter(r=>!scopeNumberQuery(r.id).startsWith('CL_P') &&
+    (r.scopeKind==='group' || !library.isolatedBoard && official.has(r.id)));
+  const numbers=scopeNumbers('RG_G',rows.map(r=>r.id),!library.isolatedBoard,library.numberBook);
+  return {rows,numbers};
+}
+export function regionGroups(data) {
+  const {rows,numbers}=numberedGroups(data);
+  return rows.map(r=>({...asGroup(data,r),shortNumber:numbers.get(r.id)}));
+}
+
+export function regionReference(data,id) {
+  if(!id || id.length<10)return id;
+  const number=scopeNumberQuery(id);
+  if(!number)return id;
+  if(!number.startsWith('RG_G'))return null;
+  const local=data.materialLibrary?.regions?.[number];
+  if(personalScopeNumber(number) && (local?.scopeKind==='group' || local?.scopeKind==='direct'))return number;
+  for(const [key,code] of numberedGroups(data).numbers)if(code===number)return key;
+  return null;
+}
 export function regionSelection(data,regionId) {
+  const key=regionReference(data,regionId);
+  if(key===null && regionId)return {mode:'missing',regionId,memberIds:[]};
+  regionId=key;
   if(!regionId || regionId==='@any')return {mode:'any',regionId:'@any',memberIds:[]};
   const row=data.materialLibrary?.regions?.[regionId];
   if(row?.scopeKind==='group' || !data.materialLibrary?.isolatedBoard && official.has(regionId)){
@@ -117,9 +156,65 @@ export function regionSelection(data,regionId) {
   return {mode:'direct',regionId,memberIds:row?.memberIds || [regionId]};
 }
 
-function membersRecord(data,ids) {
+// LJ-PILOT-ONE-CLOCK · 共用同一预设可以重合。一个成员在同一层不能同时听从两套时历。
+export function scopeClockKey(rule) {
+  if(!rule)return '';
+  const {realmId,worldCalendar,daylightProfile,daylightRules,timeStasis}=rule;
+  if(!realmId && !worldCalendar && !daylightProfile && !daylightRules?.length && timeStasis==null)return '';
+  return JSON.stringify([realmId || worldCalendar?.realmId || worldCalendar,daylightProfile,
+    daylightRules?.length?daylightRules:null,timeStasis]);
+}
+
+function clockOwners(data) {
+  const byMember=new Map(),library=data.materialLibrary;
+  for(const row of Object.values(library?.regions || {})){
+    const clock=scopeClockKey(row.realmOverride);
+    if(!clock)continue;
+    const scope=regionSelection(data,row.id);
+    if(scope.mode!=='group' && row.scopeKind!=='direct')continue;
+    const level=regionScopeOrder(library,row);
+    for(const id of scope.memberIds){
+      const member=canonicalMember(data,id),key=level+'|'+member;
+      if(!byMember.has(key))byMember.set(key,new Map());
+      byMember.get(key).set(row.id,{clock,row,member});
+    }
+  }
+  return byMember;
+}
+
+export function calendarScopeConflict(before,after,changedIds) {
+  const changed=new Set(changedIds);
+  if(!changed.size)return '';
+  let previous;
+  for(const [key,members] of clockOwners(after)){
+    if(members.size<2)continue;
+    for(const [id,choice] of members){
+      if(!changed.has(id))continue;
+      for(const [other,owner] of members){
+        if(id===other || choice.clock===owner.clock)continue;
+        previous ||= clockOwners(before);
+        const old=previous.get(key);
+        if(old?.get(id)?.clock===choice.clock && old.get(other)?.clock===owner.clock)continue;
+        const member=regionMember(after,choice.member);
+        const where=(member.path || member.name).split(' › ').slice(-2).join(' › ');
+        const code=member.parentId?' #'+member.id:'';
+        return '「'+where+'」'+code+' 已由「'+owner.row.name+'」管理时历。请统一历法、昼夜和走时，或改选其他地点。';
+      }
+    }
+  }
+  return '';
+}
+
+export function memberClockConflict(data,group,memberIds,scopeKind='group') {
+  if(!group?.realmOverride)return '';
+  const library=data.materialLibrary;
+  const regions={...library.regions,[group.id]:{...group,scopeKind,memberIds}};
+  return calendarScopeConflict(data,{...data,materialLibrary:{...library,regions}},[group.id]);
+}
+
+function membersRecord(data,ids,allowEmpty=false) {
   const members=unique(ids.map(id=>canonicalMember(data,id))).map(id=>regionMember(data,id));
-  if(!members.length)throw Error('请至少选择一个地区');
+  if(!members.length && !allowEmpty)throw Error('请至少选择一个地区');
   return {memberIds:members.map(m=>m.id),memberLabels:Object.fromEntries(members.map(m=>[m.id,m.path]))};
 }
 function selectedName(members) {
@@ -178,11 +273,15 @@ export function regionGroupUsage(data,id) {
     folders:foldersByLayer.TN+foldersByLayer.EV,foldersByLayer};
 }
 
+function retireArea(raw,id){
+  delete raw.regions[id];
+  if(raw.numberBook)delete raw.numberBook['origin/'+id];
+}
 export function removeUnusedDirectAreas(raw) {
   const active=new Set([...Object.values(raw.fragments || {}).filter(row=>!row.inheritRegion).map(row=>row.regionId),
     ...Object.values(raw.categories || {}).map(row=>row.authorRegionId)]);
   for(const [id,row] of Object.entries(raw.regions || {})){
-    if(row.scopeKind==='direct' && !row.realmOverride && !active.has(id))delete raw.regions[id];
+    if(row.scopeKind==='direct' && !row.realmOverride && !active.has(id))retireArea(raw,id);
   }
 }
 
@@ -190,23 +289,33 @@ export function changeRegionGroup(data,raw,{action='save',id,name,memberIds}) {
   const groups=regionGroups(data), current=groups.find(g=>g.id===id);
   if(id && !current)throw Error('找不到这个地区组合');
   if(action==='restore' && current?.builtin){
+    const conflict=memberClockConflict(data,current,officialMembers(data,official.get(id)));
+    if(conflict)throw Error(conflict);
     const realmOverride=raw.regions[id]?.realmOverride;
     if(realmOverride)raw.regions[id]={id,realmOverride};
     else delete raw.regions[id];
   }else if(action==='delete' && current && !current.builtin){
     const usage=regionGroupUsage(data,id);
     if(usage.total || usage.folders || usage.calendarBindings){
+      // LJ-AREA-GROUP-TO-DIRECT · 转为指定地区后，按新的生效层检查共用成员。
+      const conflict=memberClockConflict(data,current,current.memberIds,'direct');
+      if(conflict)throw Error(conflict);
       const name=current.memberIds.length ? directRegion(data,current.memberIds).name : '缺少成员';
       raw.regions[id]={...raw.regions[id],id,name,scopeKind:'direct',parentId:null};
-    }else delete raw.regions[id];
+    }else retireArea(raw,id);
   }else if(action==='save'){
     name=String(name || '').trim();
     if(!name || groups.some(g=>g.id!==id && g.name===name))throw Error('请填写不重复的组合名称');
-    id ||= 'area-group:'+crypto.randomUUID();
+    id ||= nextScopeNumber(raw,'RG_G',[...Object.keys(raw.regions),...groups.map(g=>g.id)]);
     if(!Array.isArray(memberIds) || memberIds.some(key=>typeof key!=='string' || !key ||
       (!current?.memberIds.includes(key) && (!regionMember(data,key).available || groups.some(g=>g.id===key)))))throw Error('请选择地区或地点作为成员');
-    raw.regions[id]={...raw.regions[id],id,name,scopeKind:'group',...membersRecord(data,memberIds)};
+    const selection=membersRecord(data,memberIds,!!current);
+    const conflict=memberClockConflict(data,current,selection.memberIds);
+    if(conflict)throw Error(conflict);
+    raw.regions[id]={...raw.regions[id],id,name,scopeKind:'group',...selection};
   }else throw Error('无法执行这项地区组合操作');
+  rememberScopeNumbers(raw,new Map(groups.map(g=>[g.id,g.shortNumber])));
+  if(raw.regions[id])recordScopeNumber(raw,id);
   memberships.delete(raw);
   return {id};
 }
@@ -228,8 +337,19 @@ function scopeIndex(data,library) {
     const def=!library.isolatedBoard && official.get(row.id);
     if(!row.scopeKind && !def)continue;
     if(row.scopeKind==='calendar')continue;
-    const keys=row.memberIds || officialMembers(data,def);
-    order.set(row.id,row.scopeKind==='direct'?4:def?.id==='jp'?0:def?.parentId==='jp'?1:2);
+    // LJ-PILOT-JAPAN · 编辑逐县勾选。覆盖全境时，按日本这一层挂历法，给更小的范围留出优先级。
+    let keys=row.memberIds || officialMembers(data,def);
+    if(def?.id==='jp'){
+      const root=[...geo.nodes.values()].find(n=>n.kind==='country');
+      const all=officialMembers(data,def);
+      const selected=new Set(keys.map(key=>canonicalMember(data,key)));
+      if(root && all.every(key=>selected.has(key))){
+        for(let i=1;i<=47;i++)add('jp:pref:'+String(i).padStart(2,'0'),row.id);
+        const prefectures=new Set(all);
+        keys=[root.id,...keys.filter(key=>!prefectures.has(canonicalMember(data,key)))];
+      }
+    }
+    order.set(row.id,regionScopeOrder(library,row));
     for(const key of keys){
       const id=canonicalMember(data,key);
       add(id,row.id);
@@ -244,9 +364,15 @@ function scopeIndex(data,library) {
 }
 
 export function regionIdsForPlace(data,entity,library=data.materialLibrary,matchedMembers) {
-  if(!entity || !library)return [];
-  const {geo,byMember,order}=scopeIndex(data,library);
-  const regions=library.regions || {}, chain=new Set(), scopes=new Set();
+  return matchingRegions(data,entity,library,matchedMembers,false);
+}
+
+export function calendarRegionIdsForPlace(data,entity,matchedMembers) {
+  return matchingRegions(data,entity,data.materialLibrary,matchedMembers,true);
+}
+
+function placeRegionChain(data,entity,library,geo) {
+  const chain=new Set();
   const focus=entity.id || entity.placeId;
   let moved=false, administrative;
   const visit=key=>{
@@ -269,11 +395,29 @@ export function regionIdsForPlace(data,entity,library=data.materialLibrary,match
   if(code){
     visit(geo.codes.get(code));
     chain.add('jp:pref:'+code);
-    if(regions.jp?.scopeKind!=='group')scopes.add('jp');
   }
+  return {chain,focus,code};
+}
+
+// LJ-PILOT-SUBCALENDAR · 只查另挂历法的地点。草稿与已存范围共用正文判断的地区路径。
+export function coveredDescendants(data,members) {
+  const geo=geography(data),roots=new Set(members.map(id=>canonicalMember(data,id)).filter(id=>regionMemberIncludesChildren(data,id)));
+  if(!roots.size)return null;
+  return place=>{
+    const {chain}=placeRegionChain(data,place,data.materialLibrary,geo);
+    for(const id of chain)if(roots.has(id))return true;
+    return false;
+  };
+}
+
+function matchingRegions(data,entity,library,matchedMembers,calendar) {
+  if(!entity || !library)return [];
+  const {geo,byMember,order}=scopeIndex(data,library);
+  const regions=library.regions || {}, scopes=new Set();
+  const {chain,focus,code}=placeRegionChain(data,entity,library,geo);
   for(const key of chain){
     const matches=byMember.get(key);
-    if(!matches || key!==focus && !regionMemberIncludesChildren(data,key))continue;
+    if(!matches || !calendar && key!==focus && !regionMemberIncludesChildren(data,key))continue;
     for(const id of matches){
       scopes.add(id);
       if(matchedMembers && !Object.hasOwn(matchedMembers,id))matchedMembers[id]=key;

@@ -5,7 +5,7 @@ import { registerHostEntries } from './host-entries.js';
 import { createRegionPackManager, createPackResourceFetcher } from './region-pack-manager.js';
 import { packJsonBytes, packSha256 } from './region-pack-resources.js';
 import { PLACE_CACHE_FORMAT } from './metro-cache-migration.js';
-import { startStorageUpgrade } from './storage-upgrade-entry.js';
+import { testChannel } from './distribution.js';
 import { createCompositionMemory } from './composition-memory.js';
 import { readPackAttributes } from './work-pack-attributes.js';
 import { currentMetroNames } from './metro-names.js';
@@ -48,6 +48,9 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
       return response.json();
     }));
     return { work, favoriteIds:stars.targetIds, previousReleaseHashes:[
+      '4b69c0ca72b40ce03f51eaa47990d45a0caaa1c9f9bcefc10a8a93cf991d1e73', // LJ-WEATHER-PACK-CHOICES · same v4 before the visible weather selections.
+      '36fd7b8e22ac7dfae952a99a9ae737338ea92f393f7041a941904e6661295f86', // LJ-WEATHER-PACK · v4 before storing the five rainstorm conditions.
+      '2b87d613b9b847eb9cee7de8dfbd3aba2d7801266e5d93003782d2266b29c957', // Official v4 before the 04ME1 surface and campus alias edits.
       'd9001a190f79e93ce1f7356a8c19710a722528c1cce9374727d3aa0259e7d491', // Last built-in 605-stage release before V3.2.
       '02e2baff716525dcf1928726c721a1aed52dfbb8562e24d0333cd36755d176de', // .2 official copy, before editable public-event replacements.
       '405c4803c4174a1b3db624a3839e291b96d3d027bd22823b8081f5ffc09353af',
@@ -58,11 +61,10 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
       'cb608cbe29319c7224f34d329d15a9312c168d3b39b5e8a60ae268a7d6ba29a4', // Published .10 catalog, before the merged-area title correction.
       '9394f36a328e4a41616f697af719fa4ceed6ec041b2eead6fc7e54cfcb662301', // Official v20261205.3 before the v4.2 place update.
       'c41e8a66c634c282692864a232481b47419084877bef645860153685a35aa7ee', // Last official release with duplicated place type labels.
+      '62d65539856048488695468dd0b1d6905ac8438af4347f2cda51a9c06674e3ae', // Last 605-place release with semantic category IDs.
     ] };
   }
   let authorIndex = await library.list();
-  await startStorageUpgrade({root,transportFor,boardIds:BOARD_DEFINITIONS.map(board=>board.id),
-    maps:authorIndex.maps,headers:context.getRequestHeaders?.()}).catch(error=>console.warn('[Living Japan] 资料升级下次启动重试',error));
   profiles.registerMaps(authorIndex.maps);
   const choices = () => [...BOARD_DEFINITIONS,...authorIndex.maps.filter(m=>m.geometries?.length && !BOARD_DEFINITIONS.some(b=>b.id===m.mapId)).map(m=>({id:m.mapId,name:m.name,period:'已安装地图'}))];
   // A borrowed sheet is a visual resource. The selected board owns its directories, text and local profile.
@@ -333,7 +335,7 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
       panel=createRegionPackPanel({manager,store:launcherStore,onChangePackages:changePackages,isWorkspaceOpen:()=>workspace?.isOpen(),onContinue:()=>workspace?.open(),
         boards:choices(),getBoard:()=>active.board.mapId,isJapanBoard:isJapan,onSelectBoard:selectBoard});
     } else if(response.status!==404) throw new Error('程序框架配置读取失败：'+response.status);
-    updates=createUpdateManager({context,extensionName:root.pathname.split('/').filter(Boolean).at(-1)||'Living-Japan',version:await readProgramVersion()});
+    updates=createUpdateManager({context,channel:testChannel,extensionName:root.pathname.split('/').filter(Boolean).at(-1),version:await readProgramVersion()});
     updateNotices=createUpdateNotices({updates,manager,
       updateProgram:()=>runExtensionUpdateAndReload({updates,checkUnsaved:()=>workspace?.canLeave() ?? true,document,window,baseUrl:root}),
       openPackUpdates:async focusId=>{
@@ -364,7 +366,6 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
       entry.openMenu({prepareMap:false});
     }
   }
-  if (globalThis.SillyTavern?.getContext) updateNotices.startAutomaticChecks({document, window});
   return new Proxy({}, {get(_target,key){
     if(key==='open')return open;if(key==='openPackages')return openPackages;
     if(key==='contentFiles')return contentFiles;

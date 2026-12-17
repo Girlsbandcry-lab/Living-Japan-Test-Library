@@ -3,13 +3,67 @@ import {materialOwnFragmentId} from './material-library.js';
 import {BUILTIN_METRO_TN_FRAGMENTS} from './builtin-metro-tn-materials.js';
 import {BUILTIN_MATERIAL_CATEGORIES} from './material-catalog.js';
 import {environmentSubjectName} from './material-subject-targets.js';
-import {referenceTarget,isMaterialNumber} from './material-numbers.js';
+import {referenceTarget,isMaterialNumber,publishedAddress} from './material-numbers.js';
+import {spatialCategoryId} from './legacy-spatial-ids.js';
 
 // LJ-R73-SOURCE: a publication owns its prose, a stable target owns the attachment and its chosen source.
 export const workAddress = work => work.authorId+'/'+work.workId;
 export const lineageOf = work => work.lineageId || workAddress(work);
 export const canonicalSpatialCategory = c => (c?.layer === 'IN' || c?.layer === 'EX') &&
   (c.nodeRole === 'place_type' || c.nodeRole === 'material_tag') && c.canonicalId === c.id;
+
+export function mapVenueReferences(fragment,resolve) {
+  if (fragment.typeId) fragment.typeId=resolve(fragment.typeId);
+  if (fragment.venueTypeIds) fragment.venueTypeIds=fragment.venueTypeIds.map(resolve);
+  for (const key of ['venueTypeIds','defaultVenueTypeIds']) {
+    if (fragment.eventPreview?.[key]) fragment.eventPreview={...fragment.eventPreview,[key]:fragment.eventPreview[key].map(resolve)};
+  }
+}
+
+// Only the common Japanese directory migrates. Local source IDs belong to the author.
+export function upgradeSpatialPublication(edition, copied) {
+  const aliases=new Map(), local=new Set(edition.categories.map(c=>c.id));
+  for (const c of edition.categories) {
+    if (!edition.spatialLayer && !canonicalSpatialCategory(c)) continue;
+    const id=spatialCategoryId(c.id);
+    if (id===c.id) continue;
+    if (local.has(id)) throw Error('同一分类同时使用新旧编号：'+id);
+    aliases.set(c.id,id);
+    copied?.set(c.id,id);
+  }
+  if (!aliases.size && (edition.mapId!=='japan' || !edition.fragments.some(f=>f.typeId || f.venueTypeIds || f.eventPreview))) return edition;
+  const category=id=>aliases.get(id) || id;
+  const venue=id=>local.has(id) || edition.mapId!=='japan' ? category(id) : spatialCategoryId(id);
+  const categories=edition.categories.map(c=>{
+    const id=category(c.id), parentId=category(c.parentId);
+    if (id===c.id && parentId===c.parentId) return c;
+    return {...c,id,...(id!==c.id && {canonicalId:id}),...(parentId && {parentId})};
+  });
+  const fragments=edition.fragments.map(f=>{
+    const categoryId=category(f.categoryId);
+    if (categoryId===f.categoryId && !f.typeId && !f.venueTypeIds && !f.eventPreview) return f;
+    const row={...f,categoryId};
+    mapVenueReferences(row,venue);
+    return row;
+  });
+  const bindings=edition.bindings?.map(b=>({...b,categoryId:category(b.categoryId)}));
+  return {...edition,categories,fragments,...(bindings && {bindings})};
+}
+
+export function upgradeSpatialReceipts(index,mapId) {
+  const copied=mapId==='japan' ? null : new Map();
+  for (const work of index.works) work.versions=work.versions.map(v=>upgradeSpatialPublication(v,copied));
+  const target=id=>copied ? copied.get(id) || id : spatialCategoryId(id);
+  for (const [key,choice] of Object.entries(index.sourceChoices || {})) {
+    const id=target(key);
+    if (key===id) continue;
+    index.sourceChoices[id] ??= choice;
+    delete index.sourceChoices[key];
+  }
+  for (const work of index.works) {
+    for (const [ref,id] of Object.entries(work.resolvedTargets || {})) work.resolvedTargets[ref]=target(id);
+  }
+}
 
 export function selectLineages(works,choices={}) {
   const winners=new Map();
@@ -80,7 +134,8 @@ export function editionIdentity(work,edition,bundled) {
     ids.set(key,resolve(f.targetId));
   }
   for (const c of categories.values()) if (!categoryIds.has(c.id)) {
-    const common=spatial(c.id) && !isMaterialNumber(c.id);
+    const common=spatial(c.id) && (!isMaterialNumber(c.id) ||
+      c.id.startsWith(c.layer+'_C') && publishedAddress(c.id)===c.id);
     categoryIds.set(c.id,common ? c.id : sharedMaterialId(owner,c.id,'category'));
   }
   const category=id=>categoryIds.get(id);

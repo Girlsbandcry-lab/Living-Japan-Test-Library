@@ -1,3 +1,6 @@
+import {spatialCategoryId} from './legacy-spatial-ids.js';
+import {sharedPlaceTypePath} from './place-taxonomy-v3.js';
+
 // LJ-R49-MAP-ASSETS: display data is owned by the region, with no program-side content digest.
 export function createRegionalMapResources({index,read,filterIds}) {
   const descriptors = new Map([...(index.views || []),...(index.regions || [])]
@@ -32,12 +35,17 @@ export function createRegionalMapResources({index,read,filterIds}) {
     curated:code=>select(code,resource=>resource.curated),
     placeDirectory:code=>select(code,resource=>resource.medium?.directory,async value=>{
       const children = await filteredMembers(value.children);
-      const places = {...value.places};
+      const places = {};
+      for (const [id,facts] of Object.entries(value.places)) {
+        const entry = facts.slice();
+        if (entry[2]) entry[2] = spatialCategoryId(entry[2]);
+        if (entry[6]) entry[6] = sharedPlaceTypePath(entry[6]);
+        places[id] = entry;
+      }
       const counts = {...value.counts};
       for (const [id,ids] of Object.entries(children)) {
         counts[id] = ids.length;
         if (places[id] && places[id][4] !== ids.length) {
-          places[id] = places[id].slice();
           places[id][4] = ids.length;
         }
       }

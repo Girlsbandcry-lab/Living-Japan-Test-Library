@@ -4,7 +4,7 @@ import {
 } from '../src/material-library.js';
 import {tnWakeMode} from '../src/tn-auto-regional.js';
 
-const weatherModes = ['地区自动','不限地域 · 自动','指定范围自动','提词／关联'];
+const weatherModes = ['地区自动','不限地域 · 自动','指定范围自动','条件内提词','提词／关联'];
 
 // LJ-R62-BROWSE2-FILTER · 与统计使用同一主体范围，含目录自身的泛用正文。
 export function filterMaterialSubjects(model,root,which,counts) {
@@ -68,7 +68,7 @@ export function createMaterialCounts(model,settings,data,records={}) {
         const scopedWeather=fragment.venueTypeIds?.length || fragment.eventPreview?.placeNames?.length || fragment.eventPreview?.venueScopes?.length;
         mode = tnWakeMode(category,fragment.regionId,path) === 'auto_regional'
           ? scopedWeather?'指定范围自动':fragment.regionId === MATERIAL_ANY_REGION_ID ? '不限地域 · 自动' : '地区自动'
-          : '提词／关联';
+          : (fragment.keywordGate ?? category.keywordGate)?'条件内提词':'提词／关联';
       }
     }
     piece(node);

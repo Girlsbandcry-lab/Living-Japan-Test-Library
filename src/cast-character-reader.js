@@ -1,7 +1,7 @@
 import { isMainStoryTimeRule, livingJapanMacroKind, subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 import { ANCHOR_ROSTER_PREFIX, readAnchorTree } from './cast-anchor-tree.js';
 // Phase 2 Step 1A: Shared read-only character card (unshallow + container filter) & active {{user}} persona reader.
-export const ANCHOR_ENTRY_COMMENT = '【Living Japan】角色常驻据点';
+export const ANCHOR_ENTRY_COMMENT = '【活点地图】角色常驻据点';
 export const CAST_LOCATOR_ENTRY_COMMENT = '【不用关闭】由拓展本体开关控制的正文角色定位器';
 
 const EXACT_CONTAINER_NAMES = new Set([
@@ -191,14 +191,16 @@ export function comparePhoneticHeadNames(aRaw = '', bRaw = '', direction = 'asc'
   return direction === 'desc' ? -cmp : cmp;
 }
 
+// HD-ANCHOR-UID · 旧据点沿用原号，手写同名条目仍需核对归属。
+const anchorTitles=new Set([ANCHOR_ENTRY_COMMENT,'【Living Japan】角色常驻据点']);
 export function isOwnedAnchorWorldbookEntry(entry) {
-  return entry?.comment === ANCHOR_ENTRY_COMMENT &&
+  return anchorTitles.has(entry?.comment) &&
     (entry.livingJapanOwned === 'anchor' || String(entry.content || '').startsWith(ANCHOR_ROSTER_PREFIX)
       || /^\[角色常驻活动据点\]\r?\n下面是各角色/u.test(String(entry.content || '')));
 }
 
-function isAnchorSource(entry) {
-  return entry?.livingJapanOwned === 'anchor' || String(entry?.comment || '').trim() === ANCHOR_ENTRY_COMMENT
+export function isAnchorSource(entry) {
+  return entry?.livingJapanOwned === 'anchor' || anchorTitles.has(String(entry?.comment || entry?.title || '').trim())
     || /^\[角色常驻活动据点\]\r?\n下面是各角色日常居住、上学上班与平时常去的标准地理锚点/u.test(String(entry?.content || ''));
 }
 
@@ -382,7 +384,7 @@ export function createCastBookCache(load = (name, ctx) => ctx.loadWorldInfo(name
       })).filter(e => e.content);
       return {
         hasAnchor: Boolean(anchor), anchors: anchor ? parseAnchorWorldbookText(anchor.content) : [],
-        constantEntries: loreEntries.filter(e => e.constant && e.comment !== ANCHOR_ENTRY_COMMENT)
+        constantEntries: loreEntries.filter(e => e.constant && !isAnchorSource(e))
           .map(({ uid, comment, content }) => ({ uid, comment, content })), loreEntries,
       };
     }).catch(() => null).then(value => {

@@ -82,14 +82,15 @@ export function normalizeRailLineEdits(value = {}) {
   return lines;
 }
 
+const railGroupCode = row => String(row.railGroup || '').match(/^mlit-station-(\d+)$/)?.[1];
+
 export function stationFromPlace(row) {
   if (!row) return null;
   const point = Array.isArray(row.coordinates)
     ? { longitude: row.coordinates[0], latitude: row.coordinates[1] }
     : row.coordinates || row;
   if (!Number.isFinite(point.longitude) || !Number.isFinite(point.latitude)) return null;
-  const group =
-    String(row.railGroup || '').match(/^mlit-station-(\d+)$/)?.[1] || row.officialRail?.sourceGroupCodes?.[0];
+  const group = railGroupCode(row) || row.officialRail?.sourceGroupCodes?.[0];
   const stationId = group ? 'n02_station_' + group : row.mapStationId || row.stationId || row.id;
   if (!stationId) return null;
   return {
@@ -101,6 +102,22 @@ export function stationFromPlace(row) {
     regionId: row.regionId || { 11: 'saitama', 12: 'chiba', 13: 'tokyo', 14: 'kanagawa' }[row.regionCode] || '',
     aliases: [row.id].filter(Boolean),
   };
+}
+
+// LJ-RAIL-LOCAL-LABEL · 只有没有对应地点的线路站，才允许由线路本身提供搜索名。
+export async function unlinkedRailStops(model,catalog) {
+  const pins = await catalog.mapStationChoices();
+  const stationId = group=>model.canonicalStop({stationId:'n02_station_'+group}).stationId;
+  const mapped = new Set(pins.map(railGroupCode).filter(Boolean).map(stationId));
+  const local = [...model.stations.values()].filter(stop=>!stop.placeId && !mapped.has(stop.stationId));
+  // 同一地点可含多个站号。名称仅缩小待读表范围，第二站号也须由地点记录核实。
+  const labels = new Set(local.map(stop=>stop.label));
+  for (const pin of pins) {
+    if (!labels.has(pin.name)) continue;
+    const place = await catalog.resolveTerrain(pin.id);
+    for (const group of place?.officialRail?.sourceGroupCodes || []) mapped.add(stationId(group));
+  }
+  return local.filter(stop=>!mapped.has(stop.stationId));
 }
 
 const degrees = (meters, base) => {

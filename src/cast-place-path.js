@@ -1,4 +1,6 @@
-import { foldSmartKey } from './smart-name-folding.js';
+import { compactRegisteredKey } from './smart-name-folding.js';
+import { normalizeSearchText as pathKey } from './search-text.js';
+import { completePlaceNames, matchesRegisteredAlias, directSpaceParentIds } from './place-surface-names.js';
 
 const PRESENT_KEYWORDS = new Set(['在场', '同行', '在身边', '同处', '此处', '当前现场', '主场景', '同场']);
 const UNKNOWN_KEYWORDS = new Set(['位置未明', '未知', '未明', '不明', '待确认', '位置待确认', '去向不明', '失联']);
@@ -37,59 +39,58 @@ export function isUnknownPathKeyword(rawPath) {
 
 export function splitHierarchySegments(placePath) {
   return String(placePath || '')
-    .split(/\s*[·・/／>＞→]\s*/u)
+    .split(/\s*[·・/／>＞›〉→，,]\s*/u)
     .map(s => s.trim())
     .filter(Boolean);
 }
 
-function entityContextLabels(entity, catalog) {
-  const labels = [];
-  if (Array.isArray(entity?.adminNodes)) {
-    for (const n of entity.adminNodes) {
-      if (n?.name) labels.push(n.name);
-      if (n?.label) labels.push(n.label);
+const isAnchor = entity => entity?.id && !entity.isAdministrative && entity.type !== '行政区' &&
+  !entity.isNavigation && !entity.browseOnly && !entity.technicalShell;
+const pathNames = row => completePlaceNames(row).flatMap(name => {
+  const key = pathKey(name), compact = compactRegisteredKey(key);
+  return compact ? [key, compact] : [key];
+});
+
+async function writtenParentsFit(entity, words, catalog) {
+  const known = new Set(), seen = new Set([entity.id]);
+  function add(node) {
+    if (!node || node.id === entity.id || node.isNavigation || node.browseOnly) return;
+    for (const name of pathNames(catalog.get?.(node.id) || node)) known.add(name);
+  }
+  for (const parent of entity.adminNodes || []) add(parent);
+  for (const id of [...(entity.adminPath || []),entity.adminNodeId].filter(Boolean)) add(catalog.get?.(id));
+  for (const id of directSpaceParentIds(entity)) add(catalog.get?.(id));
+  if (words.every(word=>known.has(word))) return true;
+  if (catalog.navigationPath) {
+    for (const node of await catalog.navigationPath(entity.id)) add(node);
+  } else {
+    for (let parent=entity.parentId; parent && !seen.has(parent);) {
+      seen.add(parent);
+      const node=catalog.get?.(parent);
+      add(node);
+      parent=node?.parentId;
     }
   }
-  if (entity?.areaLabel) labels.push(entity.areaLabel);
-  if (entity?.districtName) labels.push(entity.districtName);
-  if (catalog?.get && entity?.parentId) {
-    let cur = catalog.get(entity.parentId);
-    const seen = new Set([entity.id]);
-    while (cur && !seen.has(cur.id)) {
-      seen.add(cur.id);
-      if (cur.name) labels.push(cur.name);
-      cur = cur.parentId ? catalog.get(cur.parentId) : null;
-    }
-  }
-  return labels.map(s => foldSmartKey(s, { compactSpaces: true })).filter(Boolean);
+  return words.every(word=>known.has(word));
 }
 
-function scoreSearchCandidate(entity, leafKey, contextKeys, catalog) {
-  const ownName = foldSmartKey(entity?.name || entity?.label || '', { compactSpaces: true });
-  const aliases = Array.isArray(entity?.searchAliases)
-    ? entity.searchAliases.map(a => foldSmartKey(a, { compactSpaces: true }))
-    : Array.isArray(entity?.aliases)
-      ? entity.aliases.map(a => foldSmartKey(a, { compactSpaces: true }))
-      : [];
-  let score = 0;
-  if (ownName === leafKey) score += 100;
-  else if (aliases.includes(leafKey)) score += 90;
-  else if (ownName.endsWith(leafKey) || leafKey.endsWith(ownName)) score += 65;
-  else if (ownName.includes(leafKey)) score += 45;
-  else return -1;
-
-  if (contextKeys.length) {
-    const entityCtx = entityContextLabels(entity, catalog);
-    const combinedOwnAndCtx = [ownName, ...aliases, ...entityCtx];
-    for (const ck of contextKeys) {
-      const stripped = ck.replace(/(?:都|道|府|县|市|区|町|村|一带)$/u, '');
-      if (combinedOwnAndCtx.some(ec => ec.includes(ck) || (stripped.length >= 2 && ec.includes(stripped)))) {
-        score += 25;
-      }
-    }
+// LJ-CAST-WHOLE-PATH · 未接入主定位的角色表也只核实整词和真实上级。
+export async function writtenCastPlace(segments, catalog) {
+  if (!catalog?.search || !segments.length) return null;
+  const leaf = segments.at(-1), term = pathKey(leaf);
+  const parents = segments.slice(0,-1).map(pathKey);
+  const strong = new Map(), weak = new Map();
+  for (const hit of await catalog.search(leaf,{limit:24, exactFirst:true, manual:true}) || []) {
+    if (!isAnchor(hit) || !pathNames(hit).includes(term)) continue;
+    const entity = await catalog.resolve?.(hit.id) || hit;
+    if (!isAnchor(entity) || !pathNames(entity).includes(term)) continue;
+    const alias = matchesRegisteredAlias(entity,leaf);
+    if (alias && !parents.length && (entity.adminNodeId || entity.adminNodes?.length || entity.adminPath?.length)) continue;
+    if (parents.length && !await writtenParentsFit(entity,parents,catalog)) continue;
+    (alias ? weak : strong).set(entity.id,entity);
   }
-  if (!entity?.isAdministrative && entity?.type !== '行政区') score += 8;
-  return score;
+  const choices = strong.size ? strong : weak;
+  return choices.size === 1 ? choices.values().next().value : null;
 }
 
 // Resolves a single <ljworld_cast> placePath to a concrete place entity, supporting:
@@ -134,90 +135,40 @@ export async function resolveCastPlacePath(rawPlacePath, {
   const segments = splitHierarchySegments(path);
   const leafDisplay = segments.at(-1) || path;
 
-  // Step 1: Try right-to-left prefix paths via prepareRequest (exact engine + Overture + reserve + board folder resolution)
-  if (typeof prepareRequest === 'function' && engine) {
-    for (let len = segments.length; len >= 1; len--) {
-      const prefixSegments = segments.slice(0, len);
-      // Do not stop at bare prefecture/municipality top box if we only have 1-2 admin-looking tokens unless it has a non-admin place
-      const candidateText = `<time_loc>\nLocation：${prefixSegments.join('·')}\n</time_loc>`;
+  // 已确认的上级可以少写，未知末端允许退到原文中实际写出的父项。
+  for (let len = segments.length; len >= 1; len--) {
+    const prefix = segments.slice(0,len);
+    const input = len===segments.length ? path : prefix.join('·');
+    let entity;
+    if (typeof prepareRequest === 'function' && engine) {
+      const mes = `<time_loc>\nLocation：${input}\n</time_loc>`;
       try {
-        const res = await prepareRequest([{ is_user: false, mes: candidateText }], settings || engine.normalizeSettings({}), {
-          engine,
-          requestType: 'preview',
-          matchOnly: true,
-        });
-        const hitId = res?.directPlaceIds?.[0];
-        let entity = hitId ? (res.focusPlace?.id === hitId ? res.focusPlace : (await catalog?.resolve?.(hitId) || catalog?.get?.(hitId))) : null;
-        if (entity && (!entity.isAdministrative && entity.type !== '行政区')) {
-          const isFallback = len < segments.length;
-          const sameAsMain = Boolean(mainScenePlace?.id && entity.id === mainScenePlace.id);
-          return {
-            isPresent: sameAsMain,
-            isUnknown: false,
-            placeEntity: entity,
-            shortLabel: isFallback ? leafDisplay : (entity.name || entity.label || leafDisplay),
-            anchorLabel: entity.name || entity.label || '',
-            areaLabel: isFallback ? (entity.name || '') : extractAreaShortLabel(entity, catalog, segments),
-            rawPath: rawPlacePath,
-            subSpace,
-            remark,
-            matchedLevel: isFallback ? 'fallback_parent' : 'exact',
-          };
+        const result = await prepareRequest([{is_user:false,mes}],settings || engine.normalizeSettings({}),
+          {engine,requestType:'preview',matchOnly:true});
+        const id = result?.directPlaceIds?.length===1 && result.directPlaceIds[0];
+        if (id) entity = result.focusPlace?.id===id ? result.focusPlace : (await catalog?.resolve?.(id) || catalog?.get?.(id));
+        if (result?.placeMatchDiagnostics) {
+          const evidence = result.placeMatchDiagnostics.matches?.find(hit=>hit.id===id);
+          const names = [...pathNames(entity), pathKey(evidence?.trigger)].filter(Boolean);
+          if (!isAnchor(entity) || !names.some(name=>pathKey(input).endsWith(name))) continue;
         }
-      } catch {}
+      } catch { continue; }
     }
-  }
-
-  // Step 2: Right-to-left smart-folded catalog.search fallback (covers unloaded sub-areas, station suffixes,一带 stripped stems)
-  if (catalog?.search) {
-    for (let idx = segments.length - 1; idx >= 0; idx--) {
-      const rawSeg = segments[idx];
-      const queries = [rawSeg];
-      const strippedBelt = rawSeg.replace(/(?:一带|周边|附近)$/u, '').trim();
-      if (strippedBelt && strippedBelt !== rawSeg && strippedBelt.length >= 2) queries.push(strippedBelt);
-      if (idx > 0) queries.unshift(`${segments[idx - 1]} ${rawSeg}`);
-
-      const contextKeys = segments.slice(0, idx).map(s => foldSmartKey(s, { compactSpaces: true })).filter(Boolean);
-      let bestEntity = null;
-      let bestScore = -1;
-
-      for (const q of queries) {
-        let found = [];
-        try { found = await catalog.search(q, { limit: 12, exactFirst: true }); } catch { found = []; }
-        const leafKey = foldSmartKey(rawSeg, { compactSpaces: true });
-        const strippedKey = foldSmartKey(strippedBelt || rawSeg, { compactSpaces: true });
-        for (const item of found || []) {
-          if (!item || item.isAdministrative || item.type === '行政区') continue;
-          const sc = Math.max(
-            scoreSearchCandidate(item, leafKey, contextKeys, catalog),
-            strippedKey !== leafKey ? scoreSearchCandidate(item, strippedKey, contextKeys, catalog) - 5 : -1
-          );
-          if (sc > bestScore) {
-            bestScore = sc;
-            bestEntity = item;
-          }
-        }
-        if (bestScore >= 100) break;
-      }
-
-      if (bestEntity && bestScore >= 45) {
-        const resolved = (await catalog.resolve?.(bestEntity.id)) || bestEntity;
-        const isFallback = idx < segments.length - 1;
-        const sameAsMain = Boolean(mainScenePlace?.id && resolved.id === mainScenePlace.id);
-        return {
-          isPresent: sameAsMain,
-          isUnknown: false,
-          placeEntity: resolved,
-          shortLabel: isFallback ? leafDisplay : (resolved.name || resolved.label || leafDisplay),
-          anchorLabel: resolved.name || resolved.label || '',
-          areaLabel: isFallback ? (resolved.name || '') : extractAreaShortLabel(resolved, catalog, segments),
-          rawPath: rawPlacePath,
-          subSpace,
-          remark,
-          matchedLevel: isFallback ? 'fallback_parent' : 'exact',
-        };
-      }
+    if (!entity) {
+      try { entity = await writtenCastPlace(prefix,catalog); } catch { continue; }
     }
+    if (!isAnchor(entity)) continue;
+    const fallback = len < segments.length;
+    return {
+      isPresent: entity.id===mainScenePlace?.id,
+      isUnknown:false,
+      placeEntity:entity,
+      shortLabel:fallback ? leafDisplay : (entity.name || entity.label || leafDisplay),
+      anchorLabel:entity.name || entity.label || '',
+      areaLabel:fallback ? (entity.name || '') : extractAreaShortLabel(entity,catalog,segments),
+      rawPath:rawPlacePath, subSpace, remark,
+      matchedLevel:fallback ? 'fallback_parent' : 'exact',
+    };
   }
 
   return {

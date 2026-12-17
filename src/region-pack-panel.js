@@ -1,12 +1,7 @@
+import { DEFAULT_PACKS, regionPackName } from './region-pack-labels.js';
 import { readThemePreference } from './ui-preferences.js';
 
 // LJ-REGION-PACK-PANEL-20261031: public downloads have their own live progress and never write personal settings.
-const DEFAULT_PACKS = [
-  ['metro', '首都圈', '东京、神奈川、埼玉、千叶'], ['hokkaido', '北海道', '北海道'],
-  ['tohoku', '东北', '青森、岩手、宫城、秋田、山形、福岛'], ['kanto', '关东', '茨城、栃木、群马'],
-  ['chubu', '中部', '中部地区'], ['kinki', '近畿', '近畿地区'], ['chugoku', '中国', '中国地区'],
-  ['shikoku', '四国', '四国地区'], ['kyushu-okinawa', '九州与冲绳', '九州、冲绳'],
-];
 const PHASES = { preparing: '正在准备下载', downloading: '正在下载', saving: '正在保存', verifying: '正在校验', paused: '下载已暂停', error: '下载未完成', ready: '下载与校验完成' };
 PHASES.awaitingApply = '已下载 · 待应用';
 const activeOperation = operation => Boolean(operation && !['paused', 'error', 'ready', 'awaitingApply'].includes(operation.phase));
@@ -96,7 +91,7 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
     const hidden = new Set(['common', ...(state.catalog?.packages || []).filter(entry => entry.internal || entry.hidden).map(entry => entry.id)]);
     for (const entry of state.catalog?.packages || []) if (!hidden.has(entry.id)) entries.set(entry.id, { ...entries.get(entry.id), ...entry });
     for (const [id, value] of Object.entries(state.packages || {})) if (!hidden.has(id) && !entries.has(id)) entries.set(id, {
-      id, optionalFor: value.optionalFor, name: id === 'metro-reserve' ? '街角储备' : value.installed?.manifest?.name || '地区资料',
+      id, optionalFor: value.optionalFor, name: regionPackName(id) || id,
     });
     for (const id of hidden) entries.delete(id);
     const all = [...entries.values()];
@@ -187,7 +182,7 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
       return !entry.optionalFor && saved?.installed && saved.usable && !saved.enabled;
     });
     introTitle.textContent = ready ? '地区资料已准备好' : canEnable ? '启用已下载的地区' : '选择起始地区';
-    introText.textContent = ready ? '现在可以进入 Living Japan，查找地点并使用已下载资料。' : canEnable ? '启用任一已下载的地区，即可开始使用。' : '下载并启用任一地区即可开始，默认推荐首都圈。';
+    introText.textContent = ready ? '现在可以进入活点地图，查找地点并使用已下载资料。' : canEnable ? '启用任一已下载的地区，即可开始使用。' : '下载并启用任一地区即可开始，默认推荐首都圈。';
     if (state.legacyMetroDownloadRequired && !ready && !canEnable) {
       introTitle.textContent = '请重新下载首都圈资料';
       introText.textContent = state.legacyMetroCleanupError
@@ -220,8 +215,9 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
       card.root.setAttribute('data-has-update', String(update));
       card.root.setAttribute('data-has-components', String(parents.has(entry.id)));
       card.root.setAttribute('data-featured', String(required && entry.id === 'metro'));
-      card.name.textContent = entry.id === 'metro-reserve' ? '街角储备（选装）' : entry.name;
-      card.description.textContent = entry.id === 'metro-reserve' ? '用于地图、目录、中段搜索和作品抽提。' : entry.coverage?.description || entry.description || '';
+      const reserve=entry.optionalFor && entry.id===entry.optionalFor+'-reserve';
+      card.name.textContent = reserve ? '街角储备（选装）' : entry.name;
+      card.description.textContent = reserve ? '用于地图、目录、中段搜索和作品抽提。' : entry.coverage?.description || entry.description || '';
       card.description.hidden = !card.description.textContent;
       const problem = saved?.problem;
       const problemLabel = problem === 'missing_blocks' ? '本地分块缺失' : '本地分块损坏';

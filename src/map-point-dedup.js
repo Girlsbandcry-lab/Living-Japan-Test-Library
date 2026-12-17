@@ -1,3 +1,5 @@
+import { canonicalPlaceTypePath } from './place-taxonomy-v3.js';
+
 // LJ-MAP-DEDUP-V13: display representatives + close-range heterograph & cross-category food/drink deduplication.
 const KATA_RE = /[\u30A1-\u30F6]/gu;
 const toHira = s => s.replace(KATA_RE, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
@@ -40,16 +42,16 @@ const broadTypes = new Set(['地点', '未分类地点', '地理地点', '建筑
 const subtype = entity => entity.type === '车站' || entity.kind === 'station' ? 'rail_station' : entity.subtype && entity.subtype !== 'unknown' ? subtypeAliases[entity.subtype] || entity.subtype : '';
 
 function isFoodOrDrink(e) {
-  const cid = String(e?.classificationId || e?.materialTypeId || '');
-  return cid.startsWith('in.dining.') || cid.startsWith('in.drinking.') || ['食', '面', '咖', '甜', '酒'].includes(e?.categoryCode);
+  const root = canonicalPlaceTypePath(e?.classificationId || e?.materialTypeId)[0];
+  return root === 'IN_C000001' || root === 'IN_C000079' || ['食', '面', '咖', '甜', '酒'].includes(e?.categoryCode);
 }
 
 function compatible(a, b) {
   if (isFoodOrDrink(a) && isFoodOrDrink(b)) return true;
   const left = subtype(a), right = subtype(b);
   if (left && right) return left === right;
-  const ca = String(a?.classificationId || '').split('.').slice(0, 2).join('.');
-  const cb = String(b?.classificationId || '').split('.').slice(0, 2).join('.');
+  const ca = canonicalPlaceTypePath(a.classificationId)[0] || a.classificationId;
+  const cb = canonicalPlaceTypePath(b.classificationId)[0] || b.classificationId;
   if (ca && cb) return ca === cb;
   return Boolean(a.type && a.type === b.type && !broadTypes.has(a.type));
 }

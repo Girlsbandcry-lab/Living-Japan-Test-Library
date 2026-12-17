@@ -113,13 +113,13 @@ export function materialPreviewVersions(engine,categoryId,records={},scope='subt
       if (!body.trim() && !pending) continue;
       const region=frag.regionId===MATERIAL_ANY_REGION_ID?'不限地域':lib.regions[frag.regionId]?.name || '地域待指定';
       const category=lib.categories[frag.categoryId], spatial=['IN','EX'].includes(category.layer);
-      const title=frag.ownBody?category.name+' · 本篇正文':frag.sliceLabel || frag.title;
+      const title=frag.ownBody?category.name+' · 本篇正文':frag.sliceLabel ?? frag.title;
       const optional=isManualSlice(frag);
       const paused=settings.layers?.[pkg.layer]===false || pkg.controlGroupIds?.some(id=>settings.groups?.[id]===false) ||
         (optional ? settings.groups?.[materialScopedSwitchId(pkg.id)]===false : settings.packages?.[pkg.id]===false);
       const labels=readingLabels(data,frag);
       const segment=v.calendarSegmentId?v.label:'';
-      rows.push({packageId:pkg.id,slotKey:v.slotKey,title:segment?title+' · '+segment:title,regionId:frag.regionId,region,body,
+      rows.push({packageId:pkg.id,slotKey:v.slotKey,title:[title,segment].filter(Boolean).join(' · '),regionId:frag.regionId,region,body,
         ...(spatial && !frag.ownBody && {sliceId:frag.id}),...(optional && {optional:true}),paused,
         pending:Boolean(pending),labels,segment,conditions:labels.conditions || region,
         showSubject:!target.spatialSlice && labels.name!==target.name});

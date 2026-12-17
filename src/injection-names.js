@@ -2,7 +2,8 @@ import { canonicalPlaceContext, placeIdentityIds } from './place-identities.js';
 import { placeDetailPackageIds } from './place-metadata.js';
 import { chainPlaceIdentity } from './chain-place-names.js';
 import { isRailStation, presentStation } from './station-presentation.js';
-import { isSpatialPlace, placeAdministrativeIdentity } from './place-admin-context.js';
+import { calendarFocusPlace, isSpatialPlace, placeAdministrativeIdentity } from './place-admin-context.js';
+import { boardContainerLevel } from './board-region-containers.js';
 import { directSpaceParentIds, resolveSpatialParentChain, surfaceNameOf, usesSurfaceNames } from './place-surface-names.js';
 import { isLivingArea } from './living-area-map.js';
 
@@ -51,10 +52,15 @@ export function injectionName(entity, data = {}) {
 }
 
 export function qualifiedInjectionName(entity, data = {}, name = injectionName(entity, data)) {
-  if (entity?.routeLabel && entity.mapRole === 'station') return entity.routeLabel;
-  const admin = name && placeAdministrativeIdentity(entity, data);
-  const administrative = !isSpatialPlace(entity, data.canonicalPlaceContexts?.adminNodes);
-  if (usesSurfaceNames(entity) && !administrative) {
+  if (!usesSurfaceNames(entity) && entity?.routeLabel && entity.mapRole === 'station') return entity.routeLabel;
+  if (!name) return name;
+  const nodes = data.canonicalPlaceContexts?.adminNodes;
+  const administrative = !isSpatialPlace(entity, nodes);
+  const boardPath = entity?.adminNodes?.filter(row => boardContainerLevel(row.typeId)).map(surfaceNameOf).filter(Boolean).join(' ');
+  const admin = !boardPath && placeAdministrativeIdentity(administrative ? calendarFocusPlace(entity, nodes) : entity, data);
+  if (administrative) return boardPath || (admin?.id === entity.id && admin.label) || name;
+  const address = boardPath || admin?.label;
+  if (usesSurfaceNames(entity)) {
     const parents = entity.injectionParents || [];
     if (!entity.injectionParents) {
       const seen = new Set([entity.id]);
@@ -68,7 +74,7 @@ export function qualifiedInjectionName(entity, data = {}, name = injectionName(e
         if (isLivingArea(current)) break;
       }
     }
-    // LJ-R30-ADDRESS: retain floor and building identities, eliding a technical wrapper or a separately repeated name.
+    // LJ-R30-ADDRESS · 真实父子按编号逐层写出。只略过技术壳、子名已含的母楼和重复行政前缀。
     const labels = [name];
     let child = entity;
     for (const parent of parents) {
@@ -78,21 +84,22 @@ export function qualifiedInjectionName(entity, data = {}, name = injectionName(e
       const parentName = label.normalize('NFKC').toLowerCase();
       const included = !isLivingArea(parent) && !child.surfaceNeedsContext &&
         childName.startsWith(parentName) && /^\s/u.test(childName.slice(parentName.length));
-      if (!included) labels.push(label);
+      const repeatedContainer = labels.length>1 && parent.kind==='facility' && child.kind==='facility' &&
+        childName===parentName && labels.at(-1)===surfaceNameOf(child) && key(label)!==key(name);
+      if (!included && !repeatedContainer) labels.push(label);
       child = parent;
     }
-    const distinct = new Map();
-    for (const label of [...labels, admin?.label]) {
-      if (label && !distinct.has(key(label))) distinct.set(key(label), label);
-    }
-    return [...distinct.values()].reverse().join(' ');
+    if (address && !labels.some(label=>key(label)===key(address))) labels.push(address);
+    return labels.reverse().join(' ');
   }
-  return admin?.label && !administrative ? admin.label + ' ' + name : name;
+  return address ? address + ' ' + name : name;
 }
 
 export async function prepareInjectionPlace(entity, catalog) {
-  if (!usesSurfaceNames(entity) || !catalog) return entity;
+  // LJ-PILOT-STATION-ADDRESS · 全国图只给未下载的站提供路线名，两种追加都认当前地点。
+  if (!catalog || (!usesSurfaceNames(entity) && entity?.mapRole !== 'station')) return entity;
   const selected = await catalog.resolve(entity.id) || entity;
+  if (!usesSurfaceNames(selected)) return entity;
   const injectionParents = await resolveSpatialParentChain(selected, catalog, isLivingArea);
   return injectionParents.length ? { ...selected, injectionParents } : selected;
 }
@@ -100,13 +107,6 @@ export async function prepareInjectionPlace(entity, catalog) {
 export async function prepareInjectionEndpoints(endpoints, selection, data, catalog) {
   const [origin, destination] = await Promise.all([selection.origin, selection.destination].map(entity => prepareInjectionPlace(entity,catalog)));
   const route = injectionEndpoints(endpoints, {origin,destination}, data);
-  if ([origin,destination].some(e => e && (isRailStation(e) || e.mapRole === 'station' || e.officialRail))) {
-    const {resolveNationalRailStation} = await import('./national-rail-skeleton.js');
-    for (const [side,entity] of Object.entries({origin,destination})) {
-      const station = resolveNationalRailStation(entity?.id) || resolveNationalRailStation(entity?.stationId);
-      if (route[side] && station) route[side].label = station.routeLabel;
-    }
-  }
   if (usesSurfaceNames(origin) && route.origin) route.origin.preservePlaceName = true;
   if (usesSurfaceNames(destination) && route.destination) route.destination.preservePlaceName = true;
   return route;

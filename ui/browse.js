@@ -1,3 +1,6 @@
+import { readPlaceState, editPlaceMarks } from '../src/personal-place-aliases.js';
+import {availableRegionPacks} from '../src/region-pack-labels.js';
+import { canonicalPlaceTypePath } from '../src/place-taxonomy-v3.js';
 import {readRegionBranch,treeDisclosure} from './region-tree.js';
 import {jumpLabel} from './jump-label.js';
 import { scopeBulkControls, categoryScopeIds } from './scope-selection.js';
@@ -20,6 +23,7 @@ import { isHiddenPlace } from '../src/place-hidden.js';
 import { playerAdultVisibility } from '../src/player-adult-visibility.js';
 import { placeIdentityIds } from '../src/place-identities.js';
 import { isPlaceNumber } from '../src/place-numbers.js';
+import { placeEditPermissions } from '../src/place-edits.js';
 import { placeIdentityInfo } from '../src/place-metadata.js';
 import { autoTypeReplaced, categoryPath, defaultMaterialRegion } from '../src/material-library.js';
 import {placeMaterialDestination} from './place-material-navigation.js';
@@ -28,6 +32,8 @@ import {regionMember} from '../src/region-groups.js';
 import {paintMemberPaths} from './region-member-picker.js';
 import {areaWeather,weatherSummary} from './area-weather.js';
 import {placeBindingPlan,placeBindingStatus,previewRegionIds} from './material-preview.js';
+import {showChange} from './guide-feedback.js';
+import {chooseCreation} from './creation-menu.js';
 import {bindingDisplayName} from './material-reading-labels.js';
 import { materialBindingTarget } from '../src/material-subject-targets.js';
 import { renderPlaceExclusiveSection, handlePlaceExclusiveAction, listPlaceExclusiveEntries, toggleExclusiveProse } from '../src/place-exclusive-entries.js';
@@ -38,19 +44,20 @@ import { canDeletePersonalPlace, confirmPersonalPlaceDeletion } from './place-ed
 import { comparePhoneticHeadNames } from '../src/cast-character-reader.js';
 
 const CHANNEL_SHORT = { TN: '时', EX: '街', IN: '场', EV: '事' };
-const PACK_LABELS = {
-  metro: '首都圈', hokkaido: '北海道', tohoku: '东北', kanto: '北关东',
-  chubu: '中部', kinki: '近畿', chugoku: '中国', shikoku: '四国', 'kyushu-okinawa': '九州冲绳',
-};
-
 // LJ-R51-CRUMB-FOLLOW: layout changes and manual scrolling have separate effects.
 export function createBreadcrumbScroll(node) {
   let path, measured = null, followEnd = true, offset = 0;
+  function signalEdges(){
+    if(!node.classList?.contains('lj-mat-path'))return;
+    node.classList.toggle('lj-trail-left',measured.left>1);
+    node.classList.toggle('lj-trail-right',measured.content-measured.width-measured.left>1);
+  }
   function remember() {
     if (!measured || node.clientWidth !== measured.width || node.scrollWidth !== measured.content ||
         node.scrollLeft === measured.left) return;
     offset = measured.left = node.scrollLeft;
     followEnd = measured.content - measured.width - offset <= 1;
+    signalEdges();
   }
   function sync(nextPath = path) {
     if (nextPath !== path) {
@@ -69,6 +76,7 @@ export function createBreadcrumbScroll(node) {
       if (target !== node.scrollLeft) node.scrollLeft = target;
     }
     measured = { width, content, left: node.scrollLeft };
+    signalEdges();
   }
   const observer = new node.ownerDocument.defaultView.ResizeObserver(() => sync());
   observer.observe(node);
@@ -95,10 +103,12 @@ export function mountBrowser(ui) {
   const rootName = board?.name || '地区';
   const state = { current: top, offset: 0, query: '', selectedId: null, expanded: [], proseFilter: 'all', packFilter: '', pathIds: [], ...ui.state.browser };
   let history = createBrowseHistory(state.searchHistory);
-  let linkedRows;
+  let linkedRows, pageSubjects=[];
+  ui.currentBrowseSubjects=()=>pageSubjects;
   const scroll = desktop ? list : list?.closest('.region-list-scroll');
   let restoreScroll = state.scrollTop || 0;
   const expanded = new Set(state.expanded), treeOffsets = new Map(), nodes = new Map();
+  let firstBranch = !ui.state.browser?.expanded;
   let { current, offset, query, selectedId, pathIds } = state;
   let proseFilter = state.modified ? 'modified' : state.proseFilter || 'all', packFilter = state.packFilter || '';
   let regionOrder = state.regionOrder || ui.bridge.store.read().livingJapanUIPreferences?.regionOrder || 'heat';
@@ -107,11 +117,12 @@ export function mountBrowser(ui) {
   let categoryId = state.categoryId || '';
   let request = 0, locateRequest = 0, treeRequest = 0, modifiedPackages = new Set(), completedSearch = null, initialization;
   let detailVariantKey = '', detailCompareOriginal = false, lastDetailEntityId = null;
+  let lastLedger;
   const foldedCards = new Set(), crumbBars = new Map();
   // LJ-REGION-TREE-COLLAPSE: each layout's header follows the tree it controls.
   const collapseTreeButton = $('[data-action="browse-collapse-tree"]');
   const clearSearchButton = search.parentElement.querySelector('[data-action="browse-input-clear"]');
-  function syncInputClear() { clearSearchButton.hidden = !(search.value || query || categoryId || history.hasReturn()); }
+  function syncInputClear() { clearSearchButton.hidden = !search.value; }
   if (categoryStrip) new ResizeObserver(() => updateCategoryOverflow(categoryStrip)).observe(categoryStrip);
   search.value = query;
   syncInputClear();
@@ -121,12 +132,14 @@ export function mountBrowser(ui) {
     if (!body) return;
     body.querySelectorAll(':scope > :not(.lj-place-editor,[data-lj-exclusive-draft])').forEach(node => node.remove());
     body.insertAdjacentHTML('afterbegin', html);
+    body.parentElement.toggleAttribute('data-browse-detail',!ui.state.regionGroupView && Boolean(body.querySelector(':scope > .lj-detail')));
   }
 
   function emptyDetail() {
     if (desktop) {
       $('#loc10DetailName').textContent = '选择点位或地区';
       $('#loc10DetailKind').textContent = '';
+      $('#loc10DetailHead .lj-detail-path').replaceChildren();
       $('#loc10DetailHead [data-browse-scope-toggle]')?.remove();
       setDesktopLedger('');
       setDesktopDetailContent('<div class="lj-empty">'+(ui.state.regionGroupView?'选择组合成员，查看地区或地点详情。':'点中栏名称看详情，点行末的数量进入下辖。')+'</div>');
@@ -150,7 +163,12 @@ export function mountBrowser(ui) {
   let activeLayout = true;
   const remember = () => {
     if (!activeLayout) return;
-    if (ui.state.regionGroupView) {ui.state.regionGroupView.selectedId=selectedId;return;}
+    if (ui.state.regionGroupView) {
+      const group=ui.state.regionGroupView;
+      group.selectedId=selectedId;
+      if(!group.only)group.directory=snapshot();
+      return;
+    }
     ui.state.browser = { ...snapshot(), expanded:[...expanded], foldedCards:[...foldedCards], searchHistory:history.read() };
     if (ui.state.castScopePick || ui.state.castPlacePick) ui.renderContextReturn?.();
   };
@@ -159,7 +177,7 @@ export function mountBrowser(ui) {
   };
   scroll?.addEventListener('scroll', rememberScroll, { passive: true });
   function collectModifiedEntityIdList() {
-    const storeData = ui.bridge.store.read() || {};
+    const storeData = readPlaceState(ui.bridge) || {};
     return [...new Set([
       ...ui.engine.data.packages.filter(p => modifiedPackages.has(p.id)).map(p => p.placeId).filter(Boolean),
       ...(catalog.personalIds?.() || []),
@@ -172,7 +190,7 @@ export function mountBrowser(ui) {
   function activeEntityFilterIds() {
     if (proseFilter === 'modified') return collectModifiedEntityIdList();
     if (proseFilter === 'unclassified') {
-      const edits=ui.bridge.store.read()?.placeEdits;
+      const edits=readPlaceState(ui.bridge)?.placeEdits;
       return [edits?.created,edits?.overrides].flatMap(table=>Object.entries(table || {})
         .filter(([,row])=>row.typeId==='' && row.type==='未分类').map(([id])=>id));
     }
@@ -180,32 +198,11 @@ export function mountBrowser(ui) {
     return undefined;
   }
   const admin = e => Boolean(e?.isAdministrative || e?.type === '行政区' || e?.browseOnly);
-  const favoriteIds = () => effectiveFavoritePlaceIds(ui.bridge.store.read().livingJapanSettings, ui.engine.data);
+  const favoriteIds = () => effectiveFavoritePlaceIds(readPlaceState(ui.bridge).livingJapanSettings, ui.engine.data);
 
   function mountedRegionPacks() {
     if (board) return [{ id: board.id, name: board.name, codes: new Set([String(board.id)]) }];
-    const regions = catalog.regions?.() || [];
-    const byPack = new Map();
-    for (const r of regions) {
-      if (r?.available === false) continue;
-      const code = String(r.code || '');
-      if (!code || code === '00') continue;
-      const packId = r.packageId || (['11', '12', '13', '14', 'metro'].includes(code) ? 'metro' : r.groupCode || code);
-      let entry = byPack.get(packId);
-      if (!entry) {
-        entry = { id: packId, name: PACK_LABELS[packId] || r.groupName || r.name || packId, codes: new Set() };
-        byPack.set(packId, entry);
-      }
-      entry.codes.add(code);
-      for (const sub of r.regionCodes || []) entry.codes.add(String(sub));
-    }
-    const pkgMap = ui.bridge.packages?.manager?.getState?.()?.packages || {};
-    for (const [id, info] of Object.entries(pkgMap)) {
-      if (id === 'common' || info?.optionalFor || !info?.installed || !info?.enabled || byPack.has(id)) continue;
-      byPack.set(id, { id, name: PACK_LABELS[id] || info.installed?.manifest?.name || id, codes: new Set([id]) });
-    }
-    if (!byPack.size) byPack.set('metro', { id: 'metro', name: '首都圈', codes: new Set(['11', '12', '13', '14', 'metro']) });
-    return [...byPack.values()];
+    return availableRegionPacks(catalog.regions?.() || []);
   }
 
   function regionFilter(visibility = playerAdultVisibility(ui)) {
@@ -216,14 +213,22 @@ export function mountBrowser(ui) {
 
   function filterTools() {
     const modes = [['all','全部'], ['prose','仅含正文'], ['oneliner','仅一句话'], ['modified','自建与修改'], ['unclassified','未分类']];
-    const options = modes.map(([id,label]) => `<option value="${id}"${id === proseFilter ? ' selected' : ''}>${label}</option>`).join('');
-    return `<select class="lj-region-filter" data-region-filter aria-label="筛选地区列表">${options}</select>` +
+    const options = modes.map(([id,label]) => `<button type="button" data-region-option="${id}" aria-pressed="${id===proseFilter}">${label}</button>`).join('');
+    const packs = packBarMarkup();
+    const pack = packFilter && mountedRegionPacks().find(row=>row.id===packFilter);
+    const label = [pack?.name, proseFilter==='all' && pack ? '' : modes.find(([id])=>id===proseFilter)?.[1]].filter(Boolean).join(' · ');
+    const filter = `<button type="button" class="lj-region-filter lj-list-filter${pack || proseFilter!=='all'?' is-filtered':''}" data-region-filter value="${esc(proseFilter)}" data-open-region-filter popovertarget="lj-region-filters" title="${esc(label)}" aria-label="筛选地区列表 · ${esc(label)}"><span>${esc(label)}</span></button>
+      <div id="lj-region-filters" class="lj-list-menu${packs?' has-packs':''}" popover="auto" role="group" aria-label="筛选地区列表">
+        ${packs?'<small>内容</small>':''}${options}${packs}
+      </div>`;
+    return filter +
       (query || linkedRows ? '' : `<button type="button" class="lj-button lj-region-sort" data-action="browse-sort" title="切换热度与音序排列">${regionOrder === 'heat' ? '按热度' : '按音序'}</button>`);
   }
 
   function packBarMarkup() {
-    if (current !== top || query) return '';
+    if (linkedRows || (current !== top || query) && !packFilter) return '';
     const packs = mountedRegionPacks();
+    if (!packs.length && !ui.bridge.packages) return '';
     const canFilterPacks = !board && packs.length > 1;
     const packBadges = packs.map(p => {
       const active = packFilter === p.id;
@@ -235,10 +240,9 @@ export function mountBrowser(ui) {
       ? `<button type="button" class="lj-pack-badge-btn" data-pack-filter="" title="显示全部已挂载地区包">全部地区</button>`
       : '';
     const managePackBtn = ui.bridge.packages
-      ? `<button type="button" class="lj-pack-manage-link" data-region-package="${esc(packFilter || packs[0]?.id || 'metro')}" title="打开地区资料包管理">管理包</button>`
+      ? `<button type="button" class="lj-pack-manage-link" data-region-package="${esc(board ? '' : packFilter || packs[0]?.id || '')}" title="打开地区资料包管理">管理包</button>`
       : '';
-    const tag = desktop ? 'li' : 'div';
-    return `<${tag} class="lj-browse-pack-bar" aria-label="已挂载地区包"><span class="lj-browse-pack-label">地区包</span>${clearPackBtn}${packBadges}${managePackBtn}</${tag}>`;
+    return `<div class="lj-browse-pack-bar" aria-label="已挂载地区包"><span class="lj-browse-pack-label">地区包</span>${clearPackBtn}${packBadges}${managePackBtn}</div>`;
   }
 
   // LJ-R24-BROWSE-RELATED: keep the region list on the same directory and peer rules as the map.
@@ -279,16 +283,17 @@ export function mountBrowser(ui) {
     return `<button type="button" class="lj-button lj-place-favorite${compact ? ' compact' : ''}${mark.starred ? ' is-favorite' : ''}${mark.content ? ' has-content' : ''}" data-action="browse-favorite" data-id="${esc(entity.id)}" aria-pressed="${mark.starred}" aria-label="${esc(mark.label)}" title="${esc(mark.label)}">${focusFavoriteIcon(mark)}${compact ? '' : mark.starred ? '已收藏' : '收藏'}</button>`;
   }
 
-  function hiddenButton(entity) {
+  function hiddenButton(entity, compact = false) {
     if (!entity?.id || entity.id === top || entity.browseOnly) return '';
-    const hidden = isHiddenPlace(entity, ui.bridge.store.read().livingJapanSettings?.hiddenPlaceIds, ui.engine.data);
-    return `<button type="button" class="lj-button lj-place-hidden${hidden ? ' is-hidden' : ''}" data-action="browse-hidden" data-id="${esc(entity.id)}" aria-pressed="${hidden}" title="${hidden ? '恢复地图点位与宏自身信息' : '隐藏地图点位与宏自身信息'}">${hidden ? '已隐藏' : '隐藏'}</button>`;
+    const hidden = isHiddenPlace(entity, readPlaceState(ui.bridge).livingJapanSettings?.hiddenPlaceIds, ui.engine.data);
+    if (compact) return `<button type="button" class="lj-row-badge lj-place-hidden is-hidden" data-action="browse-hidden" data-id="${esc(entity.id)}" aria-label="恢复此地点" title="已隐藏，点此恢复">隐</button>`;
+    const label = hidden ? '隐藏' : '启用';
+    return `<span class="lj-place-master"><span>${label}</span><button type="button" role="switch" class="lj-paper-switch lj-place-hidden${hidden ? ' is-hidden' : ''}" data-action="browse-hidden" data-id="${esc(entity.id)}" aria-checked="${!hidden}" aria-label="${esc(entity.name || entity.label)} · ${hidden ? '恢复地点' : '隐藏地点'}" title="${hidden ? '恢复此地点' : '隐藏地点，同时停止从本处带出资料'}"></button></span>`;
   }
 
   async function toggleFavorite(entity) {
     if (!entity?.id || entity.id === top) return;
-    await ui.bridge.store.update(draft => {
-      draft.livingJapanSettings ||= {};
+    await editPlaceMarks(ui.bridge,entity.id,'favorite',draft => {
       toggleFavoriteInSettings(draft.livingJapanSettings, entity, ui.engine.data);
     });
     await ui.bridge.session.refresh?.();
@@ -310,7 +315,7 @@ export function mountBrowser(ui) {
   }
   function hasDraft(e) {
     if (!e) return false;
-    const storeData = ui.bridge.store.read() || {};
+    const storeData = readPlaceState(ui.bridge) || {};
     const ids = [...new Set([e.id, ...placeIdentityIds(e, ui.engine.data)].filter(Boolean))];
     return ui.reader.packageIds(e).some(id => modifiedPackages.has(id)) || ids.some(pid =>
       Object.keys(storeData.placeBodyOverrides?.[pid] || {}).length > 0 ||
@@ -397,9 +402,9 @@ export function mountBrowser(ui) {
       const label = bulk.selection(subject,bulkSummary) || `<span class="grow"><b class="lj-name">${esc(e.name || e.label)}</b><small class="lj-meta">${esc(info)} · 不可批量挂接</small></span>`;
       return `<li class="lj-row" data-entity-row="${esc(e.id)}">${label}${children}</li>`;
     }
-    const isHid = Boolean(subject?.id && subject.id !== top && !subject.browseOnly && isHiddenPlace(subject, ui.bridge.store.read().livingJapanSettings?.hiddenPlaceIds, ui.engine.data));
-    const rowFav = inGroup ? '' : favoriteButton(subject, true, stats);
-    const rowHid = isHid ? hiddenButton(subject) : '';
+    const isHid = Boolean(subject?.id && subject.id !== top && !subject.browseOnly && isHiddenPlace(subject, readPlaceState(ui.bridge).livingJapanSettings?.hiddenPlaceIds, ui.engine.data));
+    const rowFav = ui.state.regionGroupView?.borrowed ? '' : favoriteButton(subject, true, stats);
+    const rowHid = isHid && !ui.state.regionGroupView?.borrowed ? hiddenButton(subject, true) : '';
     const weather = isAdmin && areaWeather(ui.engine.data,subject);
     const badges = rowBadgesHTML(subject, stats, isPersonalPlace(subject))+(weather?.local ? '<span class="lj-row-badge is-bound" title="本地设有天气与环境词条">环境</span>' : '');
     const name = e.name || e.label;
@@ -407,10 +412,14 @@ export function mountBrowser(ui) {
       ? `<button type="button" class="lj-button is-accent lj-mini-act lj-focus-row-pick" data-action="browse-cast-pick-place" data-id="${esc(e.id)}">${e.id === selectedId ? '✓ 已选' : '＋ 选入'}</button>`
       : '';
     const favCell = scopeToggleMarkup(subject) || focusPickBtn || rowFav || '<span class="lj-fav-slot-spacer" aria-hidden="true"></span>';
-    const member=inGroup && regionMember(ui.engine.data,e.id);
-    const tools=inGroup ? `<button type="button" class="lj-button lj-rg-jump" data-rg="member" data-rg-id="${esc(e.id)}" aria-label="去地区 · ${esc(member.path)}">去地区 →</button>
-      <span class="lj-rg-path" data-region-trail="${esc(e.id)}">${esc(member.path)}</span>` : rowHid+children+favCell;
-    return `<li class="lj-row ${e.id === selectedId ? 'selected' : ''}${isAdmin ? ' is-admin-row' : ''}${inGroup?' lj-rg-member':''}" data-entity-row="${esc(e.id)}"><button class="lj-namebutton" ${action}="${esc(e.id)}" title="${esc(name + (subtitle ? ' — ' + subtitle : ''))}"><span class="lj-name">${esc(name)}</span><span class="lj-place-subline"><i class="lj-place-chip" title="${esc(type)}">${esc(type)}</i><span class="lj-place-summary">${esc(subtitle)}</span>${badges ? '<span class="lj-row-badges-tail">' + badges + '</span>' : ''}</span></button>${tools}</li>`;
+    const member=ui.state.regionGroupView?.only && regionMember(ui.engine.data,e.id);
+    // LJ-PILOT-ROW · 勾选、行首操作与副行方印分槽，隐印独立可点。
+    const tools=member ? `<button type="button" class="lj-button lj-rg-jump" data-rg="member" data-rg-id="${esc(e.id)}" aria-label="去地区 · ${esc(member.path)}">去地区 →</button>`
+      : ui.state.regionGroupView?.borrowed ? children : children+favCell;
+    const trail=member || inGroup && query ? `<span class="lj-rg-path" data-region-trail="${esc(e.id)}">${esc(member?member.path:searchLocation(subject))}</span>` : '';
+    const pathOnly=trail && !member && (!subtitle || subtitle==='行政区划');
+    const marks=badges+(isHid && !rowHid ? '<span class="lj-row-badge lj-place-hidden" title="已隐藏">隐</span>' : '');
+    return `<li class="lj-row lj-place-line ${e.id === selectedId ? 'selected' : ''}${isAdmin ? ' is-admin-row' : ''}${inGroup?' lj-rg-member':''}${isHid?' is-place-hidden':''}" data-entity-row="${esc(e.id)}">${groups.checkbox(subject)}<button class="lj-namebutton" ${action}="${esc(e.id)}" title="${esc(name + (subtitle ? ' — ' + subtitle : ''))}"><span class="lj-name">${esc(name)}</span><span class="lj-place-subline"><i class="lj-place-chip" title="${esc(type)}">${esc(type)}</i>${pathOnly?trail:`<span class="lj-place-summary">${esc(subtitle)}</span>`}${marks ? '<span class="lj-row-badges-tail">' + marks + '</span>' : ''}</span></button><span class="lj-place-line-tools">${tools}</span>${rowHid}${pathOnly?'':trail}</li>`;
   }
 
   const pathAttribute = ids => `data-path="${esc(JSON.stringify(ids))}"`;
@@ -500,7 +509,13 @@ export function mountBrowser(ui) {
           regionFilter:regionFilter(),favoriteIds:favoriteIds(),administrativeOnly:adminOnly});
       if (!valid()) return '';
       const items = page.items.filter(item => isTreeAdminEntry(item, depth));
-      if (depth === 0) lastTopTreeIds = items.filter(hasTreeAdminSublevel).map(item => item.id);
+      if (depth === 0) {
+        lastTopTreeIds = items.filter(hasTreeAdminSublevel).map(item => item.id);
+        if (firstBranch) {
+          for (const id of lastTopTreeIds) expanded.add(id);
+          firstBranch = false;
+        }
+      }
       let html = '';
       for (const e of items) {
         nodes.set(e.id, e);
@@ -512,7 +527,7 @@ export function mountBrowser(ui) {
         const countBadge = e.childCount > 0 ? `<small class="lj-tree-count">${e.childCount}</small>` : '';
         const navAttr = (e.hasChildren || isTreeAdminEntry(e, depth)) ? `data-tree-enter="${esc(e.id)}"` : `data-tree-select="${esc(e.id)}"`;
         const badges=desktop && subTag ? `<span class="lj-tree-badges">${subTag}${countBadge}</span>` : subTag+countBadge;
-        html += `<div class="lj-row${isCurrentAdmin ? ' selected' : ''}${inSubSpatial && e.id === activeAdminId ? ' is-sub-browsing' : ''}" style="padding-left:calc(6px + ${depth} * var(--lj-tree-indent,12px))">${treeDisclosure(e,canExpand,open,`data-expand="${esc(e.id)}" ${attrs}`)}<button type="button" class="lj-namebutton" ${navAttr} ${attrs}><span class="lj-name">${esc(e.name || e.label)}</span></button>${badges}</div>`;
+        html += `<div class="lj-row${isCurrentAdmin ? ' selected' : ''}${inSubSpatial && e.id === activeAdminId ? ' is-sub-browsing' : ''}" data-tree-depth="${depth}" style="--depth:${Math.min(4,depth)}">${treeDisclosure(e,canExpand,open,`data-expand="${esc(e.id)}" ${attrs}`)}${groups.checkbox(e,true)}<button type="button" class="lj-namebutton" ${navAttr} ${attrs}><span class="lj-name">${esc(e.name || e.label)}</span></button>${badges}</div>`;
         if (canExpand && open && !parentPath.includes(e.id)) html += await walk(e.id, childPath, depth + 1);
       }
       if (page.offset || page.hasMore) html += `<div class="lj-inline" style="padding-left:calc(6px + ${depth} * var(--lj-tree-indent,12px))">${page.offset ? `<button type="button" class="lj-button" data-tree-prev="${esc(parentId)}" ${pathAttribute(parentPath)}>上一组</button>` : ''}${page.hasMore ? `<button type="button" class="lj-button" data-tree-next="${esc(parentId)}" ${pathAttribute(parentPath)}>更多 ›</button>` : ''}</div>`;
@@ -541,18 +556,26 @@ export function mountBrowser(ui) {
       bar.scroll.sync();
     }
   }
-  function renderCrumbBar(id, pathKey, html, hasTools) {
+  function renderCrumbBar(id, pathKey, html, hasTools, path) {
     const head = $('#'+id);
     if (!head) return;
     let bar = crumbBars.get(id);
     if (!bar) {
-      const capsule = '<span class="lj-search-return-capsule" hidden><button type="button" class="lj-nav-back-accent" data-action="browse-search-back">← 搜索</button><button type="button" class="lj-nav-back-accent" data-clear-ready="true" data-action="browse-search-clear" title="结束搜索并留在当前目录" aria-label="结束搜索">×</button></span>';
+      // LJ-PILOT-SEARCH-RETURN · 结果、原目录、当前目录分别可回，空框不放清空键。
+      const capsule = `<span class="lj-search-return-capsule" hidden>
+        <button type="button" class="lj-nav-back-accent" data-action="browse-search-back" title="返回刚才的搜索结果">← 搜索结果</button>
+        <button type="button" data-action="browse-search-origin" title="结束搜索，回到搜索前的目录">回原目录</button>
+        <button type="button" data-action="browse-search-clear" title="结束搜索并留在当前目录">留在这里</button>
+      </span>`;
       head.innerHTML = `${capsule}<div class="lj-crumb-strip">${html}</div>${hasTools ? '<span class="lj-region-head-tools" data-region-head-tools></span>' : ''}`;
       const strip = head.querySelector('.lj-crumb-strip');
       bar = { strip, html, capsule:head.firstElementChild, tools:head.querySelector('[data-region-head-tools]'),
         scroll:createBreadcrumbScroll(strip) };
-      // LJ-R78-REGION-PATH：横版把列表工具放回搜索行，数量入口只留在对应的列表行。
-      if (desktop && bar.tools) search.parentElement.after(bar.tools);
+      if (desktop && bar.tools) {
+        bar.filters=document.createElement('span');
+        bar.filters.className='lj-region-head-tools lj-rg-filter-tools';
+        search.parentElement.after(bar.filters,bar.tools);
+      }
       crumbBars.set(id, bar);
     } else {
       bar.scroll.remember();
@@ -563,6 +586,21 @@ export function mountBrowser(ui) {
       bar.tools?.replaceChildren();
     }
     bar.capsule.hidden = !history.hasReturn();
+    if (hasTools) {
+      if (!bar.up) {
+        bar.up = document.createElement('button');
+        bar.up.type = 'button';
+        bar.up.className = 'lj-browse-up';
+        bar.up.textContent = '← 上一级';
+        bar.strip.before(bar.up);
+      }
+      const parent = path?.slice(0, -1) || [];
+      bar.up.hidden = !path;
+      bar.up.disabled = current === top;
+      bar.up.dataset.enter = parent.at(-1)?.id || top;
+      bar.up.dataset.path = JSON.stringify(parent.map(node=>node.id));
+      bar.up.title = '返回' + (parent.at(-1)?.name || rootName);
+    }
     bar.scroll.sync(pathKey);
   }
   function areaDrawButton(entity, compact = false) {
@@ -573,8 +611,10 @@ export function mountBrowser(ui) {
     const bar = crumbBars.get(desktop ? 'loc10ListHead' : 'regionCrumb');
     if (!bar?.tools) return;
     bar.scroll.remember();
+    const filters=filterTools();
+    if(bar.filters)bar.filters.innerHTML=filters;
     bar.tools.innerHTML = (linkedRows?button('退出筛选','browse-clear-linked','class="lj-nav-back-accent"'):'') +
-      filterTools() + bulk.headerTrigger() + (!query && !linkedRows ? areaDrawButton(known(current), !desktop) : '');
+      (bar.filters?'':filters) + (ui.state.regionGroupView?'':bulk.headerTrigger() + (!query && !linkedRows ? areaDrawButton(known(current), !desktop) : ''));
     bar.scroll.sync();
   }
   async function crumbs(ticket, resolvedPath, visibility) {
@@ -601,13 +641,19 @@ export function mountBrowser(ui) {
     ];
     const html = parts.join('<span class="lj-crumb-sep" aria-hidden="true">›</span>');
     const pathKey = JSON.stringify([current, ...path.map(node => node.id)]);
-    renderCrumbBar(desktop ? 'loc10ListHead' : 'regionCrumb', pathKey, html, true);
+    renderCrumbBar(desktop ? 'loc10ListHead' : 'regionCrumb', pathKey, html, true, path);
     if (!desktop) renderCrumbBar('regionDrawerCrumb', pathKey, html, false);
   }
   const searchRegion = () => current === top ? null : known(current);
   const searchRegionName = () => { const region = searchRegion(); return region?.name || region?.label || rootName; };
   function renderCategories(visibility) {
     if (categoryId && !visibility.acceptsPlace({typeId:categoryId})) categoryId = '';
+    // LJ-PILOT-CATEGORY-QUERY · 已选择的分类按当前名称回显，保留用户正在手输的内容。
+    const label=categoryId && catalog.searchCategoryName?.(categoryId);
+    if (label && label!==query) {
+      if (search.value===query) search.value=label;
+      query=label;
+    }
     const choices = !query ? [] : categoryId ? [{id: '', name: query}] :
       (catalog.searchCategories?.(query) || []).filter(choice => visibility.acceptsPlace({typeId:choice.id}));
     renderPlaceCategoryStrip(categoryStrip, choices, categoryId, (item,label) => `<button type="button" class="lj-button" data-browse-category="${esc(item.id)}" data-category-name="${esc(item.name)}">${esc(label)}</button>`);
@@ -627,7 +673,7 @@ export function mountBrowser(ui) {
     if (!s) return false;
     if (!isSearchResult && admin(s) && (item.hasChildren ?? s.hasChildren)) return true;
     const typeStr = `${s.displayType || ''} ${s.type || ''}`;
-    const matId = String(s.materialTypeId || '');
+    const path = canonicalPlaceTypePath(s.materialTypeId);
     const nameStr = String(s.name || s.label || '');
     if (castFocusKindFilter === 'large_area') {
       return s.livingAreaRole === 'large' || (s.kind === 'life_area' && s.livingAreaRole !== 'small' && Boolean(s.hasChildren || item.hasChildren));
@@ -636,14 +682,14 @@ export function mountBrowser(ui) {
       return s.livingAreaRole === 'small' || (s.kind === 'life_area' && s.livingAreaRole !== 'large') || /住宅|公寓|团地|街区|一带|周边|生活带/u.test(`${typeStr} ${nameStr}`);
     }
     if (castFocusKindFilter === 'school_work') {
-      return matId.startsWith('in.education') || matId.includes('office') || /学|校|办公|写字楼|商务|医院|役所|公署|图书馆/u.test(`${typeStr} ${nameStr}`);
+      return path.includes('IN_C000505') || ['IN_C000330', 'IN_C000462', 'IN_C000473', 'IN_C000499', 'IN_C000550', 'IN_C000598', 'IN_C000756', 'IN_C000822', 'IN_C000851', 'IN_C000854', 'IN_C000855', 'IN_C000856', 'IN_C000870', 'EX_C000037'].some(key => path.includes(key)) || /学|校|办公|写字楼|商务|医院|役所|公署|图书馆/u.test(`${typeStr} ${nameStr}`);
     }
     if (castFocusKindFilter === 'station') {
       return s.kind === 'station' || String(s.id || '').includes(':station:') || /车站|电车站|地铁站|换乘站/u.test(typeStr) || /[站駅]$/u.test(nameStr);
     }
     if (castFocusKindFilter === 'leisure_shop') {
       if (admin(s) || s.kind === 'life_area' || s.kind === 'station') return false;
-      return matId.startsWith('in.dining') || matId.startsWith('in.specialty') || matId.startsWith('in.complex') || matId.startsWith('in.leisure') || matId.startsWith('ex.') || /餐饮|食|咖啡|茶|酒|书店|百货|商|店|公园|美术|博物|剧场|影|游|神社|寺|休闲|娱乐/u.test(typeStr);
+      return ['IN_C000001','IN_C000164','IN_C000653','IN_C000274'].includes(path[0]) || path[0]?.startsWith('EX_C') || /餐饮|食|咖啡|茶|酒|书店|百货|商|店|公园|美术|博物|剧场|影|游|神社|寺|休闲|娱乐/u.test(typeStr);
     }
     return true;
   }
@@ -781,6 +827,10 @@ export function mountBrowser(ui) {
       }));
     } catch (error) { if (ticket === request) ui.notify(error.message, 'error'); }
   }
+  function keepPlacePosition(){
+    if(restoreScroll!==null || !scroll || !selectedId || lastDetailEntityId!==selectedId)return;
+    if(list.querySelector('[data-entity-row].selected'))restoreScroll=scroll.scrollTop;
+  }
   async function showRows(found, ticket, result = null, page = null) {
     if (ticket !== request) return;
 
@@ -792,6 +842,7 @@ export function mountBrowser(ui) {
     if (ui.state.castPlacePick && castFocusKindFilter !== 'all') {
       found = found.filter(item => matchesCastFocusKind(item, Boolean(result)));
     }
+    pageSubjects=found.map(item=>item.entity || item);
     for (const e of found) nodes.set(e.id, e.entity ? { ...e.entity, hasChildren: e.hasChildren ?? e.entity.hasChildren } : e);
     if (page) offset = page.offset;
     let emptyMarkup;
@@ -808,8 +859,12 @@ export function mountBrowser(ui) {
       emptyMarkup = `<div class="lj-empty">${emptyText}</div>`;
     }
     const prevScopeGridScroll = list.querySelector('[data-browse-scope-checklist] .lj-browse-scope-grid')?.scrollTop ?? null;
+    keepPlacePosition();
     list.toggleAttribute('data-search-results',Boolean(result));
     list.innerHTML = found.map(row).join('') || emptyMarkup;
+    // LJ-PILOT-MEMBER-PATH · 只对本页命中项补上级，勾选同名地区前可直接分辨。
+    if(query && ui.state.regionGroupView)paintMemberPaths(list,ui,async id=>(await catalog.navigationPath(id,{directory:true})).slice(0,-1));
+    if(ui.state.regionGroupView)groups.updateStatus();
     if (result) void revealSearchChildren(ticket);
     const node = result ? searchRegion() : known(current), codes = (node?.regionCodes || [node?.regionCode]).filter(Boolean);
     const availStates = codes.map(code => catalog.availability?.(code)).filter(Boolean);
@@ -830,8 +885,6 @@ export function mountBrowser(ui) {
       list.insertAdjacentHTML('beforeend', `<div class="lj-inline lj-browse-pages"><span>${page.total ? offset + 1 : 0}–${Math.min(offset + found.length, page.total)} / ${page.total}</span>${button('上一页', 'browse-prev', offset ? '' : 'disabled')}${button('下一页', 'browse-next', page.hasMore ? '' : 'disabled')}</div>`);
     }
     if (linkedRows && page?.missing) list.insertAdjacentHTML('afterbegin','<div class="lj-page-note">本页 '+page.missing+' 处地点暂未载入</div>');
-    const packBar = packBarMarkup();
-    if (packBar) list.insertAdjacentHTML('afterbegin', packBar);
     const bulkBar = bulk.toolbar(found);
     syncHeaderBulkTrigger();
     if (bulkBar) list.insertAdjacentHTML('afterbegin', bulkBar);
@@ -864,20 +917,23 @@ export function mountBrowser(ui) {
     if (!list) return;
     let ticket;
     try {
-      if (ui.state.regionGroupView && !ui.state.castPlacePick && !ui.state.castScopePick) selectedId=ui.state.regionGroupView.selectedId || null;
       if (groups.render()) return;
       ticket=++request;
       await initialize(); if (ticket !== request) return;
+      if (packFilter && (board || !mountedRegionPacks().some(pack=>pack.id===packFilter))) packFilter='';
       const visibility = playerAdultVisibility(ui);
       const linked=ui.state.linkedMaterial;
       root.classList.toggle('lj-linked-mode',Boolean(linked));
       linkedRows=linked?.typeIds ? classifiedPlaces(ui.engine.data,linked.typeIds,visibility) : linked ? linkedPlaces(ui.reader,linked.targets,linked.sliceId).rows : null;
       const linkedSearch=linked?.typeIds?'在使用该分类的地点中搜索':'在已挂地点中搜索';
-      search?.setAttribute('placeholder', linked ? linkedSearch+'名称或分类' : '搜索当前目录下的名称或分类');
+      const searchHint=linked ? linkedSearch+'名称或分类' : ui.state.regionGroupView?'搜索要勾进组合的地区、地点、别名':'搜索当前目录下的名称或分类';
+      search?.setAttribute('placeholder', desktop || linked ? searchHint : ui.state.regionGroupView?'搜地区或地点':'搜名称或分类');
       search?.setAttribute('aria-label', linked ? linkedSearch : '搜索点位、地区或分类');
+      search.title=searchHint;
       modifiedPackages = new Set(Object.values(ui.engine.normalizeTextOverrides(ui.bridge.store.read().livingJapanTextOverrides).records).map(r => r.packageId));
       syncInputClear();
       renderCategories(visibility);
+      keepPlacePosition();
       if (!preserveList) list.innerHTML = '<div class="lj-empty">正在读取本层资料…</div>';
       await crumbs(ticket, path, visibility); if (ticket !== request) return;
       let entityIds = activeEntityFilterIds();
@@ -905,13 +961,15 @@ export function mountBrowser(ui) {
     } catch (error) { showError(error, ticket); }
   }
 
-  function bindingsCardMarkup(e, simple, hasIndependent, {regionIds=[]}, plan) {
+  // LJ-PILOT-PLACE-SOURCES · 用详情同一行的停用结果更新跳转，不把开启数当作本次带出数。
+  function bindingsCardMarkup(e, simple, hasIndependent, {regionIds=[],reading}, plan) {
     const library = ui.engine.data.materialLibrary;
     if (!library) return '';
-    const settings = ui.engine.normalizeSettings(ui.bridge.store.read().livingJapanSettings);
+    const settings = ui.engine.normalizeSettings(readPlaceState(ui.bridge).livingJapanSettings);
     const {typeId:autoId,sourceId,manual,override,extraOverrides=[]}=plan;
+    const canBind=!simple && placeEditPermissions(e,isPersonalPlace(e)).structure;
     const manageBtn = !simple
-      ? `<button type="button" class="lj-button is-accent lj-mini-act" data-action="browse-properties" data-id="${esc(e.id)}">${manual.length ? `管理挂接 (${manual.length})` : '＋挂接词条'}</button>` : '';
+      ? `<button type="button" class="lj-button is-accent lj-mini-act" data-action="browse-properties" data-id="${esc(e.id)}">${!canBind ? '查看来源' : manual.length ? `管理挂接 (${manual.length})` : '＋挂接词条'}</button>` : '';
     const rows = [];
     function bindingRow(binding, automatic, former=false) {
       const id = automatic && !former ? autoId : binding.categoryId;
@@ -924,14 +982,16 @@ export function mountBrowser(ui) {
       const inactive=status.globalOff, reason=parentOff ? '本处主体已停' : status.reason;
       const replaced = automatic && !former && autoTypeReplaced(id, manual, library);
       const off = binding.enabled === false;
+      const muted=off || parentOff || replaced || inactive;
+      if(reading && muted && (!automatic || sourceId && !former))reading.pausedBindings++;
       const state = off ? (automatic ? (former ? '原分类 · 自动已停' : '⏸ 默认 · 本处已停用') : '⏸ 手挂已停') :
         replaced ? '已改用手挂分类' : reason ? '⏸ '+esc(reason) : inherited ? '沿用「'+esc(inherited.name)+'」正文' : automatic ? '同类 · 符合条件时补充' : '手动挂接';
       const name = automatic && cat && typeof categoryPath === 'function' ? categoryPath(library,id).slice(-2).map(part=>part.name).join(' › ') :
         cat?.spatialSlice ? library.categories[cat.parentId].name+' › '+bindingDisplayName(cat,library) : cat?.name || binding.name || id;
-      const toggle = simple || replaced ? '' : `<button type="button" class="lj-button lj-mini-act" data-action="browse-toggle-${automatic ? 'auto' : 'manual'}-bind" data-category-id="${esc(binding.categoryId)}">${automatic ? (off ? '恢复启用' : '本处停用') : (off ? '启用' : '暂停')}</button>`;
+      const toggle = simple || replaced ? '' : `<button type="button" class="lj-button lj-mini-act" data-action="browse-toggle-${automatic ? 'auto' : 'manual'}-bind" data-category-id="${esc(binding.categoryId)}" aria-pressed="${!off}">${automatic ? (off ? '恢复启用' : '本处停用') : (off ? '启用' : '暂停')}</button>`;
       const jump = nodeId ? `<button type="button" class="lj-button lj-cross-jump-btn lj-mini-act" data-action="browse-jump-material" data-node-id="${esc(nodeId)}" data-preferred-region="${esc(regionId)}" data-place-name="${esc(e.name || e.label || '')}">${jumpLabel('region','package','查看词条')}</button>` : '';
       const pauseClass = off || parentOff || (!replaced && inactive) ? ' lj-paused-badge' : '';
-      return `<li class="lj-detail-bind-item${automatic ? ' is-auto-bind' : ''}${off || parentOff || replaced || inactive ? ' is-muted' : ''}" data-binding-category="${esc(id)}" tabindex="-1"><span class="lj-ch-tag" data-ch="${esc(ch)}">${esc(CHANNEL_SHORT[ch] || '词')}</span><span class="lj-detail-bind-name">${esc(name)}</span><span class="lj-detail-bind-tail"><span class="lj-bind-state${pauseClass} ${off || parentOff ? 'is-local-off' : !inactive && !replaced ? 'is-on' : 'is-branch-off'}">${state}</span>${toggle}${jump}</span></li>`;
+      return `<li class="lj-detail-bind-item${automatic ? ' is-auto-bind' : ''}${muted ? ' is-muted' : ''}" data-binding-category="${esc(id)}" tabindex="-1"><span class="lj-ch-tag" data-ch="${esc(ch)}">${esc(CHANNEL_SHORT[ch] || '词')}</span><span class="lj-detail-bind-name">${esc(name)}</span><span class="lj-detail-bind-tail"><span class="lj-bind-state${pauseClass} ${off || parentOff ? 'is-local-off' : !inactive && !replaced ? 'is-on' : 'is-branch-off'}">${state}</span>${toggle}${jump}</span></li>`;
     }
     if (sourceId || override) rows.push(bindingRow(override || {categoryId:autoId}, true));
     for (const binding of extraOverrides) rows.push(bindingRow(binding,true,true));
@@ -970,9 +1030,9 @@ export function mountBrowser(ui) {
       ? `<select class="lj-inline-variant-select" data-browse-variant aria-label="切换正文槽位">${variants.map(v => `<option value="${esc(v.slotKey)}" ${v.slotKey === activeVar?.slotKey ? 'selected' : ''}>${esc(v.title + (v.calendarSegmentId ? ' · ' + v.label : ''))}</option>`).join('')}</select>`
       : '';
 
-    const proseEnabled = ui.bridge.store.read().livingJapanSettings?.placeSwitches?.[e.id] !== false;
+    const proseEnabled = readPlaceState(ui.bridge).livingJapanSettings?.placeSwitches?.[e.id] !== false;
     const toggle = !isAdminNode && (prose.savedChars || !proseEnabled)
-      ? `<button type="button" class="lj-button lj-mini-act${proseEnabled ? '' : ' lj-paused-badge'}" data-action="browse-own-body-switch" data-id="${esc(e.id)}" aria-pressed="${proseEnabled}">常驻正文 · ${proseEnabled ? '启用中' : '⏸ 已暂停'}</button>` : '';
+      ? `<button type="button" class="lj-button lj-mini-act" data-action="browse-own-body-switch" data-id="${esc(e.id)}" aria-label="${proseEnabled ? '暂停' : '恢复'}常驻正文">${proseEnabled ? '暂停' : '恢复'}</button>` : '';
 
     const compareBtn = hasDiffOrig
       ? `<button type="button" class="lj-button lj-mini-act${detailCompareOriginal ? ' lj-nav-back-accent' : ''}" data-action="browse-compare-orig" aria-pressed="${detailCompareOriginal}">${detailCompareOriginal ? '返回当前稿' : '对照原文'}</button>`
@@ -1008,13 +1068,14 @@ export function mountBrowser(ui) {
     const {originalName, aliases, fullTriggers} = placeIdentityInfo(e, null, ui.engine.data);
     const shown = new Set([e.name || e.label, ...aliases]);
     const extra = [...new Set(fullTriggers)].filter(term => !shown.has(term));
-    const fields = [['原名', originalName], ['别名', aliases.join('、')], ['额外触发', extra.join('、')]].filter(([, value]) => value);
-    return fields.length ? '<dl class="lj-detail-ident-grid">' + fields.map(([key, value]) => `<dt>${key}</dt><dd>${esc(value)}</dd>`).join('') + '</dl>' : '';
+    const fields = [['别名', aliases.join('、')], ['额外触发', extra.join('、')], ['原名', originalName]].filter(([, value]) => value);
+    return fields.length ? '<dl class="lj-detail-ident-grid">' + fields.map(([key, value]) => `<dt>${key}</dt><dd>${esc(value)}${key==='原名'?' <small>仅供对照</small>':''}</dd>`).join('') + '</dl>' : '';
   }
 
   function setDesktopLedger(markup) {
     if (!desktop) return;
     const strip = $('#loc10DetailHead .lj-detail-ledger-strip');
+    $('#loc10DetailHead .lj-heading-tools')?.remove();
     strip.innerHTML = markup;
     strip.hidden = !markup;
   }
@@ -1022,8 +1083,11 @@ export function mountBrowser(ui) {
   // Unified solid-washi direct-read detail (replaces floating reader popup inside Region).
   function detail(e, trails, deletable, canMap) {
     const inGroup=Boolean(ui.state.regionGroupView);
+    const inlineDetail = desktop && !inGroup ? '' : ' data-browse-detail';
     const isAdminNode = e?.isAdministrative || e?.type === '行政区' || Boolean(e?.browseOnly);
-    const links = detailPathMarkup(trails), location = links ? `<nav class="lj-detail-path" aria-label="上级路径">${links}</nav>` : '';
+    const links = detailPathMarkup(trails);
+    if (desktop) $('#loc10DetailHead .lj-detail-path').innerHTML = links;
+    const location = !desktop && links ? `<nav class="lj-detail-path" aria-label="上级路径">${links}</nav>` : '';
     const placeLabel = esc(e.name || e.label || e.id);
     const heading = (jumps = '') => desktop ? '' : `<header class="lj-mobile-detail-head"><h3 title="${placeLabel}">${placeLabel}</h3>${scopeToggleMarkup(e)}<nav class="lj-detail-quick-nav" aria-label="跳到详情分区">${jumps}</nav><button type="button" class="lj-detail-close-top" data-action="browse-collapse-detail">收起 ▴</button></header>`;
     const closeBottom = desktop ? '' : `<button type="button" class="lj-detail-close-bottom" data-action="browse-collapse-detail">▴ 收起详情</button>`;
@@ -1034,11 +1098,11 @@ export function mountBrowser(ui) {
       setDesktopLedger('');
       const browseIntro = cleanSummaryText(e, summarize(e, { selected: true }).text)
         || (e.kind === 'browse-unassigned' ? '独立地点和原上级暂未载入的地点。' : '按地理分区与行政归属逐层浏览。');
-      return `<article class="lj-detail" data-browse-detail>${heading()}${location}<p class="lj-meta">${esc(browseIntro)}</p><div class="lj-inline lj-detail-actions">${favoriteButton(e)}</div>${relatedCard}${closeBottom}</article>`;
+      return `<article class="lj-detail"${inlineDetail}>${heading()}${location}<p class="lj-meta">${esc(browseIntro)}</p><div class="lj-inline lj-detail-actions">${favoriteButton(e)}</div>${relatedCard}${closeBottom}</article>`;
     }
 
     const simple = interfaceMode(ui) === 'simple';
-    const editLabel = isAdminNode && !boardContainerLevel(e.typeId) ? '✎ 区情备注' : '✎ 编辑资料';
+    const editLabel = isAdminNode && !boardContainerLevel(e.typeId) ? '✎ 地区资料' : '✎ 编辑资料';
     const editBtn = (!simple || e.unassigned) ? button(editLabel, 'browse-edit',
       `data-id="${esc(e.id)}"${e.unassigned ? ' data-unassigned-edit' : ''}`) : '';
     const deleteBtn = !simple && deletable ? button('删除点位', 'browse-delete', `data-id="${esc(e.id)}" class="is-danger" title="永久删除此自建点位"`) : '';
@@ -1046,20 +1110,25 @@ export function mountBrowser(ui) {
 
     const prose = currentProse(e);
     const entries = listPlaceExclusiveEntries(ui, e);
-    const reading = ui.reader.proseStats(e);
+    const localSettings = readPlaceState(ui.bridge).livingJapanSettings;
+    const reading = {...ui.reader.proseStats(e), pausedBindings:0, hidden:isHiddenPlace(e,localSettings?.hiddenPlaceIds,ui.engine.data),
+      bodyPaused:localSettings?.placeSwitches?.[e.id]===false};
     const hasIndependent = Boolean(prose.savedChars || reading?.hasProse) &&
-      ui.bridge.store.read().livingJapanSettings?.placeSwitches?.[e.id]!==false;
+      localSettings?.placeSwitches?.[e.id]!==false;
     const placeInfo=!isAdminNode && ui.materialEditor.placeInfo(e);
-    const plan=placeInfo && placeBindingPlan(e,ui.engine.data,placeInfo.bindings,hasIndependent,ui.engine.normalizeSettings(ui.bridge.store.read().livingJapanSettings));
+    const plan=placeInfo && placeBindingPlan(e,ui.engine.data,placeInfo.bindings,hasIndependent,ui.engine.normalizeSettings(localSettings));
     const commonCount=plan ? plan.manual.length+Number(Boolean(plan.sourceId)) : 0;
 
     const placement = e.unassigned ? '<p class="lj-meta">' + esc(unassignedPlaceLabel(e.unassigned)) + '</p>' : '';
     const summaryText = cleanSummaryText(e, summarize(e, { selected: isAdminNode }).text);
     const draftSeal = originBadge(e,isPersonalPlace(e));
     const typeTag = esc(e.displayType || e.type || '地点');
+    const selecting=Boolean(ui.state.regionGroupView?.borrowed);
+    const master = selecting ? '' : hiddenButton(e);
+    const placeTools = !selecting && !isAdminNode ? `<div class="lj-heading-tools">${favoriteButton(e,true,reading)}${editBtn}${master}</div>` : '';
     const paperTagHtml = !isAdminNode
       ? `<section class="lj-detail-paper-tag" data-detail-summary-card aria-label="一句话介绍与标签">` +
-        `<div class="lj-paper-tag-head"><span class="lj-cat-tag">${typeTag}</span>${draftSeal}</div>` +
+        `<div class="lj-paper-tag-head"><span class="lj-cat-tag">${typeTag}</span>${draftSeal}${desktop?'':placeTools}</div>` +
         (summaryText
           ? `<p class="lj-detail-summary">${esc(summaryText)}</p>`
           : '') +
@@ -1074,9 +1143,9 @@ export function mountBrowser(ui) {
     const focusConfirmBtn = (!isAdminNode && !e.browseOnly && ui.state.castPlacePick)
       ? `<button type="button" class="lj-button primary" data-action="browse-cast-confirm-place" data-id="${esc(e.id)}">✓ 选定此地点并带回原步骤</button>`
       : '';
-    const actionsBar = inGroup ? (editBtn?'<div class="lj-inline lj-detail-actions">'+editBtn+'</div>':'') :
-      `<div class="lj-inline lj-detail-actions">${focusConfirmBtn}${button('＋追加名称', 'browse-append', `data-id="${esc(e.id)}" class="lj-button ${focusConfirmBtn?'is-accent':'primary'}"`)}${mapJumpBtn}${areaDrawButton(e)}${editBtn}${favoriteButton(e)}${hiddenButton(e)}${deleteBtn}</div>`;
-    const bindingsCard = !isAdminNode ? bindingsCardMarkup(e, simple, hasIndependent,{regionIds:previewRegionIds(e,ui.engine.data)},plan) : '';
+    const actionsBar = inGroup ? (!selecting && isAdminNode && editBtn?'<div class="lj-inline lj-detail-actions">'+editBtn+'</div>':'') :
+      `<div class="lj-inline lj-detail-actions">${focusConfirmBtn}${button('＋追加名称', 'browse-append', `data-id="${esc(e.id)}" class="lj-button is-accent"`)}${mapJumpBtn}${areaDrawButton(e)}${isAdminNode ? editBtn+favoriteButton(e)+(desktop?'':master) : ''}${deleteBtn}</div>`;
+    const bindingsCard = !isAdminNode ? bindingsCardMarkup(e, simple, hasIndependent,{regionIds:previewRegionIds(e,ui.engine.data),reading},plan) : '';
     const weatherInfo=(isAdminNode ? weatherSummary(areaWeather(ui.engine.data,e)) : '')+(inGroup?'':regionGroupLinks(ui.engine.data,e));
     const adminKey = adminPauseKey(e);
     const adminEnabled = adminKey && ui.engine.normalizeSettings(ui.bridge.store.read().livingJapanSettings).groups[adminKey] !== false;
@@ -1084,17 +1153,24 @@ export function mountBrowser(ui) {
     const proseCard = inlineProseCardMarkup(e, isAdminNode, simple, prose);
     const exclusiveCard = renderPlaceExclusiveSection(ui, e, {context:'detail', simple, entries, compact:!desktop,
   heading:cardTitle('exclusive','专属切片'), cardFolded:foldedCards.has('exclusive')});
-    const jump = (target, label, count, title, card) => card
-      ? `<button type="button" data-ledger-target="${target}" title="${esc(title)}">${label} ${count}</button>`
+    const jump = (target, label, count, title, card, paused=false) => card
+      ? `<button type="button" data-ledger-target="${target}" class="${reading.hidden||paused?'is-inactive':count?'has-content':''}" title="${esc(title)}">${label} ${count}</button>`
       : `<span>${label} ${count}</span>`;
-    const jumps = [
-      jump('lj-inline-prose-card', '常驻', reading.proseCount || 0, proseTitle(reading), proseCard),
-      jump('lj-exclusive-card', '专属', entries.length, exclusiveTitle(reading), exclusiveCard),
-      jump('lj-detail-bindings-card', '通用词条', commonCount, '查看通用词条', bindingsCard),
+    const offCount = entries.filter(entry => entry.enabled === false).length;
+    const offBindings=reading.pausedBindings || 0;
+    const commonOn=commonCount-offBindings;
+    const jumps = (reading.hidden ? '<span class="lj-hidden-hint">已隐藏 · 仍可定位，本处不带出</span>' : '') + [
+      jump('lj-inline-prose-card', '常驻', reading.proseCount || 0, proseTitle(reading), proseCard,reading.bodyPaused),
+      jump('lj-exclusive-card', '专属', offCount ? (entries.length-offCount)+'/'+entries.length : entries.length, exclusiveTitle(reading), exclusiveCard,offCount>0 && offCount===entries.length),
+      jump('lj-detail-bindings-card', '通用词条', offBindings ? commonOn+'/'+commonCount : commonCount,
+        offBindings?'通用词条 · 开启 '+commonOn+' 项，共 '+commonCount+' 项':'查看通用词条', bindingsCard,offBindings>0 && !commonOn),
     ].join('');
     setDesktopLedger(jumps);
+    if (desktop && (placeTools || master)) {
+      $('#loc10DetailHead .lj-detail-ledger-strip').insertAdjacentHTML('beforebegin',placeTools || '<div class="lj-heading-tools">'+master+'</div>');
+    }
 
-    return `<article class="lj-detail lj-solid-washi-detail" data-browse-detail>${heading(jumps)}${location}${paperTagHtml}${detailIdentity(e)}${placement}${weatherInfo}${actionsBar}${adminSwitch}${proseCard}${exclusiveCard}${bindingsCard}${relatedCard}${closeBottom}</article>`;
+    return `<article class="lj-detail lj-solid-washi-detail${reading.hidden?' is-place-hidden':''}"${inlineDetail}>${heading(jumps)}${location}${paperTagHtml}${detailIdentity(e)}${placement}${weatherInfo}${actionsBar}${adminSwitch}${proseCard}${exclusiveCard}${bindingsCard}${relatedCard}${closeBottom}</article>`;
   }
 
   async function showSelectedDetail(ticket = request, context = pathIds) {
@@ -1138,7 +1214,7 @@ export function mountBrowser(ui) {
     if (desktop) {
       $('#loc10DetailName').textContent = e.name || e.label;
       $('#loc10DetailHead [data-browse-scope-toggle]')?.remove();
-      $('#loc10DetailKind').insertAdjacentHTML('afterend', scopeToggleMarkup(e));
+      $('#loc10DetailName').insertAdjacentHTML('afterend', scopeToggleMarkup(e));
       const numBadge = interfaceMode(ui) !== 'simple' && !e.browseOnly && isPlaceNumber(e.id) ? `#${e.id}` : '';
       $('#loc10DetailKind').textContent = numBadge;
       setDesktopDetailContent(detail(e, trails, deletable, canMap));
@@ -1165,6 +1241,14 @@ export function mountBrowser(ui) {
       }
       if (scroll) scroll.scrollTop = scrollTop;
     }
+    const marks=new Map();
+    for(const btn of root.querySelectorAll('[data-ledger-target]')){
+      const key=btn.dataset.ledgerTarget,value=btn.className+btn.textContent;
+      const previous=lastLedger?.id===e.id && lastLedger.marks.get(key);
+      if(previous && previous!==value)showChange(btn);
+      marks.set(key,value);
+    }
+    lastLedger={id:e.id,marks};
     mountRelated(e);
     list.querySelectorAll('[data-entity-row]').forEach(n => n.classList.toggle('selected', n.dataset.entityRow === id));
     const syncBar = list.querySelector('[data-map-sync-bar]');
@@ -1181,7 +1265,8 @@ export function mountBrowser(ui) {
     const topPos = (item.top - box.top) / scale - scroll.clientTop;
     // LJ-R75-PLACE-REVEAL: 竖版让选中行和第一组操作一起入屏，放不下时保留行首。
     const detail = !desktop && rowEl.nextElementSibling?.matches('[data-browse-detail]') ? rowEl.nextElementSibling : null;
-    const end = detail?.querySelector('.lj-detail-actions')?.getBoundingClientRect().bottom ?? item.bottom;
+    const actions = detail?.querySelector('.lj-detail-actions') ?? detail?.querySelector('.lj-detail-paper-tag') ?? detail?.querySelector('.lj-mobile-detail-head');
+    const end = actions?.getBoundingClientRect().bottom ?? item.bottom;
     const bottomPos = (end - box.top) / scale - scroll.clientTop - scroll.clientHeight;
     if (topPos < 0) scroll.scrollTop += topPos;
     else if (bottomPos > 0) scroll.scrollTop += Math.min(topPos, bottomPos);
@@ -1215,6 +1300,7 @@ export function mountBrowser(ui) {
     const e = await resolveNode(id); if (!e && id !== top) return false;
     const path = await catalog.navigationPath(e?.id || id, { pathIds: context });
     if (ticket !== locateRequest) return false;
+    if (ui.state.regionGroupView?.only) await groups.only(false);
     if (linkedRows) ui.clearLinkedPlaces();
     const nextPath = path.map(node => node.id);
     const ascending = closeReader && !query && nextPath.length <= pathIds.length && nextPath.every((part, i) => part === pathIds[i]);
@@ -1260,8 +1346,29 @@ export function mountBrowser(ui) {
 
   const root = $(desktop ? '#ljLocationsPage' : '[data-page-root="region"]');
   const groups=ui.regionGroups=mountRegionGroups(ui,root,{
+    readDirectory:snapshot,
+    // LJ-PILOT-BORROW · 临时管理组合，收好原目录、筛选、折叠和阅读位置。
+    async keepDirectory(){
+      await initialize();
+      stopPending();
+      const origin=snapshot();
+      const opened=[...expanded],folded=[...foldedCards],offsets=[...treeOffsets],positions=[...directoryPositions];
+      const original={history,detailVariantKey,detailCompareOriginal,lastDetailEntityId,firstBranch,treeTop:tree.scrollTop};
+      const drawer=$('#regionDrawer'),drawerOpen=drawer && !drawer.hidden;
+      if(drawer)drawer.hidden=true;
+      history=createBrowseHistory();
+      return {origin,restore(){
+        stopPending();
+        ({history,detailVariantKey,detailCompareOriginal,lastDetailEntityId,firstBranch}=original);
+        for(const [set,values] of [[expanded,opened],[foldedCards,folded]]){set.clear();for(const v of values)set.add(v);}
+        for(const [map,entries] of [[treeOffsets,offsets],[directoryPositions,positions]]){map.clear();for(const [k,v] of entries)map.set(k,v);}
+        if(drawer)drawer.hidden=!drawerOpen;
+        return ()=>{tree.scrollTop=original.treeTop;};
+      }};
+    },
+    showDirectory:restore,
     async beforeOpen(){
-      if (!await leaveEditorIfOpen() || !await ui.reader.close()) return false;
+      if (bulk.active || !await leaveEditorIfOpen() || !await ui.reader.close()) return false;
       await initialize();
       remember();
       stopPending();
@@ -1269,16 +1376,23 @@ export function mountBrowser(ui) {
       return true;
     },
     leaveMember:()=>leaveEditorIfOpen(),
-    async showMembers(group,view,summary){
+    async showMembers(group,view,{reveal=false}={}){
       const ticket=++request, visibility=playerAdultVisibility(ui);
       const ids=group.memberIds, limit=48;
       view.offset=Math.max(0,Math.min(view.offset || 0,Math.floor((ids.length-1)/limit)*limit));
       const batch=ids.slice(view.offset,view.offset+limit);
       selectedId=view.selectedId=batch.includes(view.selectedId)?view.selectedId:null;
       list.removeAttribute('data-search-results');
-      list.replaceChildren(summary);
-      emptyDetail();
-      const live=()=>ticket===request && activeLayout && ui.state.regionGroupView===view && summary.isConnected;
+      list.replaceChildren();
+      if(!selectedId)emptyDetail();
+      renderCrumbBar(desktop?'loc10ListHead':'regionCrumb','members:'+view.id,
+        '<button type="button" class="lj-button lj-nav-back-accent" data-rg="only">← 返回目录</button><span>已勾成员 · '+ids.length+' 处</span>',true);
+      const head=crumbBars.get(desktop?'loc10ListHead':'regionCrumb');
+      head.filters?.replaceChildren();
+      head.capsule.hidden=true;
+      if(categoryStrip)categoryStrip.hidden=true;
+      void renderTree(ticket);
+      const live=()=>ticket===request && activeLayout && ui.state.regionGroupView===view && view.only;
       const members=await Promise.all(batch.map(resolveNode));
       if(!live())return;
       const loaded=members.filter(e=>e && visibility.acceptsPlace(e));
@@ -1287,7 +1401,7 @@ export function mountBrowser(ui) {
       const html=members.map((entity,index)=>{
         if(entity && visibility.acceptsPlace(entity))return row(entity);
         const label=entity?'该成员不可见':regionMember(ui.engine.data,batch[index]).path;
-        return '<li class="lj-rg-missing"><span>'+esc(label)+'</span>'+(entity?'':'<small>未载入</small>')+'</li>';
+        return '<li class="lj-rg-missing">'+(entity?'':groups.checkbox(regionMember(ui.engine.data,batch[index])))+'<span>'+esc(label)+'</span>'+(entity?'':'<small>未载入</small>')+'</li>';
       }).join('');
       list.insertAdjacentHTML('beforeend',html || '<li class="lj-empty">缺少成员，暂不按地区自动带出</li>');
       if (ids.length>limit) list.insertAdjacentHTML('beforeend',
@@ -1295,16 +1409,24 @@ export function mountBrowser(ui) {
           <button type="button" class="lj-button" data-rg="prev" ${view.offset?'':'disabled'}>上一页</button>
           <button type="button" class="lj-button" data-rg="next" ${view.offset+limit<ids.length?'':'disabled'}>下一页</button></li>`);
       paintMemberPaths(list,ui);
-      if (selectedId && loaded.some(e=>e.id===selectedId)) await showSelectedDetail(ticket,[]);
+      if (selectedId) await showSelectedDetail(ticket,[]);
       if (!live()) return;
       scroll.scrollTop=view.detailTop || 0;
       if (desktop) $('#loc10DetailBody').scrollTop=view.readTop || 0;
+      // LJ-PILOT-MEMBER-REVEAL · 只在主动点「只看已勾」时带入原选中行，重绘与返回沿用阅读位置。
+      if (reveal && selectedId) {
+        const target = selectedId;
+        requestAnimationFrame(() => {
+          if (live() && selectedId === target) revealRow(target);
+        });
+      }
     },
     async returnToTree(memberId){
       const saved=ui.state.browser;
       await restore(memberId?{...saved,selectedId:memberId}:saved);
     },
-    async locateMember(id,name){
+    async locateMember(id,name,inside=false){
+      if(inside)return followLocation(id,[]);
       const view=ui.state.regionGroupView, browser=ui.state.browser, linked=ui.state.linkedMaterial;
       const focus=ui.state.selected, focusId=ui.state.selectedId;
       const node=await resolveNode(id);
@@ -1333,6 +1455,7 @@ export function mountBrowser(ui) {
     delete ui.state.regionGroupReturn;
     ui.state.regionGroupView=view;
     groups.render(true);
+    if(!view.only)await restore(view.directory);
     return true;
   };
   ui.openRegionGroups=groups.open;
@@ -1367,11 +1490,6 @@ export function mountBrowser(ui) {
     }
   };
   root?.addEventListener('change', async event => {
-    if (event.target.matches('[data-region-filter]')) {
-      proseFilter = event.target.value;
-      offset = 0; restoreScroll = 0; treeOffsets.clear();
-      await render(); return;
-    }
     if (event.target.matches('[data-scope-category]')) {
       const wrap = event.target.closest('[data-browse-scope-checklist]');
       const visible = new Set([...wrap.querySelectorAll('[data-cast-scope-checkbox]')].map(box => box.dataset.castScopeCheckbox));
@@ -1467,7 +1585,9 @@ export function mountBrowser(ui) {
           const scale = box.height / viewport.offsetHeight || 1;
           const pinned = root.querySelector('.lj-mobile-detail-head')?.offsetHeight || 0;
           const inset = pinned + Math.max(8, (viewport.clientHeight - pinned) * 0.16);
-          viewport.scrollBy({top:(item.top - box.top) / scale - inset, behavior:'smooth'});
+          const quiet = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          viewport.scrollBy({top:(item.top - box.top) / scale - inset, behavior:quiet?'instant':'smooth'});
+          if (!quiet) card.animate([{outline:'2px solid var(--accent)'},{outline:'2px solid transparent'}],{duration:750});
         }
         return;
       }
@@ -1481,6 +1601,21 @@ export function mountBrowser(ui) {
         await ui.bridge.store.update(draft => { (draft.livingJapanUIPreferences ||= {}).regionOrder = regionOrder; });
         offset = 0; restoreScroll = 0; treeOffsets.clear();
         await render(); return;
+      }
+      if(n.dataset.regionOption){
+        proseFilter=n.dataset.regionOption;
+        offset=0;restoreScroll=0;treeOffsets.clear();
+        await render();
+        root.querySelector('[data-open-region-filter]')?.focus({preventScroll:true});
+        return;
+      }
+      if (n.hasAttribute('data-open-region-filter')) {
+        const menu = $('#lj-region-filters');
+        const box = n.getBoundingClientRect();
+        menu.style.right = Math.max(6,Math.min(innerWidth-box.right,innerWidth-(menu.classList.contains('has-packs')?308:166)-6)) + 'px';
+        menu.style.top = (box.bottom + 4) + 'px';
+        menu.style.maxHeight = Math.max(80,innerHeight-box.bottom-10)+'px';
+        return;
       }
       if (n.dataset.packFilter !== undefined) {
         const nextPack = n.dataset.packFilter;
@@ -1569,9 +1704,9 @@ export function mountBrowser(ui) {
           return;
         }
         if (action === 'browse-own-body-switch' && e) {
-          const settings = ui.engine.normalizeSettings(ui.bridge.store.read().livingJapanSettings);
+          const settings = ui.engine.normalizeSettings(readPlaceState(ui.bridge).livingJapanSettings);
           settings.placeSwitches[e.id] = settings.placeSwitches[e.id] === false;
-          await ui.bridge.session.runtime.saveSettings(settings);
+          await ui.bridge.session.runtime.saveSettings(settings,[{kind:'place',id:e.id}]);
           if (selectedId === e.id) await showSelectedDetail(request, pathIds);
           return;
         }
@@ -1612,8 +1747,12 @@ export function mountBrowser(ui) {
           return;
         }
         if (action === 'browse-area-draw' && e) { await ui.beginLivingAreaDraw({district:e}); return; }
-        if (action === 'browse-add') { await ui.addRegionPlace(); return; }
-        if (action === 'browse-edit') await ui.placeEditor.open(e, { tab: admin(e) && !boardContainerLevel(e.typeId) ? 'text' : 'data' });
+        if (action === 'browse-add') {
+          const d=ui.state.placeEditor;
+          await ui.addRegionPlace(d?.active && !d.isNew ? d : null,n);
+          return;
+        }
+        if (action === 'browse-edit') await ui.placeEditor.open(e, { tab: 'data' });
         if (action === 'browse-delete' && e) {
           if (!await confirmPersonalPlaceDeletion(ui, e.id)) return;
           n.disabled = true;
@@ -1653,13 +1792,14 @@ export function mountBrowser(ui) {
           }
           return;
         }
-        if (action === 'browse-hidden') { n.disabled = true; try { await ui.setPlaceHidden(e, !isHiddenPlace(e, ui.bridge.store.read().livingJapanSettings?.hiddenPlaceIds, ui.engine.data)); } finally { n.disabled = false; } }
+        if (action === 'browse-hidden') { n.disabled = true; try { await ui.setPlaceHidden(e, !isHiddenPlace(e, readPlaceState(ui.bridge).livingJapanSettings?.hiddenPlaceIds, ui.engine.data)); } finally { n.disabled = false; } }
         if (action === 'browse-favorite') {
           const compact = n.classList.contains('compact');
+          const panel = n.closest('[data-browse-detail]') ? '[data-browse-detail] ' : '.lj-row ';
           const restoreFocus = document.activeElement === n;
           n.disabled = true;
           try { await toggleFavorite(e); } finally { n.disabled = false; }
-          const freshBtn = $(`[data-action="browse-favorite"][data-id="${CSS.escape(e.id)}"]${compact ? '.compact' : ':not(.compact)'}`, root);
+          const freshBtn = $(`${panel}[data-action="browse-favorite"][data-id="${CSS.escape(e.id)}"]${compact ? '.compact' : ':not(.compact)'}`, root);
           if (freshBtn) flashActionFeedback(freshBtn);
           if (restoreFocus && document.activeElement === document.body) freshBtn?.focus({ preventScroll: true });
         }
@@ -1668,7 +1808,7 @@ export function mountBrowser(ui) {
         if (action === 'browse-search-next') { offset += 48; restoreScroll = 0; await render({ cachedSearch: true }); }
         if (action === 'browse-search-prev') { offset = Math.max(0, offset - 48); restoreScroll = 0; await render({ cachedSearch: true }); }
         if (action === 'browse-search-back' && await leaveEditorIfOpen(null) && await ui.reader.close()) await restore(history.back());
-        if (action === 'browse-input-clear') await exitSearch();
+        if (action === 'browse-input-clear' || action === 'browse-search-origin') await exitSearch();
         if (action === 'browse-search-clear' && await leaveEditorIfOpen(null) && await ui.reader.close()) {
           if (history.hasReturn() && !query) { history.clear(); await restore(snapshot()); }
           else await restore(history.clear());
@@ -1727,6 +1867,7 @@ export function mountBrowser(ui) {
   const queryChanged = () => { stopPending(); timer = setTimeout(async () => {
     try {
       await initialize(); const next = search.value.trim();
+      if(ui.state.regionGroupView?.only){await groups.only(false);search.value=next;}
       if (!next && query) { await restore(history.clear()); return; }
       if (next && !query) history.begin(snapshot());
       query = next; categoryId = ''; offset = 0; restoreScroll = 0; await render();
@@ -1740,7 +1881,7 @@ export function mountBrowser(ui) {
     if (event.key === 'ArrowDown') {
       const first = list?.querySelector('li[data-entity-row] .lj-namebutton');
       if (first) { event.preventDefault(); first.focus(); }
-    } else if (event.key === 'Escape' && !clearSearchButton.hidden) {
+    } else if (event.key === 'Escape' && (!clearSearchButton.hidden || history.hasReturn())) {
       event.preventDefault(); void exitSearch();
     }
   });
@@ -1768,7 +1909,7 @@ export function mountBrowser(ui) {
     const location = children ? null : await catalog.browseLocation(entity, { pageSize: 48, pathIds: context, favoriteIds: favoriteIds(), regionOrder, regionFilter:visibility.regionFilter });
     if (ticket !== locateRequest || location && !locationFound(location, silentNotFound)) return false;
     if (!await groups.close()) return false;
-    if (!(openPage ? await ui.showPage('region') : await ui.reader.close()) || ticket !== locateRequest) return false;
+    if (!(openPage ? await ui.showPage('region',{locating:true}) : await ui.reader.close()) || ticket !== locateRequest) return false;
     if (!openPage && !(await leaveEditorIfOpen(children ? null : location?.entryId))) return false;
     stopPending();
     if (children && query) history.follow(snapshot());
@@ -1780,7 +1921,7 @@ export function mountBrowser(ui) {
   ui.openLinkedPlaces = async scope => {
     if(!await groups.close())return false;
     await initialize();
-    if(!await ui.showPage('region'))return false;
+    if(!await ui.showPage('region',{locating:true}))return false;
     stopPending();
     const previous=ui.state.linkedMaterial?.previous || {...snapshot(),searchHistory:history.read(),focus:ui.state.selected,focusId:ui.state.selectedId};
     ui.state.linkedMaterial={...scope,previous};
@@ -1804,7 +1945,7 @@ export function mountBrowser(ui) {
     remember();
     if(ui.state.browser)ui.state.browser.scrollTop=restoreScroll;
   };
-  ui.addRegionPlace = async draft => {
+  ui.addRegionPlace = async (draft,opener=root.querySelector('[data-place-edit="add-place"]') || root.querySelector('[data-action="browse-add"]')) => {
     const focusId = draft?.id || selectedId;
     const focus = focusId && (await resolveNode(focusId) || known(focusId));
     const upstreamId = draft ? draft.values.parentId : focusId === current
@@ -1813,13 +1954,12 @@ export function mountBrowser(ui) {
     const parentId = upstream?.id === catalog.unassignedId ? null : upstream?.id || null;
     let target = parentId;
     if (focus && focus.id !== top && focus.id !== catalog.unassignedId && focus.id !== parentId) {
-      const parentName = upstream?.name || upstream?.label || board?.name || '全国';
+      const parentName = parentId ? upstream.name || upstream.label : '独立空间 · 未设上级';
       const focusName = draft?.values.name?.trim() || focus.name || focus.label;
-      const choice = await ui.ask({title:'新增地点', layout:'creation-target',message:'新地点建在哪里？', choices:[
-        {id:'parent',label:`建在「${parentName}」`}, {id:'child',label:`建在「${focusName}」下辖`,primary:true},
-      ]});
-      if (!['parent','child'].includes(choice)) return;
-      target = choice === 'child' ? focus.id : parentId;
+      const picked=await chooseCreation(opener,{title:'新增地点',
+        parent:{id:parentId,name:parentName},child:{id:focus.id,name:focusName}});
+      if (!picked) return;
+      target=picked.host.id;
     }
     return ui.placeEditor.open(null, {isNew:true,parentId:target});
   };
@@ -1850,11 +1990,12 @@ export function mountBrowser(ui) {
     ++request; ++treeRequest; ++locateRequest;
   }
   async function activateLayout() {
-    const saved = ui.state.browser;
+    const saved = ui.state.regionGroupView?.directory || ui.state.browser;
     activeLayout = true;
     if (!saved?.current) return;
     await initialize();
     current = saved.current || top; offset = saved.offset || 0; query = saved.query || ''; selectedId = saved.selectedId || null;
+    if(ui.state.regionGroupView?.only)selectedId=ui.state.regionGroupView.selectedId;
     pathIds = [...(saved.pathIds || [])]; categoryId = saved.categoryId || ''; search.value = query;
     proseFilter = saved.proseFilter || 'all'; packFilter = saved.packFilter || ''; regionOrder = saved.regionOrder || regionOrder;
     history = createBrowseHistory(saved.searchHistory); restoreScroll = saved.scrollTop || 0;
@@ -1865,7 +2006,8 @@ export function mountBrowser(ui) {
   return { render, locate, refreshBreadcrumbs, syncCastScopeControls, activateLayout, suspendLayout, destroy() {
     groups.destroy();
     scroll?.removeEventListener('scroll', rememberScroll);
-    for (const {scroll,tools} of crumbBars.values()) {
+    for (const {scroll,tools,filters} of crumbBars.values()) {
+      filters?.remove();
       scroll.destroy();
       tools?.remove();
     }

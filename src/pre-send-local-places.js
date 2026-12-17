@@ -1,13 +1,32 @@
 import {adminPrefixSegments, buildStandardAnchorPath} from './cast-anchor-spatial-catalog.js';
 import {resolveCastPlacePath, splitHierarchySegments} from './cast-place-path.js';
 import {completePlaceNames, directSpaceParentIds, registeredAliasesOf, surfaceNameOf} from './place-surface-names.js';
-import {extractLivingAreaStems} from './living-area-stems.js';
+import {createAdministrativePlaceMatcher, placeAdministrativeIdentity, wholeAddressWords} from './place-admin-context.js';
 import {isFloorSection} from './place-expansion-options.js';
-import {foldSmartKey} from './smart-name-folding.js';
+import {resolveScopedReserveMatch} from './reserve-chat.js';
+import {createSmartTextScanner} from './smart-name-folding.js';
+import {matchesWholeField, normalizeSearchText as key} from './search-text.js';
 
 const publicName = row => surfaceNameOf(row) || row?.label || '';
-const key = value => foldSmartKey(value,{compactSpaces:true});
+const sameName = (name, entered) => matchesWholeField(key(name), entered);
+const samePath = (names, entered) => names.length === entered.length &&
+  names.every((name,i) => sameName(name, entered[i]));
 const pathKey = segments => segments.map(key).join('·');
+
+// LJ-SEMANTIC-WHOLE-PATH · 同一处的长词保护内含短词，分开提到的另一处仍可独立入选。
+function unscopedSurfaces(text, rows) {
+  const scanner = createSmartTextScanner([text]), source = scanner.normalizedInputs[0], spans = [];
+  for (const row of rows) {
+    const surface = publicName(row);
+    for (const name of completePlaceNames(row)) for (const raw of scanner.matchedRawSpans(name)) {
+      for (let position = source.indexOf(raw); position >= 0; position = source.indexOf(raw,position + 1)) {
+        spans.push({position,end:position+raw.length,row,surface:name===surface});
+      }
+    }
+  }
+  const selected = new Set(wholeAddressWords(spans).filter(hit=>hit.surface).map(hit=>hit.row.id));
+  return rows.filter(row=>selected.has(row.id));
+}
 
 // LJ-3.2-LOCAL-PLACES: expand only the last confirmed scene and the areas named in this turn.
 const visibleCandidate = (row,catalog) => row?.id && !row.isNavigation && !row.browseOnly && publicName(row) && !catalog?.isPlaceHidden?.(row.id);
@@ -20,18 +39,20 @@ export async function findSemanticPlaceSeeds({userText = '', lastLocation = '', 
     let hits;
     if (catalog?.activationCandidates) {
       hits = await catalog.activationCandidates([text]);
-      if (hits?.length && engine?.resolveCanonicalPlaceMatchDetailed) {
-        const entry = {source:'current_user',historyIndex:0,text:confirmedScene ? 'Location：'+text : text};
-        const match = engine.resolveCanonicalPlaceMatchDetailed([entry],hits,undefined,{adminNodes:data.canonicalPlaceContexts?.adminNodes});
-        const selected = match.directPlaceIds.length ? match.directPlaceIds : match.ambiguousPlaceIds;
-        if (selected?.length) hits = hits.filter(row=>selected.includes(row.id));
-        else if (match.activeAdministrativeContext?.id) {
-          const id = match.activeAdministrativeContext.id;
-          hits = [catalog.get?.(id) || data.canonicalPlaceContexts?.adminNodes?.[id]].filter(Boolean);
-        } else {
-          // A prefix bucket is only a shortlist. Keep full public names for an unscoped new area.
-          hits = hits.filter(row => [publicName(row),...registeredAliasesOf(row)].some(name=>name && text.includes(name)));
-        }
+      if (engine?.resolveCanonicalPlaceMatchDetailed) {
+        // LJ-SEED-SCOPE · 和普通聊天共用已写上级的储备范围。候选之外的命中不参与票选。
+        const entry={source:'current_user',historyIndex:0,text:confirmedScene ? 'Location：'+text : text};
+        const nodes=data.canonicalPlaceContexts?.adminNodes || {};
+        const match=(entries,extra=[])=>engine.resolveCanonicalPlaceMatchDetailed(entries,
+          extra.length ? [...hits,...extra.filter(row=>!hits.some(hit=>hit.id===row.id))] : hits,undefined,{adminNodes:nodes});
+        const {diagnostics,rows=[]}=await resolveScopedReserveMatch({entries:[entry],candidates:hits,catalog,nodes,match,engine});
+        const selected=diagnostics.directPlaceIds?.length ? diagnostics.directPlaceIds : diagnostics.ambiguousPlaceIds;
+        if (selected?.length) return [...new Map([...hits,...rows].filter(row=>selected.includes(row.id) && visible(row))
+          .map(row=>[row.id,row])).values()].slice(0,4);
+        const id = diagnostics.activeAdministrativeContext?.id;
+        if (id) return [nodes[id] || catalog.get?.(id) || diagnostics.activeAdministrativeContext].filter(visible);
+        // 只供候选树的未定范围整名，拒绝的别名不能从原句里再捞一次。
+        return unscopedSurfaces(text,(hits || []).filter(visible)).slice(0,4);
       }
     }
     else if (catalog?.prepare?.prepareRequest && engine?.collectChannelEntries) {
@@ -43,10 +64,9 @@ export async function findSemanticPlaceSeeds({userText = '', lastLocation = '', 
     const places = (hits || []).filter(visible);
     if (places.length) return places.slice(0,4);
     const index = await catalog?.loadIndex?.();
-    const nodes = index?.adminNodes || data.adminNodes || [];
-    return Object.values(nodes).filter(row => visible(row) && row.kind !== 'country' &&
-      [publicName(row), ...registeredAliasesOf(row)].some(name => name && name.length >= 2 && text.includes(name)))
-      .sort((a,b) => text.lastIndexOf(publicName(b)) - text.lastIndexOf(publicName(a))).slice(0,2);
+    const nodes = data.canonicalPlaceContexts?.adminNodes || index?.adminNodes || data.adminNodes || [];
+    const area = createAdministrativePlaceMatcher([{text}],[],{adminNodes:nodes}).activeContext();
+    return area ? [Object.values(nodes).find(node=>node.id===area.id) || catalog.get?.(area.id)].filter(visible) : [];
   }
   const [previous, current] = await Promise.all([seeds(lastLocation,true),seeds(userText)].map(read=>read.catch(()=>[])));
   return {previous,current};
@@ -120,22 +140,42 @@ async function indexedAnchorIds(path, catalog, data) {
   return new Set((await matchingRows([row],segments)).map(place=>place.id));
 }
 
-function orderedParents(asked, actual) {
-  let start = 0;
-  for (const parent of asked) {
-    start = actual.indexOf(parent,start) + 1;
-    if (!start) return false;
+async function orderedParents(asked, actual, row, catalog, data) {
+  const levels = actual.map(name=>new Set([name]));
+  function fits() {
+    let index = 0;
+    for (const name of asked) {
+      while (index < levels.length && ![...levels[index]].some(field=>matchesWholeField(field,name))) index++;
+      if (index === levels.length) return false;
+      index++;
+    }
+    return true;
   }
-  return true;
+  if (fits()) return true;
+  for (const node of placeAdministrativeIdentity(row,data)?.path || []) {
+    const level = actual.indexOf(key(publicName(node)));
+    if (level >= 0) for (const alias of registeredAliasesOf(node)) levels[level].add(key(alias));
+  }
+  if (fits()) return true;
+  if (!catalog?.navigationPath || !row.id) return false;
+  for (const parent of await catalog.navigationPath(row.id)) {
+    if (parent.id === row.id || parent.isNavigation || parent.browseOnly || parent.isAdministrative) continue;
+    const level = actual.indexOf(key(publicName(parent)));
+    if (level < 0) continue;
+    const current = await catalog.resolve?.(parent.id) || parent;
+    if (key(publicName(current)) === actual[level])
+      for (const alias of registeredAliasesOf(current)) levels[level].add(key(alias));
+  }
+  return fits();
 }
 
-function writtenLeafAtParent(segments,userText,parentSegments,id,matchingNames = parentSegments.slice(-1)) {
+async function writtenLeafAtParent(segments,userText,parentSegments,row,catalog,data,matchingNames) {
   const written = segments.at(-1);
   const qualifiers = segments.slice(0,-1).map(key);
-  if (!userText?.includes(written) || !parentSegments.length || !matchingNames.some(name=>key(name)===qualifiers.at(-1)) ||
-      !orderedParents(qualifiers.slice(0,-1),parentSegments.slice(0,-1).map(key))) return null;
+  if (!userText?.includes(written) || !parentSegments.length || !matchingNames.some(name=>sameName(name,qualifiers.at(-1))) ||
+      !await orderedParents(qualifiers.slice(0,-1),parentSegments.slice(0,-1).map(key),row,catalog,data)) return null;
   const verifiedParentPath = parentSegments.join('·');
-  return {id,path:verifiedParentPath+'·'+written,parentFallback:true,verifiedParentPath};
+  return {id:row.id,path:verifiedParentPath+'·'+written,parentFallback:true,verifiedParentPath};
 }
 
 // LJ-3.3-CROSS-CITY: a model-supplied address may leave the local tree, but the active catalog owns its identity.
@@ -153,20 +193,21 @@ async function matchOutsideTree(segments, {catalog,engine,prepareRequest,setting
     const nodes = data.canonicalPlaceContexts?.adminNodes || data.adminNodes || {};
     const byId = Array.isArray(nodes) ? new Map(nodes.map(n=>[n.id,n])) : null;
     const adminNodes = (admin.adminPath || []).map(id=>byId ? byId.get(id) : nodes[id]).filter(Boolean);
-    return writtenLeafAtParent(segments,userText,adminPrefixSegments({...admin,adminNodes},data),admin.id);
+    const parent = byId?.get(admin.id) || nodes[admin.id] || admin;
+    return writtenLeafAtParent(segments,userText,adminPrefixSegments({...admin,adminNodes},data),parent,catalog,data,completePlaceNames(parent));
   }
   const id = ids[0], evidence = d?.matches?.find(hit=>hit.id===id);
   if ((d?.selectedEntry?.source || evidence?.source?.source) !== 'current_user') return null;
   if (catalog?.isPlaceHidden?.(id)) return null;
   const row = result.focusPlace?.id === id ? result.focusPlace : await catalog?.resolve?.(id) || catalog?.get?.(id);
   if (!row || row.isAdministrative || row.isNavigation || row.browseOnly) return null;
-  const names = [...completePlaceNames(row),...extractLivingAreaStems(row).map(stem=>stem.term)];
+  const names = completePlaceNames(row);
   const path = await buildStandardAnchorPath(row,{catalog,data}), actual = splitHierarchySegments(path);
-  if (!names.some(name=>key(name)===leaf) && key(evidence?.trigger || '')!==leaf) {
-    return writtenLeafAtParent(segments,userText,actual,id,names);
+  if (!names.some(name=>sameName(name,leaf)) && key(evidence?.trigger || '')!==leaf) {
+    return writtenLeafAtParent(segments,userText,actual,row,catalog,data,names);
   }
   const actualParents = actual.slice(0,-1).map(key);
-  return orderedParents(parents,actualParents) || row.fictionalStageBoost ? {path,id} : null;
+  return row.fictionalStageBoost || await orderedParents(parents,actualParents,row,catalog,data) ? {path,id} : null;
 }
 
 export async function selectSemanticPlace(answer, rows, options = {}) {
@@ -175,9 +216,9 @@ export async function selectSemanticPlace(answer, rows, options = {}) {
   const segments = splitHierarchySegments(answer), wanted = pathKey(segments);
   if (!wanted) return null;
   rows = rows.filter(row=>!row.placeId || !catalog?.isPlaceHidden?.(row.placeId));
-  const leaf = key(segments.at(-1));
+  const entered = segments.map(key), leaf = entered.at(-1);
   const preferred = rows.filter(row => {
-    if (!row.placeId || key(row.segments.at(-1))!==leaf) return false;
+    if (!row.placeId || !sameName(row.segments.at(-1),leaf)) return false;
     return row.fictionalStageBoost || engine?.data?.canonicalPlaceContexts?.rows?.[row.placeId]?.fictionalStageBoost ||
       catalog?.get?.(row.placeId)?.fictionalStageBoost;
   });
@@ -187,7 +228,7 @@ export async function selectSemanticPlace(answer, rows, options = {}) {
   const matches = new Map(), ids = new Set();
   for (const row of preferred.length ? preferred : rows) {
     const path = row.segments.join('·'), canonical = pathKey(row.segments);
-    if (canonical !== wanted && !canonical.endsWith('·' + wanted) && (!row.storyName || key(row.storyName) !== wanted)) continue;
+    if (!samePath(row.segments.slice(-entered.length),entered) && (!row.storyName || !sameName(row.storyName,wanted))) continue;
     if (row.placeId) ids.add(row.placeId);
     if (!matches.has(canonical) || row.placeId) matches.set(canonical,{path,id:row.placeId || ''});
   }

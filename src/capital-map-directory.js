@@ -1,5 +1,6 @@
 import { capitalBuildingKind } from './map-levels.js';
-import { reconcileCanonicalPlaceTaxonomy } from './place-taxonomy-v3.js';
+import { spatialCategoryId, shortPlaceTypeReferences } from './legacy-spatial-ids.js';
+import { canonicalPlaceTypeNode, canonicalPlaceTypePath, sharedPlaceTypePath } from './place-taxonomy-v3.js';
 
 // LJ-R29-MAP-DIRECTORY: labels, counts and direct indoor parents come from the browsable directory.
 export async function buildCapitalPlaceDirectory(parts, read, ids, resolveAlias, workTypes = {}) {
@@ -7,9 +8,10 @@ export async function buildCapitalPlaceDirectory(parts, read, ids, resolveAlias,
   const wanted = new Set(ids);
   function peerFor(node) {
     const peer = node.peer || {}, override = workTypes[node.id];
-    if (!override) return reconcileCanonicalPlaceTaxonomy({ ...peer, name: node.name });
-    const [typeId, type] = override, parts = typeId.split('.');
-    const typePathIds = ['layer:' + parts[0].toUpperCase(), ...parts.slice(1).map((_, i) => parts.slice(0, i + 2).join('.'))];
+    if (!override) return shortPlaceTypeReferences(peer);
+    const [rawTypeId, type] = override, typeId = spatialCategoryId(rawTypeId);
+    const category = canonicalPlaceTypeNode(typeId);
+    const typePathIds = category ? ['layer:' + category.layer, ...canonicalPlaceTypePath(typeId)] : [typeId];
     return {...peer, typeId, materialTypeId:typeId, type, typePathIds, explicitWorkOverride:true};
   }
   function facts(node, peer) {
@@ -59,13 +61,9 @@ export function applyCapitalPlaceDirectory(anchor, directory) {
   if (!directory) return anchor;
   const id = directory.redirects[anchor.id] || anchor.id, facts = directory.places[id];
   if (!facts?.[0]?.trim()) return null;
-  const [name, kind, rawTypeId, rawDisplayType, childCount, adminNodeId, rawPath, explicitClassification] = facts;
-  const fixed = (!explicitClassification && !anchor.personalEdited && rawTypeId)
-    ? reconcileCanonicalPlaceTaxonomy({ name, kind:kind || anchor.kind, subtype:anchor.subtype, materialTypeId:rawTypeId, classificationId:rawTypeId, type:rawDisplayType, displayType:rawDisplayType, typePathIds:rawPath || [rawTypeId] })
-    : null;
-  const typeId = fixed?.materialTypeId || rawTypeId;
-  const displayType = fixed?.displayType || rawDisplayType;
-  const path = fixed?.typePathIds || rawPath;
+  const [name, kind, rawTypeId, displayType, childCount, adminNodeId, rawPath] = facts;
+  const typeId = spatialCategoryId(rawTypeId);
+  const path = sharedPlaceTypePath(rawPath);
   const row = {...anchor, id, name, kind:kind || anchor.kind, adminNodeId, childCount, directoryChildCount:childCount};
   if (typeId) Object.assign(row, {typeId, materialTypeId:typeId, classificationId:typeId, typePathIds:path || [typeId]});
   if (displayType) row.displayType = row.type = displayType;

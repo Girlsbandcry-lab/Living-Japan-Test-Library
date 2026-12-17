@@ -1,3 +1,4 @@
+import { spatialCategoryId, spatialQuotaId } from './legacy-spatial-ids.js';
 import { compactLegacySharedId } from './material-identifiers.js';
 import { samePublicationContent } from './portable-components.js';
 import { purgeRetiredMaterialScaffolds } from './retired-material-migration.js';
@@ -12,7 +13,7 @@ const eventBranches = {
 };
 function category(id) {
   const compact = compactLegacySharedId(id, 'category');
-  return eventBranches[compact] || compact;
+  return eventBranches[compact] || spatialCategoryId(compact);
 }
 const region = id => compactLegacySharedId(id, 'region');
 
@@ -39,6 +40,8 @@ function pkg(id) {
 
 function group(id) {
   if (!id.startsWith('LJ_MATERIAL_')) return id;
+  const scope = 'LJ_MATERIAL_SCOPE_';
+  if (id.startsWith(scope)) return scope + pkg(id.slice(scope.length));
   const regionPrefix = 'LJ_MATERIAL_REGION_';
   if (id.startsWith(regionPrefix) && !id.includes('/')) return regionPrefix + encodedPart(id.slice(regionPrefix.length), region);
   const parts = id.slice('LJ_MATERIAL_'.length).split('/');
@@ -61,17 +64,18 @@ function remap(owner, name, keyFor, adjust) {
   for (const [id, row] of Object.entries(owner[name])) {
     const key = keyFor(id);
     if (adjust && object(row)) adjust(row, id);
-    if (!result.has(key) || (name==='bindings' ? row?.enabled===false : key===id)) result.set(key,row);
+    if (!result.has(key) || (name==='bindings' ? row?.enabled===false :
+        name==='groups' || name==='packages' || name==='mapPointVisibility' ? row===false : key===id)) result.set(key,row);
   }
   owner[name] = Object.fromEntries(result);
 }
 
-const placeEditBinding = new RegExp('^place-edit:([0-9A-Z]{5}|' + workPlaceIdPattern + '):(.+)$');
+const placeEditBinding = new RegExp('^(place-edit:(?:auto:)?)([0-9A-Z]{5}|' + workPlaceIdPattern + '):(.+)$');
 function bindingIdentity(id) {
   if (typeof id !== 'string') return null;
   if (id.startsWith('place-edit:')) {
     const match = placeEditBinding.exec(id);
-    return match ? { key: 'place-edit:' + match[1] + ':' + category(match[2]) } : null;
+    return match ? { key: match[1] + match[2] + ':' + category(match[3]) } : null;
   }
   if (!id.startsWith('[')) return null;
   let parts;
@@ -85,7 +89,7 @@ function bindingIdentity(id) {
     entityId = parts[0];
     categoryId = category(parts[1]);
   }
-  if (!isPlaceEntityId(entityId) || !/^@T[0-9A-Z]{8}$/.test(categoryId)) return null;
+  if (!isPlaceEntityId(entityId) || !/^(?:@T[0-9A-Z]{8}|(?:IN|EX)_C\d{6})$/.test(categoryId)) return null;
   return { key: JSON.stringify([entityId, categoryId]), entityId, categoryId };
 }
 
@@ -106,6 +110,11 @@ function bindingRow(row, id) {
 function personalPlace(row) {
   if (!object(row)) return;
   field(row, 'climateRegionId', region);
+  for (const field of ['typeId','materialTypeId','classificationId']) {
+    if (row[field]) row[field] = spatialCategoryId(row[field]);
+  }
+  if (Array.isArray(row.typePathIds)) row.typePathIds = row.typePathIds.map(spatialCategoryId);
+  if (object(row.peer)) personalPlace(row.peer);
   for (const rows of [row.bindings,row.bindingRemovals]) if (Array.isArray(rows)) {
     for (const link of rows) if (object(link)) bindingRow(link, link.id);
   }
@@ -150,23 +159,38 @@ function migrateDrafts(texts, importing) {
 }
 
 export function migratePersonalMaterialIds(source, { importing = false, japan = true } = {}) {
-  if (japan) purgeRetiredMaterialScaffolds(source);
   const library = source.materialLibrary;
   for (const [name, convert] of [['categories', category], ['regions', region]]) {
-    remap(library, name, convert, row => { field(row, 'id', convert); field(row, 'parentId', convert); });
+    remap(library, name, convert, row => {
+      field(row, 'id', convert);
+      field(row, 'parentId', convert);
+      if (Array.isArray(row.hiddenSliceIds)) row.hiddenSliceIds = row.hiddenSliceIds.map(fragment);
+    });
   }
   remap(library, 'fragments', fragment, row => {
     field(row, 'id', fragment);
     field(row, 'categoryId', category);
     field(row, 'regionId', region);
+    field(row, 'subjectSourceId', fragment);
+    for (const key of ['typeId','subjectId','subjectParentId']) field(row,key,spatialCategoryId);
+    for (const target of [row,row.eventPreview]) for (const key of ['venueTypeIds','defaultVenueTypeIds']) {
+      if (Array.isArray(target?.[key])) target[key] = target[key].map(spatialCategoryId);
+    }
   });
   remap(library, 'bindings', bindingKey, bindingRow);
   for (const places of [library?.places, source.personalPlaces, source.customSlots, source.placeEdits?.overrides, source.placeEdits?.created]) {
     for (const row of Object.values(places || {})) personalPlace(row);
   }
-  remap(source.livingJapanSettings, 'packages', pkg);
+  const settings = source.livingJapanSettings;
+  remap(source.extensionUi, 'mapPointVisibility', spatialCategoryId);
+  remap(settings, 'peerPlaceQuotas', spatialQuotaId);
+  for (const scene of Object.keys(settings?.peerSceneOverrides || {})) remap(settings.peerSceneOverrides, scene, spatialQuotaId);
+  for (const profile of settings?.peerQuotaProfiles || []) remap(profile, 'quotas', spatialQuotaId);
+  remap(settings, 'packages', pkg);
   remap(source.livingJapanSettings, 'groups', group);
   migrateDrafts(source.livingJapanTextOverrides, importing);
+  // Move current drafts first so retired material cannot occupy their new address.
+  if (japan) purgeRetiredMaterialScaffolds(source);
 }
 
 export function migrateLegacyTextFile(value, { japan = true } = {}) {

@@ -110,6 +110,23 @@ export function maskTimeLocChapters(text, includeLegacyFormat = false) {
   return includeLegacyFormat ? masked.replace(/(<\s*time_format(?:\s[^>]*)?>)([\s\S]*?)(<\/\s*time_format\s*>)/giu, maskCard) : masked;
 }
 
+export function semanticDestinationText(text) {
+  const fields = structuredSceneFields(text);
+  const named = fields.findLast(field => ['destination','location'].includes(field.kind) && field.value);
+  if (named) return named.value;
+  const clauses = text.match(/[^，,。！？!?；;\n]+[？?]?/gu) || [];
+  for (const clause of clauses.reverse()) {
+    if (/如果|假[如设]|要是|计划|打算|想去|明天要|下次|回忆|想起|记得|曾经|去年|上次|还没|没有|尚未|并未|不去|会不会|要不要|[？?]/u.test(clause)) continue;
+    const arrival = /前往|赶往|动身去|出发去|抵达|折返到|回到|返回|穿回|穿过|穿越到|传送到|搬到|来到了?|走进|走到|进入|移步到?|转到|赶到|搬去|镜头(?:转向|切到)|(?:^|我们|一起|现在|立刻)去/u.exec(clause);
+    const at = arrival || /^(?:我(?:们)?|她(?:们)?|他(?:们)?|角色)?(?:现在|已经|仍然|此刻)?(?:身在|身处|站在|坐在|位于|在)/u.exec(clause);
+    if (at) {
+      const place = clause.slice(at.index+at[0].length).split(/谈起|聊起|讨论|提到|说起/u)[0].trim();
+      if (place) return place;
+    }
+  }
+  return '';
+}
+
 // LJ-R42-PLACE-KEYS: only place values and prose participate in place matching; keep original offsets.
 export function placeScanText(text, fields = structuredSceneFields(text)) {
   if (!fields.length) return text;

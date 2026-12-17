@@ -1,9 +1,10 @@
+import { readPlaceState } from '../src/personal-place-aliases.js';
 import { jumpLabel } from './jump-label.js';
 import {newPlaceBinding,manualLink} from '../src/place-binding-edits.js';
-import {materialNumber} from '../src/material-numbers.js';
+import {materialNumber,parseMaterialNumberQuery} from '../src/material-numbers.js';
 import {bindingDisplayName} from './material-reading-labels.js';
 import {categoryBranchState} from './materials.js';
-import {materialSubjectTargets,materialSubjectAddress,canAddPlaceBinding} from '../src/material-subject-targets.js';
+import {materialSubjectTargets,materialSubjectAddress,canAddPlaceBinding,isEnvironmentDirectory} from '../src/material-subject-targets.js';
 import {isManualSlice, categoryPath,materialFragmentPath,materialFragmentHasContent,autoTypeReplaced} from '../src/material-library.js';
 import { esc } from './dom.js';
 import { drillButtonInnerHTML, renderDrillSlot, drillSlotKindForCounts } from './drill-button.js';
@@ -71,8 +72,10 @@ export function buildPlaceMaterialIndex(categories,library) {
       path.unshift(ancestor); seen.add(ancestor.id); ancestor = categoryMap.get(ancestor.parentId);
     }
     const pathLabel = () => [materialPickerLayerLabel(category.layer), ...path.map(row => row.name)].filter(Boolean).join(' › ');
-    const number=materialNumber(library,category);
+    const leaf=(category.layer==='TN'||category.layer==='EV') && !isEnvironmentDirectory(library,category.id);
+    const number=materialNumber(library,category,leaf?'T':undefined);
     let pathText=pathLabel();
+    // LJ-PILOT-BINDING-SEARCH · 条件摘要只用于辨识无名切片，挂接仍按登记名和编号搜索。
     const search=normalizeSearchText([pathText,number].filter(Boolean).join(' '));
     const name=bindingDisplayName(category,library);
     if(name!==category.name){
@@ -80,7 +83,7 @@ export function buildPlaceMaterialIndex(categories,library) {
       path[path.length-1]=category;
       pathText=pathLabel();
     }
-    return { id: category.id, category, parentId: categoryMap.has(category.parentId) ? category.parentId : null, path, pathText, search, children: [] };
+    return { number, id: category.id, category, parentId: categoryMap.has(category.parentId) ? category.parentId : null, path, pathText, search, children: [] };
   });
   const byId = new Map(rows.map(row => [row.id, row]));
   for (const row of rows) if (row.parentId) byId.get(row.parentId)?.children.push(row.id);
@@ -150,10 +153,12 @@ export function regionalPickerNote(info, state, button) {
 }
 
 export function materialPickerPage(model, state, pageSize = 48, regional) {
+  const number=parseMaterialNumberQuery(state.query);
   const tokens = normalizeSearchText(state.query).split(' ').filter(Boolean);
   const pending = new Set(state.pending || []);
   let rows;
   if (state.list === 'pending') rows = model.rows.filter(row => pending.has(row.id));
+  else if(number) rows=model.rows.filter(row=>row.number===number);
   else if (tokens.length) rows = model.rows.filter(row => tokens.every(token => row.search.includes(token)));
   else rows = model.rows.filter(row => (!state.layer || row.category.layer === state.layer) && row.parentId === state.parentId);
   if (regional && !tokens.length && !state.showGlobal && state.list !== 'pending') rows=rows.filter(row=>!regional.hidden.has(row.id));
@@ -262,46 +267,63 @@ export function createPlaceMaterialsPanel(ui, { render, getHost, changed }) {
 
   const currentRegionIds = draft => previewRegionIds(draftEntity(draft),ui.engine.data);
 
-  // Flat single-row inline actions: [预览] [查看词条 ↗] [暂停/启用] [×移除]
-  function linkedMarkup(draft, locked, restoreControl) {
-    const model = index(), contentStats = summarizeCategoryContent(ui.engine);
+  // LJ-PILOT-BIND · 分类格、页签和详情从同一份草稿判断补充来源。
+  function bindingState(draft) {
+    const model=index();
     const entity = draftEntity(draft), typeId = draft.values?.typeId;
     const candidate = typeId ? { ...entity, materialTypeId:typeId, classificationId:typeId, typeId, typePathIds:[typeId] } : entity;
     const authored = draft.snapshot.bodyVariants?.length
       ? draft.snapshot.bodyVariants.some(v=>!v.calendarSegmentId && draft.bodies?.[v.slotKey]?.trim())
       : ui.bridge.placeReadingIndex?.stats?.(entity)?.hasProse;
-    const settings=ui.engine.normalizeSettings(ui.bridge.store.read().livingJapanSettings);
+    const settings=ui.engine.normalizeSettings(readPlaceState(ui.bridge).livingJapanSettings);
     const hasProse=authored && settings.placeSwitches?.[draft.id]!==false;
     const {typeId:autoId,sourceId:readableId,manual,manualOff,override,extraOverrides}=placeBindingPlan(candidate,ui.engine.data,draft.bindings,hasProse,settings);
     const autoRow = model.byId.get(autoId);
-    let autoSection = '';
-    if (autoRow) {
+    const base={model,typeId,autoId,readableId,manual,override,extraOverrides,autoRow,settings};
+    if(draft.snapshot.administrativeReferenceOnly)return {...base,autoRow:null,readableId:'',short:'仅供查阅',status:'区情备注仅供查阅'};
+    if(autoRow){
       const paused = override?.enabled===false;
       const replaced = autoTypeReplaced(autoId, manual, ui.engine.data.materialLibrary);
       const gate = categoryBranchState(ui.engine.data.materialLibrary, autoRow.category, '', settings);
       const source = readableId && readableId !== autoId ? model.byId.get(readableId)?.category.name : '';
       const inactive = paused || manualOff || replaced || !gate.effective;
       const status = paused ? '本处已停用' : manualOff ? '本处已暂停这条词条' : replaced ? '已改用手挂分类' : !gate.effective ? '词条页已暂停' :
-        source ? '沿用「' + esc(source) + '」正文' : readableId ? '符合条件时补充' : '暂无通用正文';
+        source ? '沿用「' + source + '」正文' : readableId ? '符合条件时补充' : '暂无通用正文';
+      const short=paused?'本处已停':manualOff?'手挂已停':replaced?'用手挂':!gate.effective?'词条已停':
+        source?'沿用上级':readableId?'同类可补':'同类无稿';
+      return {...base,source,inactive,paused,replaced,status,short};
+    }
+    const own=hasProse && model.byId.has(typeId);
+    return {...base,short:own?'同类不补':!typeId?'未分类':'',status:own?'已有地点正文，不自动补充同类资料':''};
+  }
+
+  function linkedMarkup(draft, locked, restoreControl) {
+    const contentStats = summarizeCategoryContent(ui.engine);
+    const {model,typeId,autoId,readableId,manual,override,extraOverrides,autoRow,source,inactive,paused,replaced,status,settings}=bindingState(draft);
+    let autoSection = '';
+    if (autoRow) {
       const attr = 'data-id="' + esc(autoId) + '"';
       const previewAttr = 'data-id="' + esc(readableId || autoId) + '" data-preview-scope="' + (source ? 'base' : 'subject') + '"';
-      autoSection = `<section class="lj-material-auto-section"><strong>同类自动补充</strong><div class="lj-material-current"><div class="lj-material-title-row"><strong>${esc(autoRow.category.name)}</strong><span class="lj-material-status${inactive ? ' is-paused' : ''}">${status}</span></div><div class="lj-material-actions">${button('preview','预览',previewAttr)}${button('jump-material',jumpLabel('region','package','查看词条'),attr)}${locked || replaced && !paused ? '' : button('toggle-auto',paused ? '恢复启用' : '本处停用',override ? `data-id="${esc(override.categoryId)}"` : attr)}</div></div></section>`;
+      autoSection = `<section class="lj-material-auto-section"><strong>同类自动补充</strong><div class="lj-material-current"><div class="lj-material-title-row"><strong>${esc(autoRow.category.name)}</strong><span class="lj-material-status${inactive ? ' is-paused' : ''}">${esc(status)}</span></div><div class="lj-material-actions">${button('preview','预览',previewAttr)}${button('jump-material',jumpLabel('region','package','查看词条'),attr)}${locked || replaced && !paused ? '' : button('toggle-auto',paused ? '恢复启用' : '本处停用',`data-id="${esc(override?.categoryId || autoId)}" aria-pressed="${!paused}"`)}</div></div></section>`;
     }
-    if (!autoRow && !locked && !draft.snapshot.administrativeReferenceOnly) {
+    // LJ-PILOT-BIND-READ · 锁定的车站仍能看分类来源和已有挂接。
+    if (!autoRow && !draft.snapshot.administrativeReferenceOnly) {
       const assigned=model.byId.get(typeId)?.category;
-      if(!typeId) autoSection='<div class="lj-place-quick-type"><span data-place-choose-type>未分类</span></div>';
-      else if(assigned && hasProse) autoSection='<p class="lj-place-note">'+esc(assigned.name)+' · 已有地点正文，不自动补充同类资料</p>';
+      if(!typeId && !locked) autoSection='<div class="lj-place-quick-type"><span data-place-choose-type>未分类</span></div>';
+      else if(assigned && status) autoSection='<section class="lj-material-auto-section"><div class="lj-material-current"><div class="lj-material-title-row"><strong>'+esc(assigned.name)+'</strong></div><div class="lj-material-actions">'+button('jump-material',jumpLabel('region','package','查看词条'),'data-id="'+esc(typeId)+'"')+'</div></div><p class="lj-place-note">'+esc(status)+'</p></section>';
     }
     for (const exception of extraOverrides) {
       const id=exception.categoryId, old=model.byId.get(id);
       const attr='data-id="'+esc(id)+'"';
-      autoSection+=`<div class="lj-material-current"><div class="lj-material-title-row"><strong>${esc(old?.category.name || id)}</strong><span class="lj-material-status is-paused">原分类 · 自动已停</span></div><div class="lj-material-actions">${old?button('jump-material',jumpLabel('region','package','查看词条'),attr):''}${locked?'':button('toggle-auto','恢复自动',attr)}</div></div>`;
+      autoSection+=`<div class="lj-material-current"><div class="lj-material-title-row"><strong>${esc(old?.category.name || id)}</strong><span class="lj-material-status is-paused">原分类 · 自动已停</span></div><div class="lj-material-actions">${old?button('jump-material',jumpLabel('region','package','查看词条'),attr):''}${locked?'':button('toggle-auto','恢复自动',attr+' aria-pressed="false"')}</div></div>`;
     }
     const regionIds=currentRegionIds(draft);
     const pausedCount = manual.filter(row => row.enabled === false).length;
     const hasEnvironment=manual.some(link=>['TN','EV'].includes(model.byId.get(link.categoryId)?.category.layer));
-    return `${autoSection}` +
-      `<div class="lj-material-toolbar"><div><strong>手挂词条</strong><span class="lj-material-count">${manual.length} 条${pausedCount ? ` · ${pausedCount} 暂停` : ''}</span></div>${locked ? '' : button('add', '＋添加词条', 'class="is-accent" data-pm-focus="add"')}</div>` +
+    const lockedNote=locked ? '<p class="lj-place-note">'+(draft.snapshot.administrativeReferenceOnly?'区情备注仅供查阅，不能在这里挂接词条。':'内置车站不能在这里新增或移除挂接。')+'</p>' : '';
+    const manualHead=locked && !manual.length ? '' :
+      `<div class="lj-material-toolbar"><div><strong>手动挂接</strong>${manual.length ? `<span class="lj-material-count">${manual.length} 条${pausedCount ? ` · ${pausedCount} 暂停` : ''}</span>` : ''}</div>${locked ? '' : button('add', '＋挂接词条', 'class="is-accent" data-pm-focus="add"')}</div>`;
+    return autoSection+manualHead+lockedNote+
       `<div class="lj-material-explanation">${hasEnvironment?'<p class="lj-place-note">天气和活动的手挂暂停后，仍可按地区和日期自动带出。</p>':''}${restoreControl}</div>` +
       `${manual.length ? `<div class="lj-material-list">${manual.map(binding => {
         const row = model.byId.get(binding.categoryId), id = esc(binding.categoryId), paused = binding.enabled === false;
@@ -309,13 +331,13 @@ export function createPlaceMaterialsPanel(ui, { render, getHost, changed }) {
         const legacy=autoId && row?.category.nodeRole==='place_type' && !binding.additive && binding.categoryId!==autoId;
         const status=paused?'手挂已停':reason || (legacy?'替代默认补充':'启用中');
         const cBadges = materialContentLabels(contentStats.get(binding.categoryId));
-        return `<div class="lj-material-linked${paused ? ' is-paused' : ''}"><div class="lj-material-linked-main"><div class="lj-material-identity"><div class="lj-material-title-row"><strong>${esc(row?.category.name || '已移除的词条')}</strong>${cBadges}<span class="lj-material-status${paused ? ' is-paused' : ''}">${esc(status)}</span></div>${path(row)}</div><div class="lj-material-actions">${row ? button('preview', '预览', `data-id="${id}" data-pm-focus="view:${id}" title="在当前面板内预览正文"`) + button('jump-material', jumpLabel('region','package','查看词条'), `data-id="${id}" class="lj-cross-jump-btn" title="跳转到「词条」页定位此分类（当前地点草稿自动保留）"`) : ''}${locked ? '' : button('toggle', paused ? '启用' : '暂停', `data-id="${id}" title="${paused ? '恢复在本地点使用' : '仅在本地点暂停'}"`) + button('remove', '×移除', `data-clear-ready="true" data-id="${id}" class="is-danger" title="从这个地点移除词条"`)}</div></div></div>`;
+        return `<div class="lj-material-linked${paused ? ' is-paused' : ''}"><div class="lj-material-linked-main"><div class="lj-material-identity"><div class="lj-material-title-row"><strong>${esc(row?.category.name || '已移除的词条')}</strong>${cBadges}<span class="lj-material-status${paused ? ' is-paused' : ''}">${esc(status)}</span></div>${path(row)}</div><div class="lj-material-actions">${row ? button('preview', '预览', `data-id="${id}" data-pm-focus="view:${id}" title="在当前面板内预览正文"`) + button('jump-material', jumpLabel('region','package','查看词条'), `data-id="${id}" class="lj-cross-jump-btn" title="跳转到「词条」页定位此分类（当前地点草稿自动保留）"`) : ''}${locked ? '' : button('toggle', paused ? '启用' : '暂停', `data-id="${id}" aria-pressed="${!paused}" title="${paused ? '恢复在本地点使用' : '仅在本地点暂停'}"`) + button('remove', '×移除', `data-clear-ready="true" data-id="${id}" class="is-danger" title="从这个地点移除词条"`)}</div></div></div>`;
       }).join('')}</div>` : ''}`;
   }
 
   function chooserResults(draft) {
     return materialPickerResults({state:state(),model:index(),library:ui.engine.data.materialLibrary,
-      contentStats:summarizeCategoryContent(ui.engine),policy:ui.bridge.store.read().livingJapanSettings,
+      contentStats:summarizeCategoryContent(ui.engine),policy:readPlaceState(ui.bridge).livingJapanSettings,
       button,bindings:draft.bindings});
   }
 
@@ -340,7 +362,7 @@ export function createPlaceMaterialsPanel(ui, { render, getHost, changed }) {
     const s = placeMaterialsState(draft);
     if (s.pending.length) s.pending=s.pending.filter(id=>canAddPlaceBinding(ui.engine.data.materialLibrary,id));
     const placeName = draft.values?.name || draft.snapshot?.values?.name || (draft.isNew ? '新地点' : draft.id);
-    if (s.view === 'choose') return { immersive: true, header: `${button('cancel-choice', '← 返回通用词条', 'data-pm-focus="cancel-choice" class="lj-place-back lj-nav-back-accent"')}<strong>添加词条 · ${esc(placeName)}</strong>`, content: chooserMarkup(draft), footer: `<span role="status">已勾选 <b data-pm-pending-count>${s.pending.length}</b> 条</span>${button('cancel-choice', '取消')}${button('complete', `完成选择${s.pending.length ? ` (${s.pending.length})` : ''}`, `class="primary" data-pm-complete ${s.pending.length ? '' : 'disabled'}`)}` };
+    if (s.view === 'choose') return { immersive: true, header: `${button('cancel-choice', '← 返回通用词条', 'data-pm-focus="cancel-choice" class="lj-place-back lj-nav-back-accent"')}<strong>挂接词条 · ${esc(placeName)}</strong>`, content: chooserMarkup(draft), footer: `<span role="status">已勾选 <b data-pm-pending-count>${s.pending.length}</b> 条</span>${button('cancel-choice', '取消')}${button('complete', `完成选择${s.pending.length ? ` (${s.pending.length})` : ''}`, `class="primary" data-pm-complete ${s.pending.length ? '' : 'disabled'}`)}` };
     if (s.view === 'preview') {
       const content = previewMarkup(draft), catName = index().byId.get(s.preview.categoryId)?.category.name || s.preview.categoryId;
       return { immersive: true, header: `${button('back-preview', '← 返回', 'data-pm-focus="back-preview" class="lj-place-back lj-nav-back-accent"')}<strong>预览词条 · ${esc(catName)}</strong>`, content, footer: `<span>已保留「${esc(placeName)}」的地点草稿</span>` };
@@ -425,5 +447,5 @@ export function createPlaceMaterialsPanel(ui, { render, getHost, changed }) {
     render();
   }
 
-  return { markup, capture, restore, input, change, action };
+  return { markup, bindingState, capture, restore, input, change, action };
 }

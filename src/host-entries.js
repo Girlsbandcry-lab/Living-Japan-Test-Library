@@ -33,7 +33,7 @@ export function registerHostEntries({ open, openPackages = open, onProgramUpdate
     const badge = node.querySelector('.lj-host-badge');
     if (badge) { badge.dataset.updateTrack = kind; badge.textContent = label; badge.hidden = !label; }
     const dot = node.querySelector('.lj-host-update-dot');
-    if (dot) { dot.hidden = !label; dot.title = label; dot.parentNode.setAttribute('aria-label', label ? '打开 Living Japan，' + label : '打开 Living Japan'); }
+    if (dot) { dot.hidden = !label; dot.title = label; dot.parentNode.setAttribute('aria-label', label ? '打开活点地图，' + label : '打开活点地图'); }
     const box = node.querySelector('.lj-host-update-box');
     if (box) {
       box.hidden = !program.available && !program.updating;
@@ -53,16 +53,16 @@ export function registerHostEntries({ open, openPackages = open, onProgramUpdate
     const root = create('div', `extension_container lj-host-entry lj-host-${kind}`); root.id = id;
     // LJ-HOST-DRAWER-20261102: the host owns the collapsed settings drawer; the wand keeps only the app opener.
     let content = root;
-    const actions = [['open', '打开 Living Japan', 'fa-torii-gate', open]];
+    const actions = [['open', '打开活点地图', 'fa-torii-gate', open]];
     if (kind === 'settings') {
       const drawer = create('div', 'inline-drawer');
       const header = create('div', 'inline-drawer-toggle inline-drawer-header');
       const icon = create('div', 'inline-drawer-icon fa-solid fa-circle-chevron-down down'); icon.setAttribute('aria-hidden', 'true');
-      header.append(create('strong', '', 'Living Japan'), create('span', 'lj-host-badge'), icon);
+      header.append(create('strong', '', '活点地图'), create('span', 'lj-host-badge'), icon);
       content = create('div', 'inline-drawer-content');
       content.append(create('div', 'lj-host-description', '写作资料与地区资料包'));
       drawer.append(header, content); root.append(drawer);
-      actions.push(['packages', '地区资料包', 'fa-box-open', () => summary.packs.available ? onPackUpdate() : openPackages()]);
+      actions.push(['packages', '地区资料包', 'fa-box-open', () => summary.packs.available ? onPackUpdate() : openPackages({manageRegions:true})]);
       actions.push(['update', '更新并刷新页面', 'fa-rotate-right', onProgramUpdate]);
     }
     const error = create('div', 'lj-host-error'); error.hidden = true; error.setAttribute('role', 'alert');

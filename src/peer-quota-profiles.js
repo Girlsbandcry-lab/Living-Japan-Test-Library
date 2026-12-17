@@ -4,7 +4,8 @@ import { clampPlaceCount } from './place-expansion-options.js';
 import { METRO_POINT_CATEGORIES } from './metro-point-categories.js';
 import { MAP_POINT_CATEGORIES } from './map-point-categories.js';
 import { evaluateConditionWindow } from './material-conditions.js';
-import { canonicalPlaceTypeNode } from './place-taxonomy-v3.js';
+import { canonicalPlaceTypeNode, canonicalPlaceTypePath } from './place-taxonomy-v3.js';
+import { spatialQuotaId } from './legacy-spatial-ids.js';
 import { boardContainerLevel } from './board-region-containers.js';
 
 // LJ-PEER-SCENES-20261130
@@ -24,76 +25,89 @@ export function automaticPeerScenes(settings = {}) {
 // LJ-QUEUE-2.5: folder totals are shared by their descendants; leaf allowances still cap each individual subtype.
 // Columns follow the six story scenes above, then minimal.
 const folderTotals = {
-  'in.dining':[9,12,7,7,6,9,2], 'in.drinking':[2,3,5,11,2,1,1], 'in.retail':[7,7,4,4,4,7,2],
-  'in.specialty':[4,8,9,2,5,7,1], 'in.subculture':[1,3,7,2,1,3,1], 'in.entertainment':[2,4,8,5,2,3,1],
-  'in.culture-leisure':[3,3,3,3,6,4,1], 'in.religion':[1,1,1,1,6,1,1], 'in.transport':[3,2,3,3,2,3,1],
-  'in.medical-life':[3,3,2,2,2,2,1], 'in.public-welfare':[1,1,1,1,2,1,1], 'in.education':[1,1,2,1,1,6,1],
-  'in.living-work':[2,2,2,2,3,2,1], 'in.complex-amenities':[3,7,4,3,2,3,1], 'in.stalls-vendors':[2,5,2,5,5,3,1],
-  'ex.living-belt':[2,1,1,1,2,2,1], 'ex.commercial-street':[3,5,3,3,5,4,1],
-  'ex.nightlife-alley':[2,2,3,6,2,1,1], 'ex.center-work':[2,2,2,1,2,2,1],
-  'ex.residential-district':[2,1,1,1,2,3,1], 'ex.historic-sando':[2,2,1,1,6,2,1],
-  'ex.parks-gardens':[3,2,2,2,6,4,1], 'ex.streets-bridges':[2,2,2,2,5,3,1],
-  'ex.waterfront-coast':[2,2,1,1,5,3,1], 'ex.mountains-rural':[1,1,1,1,5,2,1],
+  'IN_C000001':[9,12,7,7,6,9,2], 'IN_C000079':[2,3,5,11,2,1,1], 'IN_C000119':[7,7,4,4,4,7,2],
+  'IN_C000164':[4,8,9,2,5,7,1], 'IN_C000217':[1,3,7,2,1,3,1], 'IN_C000243':[2,4,8,5,2,3,1],
+  'IN_C000274':[3,3,3,3,6,4,1], 'IN_C000320':[1,1,1,1,6,1,1], 'IN_C000344':[3,2,3,3,2,3,1],
+  'IN_C000396':[3,3,2,2,2,2,1], 'IN_C000459':[1,1,1,1,2,1,1], 'IN_C000505':[1,1,2,1,1,6,1],
+  'IN_C000570':[2,2,2,2,3,2,1], 'IN_C000653':[3,7,4,3,2,3,1], 'IN_C000683':[2,5,2,5,5,3,1],
+  'EX_C000001':[2,1,1,1,2,2,1], 'EX_C000010':[3,5,3,3,5,4,1],
+  'EX_C000024':[2,2,3,6,2,1,1], 'EX_C000036':[2,2,2,1,2,2,1],
+  'EX_C000049':[2,1,1,1,2,3,1], 'EX_C000063':[2,2,1,1,6,2,1],
+  'EX_C000085':[3,2,2,2,6,4,1], 'EX_C000105':[2,2,2,2,5,3,1],
+  'EX_C000121':[2,2,1,1,5,3,1], 'EX_C000140':[1,1,1,1,5,2,1],
 };
 const commonTypes = {
-  daily:'diner gyudon ramen soba udon bakery chain-cafe konbini supermarket mini-super drugstore local-bookstore bicycle-shop commuter-station local-shotengai',
-  shopping:'cafe-sweets fashion-beauty mall-building fresh-specialty downtown-fashion 100yen-shop discount-donki zakka-ceramics local-shotengai',
-  band:'livehouse music-studio musical-instruments records-vinyl jazz-vinyl live-acoustic-folk-bar karaoke-box game-center anime-chain retro-videogame doujin-manga chika-idol-stage',
-  night:'izakaya-kushi tachinomi-bistro bar-nightclub snack-bar ramen yakitori guard-shita lantern-roji micro-yokocho konbini taxi-stand yatai-chaya',
-  walk:'shrine temple sando-monzen old-post-kurazukuri japanese-flower-garden slope-stair-pass river-canal-greenway wagashi matcha-saryo koshobou omiyage-shop',
-  school:'middle-high-school middle-school high-school gate-shokoko commuter-station gakuseigai stationery local-bookstore bakery konbini gyudon crepe-softserve burger-chicken bicycle-shop',
-  minimal:'konbini diner ramen chain-cafe rail-station local-shotengai',
+  daily:'IN_C000003 IN_C000004 IN_C000017 IN_C000020 IN_C000021 IN_C000061 IN_C000058 IN_C000121 IN_C000122 IN_C000123 IN_C000128 IN_C000181 IN_C000193 IN_C000347 EX_C000014',
+  shopping:'IN_C000057 IN_C000165 IN_C000654 IN_C000133 EX_C000015 IN_C000129 IN_C000130 IN_C000196 EX_C000014',
+  band:'IN_C000249 IN_C000263 IN_C000186 IN_C000187 IN_C000101 IN_C000106 IN_C000255 IN_C000254 IN_C000219 IN_C000227 IN_C000220 IN_C000238',
+  night:'IN_C000080 IN_C000089 IN_C000097 IN_C000110 IN_C000017 IN_C000083 EX_C000027 EX_C000028 EX_C000026 IN_C000121 IN_C000359 IN_C000684',
+  walk:'IN_C000321 IN_C000327 EX_C000064 EX_C000069 EX_C000092 EX_C000106 EX_C000122 IN_C000064 IN_C000072 IN_C000182 IN_C000158',
+  school:'IN_C000517 IN_C000527 IN_C000528 IN_C000518 IN_C000347 EX_C000043 IN_C000183 IN_C000181 IN_C000061 IN_C000121 IN_C000004 IN_C000066 IN_C000010 IN_C000193',
+  minimal:'IN_C000121 IN_C000003 IN_C000017 IN_C000058 IN_C000345 EX_C000014',
 };
-const preferred = new Map(Object.entries(commonTypes).map(([scene,names])=>[scene,new Set(names.split(' '))]));
+const preferred = new Map(Object.entries(commonTypes).map(([scene,ids])=>[scene,new Set(ids.split(' '))]));
 const amounts = {
-  'in.dining': [3,4,2,2,2,3,1], 'in.drinking': [2,2,2,5,1,0,1],
-  'in.retail': [2,3,2,2,2,3,0], 'in.specialty': [2,4,3,1,2,3,1],
-  'in.subculture': [1,2,5,1,0,2,0], 'in.entertainment': [2,3,4,3,1,2,0],
-  'in.culture-leisure': [2,2,1,1,4,3,0], 'in.religion': [1,1,1,1,4,1,0],
-  'in.transport': [2,2,2,2,2,2,0], 'in.medical-life': [1,1,0,0,0,1,0],
-  'in.public-welfare': [0,1,0,0,0,0,0], 'in.education': [1,0,1,0,0,4,0],
-  'in.living-work': [0,1,1,2,2,1,0],
-  'in.complex-amenities': [2,4,3,2,1,2,1], 'in.stalls-vendors': [1,3,1,4,3,1,0],
-  'ex.living-belt': [2,1,1,1,1,1,0], 'ex.commercial-street': [2,4,1,1,1,3,1],
-  'ex.nightlife-alley': [2,1,1,4,1,1,0], 'ex.center-work': [1,1,1,1,1,1,0],
-  'ex.residential-district': [1,0,0,1,1,3,0], 'ex.historic-sando': [2,1,1,1,4,1,0],
-  'ex.parks-gardens': [2,2,1,1,4,3,1], 'ex.streets-bridges': [2,1,1,1,1,1,0],
-  'ex.waterfront-coast': [2,1,1,1,4,1,0], 'ex.mountains-rural': [2,0,0,1,4,1,0],
+  'IN_C000001': [3,4,2,2,2,3,1], 'IN_C000079': [2,2,2,5,1,0,1],
+  'IN_C000119': [2,3,2,2,2,3,0], 'IN_C000164': [2,4,3,1,2,3,1],
+  'IN_C000217': [1,2,5,1,0,2,0], 'IN_C000243': [2,3,4,3,1,2,0],
+  'IN_C000274': [2,2,1,1,4,3,0], 'IN_C000320': [1,1,1,1,4,1,0],
+  'IN_C000344': [2,2,2,2,2,2,0], 'IN_C000396': [1,1,0,0,0,1,0],
+  'IN_C000459': [0,1,0,0,0,0,0], 'IN_C000505': [1,0,1,0,0,4,0],
+  'IN_C000570': [0,1,1,2,2,1,0],
+  'IN_C000653': [2,4,3,2,1,2,1], 'IN_C000683': [1,3,1,4,3,1,0],
+  'EX_C000001': [2,1,1,1,1,1,0], 'EX_C000010': [2,4,1,1,1,3,1],
+  'EX_C000024': [2,1,1,4,1,1,0], 'EX_C000036': [1,1,1,1,1,1,0],
+  'EX_C000049': [1,0,0,1,1,3,0], 'EX_C000063': [2,1,1,1,4,1,0],
+  'EX_C000085': [2,2,1,1,4,3,1], 'EX_C000105': [2,1,1,1,1,1,0],
+  'EX_C000121': [2,1,1,1,4,1,0], 'EX_C000140': [2,0,0,1,4,1,0],
 };
 // Taxonomy identifiers are stable. Exceptions apply to the named category and its children.
 const exceptions = {
   daily: [
-    [3,'konbini'], [0,'auto-repair-shaken inpatient-ward internal-pediatric dental-clinic ent-eye-derm obgyn-maternity psychosomatic international-clinic gender-inclusive-clinic classroom-corridor elem-classroom elem-special-room univ-lecture-hall staff-room infirmary univ-seminar-lab'],
-    [1,'koban post-office atm-corner hotel-lodging'],
+    [3,'IN_C000121'], [0,'IN_C000377 IN_C000399 IN_C000400 IN_C000401 IN_C000402 IN_C000403 IN_C000404 IN_C000407 IN_C000408 IN_C000519 IN_C000510 IN_C000511 IN_C000540 IN_C000520 IN_C000521 IN_C000541'],
+    [1,'IN_C000464 IN_C000473 IN_C000476 IN_C000571'],
   ],
-  shopping: [[5,'fashion-beauty'],[4,'multiplex-cinema mini-theater game-center karaoke-box'],[3,'aquarium observation-deck'],
-    [2,'beauty-hair luxury-city-hotel station-rotary-plaza']],
-  band: [[3,'teishoku-fast noodles downtown-fashion gakuseigai'],[4,'jazz-vinyl'],[5,'large-bookstore local-bookstore indie-foreign-books koshobou used-media records-vinyl musical-instruments furugi-vintage livehouse music-studio game-center'],[1,'dispensing-pharmacy koban atm-corner'],[2,'university-vocational']],
-  night: [[4,'ramen machi-chuka authentic-chinese gachi-chuka'],[3,'konbini sakaya tobacco-stand sento super-sento sauna taxi-stand zakkyo-biru'],[1,'dispensing-pharmacy koban']],
-  walk: [[4,'washoku-grill wagashi matcha-saryo slope-stair-pass'],[2,'koryori kabuki-noh yose'],[3,'yaoya omiyage-shop koshobou zakka-ceramics onsen-ryokan'],[1,'post-office koban']],
-  school: [[4,'teishoku-fast bakery large-bookstore local-bookstore stationery bicycle-shop'],[3,'game-center karaoke-box commuter-station mega-terminal unmanned-station bicycle-parking gakuseigai kasenjiki-bank'],[2,'housing-interior'],[1,'kominkan koban post-office']],
-  minimal: [[1,'konbini supermarket mini-super gyomu-super premium-super warehouse-club rail-station']],
+  shopping: [[5,'IN_C000165'],
+    [4,'IN_C000245 IN_C000246 IN_C000254 IN_C000255'],
+    [3,'IN_C000295 IN_C000298'],
+    [2,'IN_C000421 IN_C000573 EX_C000042']],
+  band: [[3,'IN_C000002 IN_C000016 EX_C000015 EX_C000043'],
+    [4,'IN_C000101'],
+    [5,'IN_C000180 IN_C000181 IN_C000188 IN_C000182 IN_C000208 IN_C000187 IN_C000186 IN_C000207 IN_C000249 IN_C000263 IN_C000254'],
+    [1,'IN_C000415 IN_C000464 IN_C000476'],
+    [2,'IN_C000538']],
+  night: [[4,'IN_C000017 IN_C000041 IN_C000042 IN_C000043'],
+    [3,'IN_C000121 IN_C000140 IN_C000157 IN_C000312 IN_C000313 IN_C000314 IN_C000359 IN_C000660'],
+    [1,'IN_C000415 IN_C000464']],
+  walk: [[4,'IN_C000023 IN_C000064 IN_C000072 EX_C000106'],
+    [2,'IN_C000092 IN_C000250 IN_C000251'],
+    [3,'IN_C000134 IN_C000158 IN_C000182 IN_C000196 IN_C000574'],
+    [1,'IN_C000473 IN_C000464']],
+  school: [[4,'IN_C000002 IN_C000061 IN_C000180 IN_C000181 IN_C000183 IN_C000193'],
+    [3,'IN_C000254 IN_C000255 IN_C000347 IN_C000346 IN_C000349 IN_C000379 EX_C000043 EX_C000123'],
+    [2,'IN_C000586'],
+    [1,'IN_C000482 IN_C000464 IN_C000473']],
+  minimal: [[1,'IN_C000121 IN_C000122 IN_C000123 IN_C000124 IN_C000125 IN_C000126 IN_C000345']],
 };
-const legacy = {
-  食:'in.dining',面:'in.dining.noodles',咖:'in.dining.cafe-sweets',甜:'in.dining.cafe-sweets.bakery',酒:'in.drinking',摊:'in.stalls-vendors',
-  商:'in.complex-amenities',便:'in.retail.convenience-super.konbini',超:'in.retail.convenience-super.supermarket',药:'in.medical-life.pharmacy-vet.dispensing-pharmacy',
-  服:'in.specialty.fashion-beauty',书:'in.specialty.books-craft-music.local-bookstore',店:'in.retail.home-kiosk',趣:'in.specialty.outdoor-living-pet',
-  旧:'in.specialty.secondhand-rental.furugi-vintage',漫:'in.subculture',剧:'in.entertainment.cinema-stage',歌:'in.entertainment.arcade-karaoke.karaoke-box',
-  游:'in.entertainment.arcade-karaoke.game-center',风:'in.adult',馆:'in.culture-leisure.museum-gallery',图:'in.culture-leisure.library-workshop.public-library',
-  体:'in.culture-leisure.sports-onsen.civic-gym-budokan',汤:'in.culture-leisure.sports-onsen.sento',社:'in.religion.shrine',寺:'in.religion.temple',
-  宗:'in.religion.church-cemetery',站:'in.transport.rail-station',交:'in.transport.bus-air-port',医:'in.medical-life.hospital-clinic',美:'in.medical-life.beauty-hair',
-  修:'in.medical-life.daily-service',政:'in.public-welfare',警:'in.public-welfare.gov-police-fire.koban',邮:'in.public-welfare.post-bank.post-office',
-  大:'in.education.university-vocational',校:'in.education',宿:'in.living-work.hotel-lodging',住:'in.living-work.housing-interior',建:'in.living-work.office-mice',
-  带:'ex.living-belt',街:'ex.commercial-street',园:'ex.parks-gardens',桥:'ex.streets-bridges',水:'ex.waterfront-coast',山:'ex.mountains-rural',
-  'in.transport.station':'in.transport.rail-station','in.transport.bus':'in.transport.bus-air-port',
+const mapCategory = {
+  食:'IN_C000001',面:'IN_C000016',咖:'IN_C000057',甜:'IN_C000061',酒:'IN_C000079',摊:'IN_C000683',
+  商:'IN_C000653',便:'IN_C000121',超:'IN_C000122',药:'IN_C000415',
+  服:'IN_C000165',书:'IN_C000181',店:'IN_C000150',趣:'IN_C000190',
+  旧:'IN_C000207',漫:'IN_C000217',剧:'IN_C000244',歌:'IN_C000255',
+  游:'IN_C000254',风:'IN_C000632',馆:'IN_C000275',图:'IN_C000289',
+  体:'IN_C000307',汤:'IN_C000312',社:'IN_C000321',寺:'IN_C000327',
+  宗:'IN_C000333',站:'IN_C000345',交:'IN_C000356',医:'IN_C000397',美:'IN_C000421',
+  修:'IN_C000433',政:'IN_C000459',警:'IN_C000464',邮:'IN_C000473',
+  大:'IN_C000538',校:'IN_C000505',宿:'IN_C000571',住:'IN_C000586',建:'IN_C000598',
+  带:'EX_C000001',街:'EX_C000010',园:'EX_C000085',桥:'EX_C000105',水:'EX_C000121',山:'EX_C000140',
 };
 const options = new Map(Object.entries(exceptions).map(([mode,rules]) => [mode,
-  new Map(rules.flatMap(([quota,names]) => names.split(' ').map(name => [name,quota]))) ]));
+  new Map(rules.flatMap(([quota,ids]) => ids.split(' ').map(id => [id,quota]))) ]));
 export function normalizeQuotaValues(raw) {
   const pairs = Object.entries(raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {});
-  return Object.fromEntries(pairs.filter(([id, value]) => id && typeof value === 'number').map(([id, value]) => [id, clampPlaceCount(value, 20)]));
+  return Object.fromEntries(pairs.filter(([id, value]) => id && typeof value === 'number').map(([id, value]) => [spatialQuotaId(id), clampPlaceCount(value, 20)]));
 }
-export const quotaCategoryIds = [...new Set([...METRO_POINT_CATEGORIES,...MAP_POINT_CATEGORIES].map(row=>row.id).concat(['in.transport.station','in.transport.bus']))];
+export const quotaCategoryIds = [...new Set([...METRO_POINT_CATEGORIES,...MAP_POINT_CATEGORIES].map(row=>row.id))];
 const sceneIndex = new Map(peerScenes.map(([id],i)=>[id,i]));
 export const isPeerQuotaLocked = (id,index) => Boolean(boardContainerLevel(id)) || (index?.byId.get(id) || canonicalPlaceTypeNode(id))?.peerQuotaZero === true;
 
@@ -125,14 +139,14 @@ function sourceScene(settings) {
 }
 function builtinQuota(scene, id) {
   if (isPeerQuotaLocked(id)) return 0;
-  const canonical = legacy[id] || id;
+  const canonical = mapCategory[id] || id;
   if (isAdultPeerCategory(canonical)) return 1;
   const cap = folderTotal(scene,canonical);
   if (cap !== undefined) return cap;
-  const parts = canonical.split('.');
+  const path = canonicalPlaceTypePath(canonical);
   const rules = options.get(scene);
-  for (let i=parts.length-1;i>=2;i--) if (rules?.has(parts[i])) return rules.get(parts[i]);
-  return amounts[parts.slice(0,2).join('.')]?.[sceneIndex.get(scene)] ?? 1;
+  const exception = path.findLast(key=>rules?.has(key));
+  return exception ? rules.get(exception) : amounts[path[0]]?.[sceneIndex.get(scene)] ?? 1;
 }
 const tables = Object.fromEntries(peerScenes.slice(0,7).map(([scene]) => [scene,Object.fromEntries(quotaCategoryIds.map(id=>[id,builtinQuota(scene,id)]))]));
 export function normalizePeerScenes(settings) {
@@ -168,6 +182,7 @@ export function isNightAdultWindow(storyState) {
 export function allowsAdultPlaces(mode, storyState) {
   return mode === 'preset' || (mode === 'night_open' && isNightAdultWindow(storyState));
 }
+const raisedNightGroups = new Set(['IN_C000633','IN_C000636','EX_C000032']);
 export function defaultAdultModeQuota(settings, id,index) {
   const base = sceneQuota(settings, id,index);
   const type = adultType(id,index);
@@ -177,7 +192,7 @@ export function defaultAdultModeQuota(settings, id,index) {
   if (typeof custom?.quotas?.[id] === 'number' || scene === 'auto' && typeof settings.peerSceneOverrides?.daily?.[id] === 'number') return base;
   const parent = peerQuotaOwner(settings,id,index,true);
   if (parent !== id) return configuredAdultQuota(settings,parent,index);
-  if (settings?.adultPlacesMode === 'night_open') return Math.max(base, /love-hotel|fuzoku-annai|fuzoku-district/.test(type) ? 2 : 1);
+  if (settings?.adultPlacesMode === 'night_open') return Math.max(base, canonicalPlaceTypePath(type).some(key=>raisedNightGroups.has(key)) ? 2 : 1);
   return base;
 }
 export function configuredAdultQuota(settings, id,index) {
@@ -215,7 +230,7 @@ export function peerSceneSampling(settings,index,{internalLimit,ignoreCategoryQu
   const paths = new Map(), spent = new Map(), raised = new Map();
   function poolPath(id) {
     if (paths.has(id)) return paths.get(id);
-    const node = index.byId.get(id) || index.byId.get(legacy[id]);
+    const node = index.byId.get(id) || index.byId.get(mapCategory[id]);
     let path = [];
     if (node?.standardId && !isAdultPeerCategory(id,index)) {
       path = node.pathIds.filter(key=>folderTotal(scene,key) !== undefined);
@@ -232,9 +247,9 @@ export function peerSceneSampling(settings,index,{internalLimit,ignoreCategoryQu
   }
   const remaining = id => Math.max(0,Math.max(configuredQuota(settings,id,index),raised.get(id) || 0)-(spent.get(id) || 0));
   function weight(id) {
-    const node = index.byId.get(id) || index.byId.get(legacy[id]);
+    const node = index.byId.get(id) || index.byId.get(mapCategory[id]);
     if (!node?.standardId || isAdultPeerCategory(id,index)) return 1;
-    return node.pathIds.some(key=>favored.has(key.split('.').at(-1))) ? 6 : 1;
+    return node.pathIds.some(key=>favored.has(key)) ? 6 : 1;
   }
   return {scene,poolPath,remaining,weight};
 }

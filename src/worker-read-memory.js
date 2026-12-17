@@ -1,10 +1,10 @@
 // LJ-WORKER-READ-MEMORY-20261130: only raw worker replies survive reloads. Their schema is PLACE_CACHE_FORMAT.
-import { LEGACY_CACHE_MARK } from './metro-cache-migration.js';
-const database = 'living-japan-worker-reads', table = 'answers', entryLimit = 6000;
+import { LEGACY_CACHE_MARK, WORKER_READ_DATABASE } from './metro-cache-migration.js';
+const table = 'answers', entryLimit = 6000;
 
 function openDatabase() {
   return new Promise((resolve, reject) => {
-    const opening = indexedDB.open(database, 1);
+    const opening = indexedDB.open(WORKER_READ_DATABASE, 1);
     opening.onupgradeneeded = () => opening.result.createObjectStore(table, { keyPath: ['identity', 'key'] });
     opening.onerror = () => reject(opening.error);
     opening.onsuccess = () => resolve(opening.result);

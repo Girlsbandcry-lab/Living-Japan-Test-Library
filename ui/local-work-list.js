@@ -1,4 +1,5 @@
 import { esc } from './dom.js';
+import { regionPackName } from '../src/region-pack-labels.js';
 import { missingReserveNote } from '../src/work-reserve-anchors.js';
 
 const workKey = work => JSON.stringify([work.authorId, work.workId]);
@@ -120,13 +121,12 @@ export async function openLocalWorkPanel(ui) {
     if (map.boardAvailable===false) messages.push('缺少母板块，安装地图后即可启用这份作品。');
     const packState = ui.bridge.packages?.manager?.getState();
     const missing = new Set(map.mapId===current ? ui.bridge.missingWorkRegionPacks || [] : []);
-    if (missingReserve && map.mapId==='japan') missing.add('metro-reserve');
     if (map.mapId==='japan' && packState?.loaded) for (const row of groups.flatMap(group=>group.rows)) {
       for (const id of row.requiredRegionPackIds || []) if (!packState.packages[id]?.active) missing.add(id);
     }
     const links = [...missing].map(id=>{
       const name = packState?.catalog?.packages?.find(item=>item.id===id)?.name ||
-        ({metro:'首都圈','metro-reserve':'街角储备',kinki:'近畿'}[id] || id);
+        regionPackName(id) || id;
       const action = packState?.packages[id]?.installed ? '去启用' : '去下载';
       return `<div>缺「${esc(name)}」 <button type="button" class="lj-button" data-installed-region-pack="${esc(id)}">${action}</button></div>`;
     }).join('');

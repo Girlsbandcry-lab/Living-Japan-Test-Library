@@ -34,8 +34,13 @@ export function readChannelText(entry,layer,semantic=false) {
     }
     shifted+=size-length;
   }
-  if (layer==='EX' && entry.source==='current_user' && info.locations?.length) {
-    Object.defineProperty(entry,reserveDestinationSpans,{value:info.locations});
+  if ((layer==='EX' || layer==='IN') && entry.source==='current_user' && info.locations?.length) {
+    const target=info.locations.at(-1);
+    const raw=changes.findLast(change=>change.size>1);
+    if (raw.kind==='traffic') target.comment=entry.text.slice(raw.start,raw.start+raw.length);
+    entry.protectedDestination=text.slice(target.start,target.end);
+    Object.defineProperty(entry,reserveDestinationSpans,{value:[target]});
+    if (info.locations.length>1) return ' '.repeat(target.start)+text.slice(target.start);
   }
   return text;
 }
@@ -71,15 +76,32 @@ export function readingDetails(entry,position,end,literal=false) {
   return result;
 }
 
-export function markAppendedPlace(catalog,messages,entry,matches) {
+// LJ-PILOT-EXPLICIT-PICK · 只在有效地点文字确实打平时使用本次手选，路线只认原注释终点。
+const selections=Symbol('map selections');
+export function bindMapSelection(catalog,messages,entry) {
+  if (entry?.source!=='current_user' || entry[origin]?.semantic) return;
+  const destination=entry[origin]?.locations?.at(-1);
+  const picks=readMapAppend(catalog,messages,entry.messageIndex,entry.text,destination);
+  if (!picks.length) return;
+  entry[selections]=picks.map(pick=>{
+    const end=pick.start+pick.text.length;
+    return {id:pick.id,start:normalize(entry.text.slice(0,pick.start)).length,
+      end:normalize(entry.text.slice(0,end)).length,whole:end===entry.text.length || /[\s\p{P}\p{S}]/u.test(entry.text[end])};
+  });
+}
+
+export function selectedMapId(entry,start,end) {
+  return entry[selections]?.find(p=>p.whole && p.start<=start && p.end===end)?.id;
+}
+
+export function markAppendedPlace(entry,matches) {
   if (entry?.source!=='current_user' || !matches?.some(m=>m.source?.source==='current_user' && !m.source.locationSource && !m.source.semanticScene)) return;
-  const picks=readMapAppend(catalog,messages,entry.messageIndex,entry.text);
+  const picks=entry[selections] || [];
   for (const match of matches) {
     const s=match.source;
     if (s?.source!=='current_user' || s.locationSource || s.semanticScene) continue;
     const confirmed=picks.some(p=>p.id===match.id && Number.isInteger(match.position) && Number.isInteger(match.triggerEnd) &&
-      normalize(entry.text.slice(0,p.start)).length<=match.position &&
-      match.triggerEnd<=normalize(entry.text.slice(0,p.start+p.text.length)).length);
+      p.start<=match.position && match.triggerEnd<=p.end);
     if (confirmed) s.locationSource='append';
   }
 }

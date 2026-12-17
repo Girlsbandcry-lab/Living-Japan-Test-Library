@@ -78,7 +78,7 @@ async function scanWorldContext({ctx,floorIndex,worldContext={},settings,signal,
     catch(error) {
       signal?.throwIfAborted();
       skipped.add(identity(entry));
-      console.warn('[Living Japan] 本楼世界书条目求值失败',entry.world,entry.uid,String(error?.message || error));
+      console.warn('[活点地图] 本楼世界书条目求值失败',entry.world,entry.uid,String(error?.message || error));
       return '';
     }
   };
@@ -157,7 +157,7 @@ export async function resolvePostReplyWorldContext(options) {
     const {signal,worldContext={}} = options;
     signal?.throwIfAborted();
     const status = Array.isArray(worldContext.activatedLore) ? 'captured' : 'unavailable';
-    console.warn('[Living Japan] 本楼世界书刷新失败',status,error);
+    console.warn('[活点地图] 本楼世界书刷新失败',status,error);
     return {...worldContext,postReplyLoreStatus:status,postReplyLoreError:String(error?.message || error)};
   }
 }

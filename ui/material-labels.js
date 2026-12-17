@@ -1,17 +1,11 @@
 import {esc} from './dom.js';
+import {calendarWeather,calendarWeatherLabels,gregorianPreset} from '../src/gregorian-preset.js';
 
 // LJ-R62-CONDITION-LABELS
-const weatherTable = [
-  ['clear','晴朗',37],['cloudy','阴天／多云',213],['rain','下雨',207],['light_rain','小雨',186],
-  ['steady_rain','持续降雨',219],['heavy_rain','大雨／雷雨',257],['snow','降雪',192],
-  ['light_snow','小雪',172],['heavy_snow','大雪',230],['snow_cover','积雪',202],
-  ['typhoon_approach','台风前夕',16],['typhoon','台风天气',347],['post_typhoon','台风过后',158],
-  ['strong_wind','强风',268],['not_raining','已经停雨',145],['breeze','微风',123],['rainstorm','暴雨',288],
-];
-export const weatherOptions = weatherTable.map(([value,label])=>({value,label}));
-const byWeather=new Map(weatherTable.map(([id,name,hue])=>[id,{name,hue}]));
+export const weatherOptions=gregorianPreset.weather.map(({id:value,name:label})=>({value,label}));
+const byWeather=new Map(gregorianPreset.weather.map(row=>[row.id,row]));
 export function weatherHue(id,spec) {
-  const hue=spec?.customWeathers?.find(item=>item.id===id)?.hue ?? byWeather.get(id)?.hue;
+  const hue=calendarWeather(id,spec)?.hue;
   if (Number.isInteger(hue) && hue>=0 && hue<360) return hue;
   return [...String(id)].reduce((h,c)=>(h*31+c.codePointAt(0))%360,0);
 }
@@ -25,12 +19,13 @@ export function newWeatherHue(existing) {
 export function weatherBadge(id,label,spec=null) {
   return `<span class="lj-condition-tag lj-weather-tag" style="--lj-weather-hue:${weatherHue(id,spec)}">${esc(label)}</span>`;
 }
-const timeNames=/^(?:凌晨|清晨|上午|正午|午后|下午|傍晚|夜间|深夜|白天|日出|日落)/u;
+const timeNames=new RegExp('^(?:'+gregorianPreset.periods.map(row=>row.name).join('|')+'|午后|晚上|夜间|白天|日出|日落)','u');
 export function conditionBadge(label,fragment={},spec=null) {
   const c=fragment.conditions || {}, text=String(label);
-  for (const id of c.weatherTypes || []) {
-    const name=spec?.customWeathers?.find(w=>w.id===id)?.name ?? byWeather.get(id)?.name ?? id;
-    if (name===text) return weatherBadge(id,text,spec);
+  if(c.weatherTypes?.length || c.excludedWeatherTypes?.length) {
+    const labels=calendarWeatherLabels(spec);
+    for(const id of c.weatherTypes || [])if((labels.get(id) || id)===text)return weatherBadge(id,text,spec);
+    for(const id of c.excludedWeatherTypes || [])if('排除'+(labels.get(id) || id)===text)return weatherBadge(id,text,spec);
   }
   const first=text.split('、')[0];
   const matches=(list,key)=>list?.some(v=>(key?v[key]:v)===first);
@@ -45,13 +40,5 @@ export function conditionBadge(label,fragment={},spec=null) {
 }
 export function sliceShortName(title,fragment={}) {
   if(Object.hasOwn(fragment,'sliceLabel')) return String(fragment.sliceLabel ?? '').trim();
-  const name=String(title ?? '').trim(), raw=fragment.title || name, c=fragment.conditions || {};
-  const id=fragment.categoryId || '';
-  if(c.months?.length && id.startsWith('tn.light.') &&
-    ((c.weatherTypes?.length && /^\d{1,2}月.+·(?:晴朗|阴天多云|小雨与持续降雨|大雨与雷雨|台风天气|已经停雨|降雪|积雪)$/u.test(raw)) ||
-      /^\d{1,2}月昼夜长短基准$/u.test(raw)))return '';
-  if(id==='tn.weather.climate-baseline' && /^旬期气候与空气·/u.test(name) && c.months?.length)return '';
-  if(c.startTime && c.endTime && name.replace(/\s/g,'').replace(/[–—~-]/u,'至')===c.startTime+'至'+c.endTime)return '';
-  if(c.months?.length && c.monthParts?.length && id.startsWith('tn.'))return name.replace(/·\d{1,2}月[上中下]旬(?:—\d{1,2}月[上中下]旬)?$/u,'');
-  return name;
+  return String(title ?? '').trim();
 }

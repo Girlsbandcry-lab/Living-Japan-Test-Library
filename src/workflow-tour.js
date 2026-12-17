@@ -63,7 +63,7 @@ export function createWorkflowTourHost({ baseUrl, store, layout = () => 'desktop
     const loading = doc.createElement('div'); loading.className = 'lj-workflow-loading';
     const note = doc.createElement('p'); note.setAttribute('role', 'status'); note.textContent = '正在准备示例工作区和操作演示…';
     loading.append(note, button('结束本章导览', close));
-    const frame = doc.createElement('iframe'); frame.title = 'Living Japan 完整流程演示 · 示例资料';
+    const frame = doc.createElement('iframe'); frame.title = '活点地图 完整流程演示 · 示例资料';
     const url = new URL('ui/workflow-tour.html', baseUrl);
     const mode = layout();
     const roleBounds = run.panel.querySelector('.lj-workflow-role') && run.panel.getBoundingClientRect();
@@ -138,7 +138,7 @@ export function createWorkflowTourHost({ baseUrl, store, layout = () => 'desktop
     }
     const previousFocus = doc.activeElement;
     const panel = doc.createElement('dialog'); panel.id = 'living-japan-workflow-tour';
-    panel.setAttribute('aria-label', 'Living Japan 完整流程演示');
+    panel.setAttribute('aria-label', '活点地图 完整流程演示');
     const preference = readThemePreference(store.read());
     const dark = preference === 'night' || (preference === 'auto' && view.matchMedia?.('(prefers-color-scheme: dark)')?.matches);
     panel.dataset.theme = dark ? 'dark' : 'light';

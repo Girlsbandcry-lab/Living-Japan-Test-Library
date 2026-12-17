@@ -70,11 +70,11 @@ function isCompanionMacroWorldbookData(bookData, bookName) {
   if (hasBundledCompanionEntries(entries) && entries.every(e => isInternalLivingJapanEntry(e, companionWorldbookTitle))
     && !entries.some(isOwnedAnchorWorldbookEntry)) return true;
   // Section 12(五)(1): If the character's own bound worldbook was explicitly patched via
-  // "跳过挂全局，直接补入当前绑定角色书" ('【Living Japan】展开宏&提示词注入位置'), or already contains
+  // "跳过挂全局，直接补入当前绑定角色书" ('【活点地图】展开宏&提示词注入位置'), or already contains
   // character anchors or any non-internal character/world lore entries, it is NOT a standalone companion macro book!
   const explicitlyPatchedCharBook = entries.some(e =>
     ['macro','locator','anchor'].includes(e.livingJapanOwned) || isTimeRuleOwner(e.livingJapanOwned)
-    || String(e.comment || '').trim() === '【Living Japan】展开宏&提示词注入位置'
+    || String(e.comment || '').trim() === '【活点地图】展开宏&提示词注入位置'
     || String(e.comment || '').trim() === ANCHOR_ENTRY_COMMENT
   );
   if (explicitlyPatchedCharBook) return false;

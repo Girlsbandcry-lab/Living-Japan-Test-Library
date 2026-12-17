@@ -1,3 +1,4 @@
+import { testChannel } from './distribution.js';
 import {MATERIAL_REGIONS} from './material-catalog.js';
 import {pointTypeIndex} from './metro-point-categories.js';
 import {migrateFlattenedEventState} from './flattened-event-migration.js';
@@ -65,7 +66,7 @@ export function createLayoutFrames(shell, baseUrl) {
     if (frames.has(mode)) return frames.get(mode);
     if (frames.size >= 2) discard([...frames.values()].find(node => node !== current));
     const node = shell.ownerDocument.createElement('iframe');
-    node.title = 'Living Japan 工作区'; node.dataset.layout = mode; node.hidden = true;
+    node.title = '活点地图 工作区'; node.dataset.layout = mode; node.hidden = true;
     // LJ-R12-NARROW-SHELL: keep window geometry independent from the shared narrow workspace.
     node.src = new URL(mode === 'desktop' ? 'ui/desktop.html' : 'ui/portrait.html', baseUrl).href;
     frames.set(mode, node); shell.append(node);
@@ -149,6 +150,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   const terms = sharedMaterialTransportFor && createSharedMaterials({
     mapId: board?.mapId || board?.id || 'japan', transportFor: sharedMaterialTransportFor,
     includeMetro:!externalBoard && !baseline.data.disableBuiltinMaterials,
+    readScopeBook:()=>store.read().materialLibrary?.numberBook,
     bundledRelease, otherBundledReleases, freeMaterialWorkKeys:directory?.works.flatMap(work => work.keys),
   });
   if (terms) await terms.load();
@@ -235,7 +237,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   let ambient, castTracker, castUi, anchorModal, subApiCastExtractor, fastSemanticController;
   let characterBookSetup, disposed = false;
   function checkCharacterBook() {
-    return characterBookSetup?.check().catch(error => console.error('[Living Japan] 读取角色主世界书失败', error));
+    return characterBookSetup?.check().catch(error => console.error('[活点地图] 读取角色主世界书失败', error));
   }
   let castReadsInline = () => false;
   const castRefreshScheduler = createCastRefreshScheduler(options => castTracker?.refresh(options));
@@ -381,6 +383,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       document,
       window,
       store,
+      readPlaceData: () => session.runtime.readPlaceData(),
       entry,
       tracker: castTracker,
       getSettings: readCastSettings,
@@ -500,7 +503,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       throw error;
     }
   }
-  const updates = suppliedUpdates || createUpdateManager({ context, extensionName: String(baseUrl).split('/').filter(Boolean).at(-1) || 'Living-Japan' });
+  const updates = suppliedUpdates || createUpdateManager({ context, channel:testChannel, extensionName: String(baseUrl).split('/').filter(Boolean).at(-1) });
   let shell = null, shellViewport = null, shellScroll = null, frame = null, activeLayout = null, sizeDrag = null;
   entry.setQuotaDraftReader?.(scene => frame?.contentWindow?.LivingJapanView?.modules.settings?.quotaEditsForScene(scene),
     () => pointTypeIndex(session.engine.data));
@@ -805,7 +808,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   }
   function ensureShell() {
     if (shell) return;
-    shell = document.createElement('section'); shell.id = 'living-japan-shell'; shell.setAttribute('aria-label', 'Living Japan');
+    shell = document.createElement('section'); shell.id = 'living-japan-shell'; shell.setAttribute('aria-label', '活点地图');
     layoutFrames = createLayoutFrames(shell, baseUrl);
     shellViewport = document.createElement('div'); shellViewport.id = 'living-japan-viewport';
     shellScroll = document.createElement('div'); shellScroll.id = 'living-japan-scroll';
@@ -877,12 +880,12 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       getKey:currentBookKey,
       inspect:() => inspectCompanionSetup(readContext, {doc:document}),
       tourIsOpen:() => workflowTour.isOpen(),
-      isFirstVisit:() => !seenThisSession && !readContext()?.extensionSettings?.livingJapanCharacterBookPromptSeen,
+      isFirstVisit:() => !seenThisSession && !readContext()?.extensionSettings?.huodianMapCharacterBookPromptSeen,
       markVisited() {
         seenThisSession = true;
         const ctx = readContext();
         if (ctx?.extensionSettings) {
-          ctx.extensionSettings.livingJapanCharacterBookPromptSeen = true;
+          ctx.extensionSettings.huodianMapCharacterBookPromptSeen = true;
           ctx.saveSettingsDebounced?.();
         }
       },
@@ -1096,11 +1099,16 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       if (result.ok && entity?.id) rememberReserveAppend(sessionPlaceCatalog,entity,label,readContext);
       return result;
     },
-    appendTraffic(comment) {
+    rememberRoute(destination,text) {
+      rememberReserveAppend(sessionPlaceCatalog,destination,text,readContext,'traffic');
+    },
+    appendTraffic(comment,destination) {
       const settings=session.engine.normalizeSettings(store.read().livingJapanSettings);
       const convert=text=>session.engine.outputTextForScript(text,settings);
       const text=Array.isArray(comment) ? comment.map(part=>typeof part==='string' ? convert(part) : part.placeName).join('') : convert(comment);
-      return session.engine.appendTrafficToChatInput(document,text);
+      const result=session.engine.appendTrafficToChatInput(document,text);
+      if (result.ok) rememberReserveAppend(sessionPlaceCatalog,destination,text,readContext,'traffic');
+      return result;
     },
     open, close, closeIfEditingExclusive, runGuardAction, prepareFirstMap, mountWindowDrag,
     guideHost: { document, openQuickMenu: () => entry.openMenu?.() },
@@ -1141,7 +1149,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       anchorModal?.refreshSubApiBindings?.();
     },
   });
-  await bindingSync.refresh().catch(error => console.error('[Living Japan] 副接口引用清理未完成', error));
+  await bindingSync.refresh().catch(error => console.error('[活点地图] 副接口引用清理未完成', error));
   void checkCharacterBook();
   return bridge;
 }

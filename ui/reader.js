@@ -1,9 +1,10 @@
+import { readPlaceState } from '../src/personal-place-aliases.js';
 import { jumpLabel } from './jump-label.js';
 import { $, $$, esc, confirmTextDraftExit, pulseCue } from './dom.js';
 import { ancestorLinks } from './ancestor-links.js';
 import { userPackageId } from '../src/baseline.js';
 import { buildMaterialsModel, materialState, placeBodyState, fragmentBodyState } from './materials.js';
-import { readingData, readingPackageIds, spatialReadingSubject, environmentReadingSubject, bindingsByCategory } from '../src/reading-data.js';
+import { readingSliceName, readingData, readingPackageIds, spatialReadingSubject, environmentReadingSubject, bindingsByCategory } from '../src/reading-data.js';
 import {playerAdultVisibility} from '../src/player-adult-visibility.js';
 import {createAdultMaterialAccess} from '../src/material-adult-access.js';
 import { isPlaceBodyPackage } from '../src/material-library.js';
@@ -11,6 +12,8 @@ import { isSelfCreatedMaterial } from '../src/material-numbers.js';
 import { packageDisplayName, placeIdentityInfo, placeIntroduction } from '../src/place-metadata.js';
 import { fragmentConditionText } from './material-editor.js';
 import { canonicalPlaceContext, placeStorageId } from '../src/place-identities.js';
+import {isHiddenPlace} from '../src/place-hidden.js';
+import {placeEditPermissions} from '../src/place-edits.js';
 import { completePlaceNames, usesSurfaceNames } from '../src/place-surface-names.js';
 import { metroEntityTitle } from '../src/metro-names.js';
 import { placeBodyTarget, primaryPlacePackage } from '../src/personal-place-data.js';
@@ -36,6 +39,10 @@ export function createReader(ui) {
   const saved = v => v ? (v.workshopBody ? v.body : v.virtualPlacePrimary ? '' : overrides().records[v.slotKey]?.body ?? v.body ?? '') : '';
 
   let fragmentData, allowedFragment;
+  function fillReadingFragment(item) {
+    const variant=engine().editableVariantsForPackage(item.dataset.readingFragment)[0];
+    item.querySelector('p').textContent=saved(variant);
+  }
   function readablePackage(id,visibility) {
     if (visibility.showPlaces) return true;
     const data = engine().data, fragment = data.materialLibrary?.fragments?.[packageById(id)?.materialFragmentId];
@@ -55,7 +62,7 @@ export function createReader(ui) {
     return packageIds(entity).flatMap(id => {
       const data = engine().data, pkg = packageById(id);
       const fragment = entity.spatialCategoryId && data.materialLibrary.fragments[pkg.materialFragmentId];
-      const title = entity.environmentTitles?.[id] || (fragment ? (fragment.ownBody ? '常设基底' : fragment.title) : metroEntityTitle(entity, packageDisplayName(pkg, data)) || entity.name);
+      const title = entity.environmentTitles?.[id] || (fragment ? (fragment.ownBody ? '常设基底' : readingSliceName(data.materialLibrary,fragment,fragment.title)) : metroEntityTitle(entity, packageDisplayName(pkg, data)) || entity.name);
       return engine().editableVariantsForPackage(pkg).map(v => ({ ...v, title }));
     });
   }
@@ -69,7 +76,7 @@ export function createReader(ui) {
     const data = engine().data, library = data.materialLibrary;
     const bindings=bindingsByCategory(data).get(categoryId);
     if (!bindings?.size) return [];
-    const storeData = ui.bridge.store.read();
+    const storeData = readPlaceState(ui.bridge);
     const visibility=playerAdultVisibility(ui);
     const rows = [], resolved=resolvedFor(data), {placesById}=lookup();
     for (const [id,enabled] of bindings) {
@@ -346,15 +353,18 @@ export function createReader(ui) {
   }
 
   async function toggleBody() {
-    const raw = ui.bridge.store.read().livingJapanSettings || {};
+    const raw = readPlaceState(ui.bridge).livingJapanSettings || {};
     const settings = engine().normalizeSettings(raw), packageId = active.variant?.packageId;
-    if (packageId) settings.packages[packageId] = settings.packages[packageId] === false;
-    else {
+    if (packageId) {
+      settings.packages[packageId] = settings.packages[packageId] === false;
+      await ui.bridge.session.runtime.saveSettings(settings,[{kind:'package',id:packageId}]);
+    } else {
       const id = placeStorageId(active.entity);
       if (!id || !Object.hasOwn(raw.placeSwitches || {},id)) return;
       settings.placeSwitches[id] = raw.placeSwitches[id] === false;
+      await ui.bridge.session.runtime.saveSettings(settings,[{kind:'place',id}]);
     }
-    await ui.bridge.session.runtime.saveSettings(settings); await ui.refresh(); render();
+    await ui.refresh(); render();
   }
 
   async function restoreBodySwitch() {
@@ -486,6 +496,14 @@ export function createReader(ui) {
         if (action === 'info-close') { const inf = $('[data-reader-info]', overlay); if (inf) inf.open = false; }
         if (action === 'edit') await edit();
         if (action === 'save') await save();
+        if (action === 'place-visibility') {
+          const owner=active;
+          target.disabled=true;
+          try {
+            await ui.setPlaceHidden(owner.entity,target.getAttribute('aria-checked')==='true');
+            if (active===owner) render();
+          } finally {target.disabled=false;}
+        }
         if (action === 'toggle') await toggleBody();
         if (action === 'restore-switch') await restoreBodySwitch();
         if (action === 'material' && active.variant?.packageId) await ui.locateMaterial(active.entity, active.variant.packageId, mode === 'edit');
@@ -521,7 +539,7 @@ export function createReader(ui) {
         const id=details.dataset.readingFragment,owner=active;
         try {
           await ui.bridge.session.ensureBodies?.([id]);
-          if(active===owner && details.isConnected){const v=engine().editableVariantsForPackage(id)[0];details.querySelector('p').textContent=saved(v);}
+          if(active===owner && details.open && details.isConnected)fillReadingFragment(details);
         }catch(error){ui.notify(error.message,'error');}
         return;
       }
@@ -620,7 +638,8 @@ export function createReader(ui) {
     const v = active.variant, entity = active.entity;
     const p = v?.packageId ? packageById(v.packageId) : null;
     const targetObj = p ? placeBodyTarget(engine().data, p.id, v?.calendarSegmentId,lookup()) : null;
-    const placeOverrideRec = targetObj && !p?.usePublishedProse ? ui.bridge.store.read().placeBodyOverrides?.[targetObj.id]?.[targetObj.branch] : null;
+    const placeState = readPlaceState(ui.bridge);
+    const placeOverrideRec = targetObj && !p?.usePublishedProse ? placeState.placeBodyOverrides?.[targetObj.id]?.[targetObj.branch] : null;
     const textOverrideRec = v && !v.virtualPlacePrimary ? overrides().records[v.slotKey] : null;
     const record = v?.workshopBody ? (v.custom ? v : null) : textOverrideRec || placeOverrideRec || null;
     const changed = textOverrideRec && textOverrideRec.baseBuiltinSha256 !== v.bodySha256;
@@ -634,7 +653,11 @@ export function createReader(ui) {
     if (mode === 'original' && !hasOriginal) mode = 'read';
     const identity = placeIdentityInfo(entity, p, engine().data);
 
-    const rawSettings = ui.bridge.store.read().livingJapanSettings || {};
+    const rawSettings = placeState.livingJapanSettings || {};
+    const mapPlace = hasPlaceIdentity && ui.state.page==='map' && !entity.browseOnly && !entity.materialFragmentId;
+    const hidden = mapPlace && isHiddenPlace(entity,rawSettings.hiddenPlaceIds,engine().data);
+    overlay.classList.toggle('lj-map-reading',mapPlace);
+    overlay.classList.toggle('is-place-hidden',hidden);
     const placeKey = !v?.packageId && hasPlaceIdentity && placeStorageId(entity);
     const savedPointSwitch = placeKey && Object.hasOwn(rawSettings.placeSwitches || {},placeKey);
     let state = { own: !savedPointSwitch || rawSettings.placeSwitches[placeKey] !== false, reasons: [] };
@@ -645,7 +668,7 @@ export function createReader(ui) {
     } else if (p) {
       if (modelData !== engine().data) { modelData = engine().data; model = buildMaterialsModel(engine()); }
       const node = model.packageNodes.get(p.id);
-      if (node) state = materialState(node, engine().normalizeSettings(ui.bridge.store.read().livingJapanSettings), model, 'body');
+      if (node) state = materialState(node, engine().normalizeSettings(rawSettings), model, 'body');
     }
 
     const adminTrail = (entity.adminNodes || []).filter(n => n.id !== entity.id && (ui.bridge.board?.id && ui.bridge.board.id !== 'japan' || n.kind !== 'country'));
@@ -668,7 +691,7 @@ export function createReader(ui) {
         `</dl>`;
 
     const identityMarkup = active.infoOpen ? active.infoMarkup() : '';
-    const infoActionBtns = [
+    const infoActionBtns = mapPlace ? '' : [
       !simple && hasPlaceIdentity ? `<button type="button" class="lj-button" data-reader="introduction">编辑简介</button>` : '',
       !simple && hasPlaceIdentity ? '<button type="button" class="lj-button is-accent" data-reader="new">新增正文空位</button>' : '',
     ].filter(Boolean).join('');
@@ -679,11 +702,20 @@ export function createReader(ui) {
     const restoreSwitch = !simple && manualSwitch ? `<button type="button" class="lj-reader-chip-btn" data-reader="restore-switch" title="恢复默认开关状态">恢复默认</button>` : '';
     const isAllowed = state.own && !state.reasons.length;
     const hasSwitchableContent = charCount > 0 || Boolean(record) || manualSwitch;
-    const ownControl = ((v?.packageId && !p?.administrativeReferenceOnly) && hasSwitchableContent) || savedPointSwitch
+    const switchable = ((v?.packageId && !p?.administrativeReferenceOnly) && hasSwitchableContent) || savedPointSwitch;
+    const ownControl = switchable && !mapPlace
       ? `<span class="lj-reader-head-switch"><span class="lj-reader-switch-badge ${isAllowed ? 'is-on' : 'is-off'}">${isAllowed ? '生效' : '暂停'}</span><button type="button" class="${desktop ? 'lj-switch' : 'switch' + (state.own ? ' on' : '')}" data-reader="toggle" aria-label="本篇正文开关" aria-pressed="${state.own}"></button>${restoreSwitch}</span>`
       : '';
 
-    const baseModes = [['read','阅读'],...(hasOriginal ? [['original','原文']] : []),['edit',hasOriginal ? '编辑修改稿' : '编辑正文']];
+    const placeControl = mapPlace && !focusPick ? `<span class="lj-reader-head-switch">
+      ${record && !createdPlace?'<span class="lj-reader-seal is-edited" title="含本地修改稿">改</span>':''}
+      ${hidden?'<span class="lj-reader-seal">隐</span>':''}<span class="lj-reader-place-state">${hidden?'隐藏':'启用'}</span>
+      <button type="button" role="switch" class="lj-paper-switch" data-reader="place-visibility" aria-label="启用此地点" title="隐藏后，本处的常驻正文、专属切片和通用词条一并停止带出" aria-checked="${!hidden}"></button></span>` : '';
+    const cause = state.own && state.reasons.length && !hidden
+      ? `<small class="lj-reading-off" title="${esc(state.reasons.join('；'))}">随上级停</small>` : '';
+    const bodyControl = mapPlace && switchable && !focusPick
+      ? `${cause}${restoreSwitch}<button type="button" class="lj-reader-chip-btn" data-reader="toggle" aria-label="${state.own?'暂停':'启用'}本篇正文" aria-pressed="${state.own}">${state.own?'暂停':'启用'}</button>` : '';
+    const baseModes = [['read','阅读'],...(hasOriginal ? [['original','原文']] : []),['edit',mapPlace?'编辑':hasOriginal ? '编辑修改稿' : '编辑正文']];
     const modes = simple || fragment ? (record && hasOriginal ? [['read','当前'],['original','原文']] : []) : baseModes;
     const modeSeg = modes.length
       ? `<nav class="lj-reader-mode-seg" aria-label="正文与修改稿">${modes.map(([id, label]) => `<button type="button" class="${mode === id ? 'on' : ''}" data-reader="${id}" aria-pressed="${mode === id}">${label}</button>`).join('')}</nav>`
@@ -696,9 +728,10 @@ export function createReader(ui) {
     const primaryJump = hasPlaceIdentity
       ? (ui.state.page !== 'region' ? `<button type="button" class="lj-reader-chip-btn is-accent lj-cross-jump-btn" data-reader="region" title="跳转到「地区」页定位此点位">${jumpLabel(ui.state.page,'region','查看地点')}</button>` : '')
       : (ui.state.page !== 'package' ? `<button type="button" class="lj-reader-chip-btn is-accent lj-cross-jump-btn" data-reader="material" ${v?.packageId ? '' : 'disabled'} title="跳转到「词条」页定位此词条">${jumpLabel(ui.state.page,'package','查看词条')}</button>` : '');
+    const bindingsLink = mapPlace || !hasPlaceIdentity || !placeEditPermissions(entity,createdPlace).structure ? '' : `<button type="button" class="lj-reader-chip-btn lj-cross-jump-btn" data-reader="place-materials" title="跳转到地区页挂接词条">${jumpLabel(ui.state.page,'region','管理挂接')}</button>`;
     const surfaceActions = hasPlaceIdentity
       ? `<button type="button" class="lj-reader-chip-btn" data-reader="children" hidden title="跳转至地区页下辖列表">${jumpLabel(ui.state.page,'region','查看下辖')}</button>` +
-        (!simple ? `<button type="button" class="lj-reader-chip-btn${active.introOpen ? ' on' : ''}" data-reader="toggle-intro" title="原地修改一句话介绍">编辑简介</button><button type="button" class="lj-reader-chip-btn lj-cross-jump-btn" data-reader="place-materials" title="跳转到地区页挂接词条">${jumpLabel(ui.state.page,'region','管理挂接')}</button><button type="button" class="lj-reader-chip-btn lj-cross-jump-btn" data-reader="place-data" title="跳转到地区页编辑点位资料">${jumpLabel(ui.state.page,'region','编辑地点')}</button>` : '')
+        (!simple ? `<button type="button" class="lj-reader-chip-btn${active.introOpen ? ' on' : ''}" data-reader="toggle-intro" title="原地修改一句话介绍">编辑简介</button>${bindingsLink}<button type="button" class="lj-reader-chip-btn lj-cross-jump-btn" data-reader="place-data" title="跳转到地区页编辑点位资料">${jumpLabel(ui.state.page,'region','编辑地点')}</button>` : '')
       : '';
 
     const introDrawer = !simple && hasPlaceIdentity && active.introOpen
@@ -715,12 +748,12 @@ export function createReader(ui) {
     const timedEntries = (placeStats?.entries || []).filter(item => item?.enabled !== false && item?.conditions?.startTime && item?.conditions?.endTime);
     const compactPlace = simple && hasPlaceIdentity && mode === 'read' && !modeSeg && !variantsSelect;
     const readerPaperTag = hasPlaceIdentity && mode === 'read' && (introVal || timedEntries.length || record || createdPlace || compactPlace)
-      ? `<section class="lj-reader-paper-tag" aria-label="一句话介绍与标签"><div class="lj-paper-tag-head"><span class="lj-cat-tag">${esc(entity.displayType || entity.type || '点位')}</span>${createdPlace ? '<span class="lj-row-badge is-created">自建</span>' : record ? '<span class="lj-row-badge is-draft" title="含本地修改">改</span>' : ''}${timedEntries.slice(0, 2).map(item => `<span class="lj-paper-time-pill">⏱ ${esc(item.conditions.startTime + '–' + item.conditions.endTime)}</span>`).join('')}${compactPlace ? `<div class="lj-reader-links">${surfaceActions}${primaryJump}</div>` : ''}</div>${introVal ? `<p>${esc(introVal)}</p>` : ''}</section>`
+      ? `<section class="lj-reader-paper-tag" aria-label="一句话介绍与标签"><div class="lj-paper-tag-head"><span class="lj-cat-tag">${esc(entity.displayType || entity.type || '点位')}</span>${createdPlace ? '<span class="lj-row-badge is-created">自建</span>' : record && !placeControl ? '<span class="lj-row-badge is-draft" title="含本地修改">改</span>' : ''}${timedEntries.slice(0, 2).map(item => `<span class="lj-paper-time-pill">⏱ ${esc(item.conditions.startTime + '–' + item.conditions.endTime)}</span>`).join('')}${compactPlace ? `<div class="lj-reader-links">${surfaceActions}${primaryJump}</div>` : ''}</div>${introVal ? `<p>${esc(introVal)}</p>` : ''}</section>`
       : '';
     const readerTitle = entity.spatialCategoryId ? entity.name : v?.title || entity.name;
     const bodyLabel = mode === 'original' ? '内置原文' : record && hasOriginal ? '本地修改稿'
       : hasPlaceIdentity ? '地点正文' : '正文';
-    const conditionStrip = hasPlaceIdentity && mode==='read' && !charCount ? '' : fragment
+    const conditionStrip = hasPlaceIdentity && mode==='read' && (!charCount || mapPlace) ? '' : fragment
       ? `<div class="lj-reader-cond-strip"><span>${esc(fragmentConditionText(engine().data.materialLibrary, fragment, { compact: false,data:engine().data }))}</span><span class="lj-reader-char-pill" data-reader-count>${charCount}字</span></div>`
       : `<div class="lj-reader-cond-strip"><span>${esc(bodyLabel)}</span><span class="lj-reader-char-pill" data-reader-count>${charCount}字</span></div>`;
     const prevChildName = parentHistory.at(-1)?.entity?.name || parentHistory.at(-1)?.entity?.label || '';
@@ -729,17 +762,21 @@ export function createReader(ui) {
       ? '<div class="lj-focus-readonly-prose-banner">📌 只读独立长正文：仅供你挑点参考，不会发给选址 AI；日常聊天走到此处时才会激活</div>'
       : '';
 
+    const hiddenNote = hidden && mode==='read' ? '<div class="lj-reader-hidden-note" role="status">本处已隐藏，仍可按已有坐标定位。常驻正文、专属切片和通用词条都不会由本处带出。</div>' : '';
     overlay.innerHTML =
-      `<header class="lj-reader-head"><button type="button" class="lj-reader-back lj-nav-back-accent" data-reader="close" title="${esc(backLabel)}" aria-label="${esc(backLabel)}">${esc(backLabel)}</button><strong title="${esc(readerTitle)}">${esc(readerTitle)}</strong>${ownControl}${info}</header>` +
+      `<header class="lj-reader-head"><button type="button" class="lj-reader-back lj-nav-back-accent" data-reader="close" title="${esc(backLabel)}" aria-label="${esc(backLabel)}">${esc(backLabel)}</button><strong title="${esc(readerTitle)}">${esc(readerTitle)}</strong>${placeControl}${ownControl}${info}</header>` +
       (compactPlace ? '' : `<div class="lj-reader-subbar"><div class="lj-reader-subbar-left">${modeSeg}${variantsSelect}${desktop ? '' : primaryJump}</div><div class="lj-reader-subbar-right">${surfaceActions}${desktop ? primaryJump : ''}</div></div>`) +
-      `${introDrawer}${readerPaperTag}${conditionStrip}` +
-      `<div class="lj-reader-main">${focusReadonlyNote}${hasPlaceIdentity && mode==='read' ? placeReaderSections(entity,placeStats,String(actualBody||''),!simple,ui) : mode === 'edit' && v && !simple ? `<textarea class="text-editor" aria-label="编辑正文" spellcheck="false" placeholder="可留空，填写此处的独立正文">${esc(buffer)}</textarea>` : (!actualBody && mode === 'read') ? `<article class="text-view is-empty-body" tabindex="0"><div class="lj-reader-empty-box"><strong>${esc(v ? '此空位尚未保存正文' : '此点位尚无独立正文')}</strong><p>${esc(simple ? '当前条目暂无独立正文，仅按分类开关或名称参与联动。' : '词条分类与点位正文均可保持为空；需要补充风貌描写时，可原地撰写保存。')}</p>${!simple ? '<button type="button" class="lj-button is-accent" data-reader="edit">✎ 撰写正文</button>' : ''}</div></article>` : `<article class="text-view" tabindex="0">${esc(actualBody)}</article>`}</div>` +
+      `${introDrawer}${readerPaperTag}${conditionStrip}${hiddenNote}` +
+      `<div class="lj-reader-main">${focusReadonlyNote}${hasPlaceIdentity && mode==='read' ? placeReaderSections(entity,placeStats,String(actualBody||''),!simple,ui,{bodyControl,hidden,paused:mapPlace && !isAllowed}) : mode === 'edit' && v && !simple ? `<textarea class="text-editor" aria-label="编辑正文" spellcheck="false" placeholder="可留空，填写此处的独立正文">${esc(buffer)}</textarea>` : (!actualBody && mode === 'read') ? `<article class="text-view is-empty-body" tabindex="0"><div class="lj-reader-empty-box"><strong>${esc(v ? '此空位尚未保存正文' : '此点位尚无独立正文')}</strong><p>${esc(simple ? '当前条目暂无独立正文，仅按分类开关或名称参与联动。' : '词条分类与点位正文均可保持为空；需要补充风貌描写时，可原地撰写保存。')}</p>${!simple ? '<button type="button" class="lj-button is-accent" data-reader="edit">✎ 撰写正文</button>' : ''}</div></article>` : `<article class="text-view" tabindex="0">${esc(actualBody)}</article>`}</div>` +
       `${footerHTML}`;
 
     const position = positions.get((v?.slotKey || entity.id) + ':' + mode), node = mode === 'edit' && !simple ? $('textarea', overlay) : $('article', overlay);
     if (position && node) {
       if (position.expanded?.length) for (const item of node.querySelectorAll('[data-reading-fragment]')) {
-        if (position.expanded.includes(item.dataset.readingFragment)) item.open = true;
+        if (position.expanded.includes(item.dataset.readingFragment)) {
+          item.open = true;
+          fillReadingFragment(item);
+        }
       }
       node.scrollTop = position.top || 0;
       if (mode === 'edit' && !simple) {

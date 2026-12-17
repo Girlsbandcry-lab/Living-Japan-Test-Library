@@ -9,10 +9,10 @@ function start() {
   const nativeUpdate = watchNativeExtensionUpdate({ document, window, baseUrl,
     checkUnsaved: ask => globalThis.LivingJapanBridge?.canLeave(ask) ?? true });
   return startLivingJapan({ baseUrl, onDestroy: nativeUpdate.destroy }).catch(error => {
-    console.error('[Living Japan] 启动失败', error);
+    console.error('[活点地图] 启动失败', error);
     const retry = document.createElement('button');
     retry.type = 'button'; retry.id = 'living-japan-retry';
-    retry.textContent = 'Living Japan · 重新打开';
+    retry.textContent = '活点地图 · 重新打开';
     retry.title = error.message;
     retry.addEventListener('click', () => { retry.remove(); globalThis.LivingJapanReady = start(); }, {once:true});
     document.body.append(retry);

@@ -4,7 +4,7 @@ import { resolveSubApiSlotConfig, sendSubApiRequest } from './sub-api-client.js'
 import { taskSystemPrompt } from './task-system-prompts.js';
 
 // LJ-R62B-WORLDBOOK-UID: one compact catalogue per request, validated against each book's actual UIDs.
-const cacheId = 'living_japan_worldbook_categories_v4';
+const cacheId = 'huodian_map_worldbook_categories_v4';
 const singleLine = text => String(text ?? '').replace(/[\r\n\t|]+/gu,' ').trim();
 
 export const UNCATEGORIZED = '未分类';

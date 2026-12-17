@@ -11,7 +11,7 @@ const fields = ['selectedWorldKeys', 'selectedCharKeys', 'selectedScopeIds', 'ex
   'batchDirectoryStats', 'manualDraft', 'draftCharacters', 'managedThroughFloor', 'pickerState',
   'resumeView', 'readingEntryKey', 'customSummaryOpen', 'inlineScopeDrawerOpen'];
 const selections = new Set(['selectedWorldKeys', 'selectedCharKeys', 'selectedScopeIds']);
-const storageKey = id => 'livingJapan.anchorDraft.v1.' + id;
+const storageKey = id => 'huodianMap.anchorDraft.v1.' + id;
 
 export function readAnchorDraft(id, storage = globalThis.localStorage) {
   if (!id) return null;

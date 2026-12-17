@@ -1,10 +1,11 @@
 // LJ-COMPOSITION-MEMORY-20261129: one composed place list per map survives a reload. The caller's identity names
 // everything the list is derived from; a record under any other identity is replaced by the next composition.
-const database = 'living-japan-compositions', table = 'maps';
+import { COMPOSITION_DATABASE } from './metro-cache-migration.js';
+const table = 'maps';
 
 function request(mode, action) {
   return new Promise((resolve, reject) => {
-    const opening = indexedDB.open(database, 1);
+    const opening = indexedDB.open(COMPOSITION_DATABASE, 1);
     opening.onupgradeneeded = () => opening.result.createObjectStore(table);
     opening.onerror = () => reject(opening.error);
     opening.onsuccess = () => {

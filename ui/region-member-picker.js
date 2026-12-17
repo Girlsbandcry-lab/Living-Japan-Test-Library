@@ -2,13 +2,12 @@ import {esc} from './dom.js';
 import {regionMember,regionMembers,rememberRegionMember,regionMemberIncludesChildren} from '../src/region-groups.js';
 import {registeredAliasesOf,surfaceNameOf} from '../src/place-surface-names.js';
 import {playerAdultVisibility} from '../src/player-adult-visibility.js';
-import {foldSmartKey} from '../src/smart-name-folding.js';
+import {normalizeSearchText as key,tokenizeSearchQuery} from '../src/search-text.js';
 import {effectiveFavoritePlaceIds} from '../src/place-favorites.js';
 import {matchesMemberName} from '../src/region-browse-order.js';
 import {readRegionBranch,treeDisclosure} from './region-tree.js';
 import {boardContainerLevel} from '../src/board-region-containers.js';
 
-const key=text=>foldSmartKey(text,{compactSpaces:true});
 const parts=value=>String(value || '').split(/\s*[›>／/]\s*/u).filter(Boolean);
 const name=row=>surfaceNameOf(row) || row.id;
 const navigation=row=>row.isNavigation || row.browseOnly || row.kind==='navigation-region' || row.kind==='browse-unassigned';
@@ -256,8 +255,8 @@ export function mountRegionMemberPicker(host,ui,{ids=[],onChange,disabled=false,
     clear.hidden=!query.value;
     stop();show(true);
     const ticket=version;
-    const terms=parts(query.value.trim()),term=terms.pop() || '',needle=key(term);
-    queryPath=terms.map(key);nextPage=null;shown=48;results.scrollTop=0;
+    const terms=parts(query.value.trim()),term=terms.pop() || '',needle=key(term),tokens=tokenizeSearchQuery(term);
+    queryPath=terms.map(tokenizeSearchQuery);nextPage=null;shown=48;results.scrollTop=0;
     if(only){drawMatches(ticket);return;}
     if(!needle){
       startTree(ticket).then(()=>{if(valid(ticket))results.scrollTop=treeTop;},()=>failed(ticket));
@@ -267,7 +266,7 @@ export function mountRegionMemberPicker(host,ui,{ids=[],onChange,disabled=false,
     filtered=[];
     function include(row) {
       if(!dir.accepts(row) || navigation(row) || excluded.has(row.id) || seen.has(row.id) ||
-         !matchesMemberName(row,needle))return;
+         !matchesMemberName(row,tokens))return;
       seen.add(row.id);rows.set(row.id,row);filtered.push(row);
     }
     for(const row of dir.byId.values())include(row);
@@ -289,7 +288,7 @@ export function mountRegionMemberPicker(host,ui,{ids=[],onChange,disabled=false,
       if(!valid(ticket))return;
       try{
         await catalog.startTextSearch(term,{requestScope:scope,regionCode:'00',placePicker:true,
-          pageSize:48,regionFilter:{...dir.visibility.regionFilter,memberName:needle},onUpdate({type,result}) {
+          pageSize:48,regionFilter:{...dir.visibility.regionFilter,memberName:tokens},onUpdate({type,result}) {
             if(type==='first' && valid(ticket)){
               const previous=filtered.length;
               for(const item of result.items || [])include(item.entity || item);

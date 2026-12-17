@@ -1,9 +1,9 @@
 import {calendarDateAt,calendarDayNumber,calendarMonthDays,calendarMonthPart,calendarPartRange,calendarWeekday} from '../src/material-calendar-axis.js';
-import {clock,daylightMismatchText,evaluateConditionWindow,localDayPeriods,matchesWeatherType} from '../src/material-conditions.js';
-import {evaluateMaterialWindow,eventOccurrence,supersededCalendarEvents} from '../src/material-leaf-import.js';
+import {clock,daylightMismatchText,evaluateConditionWindow,localDayPeriods,weatherForGates,weatherId,weatherTypeIds,weatherStateForIds} from '../src/material-conditions.js';
+import {evaluateMaterialWindow,eventOccurrence} from '../src/material-leaf-import.js';
 import {calendarSeasonKey,daylightCalendarDate,daylightFor,fixedDaylightAnchors,fixedDaylightPeriods} from '../src/realm-daylight.js';
 import {calendarSeasons} from '../src/calendar-seasons.js';
-import {ordinaryWeather} from '../src/calendar-sandbox.js';
+import {weatherCalendar} from '../src/gregorian-preset.js';
 import {subjectScopeParent} from '../src/environment-directory.js';
 import {inheritedTransition} from './material-editor-settings.js';
 
@@ -87,7 +87,7 @@ export function suggestedConditions(...args) {
   return conditions;
 }
 
-export function suggestedScene(fragment,live={},spec,calendarSegments=[],hasKeyword=false,officialIds,venueOrAttached,{preferCurrent=false,realmId,daylightProfile,daylightRules}={}) {
+export function suggestedScene(fragment,live={},spec,calendarSegments=[],hasKeyword=false,{venueOrAttached,preferCurrent=false,realmId,daylightProfile,daylightRules}={}) {
   // LJ-R75-LIVE-TRIAL: try the story values first, through the same checks as generated examples.
   const source=live.realmId || live.calendarSpec?.realmId || (live.calendarSpec?.months || live.calendarSpec?.cycleMode==='seasonal' ? live.calendarSpec : 'gregorian');
   const target=realmId || spec?.realmId || (spec?.months || spec?.cycleMode==='seasonal' ? spec : 'gregorian');
@@ -95,11 +95,15 @@ export function suggestedScene(fragment,live={},spec,calendarSegments=[],hasKeyw
   const c=fragment.conditions || {},preview=fragment.eventPreview;
   const subject=fragment.subjectConditions || {};
   const gates=[c.weatherTypes,subject.weatherTypes].filter(types=>types?.length);
-  const fits=type=>gates.every(types=>matchesWeatherType(types,type,spec));
-  const known=token=>spec?.customWeathers?.find(w=>w.id===token || w.name===token || w.aliases?.includes(token))?.id || (ordinaryWeather.has(token)?token:null);
-  const weather=preferCurrent && live.weather?.type && fits(live.weather.type) ? live.weather.type : gates.flat().map(known).find(id=>id && fits(id));
+  const excluded=[...(subject.excludedWeatherTypes || []),...(c.excludedWeatherTypes || [])];
+  const sky=weatherCalendar({realmId:realmId || spec?.realmId || live.realmId,calendarBase:live.calendarBase},spec);
+  const known=token=>weatherId(token,sky);
+  const currentWeather=weatherStateForIds(weatherTypeIds(live.weather,sky),sky);
+  const chosen=weatherForGates(gates,sky,gates.flat(),preferCurrent || !gates.length && excluded.length ? currentWeather : undefined,excluded);
+  const ids=weatherTypeIds(chosen,sky);
+  const weather=ids.length>1 ? weatherStateForIds(ids,sky) : ids[0] ?? (excluded.length ? null : undefined);
   if(!weather && gates.some(types=>!types.some(known)))return {reason:'当地历法已没有所需天象，请检查天象条件'};
-  if(gates.length && !weather)return {reason:'词条与切片的天象条件不相交'};
+  if(gates.length && !weather)return {reason:excluded.length?'没有同时满足适用和排除条件的天气':'词条与切片的天象条件不相交'};
   const at=preferCurrent && (live.clockEndpoint ?? live.timeRange?.endPoint);
   const periods=spec?.customPeriods?.filter(p=>(!c.periodIds?.length || c.periodIds.includes(p.id)) &&
     (!subject.periodIds?.length || subject.periodIds.includes(p.id)));
@@ -108,12 +112,12 @@ export function suggestedScene(fragment,live={},spec,calendarSegments=[],hasKeyw
   const profile=daylightProfile || live.daylightProfile || spec?.daylightProfile;
   const rules=daylightRules ?? (daylightProfile?undefined:live.daylightRules);
   const venue=venueOrAttached ?? Boolean(preview?.venueScopes?.length || preview?.placeNames?.length);
-  let fallback,alternate,lightMiss;
+  let fallback,lightMiss;
   for(const date of dates(fragment,live,spec,preferCurrent,subject.daylightProfile && rules?.length)) {
     const current=date || live.date;
     const sameDate=preferCurrent && current===live.date;
     const season=calendarSeasonKey(current?.season || spec?.months?.[current?.month-1]?.season) || undefined;
-    const state={calendarSpec:spec,daylightProfile:profile,daylightRules:rules,weather:weather?{type:weather}:live.weather,
+    const state={calendarSpec:spec,daylightProfile:profile,daylightRules:rules,weather:chosen ?? (excluded.length ? null : currentWeather),
       date:current && {...current,season,monthPart:current.monthPart ?? calendarMonthPart(current,spec)},
       ...(sameDate && {weekday:live.weekday}),
       effectiveWeekday:calendarWeekday(current,spec) ?? (sameDate?live.effectiveWeekday:null)};
@@ -139,15 +143,9 @@ export function suggestedScene(fragment,live={},spec,calendarSegments=[],hasKeyw
         if(reason && !(reason==='time_window_mismatch' && fragment.trialTransition>0 &&
           evaluateMaterialWindow(fragment,state,{calendarSegments,transitionMinutes:fragment.trialTransition}).matched))continue;
       } else if(!evaluateMaterialWindow({conditions:c},state,{transitionMinutes:fragment.trialTransition,allowPartialDate:false}).matched)continue;
-      // A broader holiday may lose its opening date to a specific celebration.
-      if(officialIds?.size && date?.day && supersededCalendarEvents(officialIds,date).has(fragment.officialEventSourceId || fragment.id)) {
-        alternate ||= suggestion;
-        break;
-      }
       return {...suggestion,state};
     }
   }
-  if(alternate)return {...alternate,reason:'同日有优先带出的其他活动'};
   if(lightMiss)return {...fallback,reason:daylightMismatchText(lightMiss)};
   const reason=preview?.leadOnly && !fragment.calendar?.leadDays?'还未设置预热天数':'未找到同时满足日期和时段的试算条件';
   return {...(fallback || {date:null,time:null,weather}),reason};

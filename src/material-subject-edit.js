@@ -1,6 +1,7 @@
-import {environmentSubjectControlId, materialPackageId, materialScopedSwitchId} from './material-library.js';
+import {environmentSubjectControlId, materialPackageId, materialScopedSwitchId, rememberEnvironmentRealm} from './material-library.js';
 import {BUILTIN_METRO_TN_FRAGMENTS} from './builtin-metro-tn-materials.js';
 import {isEnvironmentLayer} from './environment-standing-body.js';
+import {clearSubjectRules,sourceSubjectRules,subjectRuleKey} from './environment-subject-rules.js';
 import {prunePersonalPlaces} from './personal-place-data.js';
 
 // LJ-R62-GROUND-SUBJECT: only the touched subject's overlays, order and prose slots are written.
@@ -74,6 +75,46 @@ function sourceFragment(data,id) {
     BUILTIN_METRO_TN_FRAGMENTS.find(fragment=>fragment.id===id);
 }
 
+export function saveSubjectRules(raw,data,category,original,row,ids,changes,regionId,selectedRealm) {
+  const source={...original,...row};
+  if(!source.id)return;
+  const key=subjectRuleKey(category,source);
+  const saved=raw.categories[category.id] ||= {id:category.id};
+  const previous=original && saved.subjectRules?.[subjectRuleKey(category,original)];
+  if(!previous && !Object.keys(changes).length)return;
+  const rule={...previous,...changes};
+  if(original)clearSubjectRules(saved,category,original);
+  const preset=sourceSubjectRules(category,source);
+  const published=sourceFragment(data,source.id) || sourceFragment(data,source.subjectSourceId);
+  for(const field of Object.keys(changes)){
+    const empty=field==='transitionMinutes'?null:{};
+    const initial=preset?.[field] ?? published?.[field] ?? empty;
+    if(field==='transitionMinutes'){
+      if(rule[field]===initial)delete rule[field];
+    }else{
+      const entries=obj=>Object.entries(obj || {}).filter(([,v])=>v!=null && (Array.isArray(v)?v.length:v!==''))
+        .sort(([a],[b])=>a.localeCompare(b));
+      const values=entries(rule[field]);
+      if(JSON.stringify(values)===JSON.stringify(entries(initial)))delete rule[field];
+      else rule[field]=Object.fromEntries(values);
+    }
+  }
+  for(const id of ids) {
+    const patch=raw.fragments[id];
+    if(!patch)continue;
+    for(const field of Object.keys(changes))delete patch[field];
+    if(Object.keys(patch).every(k=>k==='id' || k==='categoryId') && sourceFragment(data,id))delete raw.fragments[id];
+  }
+  if('subjectConditions' in changes || 'subjectCalendar' in changes) {
+    const calendar={...rule,regionId};
+    rememberEnvironmentRealm(raw,data,calendar,{regionId,realmId:rule.realmId},category,selectedRealm);
+    if(calendar.realmId)rule.realmId=calendar.realmId;
+    else delete rule.realmId;
+  }
+  if(Object.keys(rule).length)(saved.subjectRules ||= {})[key]=rule;
+  if(Object.keys(saved).every(k=>k==='id'))delete raw.categories[category.id];
+}
+
 // Keep the original subject identifiable if its last published slice is replaced by a local base.
 export function subjectSourceId(data,categoryId,ids) {
   for (const id of ids) {
@@ -82,6 +123,20 @@ export function subjectSourceId(data,categoryId,ids) {
     if (sourceFragment(data,id)) return id;
     if (sourceFragment(data,row.subjectSourceId)) return row.subjectSourceId;
   }
+}
+
+// LJ-PILOT-RESTORE · 同目录下各自补回本条移除过的原片。
+export function hiddenSubjectSlices(data,raw,categoryId,fragmentIds) {
+  const hidden=raw?.categories?.[categoryId]?.hiddenSliceIds;
+  if(!hidden?.length)return [];
+  const live=data.materialLibrary,category=live.categories[categoryId];
+  const originals=fragmentIds.map(id=>sourceFragment(data,id) || sourceFragment(data,raw.fragments?.[id]?.subjectSourceId)).filter(Boolean);
+  const key=row=>environmentSubjectControlId(category,row);
+  const matches=new Set((originals.length?originals:fragmentIds.map(id=>live.fragments[id])).filter(Boolean).map(key));
+  return hidden.filter(id=>{
+    const row=sourceFragment(data,id);
+    return row && matches.has(key(row));
+  });
 }
 
 export function restoreSubject(state,data,{categoryId,fragmentIds,regionId}) {
@@ -100,23 +155,21 @@ export function restoreSubject(state,data,{categoryId,fragmentIds,regionId}) {
     else if (!ids.size) {
       delete saved.semanticEmission;
       delete saved.transitionMinutes;
+      delete saved.eventLeadDays;
     } else {
-      const key=row=>environmentSubjectControlId(category,row);
+      for (const id of ids)clearSubjectRules(saved,category,live.fragments[id]);
       if (saved.hiddenSliceIds) {
-        const originals=[...ids].map(id=>sourceFragment(data,id) || sourceFragment(data,raw.fragments[id]?.subjectSourceId)).filter(Boolean);
-        const matches=new Set((originals.length ? originals : [...ids].map(id=>live.fragments[id])).map(key));
-        saved.hiddenSliceIds=saved.hiddenSliceIds.filter(id=>{
-          const row=sourceFragment(data,id);
-          return !row || !matches.has(key(row));
-        });
+        const recover=new Set(hiddenSubjectSlices(data,raw,categoryId,[...ids]));
+        saved.hiddenSliceIds=saved.hiddenSliceIds.filter(id=>!recover.has(id));
         if (!saved.hiddenSliceIds.length) delete saved.hiddenSliceIds;
       }
-      if (saved.regionWakeModes) {
+      // LJ-AREA-WAKE-RESTORE · 整类还原清历次地区选择，部分还原保留同区其他条目共用的设置。
+      const others=pieces.filter(row=>!ids.has(row.id));
+      if (!others.length) {
+        for (const field of ['activationKeywords','keywordGate','keywordSliceIds','headingMode','displayTitle','wakeMode','regionWakeModes']) delete saved[field];
+      } else if (saved.regionWakeModes && !others.some(row=>row.regionId===regionId)) {
         delete saved.regionWakeModes[regionId];
         if (!Object.keys(saved.regionWakeModes).length) delete saved.regionWakeModes;
-      }
-      if (pieces.every(row=>ids.has(row.id))) {
-        for (const field of ['activationKeywords','headingMode','displayTitle','wakeMode']) delete saved[field];
       }
     }
     if (Object.keys(saved).every(field=>field==='id')) delete raw.categories[categoryId];

@@ -34,7 +34,7 @@ export function retireProfileScaffolds(profile) {
   const slots = [overrides?.records,overrides?.orphans];
   const isSpatial = id => {
     const categoryId = ownCategory(id), layer = library?.categories?.[categoryId]?.layer;
-    return layer === 'IN' || layer === 'EX' || /^(?:in|ex)\./.test(categoryId);
+    return layer === 'IN' || layer === 'EX' || /^(?:(?:IN|EX)_C\d{6}$|(?:in|ex)\.)/.test(categoryId);
   };
   for (const [id, row] of Object.entries(library?.fragments || {})) {
     if (!id.startsWith('@own/') || isSpatial(id)) continue;

@@ -29,7 +29,7 @@ function updateDialog(doc, win, title, text) {
 
 function confirmUpdate(doc, win) {
   return new Promise(resolve => {
-    const { dialog, button, show } = updateDialog(doc, win, '更新 Living Japan？', '更新完成后会自动刷新酒馆页面。');
+    const { dialog, button, show } = updateDialog(doc, win, '更新活点地图？', '更新完成后会自动刷新酒馆页面。');
     dialog.addEventListener('close', () => {
       const confirmed = dialog.returnValue === 'update';
       dialog.remove();
@@ -63,7 +63,7 @@ export function finishProgramUpdate(options, commit) {
 }
 
 function finishUpdate({document: doc, window: win, baseUrl}, commit) {
-  const {dialog, button, buttons, show} = updateDialog(doc, win, '✓ Living Japan 已更新完成', (commit ? '（#' + commit + '）' : '') + '正在刷新页面载入新版本…');
+  const {dialog, button, buttons, show} = updateDialog(doc, win, '✓ 活点地图 已更新完成', (commit ? '（#' + commit + '）' : '') + '正在刷新页面载入新版本…');
   dialog.dataset.phase = 'reloading';
   dialog.addEventListener('cancel', event => event.preventDefault());
   const progress = doc.createElement('div');

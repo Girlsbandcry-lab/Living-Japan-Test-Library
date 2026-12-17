@@ -1,7 +1,7 @@
 import {clearSubApiLocalFields,subApiDestination,subApiDeviceStorage as browserStorage} from './sub-api-options-local.js';
 
-export const SUB_API_KEY_STORAGE_ID='living_japan_sub_api_key';
-export const SUB_API_PRESET_KEYS_STORAGE_ID='living_japan_sub_api_keys_v2';
+export const SUB_API_KEY_STORAGE_ID='huodian_map_sub_api_key';
+export const SUB_API_PRESET_KEYS_STORAGE_ID='huodian_map_sub_api_keys_v2';
 const fallback={};
 const deferredOwners=new WeakMap();
 const caches=new WeakMap();

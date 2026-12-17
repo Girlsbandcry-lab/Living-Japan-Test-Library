@@ -133,7 +133,7 @@ export function purgeRetiredMaterialScaffolds(source) {
     if (retired(id)) { delete categories[id]; continue; }
     if (retired(row.parentId)) {
       const parent = targetOf(row.parentId);
-      row.parentId = parent?.startsWith(String(row.layer).toLowerCase() + '.') ? parent : null;
+      row.parentId = parent?.startsWith(row.layer + '_C') ? parent : null;
     }
   }
   migrateBindings(library.bindings);

@@ -37,7 +37,7 @@ body[data-theme="night"] .lj-place-medal .lj-mark-sep { stroke-width: 0.24; }
 .lj-place-reading [data-place-reading-section]:first-child{padding-top:0}
 .lj-place-reading [data-place-reading-section]>header,.lj-reading-entry>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .lj-place-reading h3{margin:0 auto 0 0;font:400 15px/1.5 var(--lj-font-ui,sans-serif);color:var(--accent)}
-.lj-place-reading p{margin:5px 0;white-space:pre-wrap;font:400 var(--reader-body,16px)/1.7 var(--lj-font-prose,sans-serif)}
+.lj-place-reading p{margin:5px 0;white-space:pre-wrap;font:400 var(--reader-body,15px)/1.7 var(--lj-font-prose,sans-serif)}
 .lj-place-reading small{color:var(--muted);font:400 var(--reader-tool,13px)/1.45 var(--lj-font-ui,sans-serif)}
 /* LJ-R46-READER-SECTIONS: distinguish the standing body from each conditional entry. */
 .lj-place-reading [data-place-reading-section="body"]>header,
@@ -51,7 +51,7 @@ body[data-theme="night"] .lj-place-medal .lj-mark-sep { stroke-width: 0.24; }
   font:400 14px/1.5 var(--lj-font-ui,sans-serif);overflow-wrap:anywhere;
 }
 .lj-reading-subject-title{margin:8px 0 2px}
-.lj-reading-subject-title>span:first-child{font-size:var(--reader-body,16px)}
+.lj-reading-subject-title>span:first-child{font-size:var(--reader-body,15px)}
 .lj-reading-first-limit{display:inline-grid;grid-template-columns:max-content minmax(0,auto);max-width:100%;align-items:baseline;column-gap:5px;overflow-wrap:anywhere}
 .lj-reading-generic>summary{position:relative;padding:4px 0 4px 17px;cursor:pointer;list-style:none}
 .lj-reading-generic>summary::-webkit-details-marker{display:none}
@@ -150,4 +150,48 @@ body[data-layout] .lj-row-head.lj-place-heading>.lj-row-badge { margin-inline-st
   max-block-size: min(25vh, 13rem);
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+
+/* 地区详情与填写表共用同一行，地图阅读保持独立。 */
+:is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-slice{padding:0;container-type:inline-size}
+:is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-slice .lj-exclusive-item-main{display:grid;grid-template-columns:minmax(0,1fr) fit-content(49%);align-items:start;gap:0}
+:is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-hit{
+  position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;
+  min-width:0;padding:5px 7px 5px 23px;min-height:36px;box-sizing:border-box;overflow-wrap:anywhere;
+}
+:is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-hit>small{color:var(--muted);font:400 13px/1.5 var(--lj-font-ui);font-variant-numeric:tabular-nums}
+body[data-layout] :is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-hit .lj-exclusive-prose-title{position:static;justify-content:flex-start;text-align:start;font:400 14px/1.55 var(--lj-font-ui);white-space:normal;overflow-wrap:anywhere;color:var(--ink)}
+:is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-hit .lj-exclusive-prose-title::before{position:absolute;inset-inline-start:8px;top:7px}
+:is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-hit .lj-exclusive-prose-title::after{position:absolute;content:"";inset:0;cursor:pointer;z-index:1}
+:is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-hit .lj-exclusive-conditions{display:contents}
+:is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-hit .lj-exclusive-char-tag{color:var(--muted);border:0;padding:0;background:none}
+:is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-hit .lj-exclusive-cond{min-width:0;max-width:100%;font:400 13px/1.45 var(--lj-font-ui);background:color-mix(in srgb,var(--lj-exclusive-ink,#843e59) 9%,var(--panel));color:var(--lj-exclusive-ink,#843e59);border-color:transparent}
+:is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-hit .lj-exclusive-words{color:var(--ok);background:color-mix(in srgb,var(--ok) 9%,var(--panel))}
+:is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-hit .lj-paper-time-pill{border-color:transparent;background:var(--soft)}
+:is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-hit .lj-exclusive-char-tag{font-size:13px;font-weight:400}
+:is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-preview{
+  display:none;flex:1 0 100%;color:var(--muted);font:400 14px/1.55 var(--lj-font-prose,sans-serif);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0;
+}
+:is([data-exclusive-section=detail],[data-exclusive-section=editor]) .is-prose-collapsed .lj-region-preview{display:block}
+:is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-slice .lj-exclusive-tools{gap:3px;align-items:center;padding:5px}
+:is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-slice .lj-exclusive-prose{padding:9px 12px;margin:0;background:var(--lj-sheet-core,var(--panel))}
+:is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-slice:is(:hover,:focus-within) .lj-exclusive-item-main{background:var(--hover)}
+:is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-slice .lj-exclusive-tools button{min-width:27px;min-height:28px;font-weight:400;padding:2px 5px}
+body[data-layout] :is(#ljLocationsPage,#device) :is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-slice .lj-exclusive-tools button:not([data-exclusive-action=toggle]):not(:hover,:focus-visible){background:none!important;border-color:transparent!important;color:var(--accent);box-shadow:none}
+@container (max-width:470px) {
+  :is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-slice .lj-exclusive-item-main{grid-template-columns:minmax(0,1fr)}
+  :is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-slice .lj-exclusive-tools{padding-top:0}
+  :is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-slice .lj-exclusive-tools button{min-height:31px}
+}
+/* LJ-PILOT-RESUME · 暂停后的恢复键与切片同色，悬停时仍能读清。 */
+body[data-layout] :is(#ljLocationsPage,#device) .lj-detail-bind-tail button[aria-pressed=false],
+body[data-layout] :is(#ljLocationsPage,#device) .lj-material-actions button[aria-pressed=false]:is([data-pm-action=toggle],[data-pm-action=toggle-auto]),
+body[data-layout] :is(#ljLocationsPage,#device) .lj-inline-prose-card.is-paused [data-action=browse-own-body-switch],
+body[data-layout] :is(#ljLocationsPage,#device) :is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-slice.is-paused [data-exclusive-action=toggle]{
+  color:var(--warn)!important;background:color-mix(in srgb,var(--warn) 9%,transparent)!important;border-color:color-mix(in srgb,var(--warn) 42%,var(--line))!important;
+}
+:is([data-exclusive-section=detail],[data-exclusive-section=editor]) .lj-region-slice.is-paused .lj-exclusive-prose-title{text-decoration:line-through}
+@media (hover:hover) and (pointer:fine) {
+  [data-exclusive-section=detail] .lj-region-slice.is-prose-collapsed:not(:hover,:focus-within) :is([data-exclusive-action^=move-],[data-exclusive-action=duplicate]){opacity:0!important;pointer-events:none}
 }

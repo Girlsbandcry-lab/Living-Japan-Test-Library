@@ -1,3 +1,4 @@
+import { canonicalPlaceTypePath } from './place-taxonomy-v3.js';
 import { cleanName, SCHOOL_KEYWORD_RE } from './cast-anchor-spatial-catalog.js';
 import { sanitizePlainNote } from './cast-anchor-worldbook.js';
 
@@ -32,7 +33,7 @@ export function inferWorkOrSchoolKind(entity, note = '', profile = '') {
     profile,
   ].join(' ');
   const typeId = String(entity?.materialTypeId || entity?.typeId || entity?.peer?.materialTypeId || '');
-  if (/^in\.education\b/i.test(typeId)) return '学校';
+  if (canonicalPlaceTypePath(typeId).includes('IN_C000505')) return '学校';
   if (SCHOOL_KEYWORD_RE.test(combined) && !/(?:教师|老师|教授|讲师|职员|校医|保安)/u.test(note)) {
     return '学校';
   }

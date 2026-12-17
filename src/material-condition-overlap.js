@@ -1,4 +1,4 @@
-import {clock, matchesWeatherType, monthDay} from './material-conditions.js';
+import {clock, weatherForGates, weatherId, monthDay} from './material-conditions.js';
 import {calendarMonthDays,calendarMonthPart,calendarShift,calendarWeekLength} from './material-calendar-axis.js';
 import {seasonConditionMonths} from './calendar-seasons.js';
 
@@ -94,8 +94,11 @@ export function materialConditionReview(parent,slice,spec,transition) {
       field:dateFields.find(k=>!shared(a[k],b[k]) && k!=='startDate') || dateFields.find(k=>a[k]?.length)};
   }
   if (!am && !bm && !shared(a.seasons,b.seasons)) return {reason:'整条与本片的季节不重叠，本片不会带出',field:'seasons'};
-  if (a.weatherTypes?.length && b.weatherTypes?.length && ![...a.weatherTypes,...b.weatherTypes].some(w=>
-    matchesWeatherType(a.weatherTypes,w,spec) && matchesWeatherType(b.weatherTypes,w,spec))) {
+  const gates=[a.weatherTypes,b.weatherTypes].filter(types=>types?.length);
+  const excluded=[...(a.excludedWeatherTypes || []),...(b.excludedWeatherTypes || [])];
+  if(gates.some(types=>!types.some(id=>weatherId(id,spec))))return {reason:'当前历法没有所需天象，请重新选择',field:'weatherTypes'};
+  if(gates.length && (excluded.length || gates.length>1) && !weatherForGates(gates,spec,gates.flat(),undefined,excluded)) {
+    if(excluded.length && weatherForGates(gates,spec))return {reason:'所需天气都被排除，本片不会带出',field:b.excludedWeatherTypes?.length?'excludedWeatherTypes':'weatherTypes'};
     return {reason:'整条与本片的天气不重叠，本片不会带出',field:'weatherTypes'};
   }
   return {reason:'',time:a.startTime || b.startTime?timeText(onDate):''};

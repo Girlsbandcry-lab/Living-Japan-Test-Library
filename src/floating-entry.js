@@ -77,7 +77,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   const button = make('button'); button.id = 'living-japan-open'; button.type = 'button';
   button.setAttribute('aria-haspopup', 'menu'); button.setAttribute('aria-expanded', 'false');
 
-  const menu = make('div'); menu.id = 'living-japan-floating-menu'; menu.hidden = true; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Living Japan 快捷开关');
+  const menu = make('div'); menu.id = 'living-japan-floating-menu'; menu.hidden = true; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', '活点地图 快捷开关');
   const dot = make('span', 'lj-shima-update-dot');
   dot.hidden = true; dot.setAttribute('aria-hidden', 'true');
   const bubble = make('div', 'lj-shima-speech-bubble');
@@ -521,7 +521,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   function render() {
     const active = saved.livingJapanSettings?.masterEnabled !== false;
     button.setAttribute('data-enabled', String(active)); button.setAttribute('data-error', String(Boolean(errorText)));
-    const label = `Living Japan · 提示注入${active ? '已开启' : '已暂停'}；左键单击打开面板，双击切换总开关，右键或长按快捷开关`;
+    const label = `活点地图 · 提示注入${active ? '已开启' : '已暂停'}；左键单击打开面板，双击切换总开关，右键或长按快捷开关`;
     button.title = errorText ? `${label}\n${errorText}` : label; button.setAttribute('aria-label', button.title);
     const theme = readThemePreference(saved);
     const uiTheme = theme === 'night' || (theme === 'auto' && media?.matches) ? 'night' : 'day';

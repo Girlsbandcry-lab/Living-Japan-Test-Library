@@ -1,14 +1,16 @@
 import {effectivePeerQuota} from './peer-quota-profiles.js';
 import {peerPlaceCategoryId} from './peer-place-selection.js';
-import {normalizeSearchText,tokenizeSearchQuery} from './search-text.js';
+import {normalizeSearchText,tokenizeSearchQuery,registeredNameTier} from './search-text.js';
 
 const collator=new Intl.Collator('zh-Hans',{numeric:true,sensitivity:'base'});
 const legal=/^(?:\s*[（(](?:株|合|資|资|社|一社|財|财|仮|カブ)[)）]\s*)+/u;
 const noise=/^(?:\([^)]*\)|（[^）]*）|【[^】]*】|「[^」]*」|[\p{P}\p{S}\s])+/u;
-const standardType=/konbini|convenience-store|gas-station|fuel-station|parking|unmanned-gym|24h-gym/u;
+const standardType=new Set(['IN_C000121', 'IN_C000309', 'IN_C000368', 'IN_C000369', 'IN_C000370', 'IN_C000371', 'IN_C000379', 'IN_C000380', 'IN_C000381', 'IN_C000382', 'IN_C000383', 'IN_C000384', 'IN_C000819']);
 const standardName=/^(?:7[- ]?eleven|seven[- ]?eleven|罗森|lawson|全家|familymart|chocozap|エニタイムフィットネス|anytime fitness|eneos|times停车)/iu;
 
 export function displayPlaceName(row){
+  // LJ-PILOT-REGISTERED-NAME · 已登记的表面名不再换成原名，排序仍可略过括号。
+  if(row?.nameSurfaceVersion===1 || row?.personalEdited)return row;
   const raw=row?.name || row?.label;
   if(!raw || !legal.test(raw))return row;
   const cleaned=raw.replace(legal,'');
@@ -53,14 +55,18 @@ export function placeQueryIntent(query,administrativeTerms,categoryNames){
 }
 export function registerAdministrativeName(terms,name){
   if(!name)return;
-  const full=normalizeSearchText(name);
-  terms.add(full);
-  const base=full.replace(/(?:特别区|市|区|县|町|村|府|都)$/u,'');
-  if(base.length>=2)terms.add(base);
+  terms.add(normalizeSearchText(name));
 }
 function foldedName(value){
   const key=nameKey(value);
   return key.folded ??= normalizeSearchText(value);
+}
+export function placeSearchNameTier(entity, search, input) {
+  const tier=registeredNameTier(entity,search,foldedName);
+  if (!input || tier!==0 && tier!==1) return tier;
+  const raw=String(input).trim();
+  const same=tier===0 ? (entity.name || entity.label)===raw : entity.searchAliases?.includes(raw);
+  return same ? tier : tier+0.25;
 }
 // LJ-R12-PLACE-RANK: all visible place lists share one set of precomputed keys before pagination.
 export function createPlaceRank(context={}, query='',categoryId=''){
@@ -69,7 +75,8 @@ export function createPlaceRank(context={}, query='',categoryId=''){
 
   const intent=categoryId ? null : context.queryIntent;
   const categoryTokens=new Set(Object.values(intent?.families || {}).flatMap(family=>family.tokens));
-  const exactTerm=name=>foldedName(name)===search;
+  // Administrative navigation and the favorite picker keep their area/station order.
+  const single=search && !context.placePicker && (!intent || intent.targets.length) && tokenizeSearchQuery(query).length===1;
   function directTier(e,meta,geographic){
     if(!intent?.targets.length)return 0;
     const names=[e.name || e.label || '',...(e.searchAliases||[])].map(foldedName);
@@ -90,21 +97,24 @@ export function createPlaceRank(context={}, query='',categoryId=''){
     const directType=meta.typeId || meta.materialTypeId || meta.typePathIds?.at(-1);
     const type=Object.hasOwn(context.customTypeQuotas || {},directType) ? directType : peerPlaceCategoryId(meta);
     if(!quotas.has(type))quotas.set(type,context.customTypeQuotas?.[type] ?? effectivePeerQuota(settings,type));
-    const named=search && (exactTerm(name) || e.searchAliases?.some(exactTerm));
+    const tier=placeSearchNameTier(e,search,query);
+    const nameExact=tier<0.5, named=tier<2;
+    const nameOrder=!single || nameExact ? 0 : named ? 1 :
+      foldedName(name).startsWith(search) || e.searchAliases?.some(alias=>foldedName(alias).startsWith(search)) ? 2 : 3;
     const administrative=e.isAdministrative || e.isNavigation || e.type==='行政区' || ['country','prefecture','special_ward','municipality','city','town','village','ward'].includes(e.kind);
-    const area=e.livingAreaRole || meta.livingAreaRole, railway=meta.kind==='station' || e.mapRole==='station' || meta.officialRail || type==='in.transport.station';
+    const area=e.livingAreaRole || meta.livingAreaRole, railway=meta.kind==='station' || e.mapRole==='station' || meta.officialRail || type==='IN_C000345';
     const container=Boolean(e.hasChildren || e.childCount>0 || e.searchHasChildren);
     const structure=administrative?0:area?1:railway || container?2:3;
     const has=set=>set.has(id) || Boolean(e.legacyPlaceId && set.has(e.legacyPlaceId)) || (e.allSourceIds || e.sourceIds)?.some(alias=>set.has(alias));
     const star=has(sets.favorites)?0:sets.favoriteContainers.has(id)||e.capitalFavoriteContainer?1:2;
     const word=has(sets.bodies)||e.bodyStatus==='builtin'||e.bodyStatus==='custom'?0:sets.bodyContainers.has(id)||e.capitalContentContainer?1:has(sets.bindings)||e.hasSummary||e.summary||meta.summary?2:3;
 
-    const chain=standardType.test(type)||standardName.test(name);
+    const chain=standardType.has(type)||standardName.test(name);
     const intentional=categoryId && (meta.typePathIds||[]).includes(categoryId) || /便利店|超商|停车|加油站|健身|罗森|lawson|全家|familymart|7.?eleven|chocozap|eneos|anytime/iu.test(search);
     const demote=settings.peerQuotaScene==='uniform' && chain && !intentional;
     const stationName=context.placePicker && railway && search && foldedName(name).replace(/站$/u,'')===search;
-    const exact=named?0:context.placePicker && !stationName ? 2 : 1;
-    const rank={stagePriority:search && e.fictionalStageBoost ? 1 : 0,exact,direct:directTier(e,meta,administrative || Boolean(area)),structure,star,word,quota:quotas.get(type),demote:+demote,name:nameKey(name),id:String(id||'')};
+    const exact=tier < 2 ? tier : context.placePicker && !stationName ? 3 : 2;
+    const rank={stagePriority:search && e.fictionalStageBoost ? 1 : 0,exact,nameOrder,direct:directTier(e,meta,administrative || Boolean(area)),structure,star,word,quota:quotas.get(type),demote:+demote,name:nameKey(name),id:String(id||'')};
     if(context.placePicker){
       const own=search && [name,...(e.searchAliases || [])].some(value=>foldedName(value).includes(search));
       rank.stationName=stationName;
@@ -118,7 +128,7 @@ export function createPlaceRank(context={}, query='',categoryId=''){
     if(!rows.has(item))rows.set(item,key(item));
     return rows.get(item);
   }
-  const compare=(a,b)=>b.stagePriority-a.stagePriority || a.exact-b.exact || (context.placePicker && a.pickerLead-b.pickerLead) || a.direct-b.direct || a.structure-b.structure || a.star-b.star || a.word-b.word || b.quota-a.quota || a.demote-b.demote;
+  const compare=(a,b)=>b.stagePriority-a.stagePriority || a.exact-b.exact || a.nameOrder-b.nameOrder || (context.placePicker && a.pickerLead-b.pickerLead) || a.direct-b.direct || a.structure-b.structure || a.star-b.star || a.word-b.word || b.quota-a.quota || a.demote-b.demote;
   const natural=(a,b)=>compareKeys(a.name,b.name) || (a.id<b.id?-1:a.id>b.id?1:0);
   return {prepare,compare,natural,sort(items){const keyed=Array.from(items,item=>({item,k:prepare(item)}));keyed.sort((a,b)=>compare(a.k,b.k)||natural(a.k,b.k));return keyed.map(v=>v.item);}};
 }

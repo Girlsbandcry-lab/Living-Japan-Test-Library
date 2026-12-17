@@ -131,6 +131,7 @@ export function createCastInteractionUI({
   document: doc = globalThis.document,
   window: win = globalThis.window,
   store,
+  readPlaceData = () => store.read(),
   entry = null,
   tracker,
   getContext = () => null,
@@ -264,7 +265,7 @@ export function createCastInteractionUI({
 
   const mobileRoot = doc.createElement('section');
   mobileRoot.id = 'living-japan-mobile-cast-bar';
-  mobileRoot.setAttribute('aria-label', 'Living Japan 角色与快捷控制栏');
+  mobileRoot.setAttribute('aria-label', '活点地图 角色与快捷控制栏');
   mobileRoot.hidden = true;
 
   function resolveTheme() {
@@ -649,7 +650,7 @@ export function createCastInteractionUI({
     }
 
     // Priority 3: Player favorite slots (1~5)
-    const saved = store.read() || {};
+    const saved = readPlaceData() || {};
     const favSource = saved.extensionUi?.favorites || saved.livingJapanUIPreferences?.transitFavoritePlaces?.slots || [];
     const catalog = getCatalog?.();
     for (let idx = 0; idx < Math.min(5, favSource.length); idx++) {
@@ -661,13 +662,13 @@ export function createCastInteractionUI({
         : null;
       const entityId = slot.entityId || resolvedOld?.id || '';
       const entity = (entityId && catalog?.get?.(entityId)) || resolvedOld || null;
-      const name = slot.name || entity?.name || '';
+      const name = entity?.name || slot.name || '';
       if (entityId && name) {
         pushChip({
           kind: 'fav',
           tag: '常用',
           label: name,
-          placeId: entityId,
+          placeId: entity?.id || entityId,
           placeEntity: entity,
           fullTitle: `${slot.displayName || `常用${idx + 1}`}：${name}`,
         });
@@ -1304,7 +1305,7 @@ export function createCastInteractionUI({
     return (
       '<div class="lj-mob-upward-sheet" data-sheet="controls"' + (entering ? ' data-sheet-entering="true"' : '') + '>' +
         '<div class="lj-mob-sheet-head">' +
-          '<div class="lj-mob-sheet-title"><span>Living Japan · 快捷控制</span></div>' +
+          '<div class="lj-mob-sheet-title"><span>活点地图 · 快捷控制</span></div>' +
           '<button type="button" class="lj-mini-btn" data-cast-action="set-mobile-step" data-step="bar">收起 ▾</button>' +
         '</div>' +
         '<div class="lj-mob-ctrl-body lj-cast-scroll">' +
@@ -1627,7 +1628,7 @@ export function createCastInteractionUI({
     const catalog = getCatalog?.();
     if (!catalog?.search) return;
     try {
-      const rows = await catalog.search(clean, { limit: 8, exactFirst: true });
+      const rows = await catalog.search(clean, { limit: 8, exactFirst: true, manual:true });
       if (destroyed || serial !== searchSerial) return;
       uiState.placeResults = (rows || []).filter(item => item && !item.isAdministrative && item.type !== '行政区').slice(0, 6);
       patchPlaceSearchResultsInPlace();

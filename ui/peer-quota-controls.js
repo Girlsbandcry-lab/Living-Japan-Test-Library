@@ -6,7 +6,9 @@ export function quotaSceneControls(value,esc) {
   const select = (field,items,label) => '<label>' + label + '<select data-quota-field="' + field + '">' +
     items.map(([key,title])=>'<option value="' + esc(key) + '"' + (value[field]===key?' selected':'') + '>' + esc(title) + '</option>').join('') + '</select></label>';
   const uniform = value.peerQuotaScene === 'uniform' ? '<label>每类<input type="number" min="0" max="20" step="1" data-quota-field="peerUniformQuota" value="'+value.peerUniformQuota+'"></label>' : '';
-  return '<div class="lj-quota-tools">'+select('peerQuotaScene',options,'场景倾向')+uniform+'<button type="button" class="lj-button" data-quota-manager>方案管理…</button></div>';
+  const chips=options.map(([key,title],i)=> (i===peerScenes.length?'<small>自建</small>':'') +
+    `<button type="button" data-quota-scene="${esc(key)}" aria-pressed="${value.peerQuotaScene===key}" title="${esc(title)}">${esc(key==='auto'?'自动随剧情':title)}</button>`).join('');
+  return `<div class="lj-quota-tools"><div class="lj-quota-scenes" role="group" aria-label="场景倾向">${chips}</div>${select('peerQuotaScene',options,'场景倾向')}${uniform}<button type="button" class="lj-button" data-quota-manager>另存与管理方案</button></div>`;
 }
 export function editableGroupCategoryIds(categoryIds, value,index) {
   const adultLocked = !value?.adultPlacesMode || value.adultPlacesMode === 'hidden';
@@ -71,6 +73,11 @@ export function mountQuotaActions({content,settings,groups,getTypeIndex=()=>unde
     });
   }
   content.addEventListener('click',e=>{
+    const scene=e.target.closest('[data-quota-scene]');
+    if (scene) {
+      if (scene.getAttribute('aria-pressed')!=='true') changeField('peerQuotaScene',scene.dataset.quotaScene);
+      return;
+    }
     const btn=e.target.closest('[data-quota-apply],[data-quota-restore],[data-quota-manager]');
     if(!btn)return;
     if(btn.hasAttribute('data-quota-manager')) {void showManager();return;}

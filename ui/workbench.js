@@ -1,3 +1,4 @@
+import { vaultName } from '../src/distribution.js';
 // LJ-R60A-WORKBENCH: 独立作者制作台入口负责宿主接线、实例生命周期和分区调度。
 // 按需懒加载并挂载于宿主页 body ([data-lj-workbench])，日常冷启动 0 字节开销。
 
@@ -15,7 +16,7 @@ import { createWorkbenchMap } from './workbench-map-actions.js';
 const activeInstances = new WeakMap();
 
 export async function openAuthorWorkbench({ bridge, ui } = {}) {
-  if (!bridge) throw new Error('Living Japan 桥接尚未就绪');
+  if (!bridge) throw new Error('活点地图 桥接尚未就绪');
   if (activeInstances.has(bridge)) {
     const existing = activeInstances.get(bridge);
     existing.show();
@@ -44,7 +45,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
     readPersonalLibrary: () => bridge.session?.engine?.data.materialLibrary,
     sharedMaterialTransportFor: bridge.sharedMaterialTransportFor || (name => ({
       read: async () => {
-        const r = await (bridge.fetcher || fetch)(`/user/files/${name}`, { cache: 'no-store' });
+        const r = await (bridge.fetcher || fetch)(`/user/files/${vaultName(name)}`, { cache: 'no-store' });
         return r.ok ? r.json() : null;
       },
     })),

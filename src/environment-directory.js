@@ -1,14 +1,32 @@
 // LJ-R74-DIRECTORY: a scope is inherited through the management tree, never through a generated region row.
-export function folderScope(library, folderId) {
+function closestFolder(library, folderId, field) {
   const seen = new Set();
   for (let id = folderId; id && !seen.has(id);) {
     seen.add(id);
     const folder = library.categories[id];
     if (!folder) break;
-    if (folder.authorRegionId) return {regionId: folder.authorRegionId, providerId: id};
+    if (folder[field]!=null && folder[field]!=='') return folder;
     id = folder.parentId;
   }
-  return {regionId: '@any', providerId: null};
+}
+
+export function folderScope(library, folderId) {
+  const source=closestFolder(library,folderId,'authorRegionId');
+  return {regionId:source?.authorRegionId || '@any',providerId:source?.id ?? null};
+}
+
+// LJ-PILOT-EVENT-LEAD · 空白继续向上找，0 是这层明确关闭。只把有效天数交给会期判断。
+export function folderLead(library,folderId) {
+  const source=closestFolder(library,folderId,'eventLeadDays');
+  return {days:source?.eventLeadDays ?? 0,providerId:source?.id ?? null};
+}
+
+export function resolveEventLead(library,fragment) {
+  if (!fragment.calendar?.start) return;
+  const own=fragment.eventLeadDays!==undefined ? fragment.eventLeadDays : fragment.calendar.leadDays;
+  const days=own ?? folderLead(library,subjectScopeParent(fragment)).days;
+  fragment.eventLeadDays=own ?? null;
+  fragment.calendar={...fragment.calendar,leadDays:days};
 }
 
 export function subjectScopeParent(fragment) {

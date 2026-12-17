@@ -10,7 +10,7 @@ import { anchorDraftId, readAnchorDraft } from './cast-anchor-draft.js';
 import { foldSmartKey } from './smart-name-folding.js';
 import { maskTimeLocChapters, structuredSceneFields } from './structured-scene-fields.js';
 import { nextCalendarDay, readStoryClock, storyDatesIn } from './story-time-nodes.js';
-import { ANCHOR_ENTRY_COMMENT, parseAnchorWorldbookText, createCastBookCache, isContainerCardName, readActiveCastCharacters } from './cast-character-reader.js';
+import { isAnchorSource, parseAnchorWorldbookText, createCastBookCache, isContainerCardName, readActiveCastCharacters } from './cast-character-reader.js';
 import {
   createCastPathCache, extractAreaShortLabel, isPresentPathKeyword, isUnknownPathKeyword,
   resolveCastPlacePath, splitHierarchySegments, stripTrailingPlaceRemark,
@@ -446,7 +446,7 @@ export async function resolveCurrentMainScene({ chat = [], engine, settings, cat
   };
 }
 
-const SUB_CAST_SNAPSHOT_STORAGE_ID = 'living_japan_sub_cast_snapshots_v1';
+const SUB_CAST_SNAPSHOT_STORAGE_ID = 'huodian_map_sub_cast_snapshots_v1';
 
 export function computeAssistantFloorSignature(rawMsg, legacy = false) {
   if (!rawMsg || typeof rawMsg !== 'object') return '';
@@ -497,7 +497,7 @@ function writePersistedSubCastSnapshots(subApiSnapshots) {
   }
 }
 
-const CAST_OVERRIDES_STORAGE_ID = 'living_japan_cast_overrides_v1';
+const CAST_OVERRIDES_STORAGE_ID = 'huodian_map_cast_overrides_v1';
 
 function readPersistedCastOverrides() {
   try {
@@ -626,7 +626,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     const cached = cardCache?.identity === id && cardCache.includePersona === includePersona ? await cardCache.promise : null;
     const result = cached || await readActiveCastCharacters(ctx,{residentOnly:true,includeWorldbooks:false,includePersona});
     const draft = readAnchorDraft(anchorDraftId(ctx));
-    const captured = (activatedLore || []).filter(entry=>entry.title === ANCHOR_ENTRY_COMMENT)
+    const captured = (activatedLore || []).filter(isAnchorSource)
       .flatMap(entry=>parseAnchorWorldbookText(entry.content));
     const anchors = Number.isInteger(draft?.managedThroughFloor) ? draft.draftCharacters :
       [...new Map([...(result.anchoredCharacters || []),...captured].map(row=>[row.name,row])).values()];

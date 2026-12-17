@@ -1,17 +1,20 @@
-import {sceneTargets,placeSliceId} from './official-place-scenes.js';
+import {placeSceneWindow,sceneTargets} from './official-place-scenes.js';
+import {japanEventDefaults} from './official-event-conditions.js';
 import { packSha256 } from './region-pack-resources.js';
 import {bundledEventTargets} from './flattened-event-migration.js';
 import {flattenEventPublication,officialFragmentFields} from './official-material-publication.js';
-import { validateComponentFile, samePublicationContent } from './portable-components.js';
+import { validateComponentFile, samePublicationContent, remapKeywordSliceIds } from './portable-components.js';
 import { MATERIAL_REGIONS } from './material-catalog.js';
 import { withFileWriteLock } from './file-write-lock.js';
 import { cleanMaterialFragment } from './material-leaf-import.js';
 import { compactSourceId, compactWorkSourceIds, verifySharedIds } from './material-identifiers.js';
-import {workAddress,lineageOf,canonicalSpatialCategory,selectLineages,editionIdentity,publicationPlan,resolvePublicationTargets} from './material-sources.js';
-import {recordEditionNumbers,materialNumber,materialReference} from './material-numbers.js';
+import {workAddress,lineageOf,canonicalSpatialCategory,selectLineages,editionIdentity,publicationPlan,resolvePublicationTargets,
+  upgradeSpatialPublication,upgradeSpatialReceipts,mapVenueReferences} from './material-sources.js';
+import {recordEditionNumbers,materialNumber,materialReference,publishedAddress} from './material-numbers.js';
 import {isEnvironmentLayer,isStandingBody} from './environment-standing-body.js';
 import {spatialMaterialFormat, spatialMaterialRelease} from './spatial-material-source.js';
-import {realmOfWork,resolveWorldCalendar} from './world-calendar.js';
+import {resolveWorldCalendar} from './world-calendar.js';
+import {personalScopeNumber,workRealm,workCalendarSpec,workRealmRule,scopeNumbers,rememberScopeNumbers} from './scope-numbers.js';
 
 const digest = text => packSha256(new TextEncoder().encode(text));
 const same = samePublicationContent;
@@ -23,6 +26,15 @@ function publicationFragment(row) {
   return {...row,bodyRef};
 }
 const publicationHeader = release => ({...release,fragments:release.fragments.map(publicationFragment)});
+// 收据留作品内的短号，采用时才投影为实际进入本板块的切片号。
+function compactPublication(source) {
+  const result=compactWorkSourceIds(source);
+  const compact=row=>row.keywordSliceIds
+    ? {...row,keywordSliceIds:remapKeywordSliceIds(row.keywordSliceIds,id=>compactSourceId(id,'fragment'))} : row;
+  result.categories=result.categories.map(compact);
+  result.fragments=result.fragments.map(compact);
+  return result;
+}
 const empty = () => ({ version: 2, works: [] });
 const sourceKey = row => JSON.stringify([row.authorId, row.workId]);
 const workVersion = (work, version) => work.versions.find(item => item.version === version);
@@ -45,20 +57,44 @@ function registeredCategories(version,edition,included) {
 }
 function mergeLeafBatch(previous, next) {
   if (!previous) return next;
-  const selected = new Set(next.fragments.map(f => f.categoryId));
+  const batches=new Map();
+  for(const row of next.fragments){
+    if(!batches.has(row.categoryId))batches.set(row.categoryId,[]);
+    batches.get(row.categoryId).push(row);
+  }
   const incoming = new Map(next.fragments.map(f => [f.id,f]));
   for (const old of previous.fragments) {
     if (incoming.has(old.id) && incoming.get(old.id).categoryId !== old.categoryId) throw new Error('正文段号已属于另一个词条：' + old.id);
   }
   const merge = (oldRows, newRows, key = r => r.id) => [...new Map([...(oldRows || []), ...(newRows || [])].map(r => [key(r),r])).values()];
-  const fragments = merge(previous.fragments, next.fragments).filter(f => !selected.has(f.categoryId) || incoming.has(f.id));
+  // LJ-PILOT-RECEIPT-ORDER · 同一词条按新稿整组放回，未收的词条保持原顺序。
+  const fragments=[];
+  for(const old of previous.fragments) {
+    const batch=batches.get(old.categoryId);
+    if(!batch)fragments.push(old);
+    else if(batch.length){ fragments.push(...batch); batches.set(old.categoryId,[]); }
+  }
+  for(const batch of batches.values())fragments.push(...batch);
   return { ...previous, ...next, categories:merge(previous.categories,next.categories), fragments,
     ...(previous.regions || next.regions ? {regions:merge(previous.regions,next.regions)} : {}),
     bindings:merge(previous.bindings,next.bindings,b => JSON.stringify([b.entityId,b.categoryId])) };
 }
 
 // LJ-SHARED-MATERIALS: local receipts hold body references and selections for this board.
-export function createSharedMaterials({ mapId, transportFor, bundledRelease, otherBundledReleases = [], freeMaterialWorkKeys = [], includeMetro=mapId==='japan' }) {
+
+// 只有本机收叶稿时选定的对应关系能回到个人组合。作品自身的同号对象仍归该作品。
+function leafScopeLinks(data,file) {
+  const book=data.materialLibrary?.numberBook;
+  const links=Object.create(null);
+  for(const id of new Set(['@any',...(file.regions || []).map(row=>row.id)])){
+    const local=resolveWorldCalendar(data,id==='@any'?undefined:id);
+    if(local.missingCalendar)throw Error('原历法未匹配，请先核对 '+id+'。');
+    const origin=book?.['origin/'+id],calendarOrigin=book?.['origin/'+personalScopeNumber(local.realmId)];
+    links[id]={...(origin && {origin}),...(calendarOrigin && {calendarOrigin}),realmId:local.realmId};
+  }
+  return links;
+}
+export function createSharedMaterials({ mapId, transportFor, readScopeBook, bundledRelease, otherBundledReleases = [], freeMaterialWorkKeys = [], includeMetro=mapId==='japan' }) {
   const catalogName = 'living-japan-material-receipts-' + mapId + '.json';
   const catalog = transportFor(catalogName);
   const bodyFile = hash => transportFor('living-japan-material-body-' + hash + '.json');
@@ -147,6 +183,12 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
       const result = validateComponentFile(file);
       if (!result.valid) throw new Error(result.errors.map(e => e.path + ' ' + e.message).join('\n'));
     }
+    if (!compiled) file=upgradeSpatialPublication(file);
+    if(!bundled){
+      if(file.realmId && file.worldCalendar)workCalendarSpec(file,file.worldCalendar,file.realmId);
+      for(const {realmOverride:rule} of file.regions || [])
+        if(rule?.realmId && rule.worldCalendar)workCalendarSpec(file,rule.worldCalendar,rule.realmId);
+    }
     const { fragments, precompiled, ...meta } = file;
     const bodies = new Map(), rows = [];
     for (const {body, bodyRef: supplied, ...fragment} of fragments) {
@@ -154,7 +196,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
       rows.push({ ...(previousOfficial ? officialFragmentFields(fragment) : fragment), bodyRef });
       bodies.set(bodyRef.hash, body);
     }
-    return { header: compactWorkSourceIds({ ...meta, ...(spatialLayer ? {spatialLayer} : {}), fragments:rows }), bodies };
+    return { header: compactPublication({ ...meta, ...(spatialLayer ? {spatialLayer} : {}), fragments:rows }), bodies };
   }
 
   function prepareBundle() {
@@ -191,6 +233,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
   function validateIndex(saved) {
     if (saved != null && (![1,2].includes(saved.version) || !Array.isArray(saved.works))) throw new Error('词条收稿目录无法读取');
     const current=saved ?? empty();
+    if (saved) upgradeSpatialReceipts(current,mapId);
     if (!current.numberBook && current.version===2) recordEditionNumbers(current,worksFor(current),identity);
     return current;
   }
@@ -228,7 +271,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
           }
           fragments.push({...fragment,bodyRef:{hash:newHash,hasText:Boolean(text.trim()),charCount:proseLength(text)}});
         }
-        work.versions[position] = await compactWorkSourceIds({...version,fragments});
+        work.versions[position] = compactPublication({...version,fragments});
       }
     }
     verifySharedIds(saved.works);
@@ -259,7 +302,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
     queue = job.catch(() => {});
     return job;
   }
-  async function receive(file, { incremental = false } = {}) {
+  async function receive(file, { incremental = false, localData } = {}) {
     const prepared = await prepareRelease(file);
     return withFileWriteLock('living-japan-shared-material-bodies', () => edit(async next => {
       const effective = worksFor(next).find(row => sourceKey(row) === sourceKey(file));
@@ -272,9 +315,20 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
       resolvePublicationTargets(work,header,next.numberBook);
       identity(work,header);
       const knownHashes = new Set(next.works.flatMap(w => w.versions.flatMap(v => v.fragments.map(f => f.bodyRef.hash))));
+      if(localData){
+        const prior=incremental && previousVersion(work,file.version);
+        (work.leafScopes ||= {})[file.version]={...work.leafScopes?.[prior?.version],...leafScopeLinks(localData,file)};
+      }
       work.versions.push(header);
       verifySharedIds(worksFor(next));
       recordEditionNumbers(next,worksFor(next),identity);
+      const presets=new Set();
+      if(!localData && header.worldCalendar)presets.add(workRealm(header,header.realmId || header.worldCalendar.realmId));
+      for(const region of localData?[]:header.regions || []){
+        const rule=workRealmRule(header,region.realmOverride);
+        if(typeof rule?.worldCalendar==='object')presets.add(rule.realmId);
+      }
+      rememberScopeNumbers(next,scopeNumbers('CL_P',presets,false,next.numberBook));
       for (const [hash, body] of prepared.bodies) {
         if (knownHashes.has(hash)) continue;
         await writeBody(hash,body);
@@ -287,9 +341,20 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
     const current = new Map((old?.fragments || []).map(f => [f.id, f]));
     const latest = new Map(release.fragments.map(f => [f.id, f]));
     const removed=[...current.keys()].filter(k=>!latest.has(k));
+    function positions(rows,other){
+      const size=new Map(),order=new Map();
+      for(const f of rows.values()){
+        if(!other.has(f.id) || f.ownBody || f.standingBody || f.environmentRole==='base')continue;
+        const owner=f.subjectId || f.categoryId;
+        order.set(f.id,size.get(owner) || 0);
+        size.set(owner,order.get(f.id)+1);
+      }
+      return order;
+    }
+    const prior=positions(current,latest), next=positions(latest,current);
     return { added: [...latest.keys()].filter(k => !current.has(k)),removed,
       withdrawn:removed.map(id=>receiptFragment(identity(work,old),current.get(id))),
-      updated: [...latest].filter(([k,v]) => current.has(k) && !same(publicationFragment(v),publicationFragment(current.get(k)))).map(([k]) => k) };
+      updated: [...latest].filter(([k,v]) => current.has(k) && (prior.get(k)!==next.get(k) || !same(publicationFragment(v),publicationFragment(current.get(k))))).map(([k]) => k) };
   }
   function receiptFragment(edition,f) {
     const piece=edition.pieces.get(f.id),{layer}=piece;
@@ -298,19 +363,18 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
     // Some published events now supply one or more venue slices. List their actual destinations.
     const destinations=[];
     if (layer==='EV' && edition.bundled && edition.authorId==='living-japan' && edition.workId==='jp-events-1005') {
-      const article={id:piece.id,officialEventArticle:true,officialEventSourceId:f.id};
-      for (const id of sceneTargets(article)) {
-        const layer=id.slice(0,2).toUpperCase();
-        destinations.push({termNumber:materialNumber(index,{layer,id},'C'),
-          shortNumber:materialNumber(index,{layer,id:placeSliceId(article,id)},'S')});
+      for (const {categoryId,shortNumber} of f.placeScene?.destinations || []) {
+        destinations.push({termNumber:categoryId,shortNumber});
       }
     }
+    const timing=destinations.length ? placeSceneWindow(f.placeScene) : f;
     return {id:f.id,categoryId:f.categoryId,runtimeId:piece.id,termId:piece.targetId,materialSource:piece.materialSource,
       termReference:materialReference(index.numberBook,destinations[0]?.termNumber || termNumber),
       sliceReference:materialReference(index.numberBook,destinations[0]?.shortNumber || sliceNumber),
       layer,termNumber:destinations[0]?.termNumber || termNumber,shortNumber:destinations[0]?.shortNumber || sliceNumber || termNumber,
       ...(destinations.length && {destinations}),supplement:piece.supplement,
-      title:f.title,path:f.sourcePath,regionId:f.regionId,conditions:f.conditions,calendar:f.calendar,pending:Boolean(f.pendingCondition)};
+      title:f.title,path:f.sourcePath,regionId:f.regionId,conditions:timing.conditions,
+      calendar:timing.calendar,pending:Boolean(f.pendingCondition)};
   }
   function list() {
     const plan=planFor(index);
@@ -341,7 +405,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
     const work = worksFor(index).find(row => row.authorId === authorId && row.workId === workId);
     if (!work) return [];
     const previous = previousVersion(work, version);
-    return (previous?.fragments || []).map(f => ({id:f.id,categoryId:f.categoryId,title:f.title,sourcePath:f.sourcePath,bodyHash:f.bodyRef.hash}));
+    return (previous?.fragments || []).map(f => ({id:f.id,categoryId:f.categoryId,sourcePath:f.sourcePath}));
   }
   async function readEdition(key, version) {
     await queue;
@@ -396,24 +460,45 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
     const plan=planFor(source);
     const library = { categories:{}, regions:{}, fragments:{}, places:{}, bindings:{}, ...(source.numberBook && {numberBook:source.numberBook}) };
     const regionIds = new Set(availableRegions.map(r => r.id));
+    const book=readScopeBook?.() || {};
+    const links=new Map(source.works.filter(w=>w.leafScopes).map(w=>[w.key,w.leafScopes]));
+    function regionForEdition(edition,id) {
+      if(id==='@any')return id;
+      const link=links.get(edition.key)?.[edition.version]?.[id];
+      if(regionIds.has(id) && (!personalScopeNumber(id) ||
+        link?.origin && link.origin===book['origin/'+id]))return id;
+      return edition.region(id);
+    }
     for (const work of worksFor(source)) {
-      const v = workVersion(work, work.active);
-      if (!v) continue;
+      const version = workVersion(work, work.active);
+      if (!version) continue;
       const edition=plan.editions.get(work.key), included=plan.included(edition);
       const bundledSource = edition.bundled;
-      const officialEvent = bundledRelease && sourceKey(work) === sourceKey(bundledRelease) && v.version === bundledRelease.version;
+      const officialEvent = bundledRelease && sourceKey(work) === sourceKey(bundledRelease) && version.version === bundledRelease.version;
+      const japanEvents=officialEvent && work.authorId==='living-japan' && work.workId==='jp-events-1005' && version.version===1;
+      const v=japanEvents?japanEventDefaults(version):version;
       const origin = semanticWorks.has(sourceKey(work)) ? {semanticWorkKey:sourceKey(work)} : {};
-      const realmId = v.realmId || (v.worldCalendar && realmOfWork(v));
-      if (v.worldCalendar) (library.calendarByRealm ||= Object.create(null))[realmId] = v.worldCalendar;
+      const local=links.get(edition.key)?.[edition.version];
+      const calendar=local?null:workCalendarSpec(v,v.worldCalendar,v.realmId || v.worldCalendar?.realmId);
+      const realmId=calendar?.realmId || (!local && v.realmId && workRealm(v,v.realmId));
+      if(calendar && realmId)(library.calendarByRealm ||= Object.create(null))[realmId]=calendar;
       const idFor = edition.category;
-      const regionFor = id => id === '@any' || regionIds.has(id) ? id : edition.region(id);
-      for (const r of v.regions || []) if (!regionIds.has(r.id) || r.realmOverride) {
+      const regionFor=id=>regionForEdition(edition,id);
+      for(const r of v.regions || [])if(regionFor(r.id)!==r.id || !local && r.realmOverride){
         const id = regionFor(r.id);
-        library.regions[id] = { ...r, id, parentId: r.parentId ? regionFor(r.parentId) : null };
+        const {realmOverride,...area}=r;
+        library.regions[id] = { ...area, id, parentId: r.parentId ? regionFor(r.parentId) : null,
+          ...(!local && realmOverride && {realmOverride:workRealmRule(v,realmOverride)}) };
       }
       const regionRealms = new Map();
-      if (v.regions?.some(r => r.realmOverride)) {
-        const scope = {worldCalendar:v.worldCalendar,worldCalendarContext:{board:{realmId:realmId || 'gregorian'}},materialLibrary:{regions:library.regions}};
+      if(local){
+        for(const [area,link] of Object.entries(local)){
+          const number=personalScopeNumber(link.realmId);
+          const matches=!number || link.calendarOrigin && book['origin/'+number]===link.calendarOrigin;
+          regionRealms.set(regionFor(area),matches ? link.realmId : workRealm(v,link.realmId));
+        }
+      }else if (v.regions?.some(r => r.realmOverride)) {
+        const scope = {worldCalendar:calendar,worldCalendarContext:{board:{realmId:realmId || 'gregorian'}},materialLibrary:library};
         for (const r of v.regions) {
           const id = regionFor(r.id), local = resolveWorldCalendar(scope,id);
           regionRealms.set(id,local.realmId);
@@ -426,42 +511,48 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
         return localVenueTypes.has(sourceId) ? idFor(sourceId) : id;
       }
       const categories=registeredCategories(v,edition,included);
+      const sliceOwners=new Map();
+      if (categories.some(c=>c.keywordSliceIds) || v.fragments.some(f=>f.keywordSliceIds)) {
+        for (const f of v.fragments) {
+          const piece=edition.pieces.get(f.id);
+          if (piece.layer==='TN' && included.has(piece.id)) sliceOwners.set(f.id,{category:f.categoryId,id:piece.id});
+        }
+      }
+      function keywordSlices(row,categoryId) {
+        return remapKeywordSliceIds(row.keywordSliceIds,id=>{
+          const piece=sliceOwners.get(id);
+          return piece?.category===categoryId ? piece.id : null;
+        });
+      }
       for (const c of categories) {
         const id = idFor(c.id);
         if (!plan.allows(edition,id) || library.categories[id] && !edition.targets.has(id)) continue;
         const wakeModes = c.regionWakeModes && Object.fromEntries(Object.entries(c.regionWakeModes).map(([region, mode])=>[regionFor(region),mode]));
-        library.categories[id] = { ...(realmId && {realmId}), ...c, ...(c.authorRegionId && {authorRegionId:regionFor(c.authorRegionId)}), ...(wakeModes && {regionWakeModes:wakeModes}), ...origin, id,
+        library.categories[id] = { ...c, ...(c.realmId ? {realmId:workRealm(v,c.realmId)} : realmId && {realmId}), ...(c.authorRegionId && {authorRegionId:regionFor(c.authorRegionId)}), ...(wakeModes && {regionWakeModes:wakeModes}), ...origin, id,
+          ...(c.keywordSliceIds && {keywordSliceIds:keywordSlices(c,c.id)}),
           materialSource:edition.source(c),materialTargetId:id,canOwnBody:edition.spatial(c.id), parentId:c.parentId ? idFor(c.parentId) : null };
-      }
-      // LJ-R63-ARTICLE: only the original, named leaf manuscripts from this edition.
-      const articles=new Map();
-      if (officialEvent && work.authorId==='living-japan' && work.workId==='jp-events-1005' && v.version===1) {
-        for (const f of v.fragments) if (f.subjectId) articles.set(f.subjectId,articles.has(f.subjectId) ? null : f.id);
       }
       for (const f of v.fragments) {
         const {id,targetId,materialSource,supplement}=edition.pieces.get(f.id);
         if (!included.has(id)) continue;
         const target=plan.targetFor(targetId);
         const { bodyRef, ...fragment } = f;
-        if (articles.get(f.subjectId)===f.id && f.subjectName===f.title && f.activationKeywords?.length &&
-            !f.environmentRole && !f.sliceLabel && !f.pendingCondition && !f.eventPreview?.leadOnly) fragment.officialEventArticle=true;
-        if (fragment.typeId) fragment.typeId = venueTypeFor(fragment.typeId);
+        if (fragment.realmId)fragment.realmId=workRealm(v,fragment.realmId);
+        if (fragment.placeScene && !(japanEvents && bundledSource)) delete fragment.placeScene;
+        if (f.keywordSliceIds) fragment.keywordSliceIds=keywordSlices(f,f.categoryId);
+        mapVenueReferences(fragment,venueTypeFor);
         if (fragment.subjectId) fragment.subjectId = targetId;
-        if (fragment.venueTypeIds) fragment.venueTypeIds=fragment.venueTypeIds.map(venueTypeFor);
-        for (const key of ['venueTypeIds','defaultVenueTypeIds']) {
-          if (fragment.eventPreview?.[key]) fragment.eventPreview={...fragment.eventPreview,[key]:fragment.eventPreview[key].map(venueTypeFor)};
-        }
         const bundledBody = bundledBodies.get(bodyRef.hash);
         const sharedBodyRef = bundledBody === undefined || bodyRef.charCount!==undefined ? bodyRef : { ...bodyRef, charCount:proseLength(bundledBody) };
         let regionId=regionFor(fragment.regionId);
         if (supplement && isEnvironmentLayer(target.layer)) {
           const primary=plan.editions.get(target.key), main=primary.samples.get(targetId);
-          regionId=main.regionId==='@any' || regionIds.has(main.regionId)?main.regionId:primary.region(main.regionId);
+          regionId=regionForEdition(primary,main.regionId);
           fragment.environmentRole='slice';
           if (main.subjectId) fragment.subjectId=targetId;
           else delete fragment.subjectId;
           fragment.subjectName=main.subjectName;
-          for (const field of ['activationKeywords','subjectConditions','subjectCalendar','dateTrigger','eventPreview','venueTypeIds','transitionMinutes']) {
+          for (const field of ['activationKeywords','keywordGate','inheritRegion','subjectConditions','subjectCalendar','dateTrigger','eventPreview','venueTypeIds','transitionMinutes','eventLeadDays']) {
             if (fragment.eventPreview?.localScope && ['eventPreview','venueTypeIds'].includes(field)) continue;
             if (Object.hasOwn(main,field)) fragment[field]=main[field];
             else delete fragment[field];
@@ -473,7 +564,14 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
         library.fragments[id] = { ...(categoryRealm && {realmId:categoryRealm}), ...fragment, ...(standing && {standingBody:true}), ...origin, bundledSource, ...(officialEvent ? { officialJapanEvent: true, officialEventSourceId:f.id } : {}),
           id,categoryId:target.categoryId,regionId,sharedBodyRef,materialSource,materialTargetId:targetId };
         const article=library.fragments[id];
-        for (const type of sceneTargets(article)) sceneSources.set(placeSliceId(article,type),id);
+        if(japanEvents && article.subjectId && (article.subjectConditions || article.subjectCalendar)){
+          const owner=library.categories[article.categoryId];
+          (owner.subjectPresets ||= {})[article.subjectId]={
+            ...(article.subjectConditions && {subjectConditions:article.subjectConditions}),
+            ...(article.subjectCalendar && {subjectCalendar:article.subjectCalendar}),
+          };
+        }
+        for (const {shortNumber} of sceneTargets(article)) sceneSources.set(publishedAddress(shortNumber),id);
       }
       for (const b of v.bindings || []) {
         const categoryId=edition.binding(b.categoryId);

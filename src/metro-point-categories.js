@@ -47,6 +47,7 @@ export function metroPointCategoryIds(target) {
   }
   const direct = resolveCanonicalTypeId(target?.typeId || target?.materialTypeId);
   if (direct && byId.has(direct)) return [direct];
+  if (target?.kind === 'station' || target?.officialRail) return ['IN_C000345'];
   return [];
 }
 

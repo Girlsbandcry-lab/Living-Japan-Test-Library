@@ -39,7 +39,7 @@ function expansionDecisions(expansion,groupLabels,adminNodes,blockedPlaces) {
     }
     if (why==='zero_limit') reasons.push('本层数量上限为 0');
     if (why==='quota_exhausted') reasons.push('本层或该分类的可用名额已用完');
-    if (info.categoryQuotaFiltered && (info.outputIds?.length || 0) < (info.limit || 0)) reasons.push('单类场景名额筛除 '+info.categoryQuotaFiltered+' 处');
+    if (info.categoryQuotaFiltered && (info.outputIds?.length || 0) < (info.limit || 0)) reasons.push('分类名额筛除 '+info.categoryQuotaFiltered+' 处');
     if (info.filteredByIntroducedOnly) reasons.push('「只列有介绍或已收藏」筛除 '+info.filteredByIntroducedOnly+' 处');
     if (info.adultFiltered) {
       const adultMode = expansion?.adultPlacesMode;
@@ -243,11 +243,11 @@ export function diagnosticEntries(record, {data = {}, packageById, placeById} = 
     const path = (kind === 'place' || kind === 'exclusive' ? point?.controlGroupIds : null) ||
       ev.controlGroupIds || detail.controlGroupIds || item.controlGroupIds || [];
     const edition=d.proseEditions?.[id];
-    let name = detail.displayName || exclusive?.title || ev.title || edition?.name || item.displayName || fragment?.title || placeName(placeId) || id;
-    if (kind==='material' && (edition?.subjectName || name==='依条件显示')) {
+    let name = edition?.sliceName || detail.displayName || exclusive?.title || ev.title || edition?.name || item.displayName || fragment?.title || placeName(placeId) || id;
+    if (kind==='material' && !edition?.sliceName && (edition?.subjectName || name==='依条件显示')) {
       const c=edition?.rule?.conditions || selection?.tnRule?.conditions;
       const period=c?.startTime && c.endTime && c.startTime+'–'+c.endTime;
-      name=[edition?.subjectName,ev.sceneTrigger || period || '条件切片'].filter(Boolean).join(' · ');
+      name=[edition?.subjectName,ev.sceneTrigger || period || edition?.numbers?.find(n=>n.includes('_S')) || '条件切片'].filter(Boolean).join(' · ');
     }
     const row = {id,name,kind,layer,status,placeId,path,rawBlocker,custom:Boolean(detail.customText),isMaterial:kind==='material',
       ...(layer==='TN' && status==='injected' && kind==='material' && !ev.attached && {conditions:selection?.tnRule?.conditions || {}}),

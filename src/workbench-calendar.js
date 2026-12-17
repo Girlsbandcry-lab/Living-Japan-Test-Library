@@ -1,4 +1,5 @@
 import {boardContainerLevel} from './board-region-containers.js';
+import {weatherCalendar} from './gregorian-preset.js';
 import {boardCalendarContext, resolveWorldCalendar} from './world-calendar.js';
 import {readPackAttributes} from './work-pack-attributes.js';
 import {workbenchMapId} from './workbench-spatial-categories.js';
@@ -33,6 +34,10 @@ export function workbenchCalendarData(draft,referenceData) {
   const worldCalendarContext=boardCalendarContext({id:boardId,...attributes,places});
   return {boardId,realmScopeId:'@work:'+draft.authorId+'/'+draft.workId,worldCalendarContext,
     canonicalPlaceContexts:{rows:Object.fromEntries(byId)},workCalendarBase:attributes.calendarBase,materialLibrary:{regions}};
+}
+
+export function workbenchConditionSpec(draft,focusId,referenceData){
+  return weatherCalendar(workbenchCalendarContext(draft,focusId,referenceData));
 }
 
 export function workbenchCalendarContext(draft,focusId,referenceData) {

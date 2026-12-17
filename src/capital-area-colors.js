@@ -1,4 +1,4 @@
-import { resolveCanonicalTypeId } from './place-taxonomy-v3.js';
+import { resolveCanonicalTypeId, canonicalPlaceTypePath } from './place-taxonomy-v3.js';
 
 // LJ-R25-AREA-INK: the capital pack's generic living belts retain their geographic taxonomy.
 // Map ink only, reviewed against the original map types and the 129 official authored area summaries.
@@ -29,9 +29,9 @@ const authoredAreas = {
 };
 const inkById = new Map(Object.entries(authoredAreas).flatMap(([ink, ids]) => ids.map(id => [id, ink])));
 const familyInks = {
-  'commercial-street': 'market', 'nightlife-alley': 'nightlife', 'center-work': 'urban',
-  'residential-district': 'urban', 'historic-sando': 'historic', 'parks-gardens': 'nature',
-  'waterfront-coast': 'nature', 'mountains-rural': 'nature', 'streets-bridges': 'neutral',
+  'EX_C000010': 'market', 'EX_C000024': 'nightlife', 'EX_C000036': 'urban',
+  'EX_C000049': 'urban', 'EX_C000063': 'historic', 'EX_C000085': 'nature',
+  'EX_C000121': 'nature', 'EX_C000140': 'nature', 'EX_C000105': 'neutral',
 };
 const tones = {
   day: { nature: '#35684c', market: '#9a4e1c', nightlife: '#9e354a', urban: '#3e5673', historic: '#7a4b3a', neutral: '#665e57' },
@@ -40,14 +40,15 @@ const tones = {
 
 export function capitalGeographicColor(area, theme, livingArea = false) {
   const raw = area.typeId || area.materialTypeId || area.classificationId || area.typePathIds?.at(-1);
-  const id = resolveCanonicalTypeId(raw) || (typeof raw === 'string' && raw.startsWith('ex.living-belt.') ? raw : null);
-  if (!livingArea && !id?.startsWith('ex.')) return null;
+  const id = resolveCanonicalTypeId(raw), family = area.typePathIds?.find(key => key !== 'layer:EX' && key !== 'layer:IN');
+  const root = canonicalPlaceTypePath(id)[0] || canonicalPlaceTypePath(family)[0];
+  if (!livingArea && !root?.startsWith('EX_C')) return null;
   let ink;
   // LJ-R27-AREA-TYPE: authored belts keep their own ink even when an underlying type looks natural.
-  if (livingArea || id?.startsWith('ex.living-belt.')) {
-    ink = inkById.get(area.id) || (id === 'ex.living-belt.small-belt.enclave-belt' ? 'urban' : 'neutral');
-  } else if (id === 'ex.center-work.port-industrial-zone.fishing-port-town') ink = 'historic';
-  else if (id?.startsWith('ex.')) ink = familyInks[id.split('.')[1]];
+  if (livingArea || root === 'EX_C000001') {
+    ink = inkById.get(area.id) || (id === 'EX_C000009' ? 'urban' : 'neutral');
+  } else if (id === 'EX_C000048') ink = 'historic';
+  else ink = familyInks[root];
   return tones[theme === 'night' ? 'night' : 'day'][ink || 'neutral'];
 }
 

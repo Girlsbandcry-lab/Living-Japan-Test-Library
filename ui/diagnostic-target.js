@@ -1,12 +1,15 @@
 import { jumpLabel } from './jump-label.js';
+import {parseMaterialNumberQuery as shortNumber} from '../src/material-numbers.js';
 import {esc} from './dom.js';
 import {buildMaterialsModel} from './materials.js';
 import {cardConditions, eventVenueGroups, materialBodyName} from './material-overview.js';
 import {describeDate,fragmentConditionText} from './environment-condition-editor.js';
 import {calendarShift} from '../src/material-calendar-axis.js';
 import {fitsLocalCalendar} from '../src/world-calendar.js';
-import {isManualSlice, materialCalendarFor, MATERIAL_ANY_REGION_ID} from '../src/material-library.js';
-import {limitLabels} from './material-editor-settings.js';
+import {isManualSlice, materialCalendarFor, MATERIAL_ANY_REGION_ID, regionPath} from '../src/material-library.js';
+import {tnActivationWords,tnNeedsKeyword} from '../src/tn-auto-regional.js';
+import {regionalWakePath} from '../src/region-groups.js';
+import {limitLabels,typeNames} from './material-editor-settings.js';
 import {trialTransitionMinutes} from './material-trial-conditions.js';
 import {sliceShortName} from './material-labels.js';
 import {administrativePlaceReasons,ambiguousAreaMessage,diagnosticWording} from './diagnostic-reasons.js';
@@ -15,13 +18,12 @@ import {interfaceMode} from '../src/ui-preferences.js';
 import {normalizeSearchText} from '../src/search-text.js';
 import {surfaceNameOf} from '../src/place-surface-names.js';
 import {playerAdultVisibility} from '../src/player-adult-visibility.js';
-import {exclusiveEntryConditionText,mergePlaceExclusiveMaps} from '../src/place-exclusive-entries.js';
+import {exclusiveCalendarSpec,exclusiveEntryConditionText,mergePlaceExclusiveMaps} from '../src/place-exclusive-entries.js';
 import {environmentBindingId} from '../src/material-subject-targets.js';
 import {requiresEventVenue} from '../src/event-venues.js';
 
 // LJ-R68-DIAGNOSTIC-TARGET: query the selected record. Never put the target into the story.
 const scope='diagnostic-target';
-const shortNumber=query=>query.trim().toUpperCase().match(/^#?((?:TN|EV|IN|EX)_[DTCS]\d{6})$/)?.[1];
 const unique=values=>[...new Set(values.filter(Boolean))];
 const label=(status,actual)=>({injected:actual?'已展开':'会带出',closed:'被关闭',empty:'没写正文'})[status];
 const unknown='这份记录没有保留具体原因。';
@@ -36,7 +38,7 @@ function fragmentsOf(model,node){
 }
 function sliceName(node,entry,f,model,data){
   if (f.ownBody || f.id===node.environmentSubject?.base?.id) return materialBodyName(node.layer,Boolean(node.children.length));
-  return sliceShortName(entry.name,f) || cardConditions(model.library,f,data).join(' · ') || entry.name;
+  return sliceShortName(entry.name,f) || cardConditions(model.library,f,data).join(' · ') || entry.shortNumber;
 }
 function pieceTarget(subject,part,model,data){
   return {...subject,number:part.entry.shortNumber,slice:part.entry.packageId,
@@ -44,7 +46,13 @@ function pieceTarget(subject,part,model,data){
 }
 function subjectTarget(node,model){
   const path=model.path(node).slice(0,-1).map(n=>n.name).join(' › ');
-  return {node,parts:fragmentsOf(model,node),name:node.name,path,number:node.shortNumber};
+  return {node,library:model.library,parts:fragmentsOf(model,node),name:node.name,path,number:node.shortNumber};
+}
+// LJ-PILOT-WORD-PROBE · 检索、单片说明和当前预览共用本片有效词。
+function partWords(category,f){
+  if(category?.layer==='TN')return tnActivationWords(category,f);
+  if(category?.layer==='EV')return f.activationKeywords ?? category.activationKeywords ?? [];
+  return f.activationKeywords || [];
 }
 function materialTargets(model,data,query){
   const result=[],number=shortNumber(query),needle=normalizeSearchText(query);
@@ -55,7 +63,7 @@ function materialTargets(model,data,query){
     if(!number || number===node.shortNumber)result.push(subject);
     for(const {entry,fragment:f} of parts) {
       if(entry===node || f.id===node.environmentSubject?.base?.id)continue;
-      if(number ? number!==entry.shortNumber : ![entry.name,f.sliceLabel,f.title,...(f.activationKeywords || [])].some(t=>t && normalizeSearchText(t).includes(needle)))continue;
+      if(number ? number!==entry.shortNumber : ![entry.name,...partWords(model.library.categories[f.categoryId],f)].some(t=>t && normalizeSearchText(t).includes(needle)))continue;
       result.push(pieceTarget(subject,{entry,fragment:f},model,data));
     }
   }
@@ -76,7 +84,7 @@ function recordReason(evidence,kind,actual,storyState){
     const {automatic,conflict,subject,conditions,conditionReason}=evidence.spatial;
     const route=automatic?'同类补充':'本处手挂';
     if(conflict)return route+' · '+conflict;
-    const mismatch=conditionReason?.endsWith('_mismatch') && !['region_mismatch','keyword_mismatch'].includes(conditionReason);
+    const mismatch=conditionReason==='weather_excluded' || conditionReason?.endsWith('_mismatch') && !['region_mismatch','keyword_mismatch'].includes(conditionReason);
     const owner=mismatch?(subject?'整条条件':'本片条件'):'';
     const reason=({calendar_mismatch:'日期或日照时段不符',period_mismatch:'时段不符',season_mismatch:'季节不符'})[conditionReason] ||
       recordReason({reason:conditionReason,conditionReason,conditions},kind,actual,storyState);
@@ -116,6 +124,32 @@ function placeReason(d,id,actual){
   if(match.activeAdministrativeContext)return '只定位到地区，没有定位到这里。';
   if(match.ambiguousAdministrativeContext)return ambiguousAreaMessage(match);
   return match.directPlaceIds?.length===0?'没有识别到具体地点。':unknown;
+}
+
+function missingConditionWord({node,library,parts:all,slice},parts,d){
+  const pipe=d.materialPipeline,cat=library?.categories[node.categoryId];
+  if(cat?.layer!=='TN' || !parts.length || !Array.isArray(pipe?.keywordMatches) || !Array.isArray(pipe.evaluated))return '';
+  const paths=(pipe.contexts || []).filter(c=>!c.attachedOnly).map(c=>c.regionIds ??
+    (library.regions[c.climateRegionId]?regionPath(library,c.climateRegionId).map(r=>r.id):[]));
+  if(!paths.length)paths.push([]);
+  if(!parts.every(({fragment:f})=>paths.every(ids=>tnNeedsKeyword(cat,f,regionalWakePath(library,f.regionId,ids)))))return '';
+  const hits=new Map(pipe.keywordMatches.filter(m=>m.layer==='TN').map(m=>[m.categoryId,m]));
+  function read({fragment:f}){
+    const id=f.subjectId || (f.activationKeywords?node.control.id:cat.id);
+    const hit=hits.get(id) || (!f.activationKeywords && hits.get(cat.id));
+    if(!hit)return;
+    const words=partWords(cat,f);
+    return (hit.natureKeywords || [hit.trigger]).find(word=>words.includes(word));
+  }
+  if(parts.some(read))return '';
+  if(slice && hits.size)for(const part of all){
+    const other=read(part);
+    if(other)return '读到「'+other+'」，这个词对应其他切片。';
+  }
+  if(!d.channels?.TN?.entries?.length)return '';
+  const piece=slice?'本片':'本条';
+  return parts.some(({fragment})=>partWords(cat,fragment).length)
+    ? '这次没有读到'+piece+'对应的激活词。' : piece+'还没有可用的激活词。';
 }
 
 export function diagnosticTargetReasons(target,record,recordKind,rows){
@@ -174,11 +208,15 @@ export function diagnosticTargetReasons(target,record,recordKind,rows){
   if(d.duplicatesRemoved?.some(row=>ids.has(row.packageId || row.id || row)))return [['未带出','相同正文已经展开。']];
   if(!actual && d.restoredStoryState?.realmId && parts.length && parts.every(p=>!fitsLocalCalendar(d.restoredStoryState,p.fragment,node)))
     return [['未带出','当前地点使用的历法与这篇资料不同。']];
+  if(recordKind==='preview'){
+    const missing=missingConditionWord(target,parts,d);
+    if(missing)return [['未带出',missing]];
+  }
   const scoped=parts.some(p=>isManualSlice(p.fragment));
   const paused=pipe.pausedBindings?.find(row=>parts.some(p=>row.targetId===p.fragment.id || row.targetId===environmentBindingId(p.fragment)));
   if(paused)add('来源暂停',paused.source==='automatic'?'本处自动补充已关闭。':'本处手动挂接已暂停。');
   if(!actual && pipe.contexts && ['EX','IN'].includes(node.layer)){
-    const local=pipe.contexts.find(c=>!c.attachedOnly && !c.climateOnly && !c.areaFallbackOnly);
+    const local=pipe.contexts.find(c=>!c.attachedOnly && !c.climateOnly);
     if(!local)add('未带出','没有定位到可使用该分类的具体地点。');
     else if(scoped && parts.length===1)add('仅手动挂接','本地点没有生效的单片挂接。');
     else if(local.hasAuthoredBody && local.materialTypeId===node.categoryId)add('自动补充','此处已有独立正文，通用资料需要手动挂接。');
@@ -191,8 +229,12 @@ export function diagnosticTargetReasons(target,record,recordKind,rows){
 
 function describe(target,model,data,state){
   if(!target.place && !target.parts?.length)return '';
-  if(target.place)return target.exclusive?line('专属条件',limitLabels(target.exclusive.conditions,null,state?.calendarSpec).join(' · ') || exclusiveEntryConditionText(target.exclusive,{calendarSpec:state?.calendarSpec}))+
-    line('场内触发词',target.exclusive.activationKeywords?.join('、')):'';
+  if(target.place){
+    if(!target.exclusive)return '';
+    const spec=exclusiveCalendarSpec(data,{...target.exclusive,placeId:target.place.id});
+    return line('专属条件',limitLabels(target.exclusive.conditions,null,spec).join(' · ') || exclusiveEntryConditionText(target.exclusive,{calendarSpec:spec}))+
+      line('场内触发词',target.exclusive.activationKeywords?.join('、'));
+  }
   const {node,parts,slice}=target;
   const selected=slice?parts.find(part=>part.entry.packageId===slice):parts.find(p=>p.entry===node || p.fragment.id===node.environmentSubject?.base?.id) || (parts.length===1?parts[0]:null);
   const items=selected?[selected]:parts;
@@ -210,11 +252,15 @@ function describe(target,model,data,state){
     const keepRegion=local.regionId && local.regionId!==MATERIAL_ANY_REGION_ID;
     extra.splice(keepRegion?1:0,extra.length,...limitLabels(local.conditions,local.calendar,spec));
   }
-  const words=unique(spatial?model.library.categories[node.categoryId]?.activationKeywords || []:items.flatMap(p=>p.fragment.activationKeywords || []));
+  const wordParts=slice?items:parts;
+  const keywords=gated=>unique(wordParts.flatMap(({fragment:f})=>
+    Boolean(f.keywordGate ?? category?.keywordGate)===gated?partWords(category,f):[]));
+  const words=spatial?line('独立激活词',unique(category?.activationKeywords || []).join('、')):
+    line('独立激活词',keywords(false).join('、'))+line('需满足前提的激活词',keywords(true).join('、'));
   const venues=eventVenueGroups(items.map(p=>p.fragment));
   const areas=venues.filter(rule=>!rule.names.length && !rule.anchors.length);
   const sites=items.some(p=>requiresEventVenue(p.fragment,node.layer)) && !areas.length ? venues.flatMap(rule=>rule.anchors.length?rule.anchors:rule.names):[];
-  const categories=unique(items.flatMap(p=>p.fragment.venueTypeIds || []).map(id=>model.library.categories[id]?.name));
+  const categories=typeNames(model.library,unique(items.flatMap(p=>p.fragment.venueTypeIds || [])));
   const calendar=selected?.fragment.calendar;
   let lead='';
   if(calendar?.leadDays && calendar.start?.day>0 && !calendar.additionalDates?.length && !calendar.japanSolarTerm){
@@ -225,7 +271,7 @@ function describe(target,model,data,state){
     line('场所分类',categories.join('、'))+line('整条条件',inherited.join(' · '))+
     line(slice?'本片条件':'适用条件',extra.join(' · '))+
     line('时段衔接',transition?transition+' 分钟':'')+line('节前预热',lead)+
-    line('独立激活词',words.join('、'))+
+    words+
     (spatial && selected && slice?line('场内触发词',selected.fragment.activationKeywords?.join('、')):'')+
     (spatial && selected && slice ? line('适用地点',isManualSlice(selected.fragment)?'仅手动挂接':'同类自动'):'')+
     (isManualSlice(selected?.fragment)?line('挂接备注',selected.fragment.scopeNote):'');

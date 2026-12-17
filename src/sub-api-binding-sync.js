@@ -10,7 +10,7 @@ export function watchSubApiBindings({ store, workshop, getContext, refreshSelect
   let validateProject;
   let disposed = false;
   let pending = Promise.resolve();
-  const report = error => console.error('[Living Japan] 副接口引用清理未完成', error);
+  const report = error => console.error('[活点地图] 副接口引用清理未完成', error);
 
   function synchronize(settings = {}) {
     if (disposed) return pending;

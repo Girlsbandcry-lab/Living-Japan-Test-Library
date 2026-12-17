@@ -32,10 +32,10 @@ export function createWorkflowData({ wrappers, layout = 'desktop', theme = 'day'
     return {id:DEMO_IDS[key],name,nameSurfaceVersion:1,searchAliases:[],fullNames:[name],aliases:[],type:type.label,typeId,typePathIds,kind:'content_object',sourceIds:[DEMO_IDS[key]],canonicalPlace:true,regionCode:'13',adminNodeId:DEMO_IDS.city,adminPath:administrativePath,adminNodes:clone(adminNodes),coordinates:{longitude,latitude},parentId,summary,related:isSpatialParent(parentId)?[{id:parentId,kind:'within'}]:[]};
   };
   const rows = [
-    point('hall','庭院会馆','in.entertainment.cinema-stage.concert-hall',139.7000,35.6900,DEMO_IDS.court,'庭院内的两层建筑，临街一侧有咖啡店。'),
-    point('cafe','木窗咖啡店','in.dining.cafe-sweets.boutique-cafe',139.7002,35.6901,DEMO_IDS.hall,'木窗旁设长桌，入口连着庭院。'),
-    point('court','林荫庭院','ex.parks-gardens.japanese-flower-garden.kaiyu-garden',139.7050,35.6920,DEMO_IDS.city,'石板小径穿过树荫，入口设长椅。'),
-    point('peer','石阶咖啡角','in.dining.cafe-sweets.boutique-cafe',139.7003,35.6902,DEMO_IDS.hall,'石阶旁的小咖啡馆，门前放着两张圆桌。'),
+    point('hall','庭院会馆','IN_C000247',139.7000,35.6900,DEMO_IDS.court,'庭院内的两层建筑，临街一侧有咖啡店。'),
+    point('cafe','木窗咖啡店','IN_C000060',139.7002,35.6901,DEMO_IDS.hall,'木窗旁设长桌，入口连着庭院。'),
+    point('court','林荫庭院','EX_C000093',139.7050,35.6920,DEMO_IDS.city,'石板小径穿过树荫，入口设长椅。'),
+    point('peer','石阶咖啡角','IN_C000060',139.7003,35.6902,DEMO_IDS.hall,'石阶旁的小咖啡馆，门前放着两张圆桌。'),
   ];
   rows[0].related.push({id:DEMO_IDS.cafe,kind:'contains'},{id:DEMO_IDS.peer,kind:'contains'});
   rows[2].related.push({id:DEMO_IDS.hall,kind:'contains'});

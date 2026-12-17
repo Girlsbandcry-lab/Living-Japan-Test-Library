@@ -54,10 +54,12 @@ export function promptTimeWindow(item, fragment) {
 export function promptItemTitle(item, library, { time = true } = {}) {
   const fragment = library?.fragments?.[item.materialFragmentId];
   if (item.promptHeading?.mode === 'none') return '';
+  // LJ-EXCLUSIVE-SHORT-NAME · 地点专属片只有作者填写的片名，不另拆备注。
+  if (item.placeExclusive) return String(item.displayName || '').trim();
   const category = library?.categories?.[fragment?.categoryId || item.categoryId];
   const title = item.promptHeading?.title || fragment?.displayTitle ||
     cleanMaterialDisplayTitle(item.displayName || fragment?.title, category?.name);
-  if (time && item.eventPreviewDate && !item.placeExclusive && (item.layer || category?.layer) === 'EV') {
+  if (time && item.eventPreviewDate && (item.layer || category?.layer) === 'EV') {
     return title + '（预告）';
   }
   return title;
@@ -76,15 +78,15 @@ export function eventVenueLabel(fragment,data) {
   return places.slice(0,2).join('、')+(places.length>2?'等':'');
 }
 
-export function promptEventBody(item,library,data) {
-  const body=flattenPromptProse(item.body);
+export function promptEventBody(item,library,data,prose=text=>text) {
+  const body=prose(flattenPromptProse(item.body));
   const fragment=library?.fragments?.[item.materialFragmentId];
   if(!fragment || item.placeExclusive || item.promptHeading?.mode==='none')return body;
   const preview=fragment.eventPreview || {}, plan=preview.planning;
   const conditions={months:plan?.months,weekdays:plan?.weekdays,startTime:preview.startTime,endTime:preview.endTime};
   const schedule=promptTimeWindow({...item,conditions},fragment);
   const date=schedule && plan?.floatingSession ? '约'+schedule : schedule;
-  const line=[date,eventVenueLabel(fragment,data)].filter(Boolean).join(' · ');
+  const line=[date && prose(date),eventVenueLabel(fragment,data)].filter(Boolean).join(' · ');
   return line ? line+'\n'+body : body;
 }
 
@@ -105,7 +107,7 @@ export function promptSection(title, blocks) {
   return content ? '## ' + title + '\n' + content : '';
 }
 
-export function fictionalStageSection(stages, visibleName) {
+export function fictionalStageSection(stages, visibleName, prose = text=>text) {
   const lines = [];
   for (const stage of stages || []) {
     const groups = [];
@@ -120,7 +122,7 @@ export function fictionalStageSection(stages, visibleName) {
       groups.push(area && venues.length ? area + '（' + venues.join('、') + '）' : area || venues.join('、'));
       if (groups.length === 6) break;
     }
-    if (groups.length) lines.push('《' + stage.title + '》 ' + groups.join('、'));
+    if (groups.length) lines.push('《' + prose(stage.title) + '》 ' + groups.join('、'));
   }
-  return lines.length ? '## 架空舞台\n' + lines.join('\n') : '';
+  return lines.length ? prose('## 架空舞台\n') + lines.join('\n') : '';
 }

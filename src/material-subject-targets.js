@@ -28,7 +28,10 @@ export function materialKeywordTargets(library) {
     const category = library.categories[fragment.categoryId];
     if (category?.layer !== 'TN' && category?.layer !== 'EV') continue;
     const id = environmentSubjectControlId(category,fragment);
-    if (!regional.has(id)) regional.set(id,{id,layer:category.layer,activationKeywords:fragment.activationKeywords});
+    if (!regional.has(id)) regional.set(id,{id,layer:category.layer,activationKeywords:[],
+      keywordGate:fragment.keywordGate ?? category.keywordGate});
+    const words=regional.get(id).activationKeywords;
+    for (const word of fragment.activationKeywords) if (!words.includes(word)) words.push(word);
   }
   return [...categories,...materialSubjectTargets(library).values(),...regional.values()];
 }
@@ -53,9 +56,10 @@ export function materialSubjectTargets(library) {
     if (owned) owners.set(f.categoryId,id);
     let target = subjects.get(id);
     if (!target) {
-      const name = spatialSlice ? f.sliceLabel || f.title : f.subjectName || f.title;
+      const name = spatialSlice ? f.sliceLabel ?? f.title : f.subjectName || f.title;
       const parentId=owned && !Object.hasOwn(f,'subjectParentId') ? category.parentId || null : subjectScopeParent(f);
       target = {id,layer,name,parentId,regionId:f.regionId,fragmentIds:[],activationKeywords:[],
+        ...(layer==='TN' && {keywordGate:f.keywordGate ?? category.keywordGate}),
         ...(spatialSlice && {spatialSlice:true}),
         ...(scopedSlice && {manualOnly:true,scopeNote:f.scopeNote || ''})};
       subjects.set(id,target);

@@ -1,4 +1,4 @@
-import {workbenchCalendarContext} from '../src/workbench-calendar.js';
+import {workbenchConditionSpec} from '../src/workbench-calendar.js';
 import {
   reserveWorkPlaceId, isOfficialPlaceNumber, isWorkPlaceId, reserveWorkExclusiveId,
 } from '../src/place-numbers.js';
@@ -524,7 +524,7 @@ export function createWorkbenchMap({
       state.sliceRawConds.set(exId, '19:00-23:30');
       node.exclusiveEntries.push({
         id: exId,
-        title: '新时段场景·后台备注',
+        title: '新时段场景',
         enabled: true,
         conditions: { startTime: '19:00', endTime: '23:30' },
         body: '在此填写满足条件时触发的环境细节正文。',
@@ -586,7 +586,7 @@ export function createWorkbenchMap({
           state.sliceRawConds.set(ex.id, inp.value);
           let parsed;
           try {
-            parsed=parseHumanConditionText(inp.value,workbenchCalendarContext(draft,node.id,bridge?.session?.engine?.data).calendarSpec);
+            parsed=parseHumanConditionText(inp.value,workbenchConditionSpec(draft,node.id,bridge?.session?.engine?.data));
             inp.setCustomValidity('');
           } catch(error) {inp.setCustomValidity(error.message);return;}
           ex.conditions = parsed.conditions;

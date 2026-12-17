@@ -118,6 +118,7 @@ function rekeyMaterialReferences(data,ids,existingLinks) {
   for (const rows of values(data.placeExclusiveEntries)) for (const row of rows) list(row,'supersededEventIds',piece);
   keys(settings,'packages',pkg);
   keys(settings,'groups',group);
+  keys(data.extensionUi,'mapPointVisibility');
   keys(settings,'peerPlaceQuotas');
   for (const scene of Object.keys(settings.peerSceneOverrides || {})) keys(settings.peerSceneOverrides,scene);
   for (const profile of settings.peerQuotaProfiles || []) keys(profile,'quotas');

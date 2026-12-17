@@ -1,10 +1,13 @@
 import { structuredSceneFields, placeScanText } from './structured-scene-fields.js';
-import { completePlaceNames } from './place-surface-names.js';
+import { completePlaceNames, matchesRegisteredAlias } from './place-surface-names.js';
+import { createAdministrativePlaceMatcher } from './place-admin-context.js';
 import { hasCalendarCycle, hasWorldCalendar, resolveWorldCalendar } from './world-calendar.js';
 import { dateCandidates, structuredDateCandidates } from './story-calendar-tokens.js';
 import { cardReading } from './diagnostic-reading.js';
 
 export const olderRealmCards = Symbol('olderRealmCards');
+export const floorPlace = Symbol('floorPlace');
+export const priorCalendarFloor = Symbol('priorCalendarFloor');
 
 // LJ-R77-REALM: keep the source offsets, but do not read a weather or place name as a calendar token.
 export function timeAndProse(text,fields) {
@@ -34,6 +37,7 @@ const scenePlaceReaders = new WeakMap();
 export function scenePlaceReader(data) {
   if (scenePlaceReaders.has(data)) return scenePlaceReaders.get(data);
   let rows, regions, admins, places, names, created, overrides, entities;
+  let vocabulary;
   const parentOf = row => row.parentId ?? row.related?.find(edge=>edge.kind==='within')?.id ?? row.parents?.[0] ?? row.adminNodeId;
   function ancestorScore(row,prefix) {
     const visited = new Set([row.id]);
@@ -44,10 +48,12 @@ export function scenePlaceReader(data) {
       visited.add(id);
       const parent = entities.get(id) || (typeof ref === 'object' && ref);
       if (!parent) return;
-      if (completePlaceNames(parent).some(name=>prefix.includes(name.normalize('NFKC').toLowerCase()))) ++score;
+      const words=completePlaceNames(parent).map(name=>name.normalize('NFKC').toLowerCase());
+      if (words.some(name=>prefix.split(/[\s·・/／›〉>＞→，,]+/u).includes(name) || prefix.endsWith(name))) ++score;
       visit(parentOf(parent));
     }
     for (const ref of row.adminNodes?.length ? row.adminNodes : row.adminPath || []) visit(ref);
+    visit(row.adminNodeId);
     visit(parentOf(row));
     return score;
   }
@@ -63,6 +69,7 @@ export function scenePlaceReader(data) {
       rows = catalog?.rows; admins = catalog?.adminNodes; regions = nextRegions; places = data.materialLibrary?.places;
       created = data.placeEdits?.created; overrides = data.placeEdits?.overrides;
       entities = new Map();
+      vocabulary = {};
       for (const table of [data.worldCalendarContext?.places, regions, data.boardFolderRegions, admins, places, rows]) {
         for (const row of Object.values(table || {})) if (row?.id) entities.set(row.id,row);
       }
@@ -72,22 +79,33 @@ export function scenePlaceReader(data) {
       names = [...entities.values()].flatMap(row => completePlaceNames(row).map(name => [name.normalize('NFKC').toLowerCase(),row]));
     }
     const text = raw.normalize('NFKC').toLowerCase();
-    let bestEnd = -1, bestLength = 0, matches = [];
+    let bestEnd = -1, bestLength = 0, matches = [], area;
+    // LJ-SCENE-NAMES · 旧楼单独读历法，也要排除较长地名里的简称和相冲突的辖区。
+    const district = () => (area ??= createAdministrativePlaceMatcher([{text}],[],data,[],vocabulary).activeContext() || {});
     for (const [name,row] of names) {
       const start = text.lastIndexOf(name);
       if (start < 0 || name.length === 1 && text.trim() !== name) continue;
       const end = start + name.length;
       if (end < bestEnd || end === bestEnd && name.length < bestLength) continue;
+      const alias = matchesRegisteredAlias(row,name);
+      if (alias && end < text.length && !/^[\s\p{P}\p{S}的在到]/u.test(text.slice(end))) continue;
+      const prefix = text.slice(0,start);
+      const score = ancestorScore(row,prefix);
+      if (admins?.[row.id]) {
+        if (alias && district().id!==row.id) continue;
+      } else if (row.adminNodeId && admins?.[row.adminNodeId]) {
+        const context = district();
+        const chain = new Set([row.adminNodeId,...(row.adminPath || []),...(admins[row.adminNodeId].adminPath || [])]);
+        if (context.id && !chain.has(context.id) && context.evidence?.trigger!==name) continue;
+        if (alias && !score) continue;
+      }
       if (end !== bestEnd || name.length !== bestLength) matches = [];
-      bestEnd = end; bestLength = name.length; matches.push(row);
+      bestEnd = end; bestLength = name.length; matches.push({row,score,alias});
     }
-    if (matches.length < 2) return matches[0];
-    const prefix=text.slice(0,bestEnd-bestLength);
-    if (prefix) {
-      const scores=matches.map(row=>ancestorScore(row,prefix)), best=Math.max(...scores);
-      matches=matches.filter((_,i)=>scores[i]===best);
-      if (matches.length===1) return matches[0];
-    }
+    if (matches.some(hit=>!hit.alias)) matches=matches.filter(hit=>!hit.alias);
+    const best=Math.max(...matches.map(hit=>hit.score));
+    matches=matches.filter(hit=>hit.score===best).map(hit=>hit.row);
+    if (matches.length<2) return matches[0];
     const first = resolveWorldCalendar(data,matches[0]);
     return matches.slice(1).every(row => {
       const other = resolveWorldCalendar(data,row);
@@ -106,19 +124,31 @@ export function createRealmSceneReader(data) {
     const cards = [...entry.text.matchAll(/<time_loc>([\s\S]*?)<\/time_loc>/giu)];
     return cards.length < 2 ? [entry] : cards.reverse().map((match,index) => ({...entry,text:match[1],
       ...cardReading(entry,match.index,match.index+match[0].length),
-      ...(index ? {ljPreSendScene:undefined} : {})}));
+      ...(index ? {ljPreSendScene:undefined,earlierCardOnFloor:true} : {})}));
   }
-  return function resolveRealmScene(entries, focus) {
+  return function resolveRealmScene(entries, focus, placeMatch) {
     if (!hasWorldCalendar(data)) return {entries,realm:null};
     entries = entries.flatMap(separateCards);
     const base = resolveWorldCalendar(data);
+    const byFloor=new Map((placeMatch?.stayDirectLocations || []).map(row=>[row.messageIndex,row]));
+    const priorLocation=placeMatch?.[priorCalendarFloor];
+    if (priorLocation) byFloor.set(priorLocation.messageIndex,priorLocation);
     const read = entry => {
+      const found=!entry.earlierCardOnFloor && byFloor.get(entry.messageIndex);
+      if (found) {
+        const owner=found[floorPlace] || found.placeIds?.[0];
+        return owner ? resolveWorldCalendar(data,owner) : null;
+      }
       const place = placeIn(entry);
       return (place && resolveWorldCalendar(data,place)) || entry.ljPreSendScene?.realm;
     };
-    const known = entries.map(read);
+    // LJ-PILOT-ONE-LOCATION · 本轮地点已判定时，空结果也有效。旧楼仍须按各自在场的历法读时间。
+    const resolved=Array.isArray(placeMatch?.directPlaceIds);
+    focus ||= placeMatch?.directPlaceIds?.[0] || placeMatch?.activeAdministrativeContext;
+    const known = entries.map((entry,index)=>index===0 && resolved ? null : read(entry));
     const hint = entries[0]?.ljPreSendScene?.realm;
-    const focusRealm = hint && !placeIn(entries[0]) ? hint : focus ? resolveWorldCalendar(data,focus) : null;
+    const focusRealm = resolved ? (focus ? resolveWorldCalendar(data,focus) : base) :
+      hint && !placeIn(entries[0]) ? hint : focus ? resolveWorldCalendar(data,focus) : null;
     const latestRealm = focusRealm || known.find(Boolean);
     const freshDate = latestRealm && realmDateCandidates(timeText(entries[0] || {text:''}),latestRealm,false,true)
       .some(dateAnchorMark);
@@ -143,7 +173,7 @@ export function createRealmSceneReader(data) {
       known[i] = previous;
     }
     const realm = focusRealm || known[0] || base;
-    if (focus && known.length) known[0] = realm;
+    if ((focus || resolved) && known.length) known[0] = realm;
     const boundary = known.findIndex(other => other.realmId !== realm.realmId);
     const current = entries.slice(0,boundary < 0 ? entries.length : boundary)
       .map((entry,index) => ({...entry,floorRealm:known[index]}));

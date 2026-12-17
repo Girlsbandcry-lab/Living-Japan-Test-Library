@@ -30,7 +30,7 @@ export function calibrateSemanticWeather(value, input, parseWeather) {
   if (!value || !parseWeather || !/雨/u.test(input)) return value;
   const head = value.split(/[，,、。；;｜|\s（(]/u,1)[0];
   const reported = parseWeather(head,true);
-  if (!reported || !['clear','cloudy'].includes(reported.type)) return value;
+  if (!reported || !['clear','cloudy','overcast'].includes(reported.type)) return value;
   const scene = maskTimeLocChapters(assistantStoryText(input)).replace(/<!--[\s\S]*?(?:-->|$)|“[^”]*(?:”|$)|‘[^’]*(?:’|$)|「[^」]*(?:」|$)|『[^』]*(?:』|$)|《[^》]*(?:》|$)|"[^"\n]*"|'[^'\n]*'/gu,'。');
   const field = structuredSceneFields(scene).findLast(item => item.kind === 'weather' && item.value);
   let stopped = false, detail = '';

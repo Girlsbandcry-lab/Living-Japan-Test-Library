@@ -12,8 +12,22 @@
 .lj-type-sheet-backdrop .lj-type-sheet-head,.lj-type-sheet-backdrop .lj-type-sheet-search{display:flex; align-items:center; gap:6px; flex:none; margin:0; padding:5px 9px}
 .lj-type-sheet-backdrop .lj-type-sheet-head{justify-content:space-between}
 body[data-layout="desktop"] .lj-place-editor .lj-type-sheet-head{justify-content:flex-start}
-body[data-layout="desktop"] .lj-place-editor .lj-type-sheet-search [data-type-clear]{order:-1}
+.lj-place-editor .lj-type-sheet-search [data-type-clear]:disabled{display:none!important}
 .lj-type-sheet-backdrop .lj-type-sheet-head strong{font-size:14px}
+.lj-place-editor .lj-type-sheet-backdrop .lj-type-sheet{height:min(92%,670px);background:var(--lj-sheet-main,var(--pt-bg));box-shadow:0 -4px 18px #1222371c}
+.lj-place-editor .lj-type-sheet .lj-type-sheet-head{background:var(--lj-sheet-sub,var(--pt-aside));min-height:40px}
+.lj-place-editor .lj-type-sheet .lj-type-sheet-head strong{font:400 17px/1.4 var(--lj-title-font,serif)}
+.lj-place-editor .lj-type-sheet-backdrop .lj-type-sheet-groups{background:var(--lj-sheet-side,var(--pt-aside))}
+.lj-place-editor .lj-type-sheet-backdrop .lj-type-sheet-leaves{background:transparent}
+.lj-place-editor .lj-type-sheet-backdrop .lj-type-root-list{border-left:1px solid var(--pt-line);margin-inline-start:7px;scrollbar-width:thin}
+.lj-place-editor .lj-type-sheet-backdrop .lj-type-sheet [data-type-group]{padding-inline-start:12px}
+.lj-place-editor .lj-type-sheet-backdrop .lj-type-sheet [data-type-option]{padding-inline-start:calc(7px + 12px * var(--level,0));font-weight:400;min-height:41px;border-bottom:1px solid var(--pt-line);border-radius:0}
+.lj-place-editor .lj-type-sheet-backdrop .lj-type-sheet [data-type-option]:not([aria-pressed=true],:hover){background:transparent}
+.lj-place-editor .lj-type-sheet-backdrop .lj-type-sheet [data-type-option][aria-pressed=true]{box-shadow:inset 3px 0 var(--pt-accent)}
+.lj-place-editor .lj-type-sheet-backdrop .lj-type-sheet :is([data-type-group],[data-type-section]){font-weight:400;min-height:32px}
+.lj-place-editor .lj-type-sheet-backdrop .lj-type-sheet [data-type-section]{font-weight:500}
+.lj-place-editor .lj-type-sheet .lj-type-option-label{font:400 15px/1.4 var(--lj-title-font,serif)}
+.lj-place-editor .lj-type-sheet .lj-type-option-label small{font:400 13px/1.35 var(--lj-font-ui,sans-serif)}
 .lj-type-sheet-backdrop .lj-type-sheet-search input{flex:1; min-width:0; max-width:100%; margin:0; min-height:30px; padding:4px 7px; color:var(--pt-ink); background:var(--pt-aside); border:1px solid var(--pt-line); border-radius:4px}
 .lj-type-sheet-backdrop .lj-type-sheet button{width:auto; min-width:0; height:auto; min-height:28px; padding:4px 7px; border:1px solid var(--pt-line); border-radius:4px; background:var(--pt-bg); color:var(--pt-ink); font:inherit; font-size:12px; text-shadow:none; line-height:1.4; cursor:pointer; white-space:normal; overflow-wrap:anywhere}
 .lj-type-sheet-backdrop .lj-type-sheet button:hover,.lj-type-sheet-backdrop .lj-type-sheet button:focus-visible{color:var(--pt-accent); background:var(--pt-soft)}

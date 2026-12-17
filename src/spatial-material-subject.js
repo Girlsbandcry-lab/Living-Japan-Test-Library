@@ -1,6 +1,6 @@
-import {isManualSlice,materialCalendarFor, materialGroupId, materialOwnFragmentId, materialPackageId, materialScopedSwitchId, MATERIAL_ANY_REGION_ID} from './material-library.js';
+import {isManualSlice,materialCalendarFor,retainedMaterialCalendar, materialGroupId, materialOwnFragmentId, materialPackageId, materialScopedSwitchId, MATERIAL_ANY_REGION_ID} from './material-library.js';
 import {validateConditions} from './material-conditions.js';
-import {usesCalendar} from './world-calendar.js';
+import {calendarReference,usesCalendar} from './world-calendar.js';
 import {materialCalendarChoices} from './calendar-scopes.js';
 import {nextPersonalNumber} from './material-numbers.js';
 import {BUILTIN_MATERIAL_CATEGORIES} from './material-catalog.js';
@@ -12,6 +12,15 @@ const japanCategories = new Set(BUILTIN_MATERIAL_CATEGORIES.map(row=>row.id));
 const isSpatial = row => row?.layer === 'IN' || row?.layer === 'EX';
 const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 const keywords = values => [...new Set((values || []).map(word=>word.trim()).filter(Boolean))];
+
+// LJ-PILOT-TAG-RESET · 只有清除作品原有自设签，才需要保存空串覆盖。
+export function redundantSpatialTag(data,id,row) {
+  if (row?.expansionTag!=='') return false;
+  const shared=data.sharedMaterials?.categories?.[id];
+  if (row.spatialSourceOnly && !shared) return false;
+  const board=data.isolatedBoardRuntime ? data.boardMaterials?.categories?.[id] : null;
+  return !(shared?.expansionTag ?? board?.expansionTag)?.trim();
+}
 
 function shortTitle(title,name) {
   const text = String(title || '').trim();
@@ -35,6 +44,9 @@ export function readSpatialDraft(engine,id,overrides,settings) {
   };
   const own = rows.find(row=>row.ownBody);
   return {id,layer:category.layer,name:category.name,parentId:category.parentId || null,
+    ...(Array.isArray(category.priorityKeywords) && {priorityKeywords:[...category.priorityKeywords]}),
+    ...(category.defaultPriorityKeywords?.length && {defaultPriorityKeywords:[...category.defaultPriorityKeywords]}),
+    ...(category.timeWeights && {timeWeights:structuredClone(category.timeWeights)}),
     subjectConditions:structuredClone(category.subjectConditions || {}),subjectCalendar:structuredClone(category.subjectCalendar || {}),
     enabled:settings?.groups?.[materialGroupId(id)]!==false,
     baseEnabled:settings?.packages?.[materialPackageId(own?.id || materialOwnFragmentId(id))]!==false,
@@ -65,10 +77,12 @@ export function stageSpatialSubject(state,data,input,original) {
   if (parentId && (parent?.layer !== layer || (parent.nodeRole==='material_tag') !== (nodeRole==='material_tag'))) throw Error('请选择同通道中的上层分类');
   if (input.kind==='leaf' && Object.values(live.categories).some(row=>row.parentId===id)) throw Error('有下级的分类需保留为文件夹');
   const category = {...library.categories[id]};
-  const dates=input.calendarRealmId && materialCalendarChoices(data,'@any').find(c=>c.realmId===input.calendarRealmId);
+  const selected=calendarReference(data,input.calendarRealmId) || input.calendarRealmId;
+  const dates=selected && (materialCalendarChoices(data,'@any').find(c=>c.realmId===selected) || retainedMaterialCalendar(data,selected));
   function setCalendar(row,source){
-    if(!dates)return;
-    if(usesCalendar(source,dates.calendarSpec)){
+    if(!selected)return;
+    if(usesCalendar(source)){
+      if(!dates || dates.missingCalendar)throw Error('所选历法未匹配，请重新选择日期和天象的依据。');
       row.realmId=dates.realmId;
       if(dates.calendarSpec)(library.calendarByRealm ||= {})[dates.realmId]=structuredClone(dates.calendarSpec);
     }else delete row.realmId;
@@ -80,7 +94,18 @@ export function stageSpatialSubject(state,data,input,original) {
     ((state.livingJapanSettings ||= {}).packages ||= {})[materialPackageId(materialOwnFragmentId(id))]=input.baseEnabled;
   }
   if (!existing) Object.assign(category,{id,layer,nodeRole,name,parentId});
-  const changes = {name,parentId,kind:input.kind || 'leaf',expansionTag:String(input.expansionTag || '').trim()};
+  const changes = {name,parentId,kind:input.kind || 'leaf'};
+  if (input.expansionTag!==undefined) changes.expansionTag=String(input.expansionTag || '').trim();
+  // 个人自设只存本层，沿用时撤销覆盖，不把继承结果抄到子级。
+  if (nodeRole === 'place_type' && Object.hasOwn(input,'priorityKeywords')) {
+    const words = input.priorityKeywords == null ? undefined : keywords(input.priorityKeywords);
+    if (!equal(original?.priorityKeywords,words)) {
+      const source = data.sharedMaterials?.categories?.[id] || data.boardMaterials?.categories?.[id];
+      if (equal(source?.priorityKeywords,words)) delete category.priorityKeywords;
+      else category.priorityKeywords = words ?? null;
+    }
+  }
+  if (input.timeWeights!==undefined) changes.timeWeights = structuredClone(input.timeWeights);
   if (input.subjectConditions!==undefined) {
     validateConditions(input.subjectConditions || {},dates?dates.calendarSpec:materialCalendarFor(data,{},existing || parent));
     changes.subjectConditions=structuredClone(input.subjectConditions || {});
@@ -137,7 +162,8 @@ export function stageSpatialSubject(state,data,input,original) {
       if (!before || scopeChanged || changedMode) row.manualOnly=manualOnly;
       if (changedMode) row.defaultEnabled=!manualOnly;
       if (!before || !equal(before.conditions,conditions)) row.conditions = structuredClone(conditions);
-      if (!equal(before?.activationKeywords || [],words)) row.activationKeywords=words;
+      // LJ-SCENE-MODE · 切换挂接方式时一并保存眼前的词，包括主动留空。
+      if (changedMode || !equal(before?.activationKeywords || [],words)) row.activationKeywords=words;
       if (!equal(before?.calendar,calendar)) {
         if (calendar) {row.calendar=structuredClone(calendar);delete row.clearCalendar;}
         else {delete row.calendar;row.clearCalendar=true;}
@@ -159,7 +185,9 @@ export function stageSpatialSubject(state,data,input,original) {
   const requiresSharedSource = key => Boolean(data.sharedMaterials?.categories?.[key] && (data.isolatedBoardRuntime || !japanCategories.has(key)));
   if (requiresSharedSource(id)) category.spatialSourceOnly=true;
   if (requiresSharedSource(parentId)) library.categories[parentId]={...library.categories[parentId],id:parentId,spatialSourceOnly:true};
-  if (Object.keys(category).length) library.categories[id] = {id,...category};
+  if (redundantSpatialTag(data,id,category)) delete category.expansionTag;
+  if (Object.keys(category).some(key=>key!=='id')) library.categories[id] = {id,...category};
+  else delete library.categories[id];
   return {id,name,layer,parentId,nodeRole,bodies};
 }
 

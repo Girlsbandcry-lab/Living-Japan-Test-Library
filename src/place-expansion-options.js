@@ -1,5 +1,5 @@
 import {surfaceNameOf} from './place-surface-names.js';
-import { resolveCanonicalTypeId } from './place-taxonomy-v3.js';
+import { resolveCanonicalTypeId, canonicalPlaceTypePath } from './place-taxonomy-v3.js';
 
 // LJ-R8-QUOTAS: the same limits apply to stored profiles and visible inputs.
 export const expansionCountLimits = {
@@ -19,7 +19,7 @@ export const expansionDefaults = {
   parentEnabled: true, parentSummary: true, parentPeersEnabled: false, parentPeerLimit: 8, parentPeerSummaries: 3,
   currentSummary: 'withoutBody', peers: true, peerLimit: 15, peerSummaries: 6, containerPeers: false,
   members: 'all', memberPerCategory: 4, memberLimit: 24, memberSummaries: 8, memberSceneQuotas: false,
-  onlyIntroducedOrFavorite: false, timeOfDayWeighting: true,
+  onlyIntroducedOrFavorite: false, timeOfDayWeighting: true, compactBranchNames: true,
 };
 export const summaryLimits = {
   grandparentPeerSummaries: 'grandparentPeerLimit', parentPeerSummaries: 'parentPeerLimit',
@@ -55,30 +55,30 @@ export const isBuilding = row => ['station','facility','facility_section'].inclu
 export const isPlaceContainer = row => isStreetArea(row) || row?.kind === 'station' || row?.childCount > 0 || row?.related?.some(edge => edge.kind === 'contains');
 // LJ-R30-NEARBY-KINDS: this switch follows the place's identity, independently of its registered children.
 const nearbyFacilityTypes = new Set([
-  'in.transport.rail-station.mega-terminal',
-  'in.transport.rail-station.commuter-station',
-  'in.transport.rail-station.subway-concourse',
-  'in.transport.rail-station.unmanned-station',
-  'in.complex-amenities.mall-building.ekibiru',
-  'in.complex-amenities.mall-building.shopping-mall',
-  'in.complex-amenities.mall-building.department-store',
-  'in.complex-amenities.mall-building.outlet-mall',
-  'in.complex-amenities.mall-building.fashion-building',
+  'IN_C000346',
+  'IN_C000347',
+  'IN_C000348',
+  'IN_C000349',
+  'IN_C000656',
+  'IN_C000658',
+  'IN_C000655',
+  'IN_C000659',
+  'IN_C000657',
 ]);
 export function nearbyPlacesEnabled(row, options) {
   const type = row.typeId || row.materialTypeId || row.classificationId || row.typePathIds?.at(-1);
-  const controlled = isStreetArea(row) || row.kind === 'station' || row.officialRail || nearbyFacilityTypes.has(type);
+  const controlled = isStreetArea(row) || row.kind === 'station' || row.officialRail || nearbyFacilityTypes.has(resolveCanonicalTypeId(type));
   return options.peers && (!controlled || options.containerPeers);
 }
 const outdoorParkOrCampusExact = new Set([
-  'in.culture-leisure.zoo-theme-tower.zoo',
-  'in.culture-leisure.zoo-theme-tower.botanical-garden',
-  'in.culture-leisure.zoo-theme-tower.theme-park',
-  'in.education.nursery-elementary.elem-school',
-  'in.education.middle-high.middle-high-school',
-  'in.education.university-vocational.university-campus',
-  'ex.historic-sando.castle-heritage.tenshu-castle-park',
-  'ex.historic-sando.castle-heritage.palace-villa-heritage',
+  'IN_C000294',
+  'IN_C000296',
+  'IN_C000297',
+  'IN_C000509',
+  'IN_C000517',
+  'IN_C000539',
+  'EX_C000077',
+  'EX_C000080',
 ]);
 export function isParkOrCampusArea(row) {
   const types = [row?.typeId, row?.materialTypeId, row?.classificationId, ...(row?.typePathIds || [])];
@@ -86,7 +86,7 @@ export function isParkOrCampusArea(row) {
     if (typeof raw !== 'string' || !raw) continue;
     if (raw === '园' || (row?.kind === 'facility' && (raw === '大' || raw === '校'))) return true;
     const canon = resolveCanonicalTypeId(raw) || raw;
-    if (canon === 'ex.parks-gardens' || canon.startsWith('ex.parks-gardens.') || outdoorParkOrCampusExact.has(canon)) return true;
+    if (canonicalPlaceTypePath(canon).includes('EX_C000085') || outdoorParkOrCampusExact.has(canon)) return true;
   }
   return false;
 }

@@ -1,3 +1,4 @@
+import { registryFile as REGISTRY_NAME } from './distribution.js';
 import { packJsonBytes, packSha256, packBase64, checkPackBytes, createPackResourceFetcher } from './region-pack-resources.js';
 import { withFileWriteLock } from './file-write-lock.js';
 export { createPackResourceFetcher } from './region-pack-resources.js';
@@ -5,12 +6,11 @@ export { createPackResourceFetcher } from './region-pack-resources.js';
 import { hasInstalledRegion, releaseUninstalledRegionCaches } from './metro-cache-migration.js';
 
 // LJ-REGION-PACKS-20261101: verified shared blocks, independent installation records and unchanged personal saves.
-const REGISTRY_NAME = 'living-japan-region-packs.json';
 const REGISTRY_URL = '/user/files/' + REGISTRY_NAME;
 const clone = value => structuredClone(value);
 const emptyRegistry = () => ({ schemaVersion: 2, setupComplete: false, packages: {}, chunks: {} });
 const abort = signal => { if (signal?.aborted) throw new DOMException('Aborted', 'AbortError'); };
-const chunkName = hash => `living-japan-pack-${hash}.json.gz`;
+const chunkName = hash => `huodian-map-pack-${hash}.json.gz`;
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const contentChanged = (before, after) => !before || before.schemaVersion !== 2 || (before.contentSha256 && after.contentSha256 ? before.contentSha256 !== after.contentSha256 : before.version !== after.version);
 const publicPack = entry => entry.id !== 'common' && !entry.internal && !entry.hidden;
@@ -153,11 +153,11 @@ export function createRegionPackManager({ sourceUrl, fetcher = globalThis.fetch,
   };
   const emit = () => {
     const state = getState();
-    for (const fn of listeners) { try { fn(state); } catch (error) { console.error('[Living Japan] 地区包状态订阅失败', error); } }
+    for (const fn of listeners) { try { fn(state); } catch (error) { console.error('[活点地图] 地区包状态订阅失败', error); } }
     const signature = JSON.stringify(state.updates);
     if (signature !== lastUpdateSignature) {
       lastUpdateSignature = signature;
-      for (const fn of updateListeners) { try { fn(clone(state.updates)); } catch (error) { console.error('[Living Japan] 更新状态订阅失败', error); } }
+      for (const fn of updateListeners) { try { fn(clone(state.updates)); } catch (error) { console.error('[活点地图] 更新状态订阅失败', error); } }
     }
   };
   let lastTransferUpdate = -Infinity;
@@ -214,7 +214,7 @@ export function createRegionPackManager({ sourceUrl, fetcher = globalThis.fetch,
       const next = copyRegistry();
       next.chunks[hash] = { ...next.chunks[hash], verified: false, problem };
       await persist(next);
-    }).catch(error => console.warn('[Living Japan] 地区分块状态未能保存', error));
+    }).catch(error => console.warn('[活点地图] 地区分块状态未能保存', error));
   }
   async function upload(name, bytes) {
     const response = await fetcher('/api/files/upload', { method: 'POST', credentials: 'same-origin', headers: headers(), body: JSON.stringify({ name, data: packBase64(bytes) }) });

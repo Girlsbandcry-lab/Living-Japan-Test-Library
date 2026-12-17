@@ -633,7 +633,7 @@ export function createAnchorWorkflow({
     try {
       let items = [];
       if (typeof cat.search === 'function') {
-        items = (await cat.search(q, { limit: 16 })) || [];
+        items = (await cat.search(q, { limit: 16, manual:true })) || [];
       } else if (typeof cat.startTextSearch === 'function') {
         await new Promise(resolve => {
           cat.startTextSearch(q, {

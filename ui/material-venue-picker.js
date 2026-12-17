@@ -1,3 +1,6 @@
+import {presentChoiceSheet} from './material-choice-sheet.js';
+import {showChange} from './guide-feedback.js';
+import {bringIntoEditor} from './material-condition-fields.js';
 import {catalogRows} from '../src/venue-link-storage.js';
 import {esc} from './dom.js';
 import {linkedVenueId,lookupVenue,venueKey as key,venueLine,venueRow,withinOwner} from '../src/venue-links.js';
@@ -35,7 +38,7 @@ function describe(dir,rule,name,owner) {
   const area=name==='';
   const written=area?rule.area.join(' › '):name;
   if (!area && dir.lazy && linkedVenueId(rule,name)===undefined) {
-    const probe=JSON.stringify({name,owner,area:rule.area,areaId:rule.areaId});
+    const probe=JSON.stringify({name,owner,rule});
     return {html:linkLabel(written,'','pending','','',probe),status:'pending'};
   }
   const result=lookupVenue(dir.data,rule,name,owner);
@@ -80,13 +83,18 @@ async function probeNames(root,ui) {
   catch {return;}
   if (ui.engine.data!==data || ui.bridge.catalog!==catalog || !nodes.some(n=>root.contains(n))) return;
   const dir=directory(ui,{...data,venueLinkRows});
-  for (const {node,name,owner,area,areaId} of entries) {
+  for (const {node,name,owner,rule} of entries) {
     if (!root.contains(node)) continue;
-    const {html,status}=describe(dir,{area,areaId},name,owner);
+    const {html,status}=describe(dir,rule,name,owner);
     const item=node.closest('[data-venue-index]');
     if (item) {
       candidateDirectories.set(item,dir);
-      item.querySelector('.lj-venue-actions').innerHTML=linkActions(status);
+      const actions=item.querySelector('.lj-venue-actions');
+      if(node.dataset.venueStatus!==status){
+        const keep=actions.contains(item.ownerDocument.activeElement);
+        actions.innerHTML=linkActions(status);
+        if(keep)actions.querySelector('[data-find-venue]').focus({preventScroll:true});
+      }
     }
     node.outerHTML=html;
   }
@@ -127,15 +135,21 @@ function regionChoices(dir,query) {
   }
   return choices.sort((a,b)=>Number(b.exact)-Number(a.exact)).map(x=>x.row);
 }
-function openSearch(host,dir,rule,name,owner,choose) {
+function openSearch(host,dir,rule,name,owner,choose,trigger) {
   const area=name==='', label=area?'地区':'地点';
   const {catalog,data,visibility}=dir;
   const scope='material-venue-picker';
   host.closest('form')?.querySelector('[data-close-search]')?.click();
-  const panel=host.ownerDocument.createElement('div');
+  const panel=host.ownerDocument.createElement('dialog');
   panel.dataset.venueSearch='';
-  panel.innerHTML='<div><input type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="搜索'+label+'名称" aria-label="搜索'+label+'名称">'+
-    '<button type="button" data-close-search>收起</button></div><div data-venue-results aria-live="polite"></div>';
+  panel.className='lj-me-choice-sheet';
+  const title=(area?'选择地区':name?'关联地点':'选择地点');
+  const intent=name || rule.area.join(' › ');
+  panel.setAttribute('aria-label',title);
+  panel.innerHTML='<header><strong>'+title+'</strong>'+(intent?'<small>'+esc(intent)+'</small>':'')+
+    '<button type="button" data-close-search>收起 ×</button></header><input type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="搜索'+label+'名称" aria-label="搜索'+label+'名称">'+
+    '<div data-venue-results aria-live="polite"></div>'+
+    (name && linkedVenueId(rule,name)!==''?'<footer><button type="button" data-text-only>仅用文字</button><small>'+esc(name)+'</small></footer>':'');
   host.append(panel);
   const input=panel.querySelector('input'), results=panel.querySelector('[data-venue-results]');
   input.value=(area?rule.area.at(-1):name) || '';
@@ -146,8 +160,16 @@ function openSearch(host,dir,rule,name,owner,choose) {
     if (busy) void catalog.cancelSearch?.(scope);
     busy=false;
   }
-  function close() {stop();panel.remove();}
+  function close() {
+    if(!panel.isConnected)return;
+    stop();
+    panel.close();panel.remove();
+    if(trigger.isConnected)trigger.focus({preventScroll:true});
+  }
+  panel.addEventListener('cancel',event=>{event.preventDefault();close();});
   panel.querySelector('[data-close-search]').onclick=close;
+  const textOnly=panel.querySelector('[data-text-only]');
+  if(textOnly)textOnly.onclick=()=>{close();choose(name,undefined);};
   function search() {
     stop();
     const query=input.value.trim(),version=ticket;
@@ -190,10 +212,10 @@ function openSearch(host,dir,rule,name,owner,choose) {
         };
       }
       show();
-      if (host.ownerDocument.activeElement===input) panel.scrollIntoView({block:'nearest'});
+      if(count===12)results.scrollTop=0;
     }
     if (area) return append(regionChoices(dir,query));
-    if (!query) {results.textContent='';return;}
+    if (!query) {results.textContent='输入要查找的地点名。';return;}
     const initial=unique([exact.row,...(exact.candidates || [])]);
     if (!catalog?.startTextSearch) {
       const matches=Object.values(data.canonicalPlaceContexts?.rows || {}).filter(r=>[surfaceNameOf(r),...registeredActivationNames(r)].some(n=>key(n).includes(key(query))));
@@ -226,8 +248,9 @@ function openSearch(host,dir,rule,name,owner,choose) {
   input.onkeydown=event=>{
     if (event.isComposing) return;
     if (event.key==='Enter') event.preventDefault();
-    if (event.key==='Escape') {event.preventDefault();close();}
+    if (event.key==='Escape') {event.preventDefault();event.stopPropagation();close();}
   };
+  presentChoiceSheet(panel);
   input.focus();
   input.select();
   search();
@@ -236,15 +259,27 @@ function openSearch(host,dir,rule,name,owner,choose) {
 
 export function venuePicker(host,ui,{root,tools,environment,free,choose,regionId}) {
   const dir=directory(ui);
-  let close;
+  let close,currentNames=[];
+  function select(name,selection,path){
+    const target=name ?? selection?.name ?? selection?.label;
+    choose(name,selection,path);
+    const i=currentNames.indexOf(target);
+    const item=host.querySelector('[data-venue-index="'+i+'"]');
+    if(!item)return;
+    item.querySelector('[data-find-venue]').focus({preventScroll:true});
+    bringIntoEditor(item);showChange(item);
+  }
   return rule=>{
     close?.();
     const owner=host.closest('form')?.elements.regionId?.value || regionId;
     const entries=[...new Set([...rule.anchors.filter(n=>!rule.areaNames?.includes(n)),...rule.names])];
+    currentNames=entries;
     if (rule.area.length) entries.unshift('');
     const buttons=entries.map((name,i)=>{
       const {html,status}=describe(dir,rule,name,owner);
-      return '<div class="lj-venue-item" data-venue-index="'+i+'">'+html+
+      const shared=name && rule.names.includes(name) && rule.anchors.includes(name);
+      const label=free?'':!name?'地区':shared?'两栏同名':rule.names.includes(name)?'当地识别名':environment?'地点':'场馆';
+      return '<div class="lj-venue-item" data-venue-index="'+i+'">'+(label?'<span class="lj-venue-from">'+label+'</span>':'')+html+
         '<span class="lj-venue-actions">'+linkActions(status)+'</span></div>';
     });
     tools.innerHTML=(free || rule.area.length?'':'<button type="button" data-find-area>选择地区</button>')+
@@ -257,9 +292,9 @@ export function venuePicker(host,ui,{root,tools,environment,free,choose,regionId
       close?.();
       const item=button.closest('[data-venue-index]');
       const name=item?entries[Number(item.dataset.venueIndex)]:button.hasAttribute('data-find-area')?'':undefined;
-      if (button.hasAttribute('data-unlink-venue')) choose(name,undefined);
-      else if (button.hasAttribute('data-auto-venue')) choose(name,null);
-      else close=openSearch(item || host,candidateDirectories.get(item) || dir,rule,name,owner,choose);
+      if (button.hasAttribute('data-unlink-venue')) select(name,undefined);
+      else if (button.hasAttribute('data-auto-venue')) select(name,null);
+      else close=openSearch(item || host,candidateDirectories.get(item) || dir,rule,name,owner,select,button);
     };
   };
 }

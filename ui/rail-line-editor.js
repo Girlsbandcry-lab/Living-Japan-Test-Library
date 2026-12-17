@@ -1,6 +1,5 @@
 import { esc, ask } from './dom.js';
-import { stopPair, stationFromPlace, roughRailSeconds } from '../src/rail-line-edits.js';
-import { isPlaceNumber } from '../src/place-numbers.js';
+import { stopPair, stationFromPlace, roughRailSeconds, unlinkedRailStops } from '../src/rail-line-edits.js';
 import { isRailStation } from '../src/station-presentation.js';
 import { interfaceMode } from './interface-mode.js';
 
@@ -179,6 +178,7 @@ export async function openRailLineEditor({ ui, service, afterSave }) {
     return true;
   }
 
+  let localStops;
   async function search(query) {
     const ticket = ++searchTicket;
     const paint = (rows) => {
@@ -192,28 +192,24 @@ export async function openRailLineEditor({ ui, service, afterSave }) {
     };
     query = query.trim();
     if (!query) { paint([]); return; }
-    const matches = [...stops.values()].filter((s) =>
-      [s.label, s.nameJa, s.stationId, s.placeId, ...(s.aliases || [])].some((n) => String(n || '').includes(query)),
-    );
-    paint(matches.slice(0, 16));
-    let results;
+    paint([]);
+    let results, matches;
     try {
-      if (isPlaceNumber(query.toUpperCase())) {
-        const exact = await catalog.resolve(query.toUpperCase());
-        results = exact ? [exact] : [];
-      } else {
-        const [stations, places] = await Promise.all([
-          catalog.searchMapStations(query),
-          catalog.search(query, { regionCode: '00', limit: 32, requestScope: 'rail-editor-stations' }),
-        ]);
-        const stationPlaces = places.filter((r) => isRailStation(r) || r.officialRail || r.railGroup || r.mapRole === 'station' || r.type === '铁路车站');
-        results = [...new Map([...stations.map((row) => ({ ...row, mapRole: 'station' })), ...stationPlaces].map((row) => [row.id, row])).values()].slice(0, 24);
-      }
-    } catch { return; }
+      const local = await (localStops ||= unlinkedRailStops(model,catalog));
+      if (ticket !== searchTicket) return;
+      matches = local.filter(s=>[s.label,s.stationId].some(n=>String(n || '').includes(query)));
+      paint(matches.slice(0,16));
+      const [stations, places] = await Promise.all([
+        catalog.searchMapStations(query),
+        catalog.search(query, { regionCode: '00', limit: 32, requestScope: 'rail-editor-stations', manual:true }),
+      ]);
+      const stationPlaces = places.filter((r) => isRailStation(r) || r.officialRail || r.railGroup || r.mapRole === 'station' || r.type === '铁路车站');
+      results = [...new Map([...stations.map((row) => ({ ...row, mapRole: 'station' })), ...stationPlaces].map((row) => [row.id, row])).values()].slice(0, 24);
+    } catch { localStops=null; return; }
     if (ticket !== searchTicket) return;
     const rows = await Promise.all(
       results
-        .filter((r) => isRailStation(r) || r.officialRail || r.railGroup || r.mapRole === 'station' || r.type === '铁路车站')
+        .filter(r => !catalog.isPlaceHidden?.(r.id))
         .map(async (r) => {
           const full = (await catalog.resolve(r.id, { regionCode: r.regionCode })) || r;
           const target = full.mapStationId ? (await catalog.resolve(full.mapStationId)) || full : full;

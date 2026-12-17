@@ -91,12 +91,12 @@ export function createWorkbenchShell({ hostDoc, state }) {
   shell.className = 'wb-host-shell';
   shell.dataset.ljWorkbench = 'true';
   shell.dataset.theme = state.theme;
-  shell.setAttribute('aria-label', 'Living Japan 独立作者制作台');
+  shell.setAttribute('aria-label', '活点地图 独立作者制作台');
 
   shell.innerHTML = `
     <header class="wb-topbar" data-wb-drag-bar>
       <div class="wb-topbar-left">
-        <div class="wb-brand" title="Living Japan 独立作者制作台">${SVG_ICONS.layers}<span>工作台</span></div>
+        <div class="wb-brand" title="活点地图 独立作者制作台">${SVG_ICONS.layers}<span>工作台</span></div>
         <select class="wb-project-select" data-wb-el="projectSelect" aria-label="切换当前作品工程"></select>
         <button type="button" class="wb-btn" data-wb-act="delete-project">删除工程</button>
         <button type="button" class="wb-btn" data-wb-act="new-project" title="新建作品并打开零消耗开局参谋问卷">＋新建</button>

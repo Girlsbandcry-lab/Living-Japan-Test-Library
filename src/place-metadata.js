@@ -81,8 +81,13 @@ function storedTypeLabels(row) {
 }
 
 export function placeReferenceCategory(row, data) {
+  // LJ-PLACE-UNASSIGNED · 分类清空或来源停用都不借同名签，仅无编号的历史描述按名称查。
+  if (row.typeId === '') return null;
   const index = pointTypeIndex(data);
-  return pointSpatialType(row,index) || storedTypeLabels(row).map(label => index.byName.get(label)).find(Boolean);
+  const category = pointSpatialType(row,index);
+  if (category || row.typeId || row.materialTypeId || row.classificationId || row.peer?.materialTypeId ||
+      row.typePathIds?.length || row.peer?.typePathIds?.length) return category;
+  return storedTypeLabels(row).map(label => index.byName.get(label)).find(Boolean);
 }
 
 function carriesBeltType(row) {
@@ -93,7 +98,7 @@ function carriesBeltType(row) {
 export function isLivingBeltReference(row, data) {
   const role = row.livingAreaRole || row.peer?.livingAreaRole;
   return role === 'large' || role === 'small' || row.kind === 'life_area' || carriesBeltType(row) ||
-    placeReferenceCategory(row,data)?.groupId === 'ex.living-belt';
+    placeReferenceCategory(row,data)?.groupId === 'EX_C000001';
 }
 
 export function placeReferenceType(row, data) {
@@ -101,15 +106,15 @@ export function placeReferenceType(row, data) {
   if (category) return category.effectiveExpansionTag;
   if (carriesBeltType(row)) return '';
   const index = pointTypeIndex(data);
-  return storedTypeLabels(row).find(label => !index.byName.has(label)) || referenceTypeLabels.get(row.categoryCode) ||
+  return storedTypeLabels(row).find(label => row.typeId === '' || !index.byName.has(label)) || referenceTypeLabels.get(row.categoryCode) ||
     (row.livingAreaRole === 'small' ? '周边街圈' : row.livingAreaRole === 'large' ? '大片区' : '地点');
 }
 
-export function formatPlaceReference(row, introduction, data) {
+export function formatPlaceReference(row, introduction, data, prose = text=>text) {
   const name = row.name || row.label;
   const summary = String(introduction || '').trim();
-  if (summary) return name + '：' + summary;
-  return isLivingBeltReference(row,data) ? name : name + '（' + placeReferenceType(row,data) + '）';
+  if (summary) return name + '：' + prose(summary);
+  return isLivingBeltReference(row,data) ? name : name + '（' + prose(placeReferenceType(row,data)) + '）';
 }
 
 function presentCatalogEntityMetadata(entity, data) {

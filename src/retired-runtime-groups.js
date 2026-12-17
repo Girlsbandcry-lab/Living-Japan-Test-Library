@@ -192,3 +192,17 @@ export const retiredRuntimeGroups = new Set([
   "LJ_ADMIN_IN_YOKOHAMA_NAKA",
   "LJ_ADMIN_IN_YOKOHAMA_NISHI"
 ]);
+
+// LJ-REGION-GROUPS · 只移除旧模板的空开关，行政节点、片区、自建目录及含成员的组不受影响。
+export function stripRetiredRuntimeGroups(runtime) {
+  if (!runtime.controlGroups) return;
+  runtime.controlGroups = runtime.controlGroups.filter(group =>
+    !retiredRuntimeGroups.has(group.controlGroupId) || group.globalMemberCount > 0 ||
+    group.memberPackageIds?.length || group.canonicalPackageId);
+  const live = new Set(runtime.controlGroups.map(group => group.controlGroupId));
+  for (const groupMap of [runtime.defaultSettings?.groups, runtime.groupLabels]) {
+    for (const id of Object.keys(groupMap || {})) {
+      if (retiredRuntimeGroups.has(id) && !live.has(id)) delete groupMap[id];
+    }
+  }
+}

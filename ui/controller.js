@@ -1,7 +1,10 @@
+import { editPlaceMarks } from '../src/personal-place-aliases.js';
+import {acknowledge} from './guide-feedback.js';
 import { $, $$, esc, ask, status, applyTheme, flashActionFeedback } from './dom.js';
 import {jumpLabel} from './jump-label.js';
 import { ambiguousAreaMessage } from './diagnostic-reasons.js';
 import { createStoryCalendar, calendarControls } from './story-calendar.js';
+import {weatherLabels as PEEK_WEATHER} from '../src/gregorian-preset.js';
 import { canEditRegionCalendar,openRealmCalendarEditor } from './realm-calendar-editor.js';
 import {calendarPlaceLabel} from '../src/calendar-scopes.js';
 import {calendarSeasonLabel} from '../src/calendar-seasons.js';
@@ -138,7 +141,15 @@ function mountHeaderControls() {
 }
 
 let modules={}, refreshing=false, selectionRequest=0, readerRequest=0;
-const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
+function notify(message,type='',target,caption=message){
+  if(type!=='error' && target?.isConnected && target.getClientRects().length){
+    acknowledge(target,caption);
+  }else{
+    status(message,type);
+    if(!type && caption==='已保存')document.getElementById('ljRuntimeStatus')?.classList.add('lj-save-receipt');
+  }
+}
+const ui={bridge,layout,state:bridge.state,esc,ask,notify,
   get engine(){return bridge.session.engine;},
   get savedRevision(){return seenRevision;},
   getEntityForPackage(id){
@@ -156,7 +167,7 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
   captureSessionMemory(){captureSessionViewMemory(ui.state);},
   restoreSessionScroll(page){restoreSessionScrollMemory(ui.state,page);},
   syncStoryPeek(){syncStoryPeekButtons();},
-  async showPage(page,{ keepPlaceDraft = false, fromTopNav = false, settingsTab, calendarTrial, chatPreview = false, actualRecord = false, diagnosticLayer } = {}){
+  async showPage(page,{ keepPlaceDraft = false, fromTopNav = false, locating = false, settingsTab, calendarTrial, chatPreview = false, actualRecord = false, diagnosticLayer } = {}){
     page=({locations:'region',packages:'package',check:'diagnostic'})[page]||page;
     if(!pageIds[page])return false;
     if((ui.state.castPlacePick || ui.state.castScopePick) && !['map','region'].includes(page))return false;
@@ -184,7 +195,8 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
     ui.state.page=page;
     const ok = await ui.displayPage(page, settingsTab, calendarTrial, chatPreview, syncRegionSelection, actualRecord, diagnosticLayer);
     ui.syncStoryPeek?.();
-    if (ok && !freshDiagnostic && !settingsTab && !calendarTrial && !chatPreview && !actualRecord && !syncRegionSelection) ui.restoreSessionScroll?.(page);
+    // LJ-PILOT-LOCATE · 定位和筛选自带目的地，普通切页才沿用上次滚动。
+    if (ok && !locating && !freshDiagnostic && !settingsTab && !calendarTrial && !chatPreview && !actualRecord && !syncRegionSelection) ui.restoreSessionScroll?.(page);
     return ok;
   },
   async displayPage(page, settingsTab, calendarTrial, chatPreview, syncRegionSelection = false, actualRecord = false, diagnosticLayer){
@@ -296,7 +308,7 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
         sourcePage,
         activeOnPage:'settings',
         label:sourcePage==='diagnostic'?'返回诊断':`返回${({map:'地图',region:'地区',package:'词条'})[sourcePage]||'上一页'}`,
-        note:sourcePage==='diagnostic'?(ui.state.diagnosticUi?.recordKind==='actual'?'保留上轮记录':'按最新设置复验'):tab==='favorites'?'设好常用地点后一键回图':'设置修改保存后可原路返回',
+        note:sourcePage==='diagnostic'?(ui.state.diagnosticUi?.recordKind==='actual'?'保留上轮记录':'按最新设置复验'):tab==='slots'?'设好常用地点后一键回图':'设置修改保存后可原路返回',
         onReturn:async()=>sourcePage==='diagnostic'?ui.returnToDiagnosticPreview():ui.showPage(sourcePage),
       });
     }
@@ -329,8 +341,8 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
     ui.notify(result?.ok?message:result?.error||'没有找到聊天输入框',result?.ok?'':'error');return result;
   },
   async beginPositionPick(position){await modules.map.beginPositionPick(position);},
-  async locateSavedPlace(id){const entity=await bridge.catalog.resolve(id,{regionCode:ui.state.regionCode});if(!entity)return;if(!(await ui.showPage('region')))return;await modules.region.locate(entity);},
-  async setPlaceHidden(entity,value){await bridge.store.update(data=>{data.livingJapanSettings||={};const ids=data.livingJapanSettings.hiddenPlaceIds||[];data.livingJapanSettings.hiddenPlaceIds=value?[...new Set([...ids,hiddenPlaceId(entity,ui.engine.data)])]:ids.filter(id=>!isHiddenPlace(entity,[id],ui.engine.data));});await ui.refresh();},
+  async locateSavedPlace(id){const entity=await bridge.catalog.resolve(id,{regionCode:ui.state.regionCode});if(!entity)return;if(!(await ui.showPage('region',{locating:true})))return;await modules.region.locate(entity);},
+  async setPlaceHidden(entity,value){await editPlaceMarks(bridge,entity.id,'hidden',data=>{const ids=data.livingJapanSettings.hiddenPlaceIds||[];data.livingJapanSettings.hiddenPlaceIds=value?[...new Set([...ids,hiddenPlaceId(entity,ui.engine.data)])]:ids.filter(id=>!isHiddenPlace(entity,[id],ui.engine.data));});await ui.refresh();},
   async refresh(){if(refreshing)return;refreshing=true;try{await bridge.session.refresh();renderTools();await modules[ui.state.page]?.render?.();ui.placeEditor?.render();ui.renderContextReturn?.();}finally{refreshing=false;}},
 };
 
@@ -347,7 +359,7 @@ if (hostFrame?.hidden) {
     const scratch = { ...saved, mapView: structuredClone(saved.mapView), mapUi: structuredClone(saved.mapUi) };
     warmedMap = mountMap(ui, scratch);
     window.addEventListener('pagehide',()=>{ if (!globalThis.LivingJapanView) {warmedMap.suspendLayout();warmedMap.destroy();} },{once:true});
-    try { await warmedMap.prewarm(); } catch (error) { console.warn('[Living Japan] 地图预读未完成', error); }
+    try { await warmedMap.prewarm(); } catch (error) { console.warn('[活点地图] 地图预读未完成', error); }
     warmedMap.suspendLayout();
     delete hostFrame.dataset.warming;
     while (hostFrame.hidden) await nextLayoutSignal();
@@ -373,11 +385,6 @@ modules.diagnostic=mountDiagnostics(ui,{renderInitially:!secondaryLayout});
 modules.map=warmedMap || mountMap(ui);
 ui.guide=mountGuide(ui,{settings:modules.settings});
 
-const PEEK_WEATHER = {
-  clear: '晴朗', cloudy: '阴天／多云', rain: '下雨', light_rain: '小雨', steady_rain: '持续降雨',
-  heavy_rain: '大雨／雷雨', rainstorm: '暴雨', light_snow: '小雪', heavy_snow: '大雪', snow: '降雪', snow_cover: '积雪',
-  breeze: '微风', strong_wind: '强风', typhoon: '台风', typhoon_approach: '台风前夕', post_typhoon: '台风过后', not_raining: '雨停',
-};
 const PEEK_STOP_REASONS = {
   administrative_context_missing: '未读到对应行政区。可在同一句补区名，前后不限。',
   administrative_context_ambiguous: '行政区同名。可补上所属城市。',
@@ -388,11 +395,11 @@ const PEEK_STOP_REASONS = {
 };
 let storyPeekNode = null, storyPeekBusy = false, storyPeekAnchor = null;
 let calendarContext = null, calendarOpening = 0, calendarSettings, calendarSettingsRevision;
-let peekActual=null,peekPreview=null,peekAnchorRect=null,peekParts=[],peekAnchorSize;
+let peekAnchorRect=null,peekParts=[],peekAnchorSize;
 const storyCalendar = ui.storyCalendar = createStoryCalendar(ui, PEEK_WEATHER, renderStoryPeek);
 // LJ-R79-CALENDAR-ENTRY
-ui.openRegionCalendar=async id=>{
-  const changed=await openRealmCalendarEditor(ui,id);
+ui.openRegionCalendar=async (id,source)=>{
+  const changed=await openRealmCalendarEditor(ui,id,undefined,source);
   if(changed && ui.state.page==='region' && ui.state.regionGroupView)ui.regionGroups.render();
   return changed;
 };
@@ -453,8 +460,10 @@ async function openPeekDiagnostic(layer){
     label:'返回'+(sourcePage==='package'?origin?.fragmentId?'切片':'词条':keepPlaceDraft?'地点编辑':'地区'),
     async onReturn(){
       if(!await ui.showPage(sourcePage,{keepPlaceDraft}))return false;
-      if(origin && storyCalendar.material===target && storyCalendar.trial===target.initialTrial)
+      if(origin && storyCalendar.material===target && storyCalendar.trial===target.initialTrial){
         storyCalendar.reset({keepParams:true});
+        modules.package.refreshTrial?.();
+      }
       restoreTrialFocus(origin);
       return true;
     },
@@ -539,7 +548,10 @@ function closeStoryPeek(keepTrial = false) {
   storyPeekNode.replaceChildren();peekParts=[];peekAnchorRect=null;peekAnchorSize?.disconnect();
   calendarOpening++;
   calendarContext=null;
-  if(!keepTrial)storyCalendar.reset({keepParams:true});
+  if(!keepTrial){
+    storyCalendar.reset({keepParams:true});
+    modules.package.refreshTrial?.();
+  }
   syncStoryPeekButtons();
 }
 function renderStoryPeek() {
@@ -551,10 +563,6 @@ function renderStoryPeek() {
   }
   const settings=calendarSettings;
   const masterOn = settings.masterEnabled !== false;
-  const previewRec = peekPreview=bridge.session.runtime.readDiagnosticRecord('preview',peekPreview);
-  const actualRec = peekActual=bridge.session.runtime.readDiagnosticRecord('actual',peekActual);
-  const rec = previewRec && (!actualRec || (previewRec.completedAt || 0) >= (actualRec.completedAt || 0)) ? previewRec : (actualRec || previewRec);
-  const isPreview = rec && rec === previewRec;
   const diag = calendarContext || {};
   const liveState = diag.restoredStoryState ?? diag.channels?.TN?.state;
   const display=storyCalendar.context(liveState,diag);
@@ -564,15 +572,17 @@ function renderStoryPeek() {
   const baseDateText = date?.month ? [date.year ? `${date.year}年` : '', spec?.months?.[date.month-1]?.name || `${date.month}月`, date.day ? `${date.day}日` : ['上旬', '中旬', '下旬'][date.monthPart] || ''].join('') : seasonText || state.stageTimeLabel || '';
   const dateText = baseDateText && wk?.label ? `${baseDateText}（${wk.label}）` : (baseDateText || wk?.label || '');
   const placeFallback=view?readOnly?'暂无适用地点，仅查看':view.path:!masterOn?'自动注入已暂停':!calendarContext?'正在读取聊天环境':ambiguousAreaMessage(diag.placeMatch) || PEEK_STOP_REASONS[diag.placeMatch?.stopReason] || '未命中具体地点';
-  const count = rec?.packageIds?.length || 0;
-  const trialLabel = diag.previewInput === 'draft' ? '草稿试算' : '聊天试算';
+  // LJ-PILOT-CALENDAR-SOURCE · 这里看当前来源，完整计数只跟着下方这一次的正文。
+  const shown = storyCalendar.result;
+  const trialLabel = shown?.diagnostics?.previewInput === 'draft' ? '草稿试算' : '聊天试算';
   const target=storyCalendar.material;
   const failed=target?.origin && (target.error || target.stop) && !storyCalendar.trial;
-  const badgeText = !masterOn ? '注入暂停' : failed ? '未试算' : storyPeekBusy ? '试算中…' : !rec ? '聊天实况' : isPreview ? `${trialLabel} · ${count}项` : `上轮实际 · ${count}项`;
-  const badgeClass = !masterOn || failed ? 'is-warn' : count > 0 ? 'is-ok' : 'is-muted';
+  const badgeText = !masterOn ? '注入暂停' : failed ? '未试算' : storyPeekBusy ? '试算中…' :
+    shown ? trialLabel : calendarContext ? '当前环境' : '读取中…';
+  const badgeClass = !masterOn || failed ? 'is-warn' : shown && !storyPeekBusy ? 'is-ok' : 'is-muted';
 
   const dateLabel=view || storyCalendar.trial?'试算日期':'故事日期';
-  const scopeId=view?.scopeId ?? (place?.trialVenue && place.adminNodeId || place?.id) ?? '';
+  const scopeId=display.currentScopeId;
   const calendarEntry=canEditRegionCalendar(ui) ? ` <button type="button" class="lj-peek-place-link" data-story-peek-action="region-calendar" data-cal-scope="${esc(scopeId)}" aria-haspopup="dialog" ${!calendarContext && !storyCalendar.trial?'disabled':''}>地区与历法</button>` : '';
   const cell = (label, val) => `<div class="lj-peek-cell${val ? '' : ' is-empty'}"><dt>${label}</dt><dd>${(wk?.label && baseDateText ? esc(baseDateText) + '<span class="lj-weekday-pill">（' + esc(wk.label) + '）</span>' : esc(val || (!masterOn ? '已暂停' : view || storyCalendar.trial ? '未指定' : '未读到')))}</dd></div>`;
   const placeLabel=esc(calendarPlaceLabel(ui.engine.data,place));
@@ -584,12 +594,14 @@ function renderStoryPeek() {
   const actionText=failed ? (repair?'修改':'返回')+(target.origin.fragmentId?'本片':'词条') : '查看诊断';
   const refreshLabel=target?.word && target.fragment ? (target.inputTrial?'按片段条件试算':'按输入试算') : '试算当前聊天';
   const refresh=failed && !target.word?'':`<button type="button" class="lj-button" data-story-peek-action="refresh" ${storyPeekBusy ? 'disabled' : ''}>${storyPeekBusy ? '正在试算…' : '↻ '+refreshLabel}</button>`;
-  const back=storyCalendar.trial || view?`<button type="button" class="lj-cal-return lj-nav-back-accent" data-cal-return><span>${storyCalendar.trial?'沙盘预览中':readOnly?'仅查看':'日历试算'} · </span>退回实况</button>`:`<span class="lj-peek-badge ${badgeClass}">${esc(badgeText)}</span>`;
+  // LJ-PAPER-CALENDAR: keep the live source visible and the exit within thumb reach.
+  const back=storyCalendar.trial || view?`<div class="lj-peek-trial"><span>${storyCalendar.trial?'沙盘试算中':readOnly?'仅查看':'日历试算'}<small> · 不改聊天实况</small></span><button type="button" class="lj-cal-return lj-nav-back-accent" data-cal-return>退回实况</button></div>`:`<span class="lj-peek-badge ${badgeClass}">${esc(badgeText)}</span>`;
   renderPeekParts([
-    `<header class="lj-peek-head">${heading}${back}<button type="button" class="lj-peek-close" data-story-peek-action="close" aria-label="关闭故事小日历">×</button></header>`,
+    `<header class="lj-peek-head">${heading}${back}</header>`,
     `<dl class="lj-peek-grid">${cell(dateLabel+calendarEntry,dateText)}${calendarControls(state,PEEK_WEATHER,spec,Boolean(!readOnly && (calendarContext || storyCalendar.trial)))}<div class="lj-peek-cell is-place${place ? '' : ' is-empty'}"><dt>${readOnly?'查看范围':view || usingMap || target?.place && !target.inputTrial?'试算地点':'地点'}</dt><dd>${placeHtml}${switchPlace}</dd></div></dl>`,
     storyCalendar.markup(liveState,settings,diag,display),
-    `<footer class="lj-peek-foot">${refresh}<button type="button" class="lj-button ${failed && !repair?'lj-nav-back-accent':'is-accent'}" data-story-peek-action="${failed?'return-target':'diagnostic'}"${readOnly || storyCalendar.needsRefresh?' disabled':''}>${jumpLabel(ui.state.page,failed?'package':'diagnostic',actionText)}</button></footer>`]);
+    `<footer class="lj-peek-foot">${refresh}<button type="button" class="lj-button ${failed && !repair?'lj-nav-back-accent':'is-accent'}" data-story-peek-action="${failed?'return-target':'diagnostic'}"${readOnly || storyCalendar.needsRefresh?' disabled':''}>${jumpLabel(ui.state.page,failed?'package':'diagnostic',actionText)}</button><button type="button" class="lj-button lj-nav-back-accent" data-story-peek-action="close" aria-label="收起故事小日历">收起</button></footer>`]);
+  modules.package.refreshTrial?.();
   const loading=!calendarContext && (!storyCalendar.trial || storyCalendar.needsRefresh);
   storyPeekNode.querySelector('.lj-calendar').inert=loading;
   const views=storyPeekNode.querySelector('.lj-cal-views');
@@ -665,6 +677,7 @@ function renderTools(){
   showInterfaceMode(ui);
   const data=bridge.store.read(),settings=ui.engine.normalizeSettings(data.livingJapanSettings),prefs=data.extensionUi||{};
   applyTheme(readThemePreference(data));
+  document.body.dataset.tex=prefs.paperTexture===false?'off':'on';
   headerQuick.render(settings);
   const pinned=(prefs.pinned??data.livingJapanUIPreferences?.panelPinned)!==false;
   for(const n of $$('#lockButton,.tools7 button[title^="锁定界面"]')){n.setAttribute('aria-pressed',String(pinned));n.classList.toggle('active',pinned);n.classList.toggle('on',pinned);}
@@ -726,7 +739,7 @@ document.addEventListener('click',async event=>{
         }
       }
       else if(act==='close')closeStoryPeek();
-      else if(act==='region-calendar')await ui.openRegionCalendar(n.dataset.calScope);
+      else if(act==='region-calendar')await ui.openRegionCalendar(n.dataset.calScope,{target:'故事小日历'});
       else if(act==='return-target'){
         const target=storyCalendar.material;
         closeStoryPeek();
@@ -763,7 +776,7 @@ document.addEventListener('click',async event=>{
       }
       return;
     }
-    if(n.dataset.regionPackage){await bridge.openPackages({focusId:n.dataset.regionPackage});return;}
+    if(n.dataset.regionPackage!==undefined){await bridge.openPackages({focusId:n.dataset.regionPackage || undefined,manageRegions:true});return;}
     if(n.dataset.go&&n.dataset.go!=='fullmap'){await ui.showPage(n.dataset.go,{fromTopNav:Boolean(n.closest('.top,.top7'))});return;}
     if(n.closest('.nav7')){const page=pageLabels[n.textContent.trim()];if(page)await ui.showPage(page,{fromTopNav:true});return;}
     const title=n.getAttribute('title')||'';

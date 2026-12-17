@@ -1,3 +1,5 @@
+import { readPlaceState } from '../src/personal-place-aliases.js';
+import {bindHeightSession} from './textarea-heights.js';
 import { normalizedPreSendMode, setWorkSemanticMode } from '../src/work-calendar.js';
 import {spatialBadgeImage} from './place-type-icon.js';
 import {isMaterialNumber,materialNumber} from '../src/material-numbers.js';
@@ -38,7 +40,7 @@ import {
 import { mountTaskSystemPromptEditor } from './task-system-prompt-editor.js';
 import { mountSmartTooltips, renderTipLabelHtml } from '../src/lj-smart-tooltip.js';
 
-import {createFavoritePlacePicker} from './favorite-place-picker.js';
+import {createFavoritePlacePicker,currentFavoriteSlot} from './favorite-place-picker.js';
 const clone = value => JSON.parse(JSON.stringify(value));
 const CHANNELS = Object.entries(MATERIAL_LAYER_LABELS);
 const LAYER_SHORT = { TN: '天气环境', EX: '街区户外', IN: '场馆店铺', EV: '节庆活动' };
@@ -142,7 +144,7 @@ async function backupReview(preview, ui) {
   return { message, sections };
 }
 
-// LJ-SETTINGS-BATCH4-UNIFIED: instant switches + single unified bottom sticky save bar + split map-icon & peer-quota fold cards.
+// LJ-PAPER-SETTINGS: one active place workspace, shared drafts and the original live preview.
 export function mountSettings(ui,{renderInitially=true}={}) {
   const { store, session, catalog, updates } = ui.bridge;
   const esc = ui.esc;
@@ -185,8 +187,10 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     input.value=entity.name;
     favoriteHint(index,'✓ 已绑定',true);
     syncFavoriteClear(index);
+    syncFavoritePreview(index);
+    closeSlotPicker();
     markDraft('favorites');
-  });
+  },id=>favorites.flatMap((item,i)=>item.entityId===id?[i+1]:[]));
   const favoriteHasValue=item=>Boolean(item.entityId || item.name || item.displayName);
   function syncFavoriteClear(index){
     const clear=content.querySelector(`[data-settings-action="favorite-clear"][data-index="${index}"]`);
@@ -220,13 +224,14 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   });
   const mapCard = makeBrowserState(currentPointDirectory().scopes, savedCategoryView.mapScope || savedCategoryView.scope, savedCategoryView.mapGroups || savedCategoryView.groups);
   const quotaCard = makeBrowserState(currentPointDirectory().scopes, savedCategoryView.quotaScope || savedCategoryView.scope, savedCategoryView.quotaGroups || savedCategoryView.groups);
-  const cardOpen = {
-    map: savedCategoryView.mapOpen !== false,
-    expansion: savedCategoryView.expansionOpen === true,
-    quotas: savedCategoryView.quotasOpen ?? (savedCategoryView.mode === 'introductions'),
-  };
+  const lastPlaceView = savedCategoryView.expansionOpen ? 'expansion' :
+    savedCategoryView.quotasOpen || savedCategoryView.mode === 'introductions' ? 'quotas' :
+    savedCategoryView.slotsOpen ? 'slots' : savedCategoryView.mapOpen ? 'map' : 'expansion';
+  const cardOpen = Object.fromEntries(['expansion','quotas','slots','map'].map(key=>[key, key===lastPlaceView]));
   const expansionPreview = {
+    get categories() { return ui.engine.data?.materialLibrary?.categories; },
     sourceMode: 'auto',
+    foldOpen: false,
     scope: 'current',
     lastField: '',
     liveLiving: null,
@@ -261,8 +266,8 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   const select = (key, value, choices, scope = 'common') =>
     `<select${desktop ? '' : ' class="input grow"'} data-settings-${scope}="${key}" aria-label="${esc(key)}">${choices.map(([id, label]) => `<option value="${esc(id)}"${id === value ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select>`;
 
-  const switchClass = on => `${desktop ? 'pkg10-switch' : 'switch'}${on ? ' on' : ''}`;
-  const toggle = (key, on, label) => `<button type="button" class="${switchClass(on)}" data-settings-common="${key}" aria-label="${esc(label)}" aria-pressed="${Boolean(on)}"></button>`;
+  const optionClass = (on, master=false) => `${master ? desktop?'pkg10-switch':'switch' : 'lj-setting-check'}${on?' on':''}`;
+  const toggle = (key, on, label) => `<button type="button" class="${optionClass(on,key==='masterEnabled')}" data-settings-common="${key}" aria-label="${esc(label)}" aria-pressed="${Boolean(on)}"></button>`;
   const controlButtons = choices => `${desktop ? '<div class="set12-segment">' : ''}${choices.map(([id, label]) => `<button type="button" class="${desktop ? (ui.layout === id ? 'on' : '') : `btn${ui.layout === id ? ' soft' : ''}`}" data-settings-common="layout" data-settings-value="${id}" aria-pressed="${ui.layout === id}">${esc(label)}</button>`).join('')}${desktop ? '</div>' : ''}`;
 
   const dirtyScopeLabels = () => [
@@ -282,12 +287,18 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     return `<span class="lj-settings-savebar-msg" data-settings-dirty="all" role="status" title="${detail}" aria-label="${detail}"><span class="lj-save-detail">${detail}</span><span class="lj-save-summary">${summary}</span></span>` +
       `<div class="lj-settings-savebar-btns">` +
       `<button type="button" class="${desktop ? 'set12-button' : 'btn'}" data-settings-action="discard-all" ${busy ? 'disabled' : ''}>放弃更改</button>` +
-      `<button type="button" class="${desktop ? 'set12-button' : 'btn'} primary is-dirty-ready" data-settings-action="save-all" ${busy ? 'disabled' : ''}>● 保存修改</button>` +
+      `<button type="button" class="${desktop ? 'set12-button' : 'btn'} primary is-dirty-ready" data-settings-action="${wrapperDirty && scopes.length===1 ? 'wrapper-save':'save-all'}" ${busy ? 'disabled' : ''}>● 保存修改</button>` +
       `</div>`;
   }
 
   function syncSaveBar() {
     const active = hasUnsaved();
+    const local=wrapperEditorOpen && content.querySelector('[data-wrapper-only]');
+    if (local) {
+      const separate=wrapperDirty && dirtyScopeLabels().length>1;
+      local.innerHTML=separate ? button('wrapper-discard','放弃本档修改')+button('wrapper-save','只保存本档') : '';
+      local.hidden=!separate;
+    }
     if (desktop) {
       const bar = content.querySelector('#ljSettingsSaveBar');
       if (bar) {
@@ -358,20 +369,9 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       reading = Object.fromEntries(READING_KEYS.map(key => [key, clone(saved[key])]));
     }
     if (!favorites || !favoritesDirty) {
-      const saved = store.read();
+      const saved = readPlaceState(ui.bridge);
       const existing = saved.extensionUi?.favorites || saved.livingJapanUIPreferences?.transitFavoritePlaces?.slots || [];
-      favorites = Array.from({ length: 4 }, (_, index) => {
-        const item = existing[index] || {};
-        let entity = item.entityId ? catalog.get(item.entityId) : null;
-        if (!entity && item.endpoint?.id) entity = catalog.get(item.endpoint.id) || catalog.get(`place:station:${item.endpoint.id}`) || catalog.get(`place:content_object:${item.endpoint.id}`);
-        return {
-          slotId: item.slotId || `favorite_${index + 1}`,
-          displayName: item.displayName || '',
-          entityId: item.entityId || entity?.id || '',
-          regionCode: item.regionCode || entity?.regionCode || '',
-          name: item.name || entity?.name || item.endpoint?.name || item.endpoint?.displayName || '',
-        };
-      });
+      favorites = Array.from({length:4},(_,index)=>currentFavoriteSlot(catalog,existing[index] || {},index));
     }
   }
 
@@ -728,11 +728,17 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       [['simple', '用户模式（日常游玩）'], ['author', '作者模式（建库修稿）']].map(([id, label]) => '<option value="' + id + '"' + (id === mode ? ' selected' : '') + '>' + label + '</option>').join('') + '</select>';
     const bird = '<label class="lj-entry-setting"><span>打开面板时<wbr>同时保留小山雀</span>' +
       toggle('keepBirdWithPanel', keepBirdWithPanel(), '打开面板时同时保留小山雀') + '</label>';
+    const themes=[['auto','跟随系统'],['day','和纸日间'],['night','深夜墨色']];
+    const activeTheme=readThemePreference(saved);
+    const themeChoices=desktop ? '<div class="set12-segment lj-theme-choices">'+themes.map(([key,label])=>
+      `<button type="button" data-settings-common="theme" data-settings-value="${key}" class="${activeTheme===key?'on':''}" aria-pressed="${activeTheme===key}">${label}</button>`).join('')+'</div>' :
+      select('theme',activeTheme,themes);
     const promptRows =
       row('提示注入', toggle('masterEnabled', value.masterEnabled, '提示注入'), '自动读取聊天并带出背景资料。关掉后仍可手动追加地点和路线。', true) +
       wrapperPromptRowHtml(value) +
       row('跳过用户输入', toggle('skipUserLocationInput', value.skipUserLocationInput === true, '跳过用户输入'), '本地脚本略过本轮输入。若开启发信前时空校准，校准时仍会读取。', true) +
       row('具名地点正文', toggle('namedPlaceBodiesEnabled', value.namedPlaceBodiesEnabled, '具名地点正文'), '控制地点正文、专属词条、介绍、周边与下辖名录。只关一处可去「地区」。', true) +
+      row('地点名无用定位尾去重', toggle('compactBranchNames', value.placeExpansion?.compactBranchNames !== false, '地点名无用定位尾去重'), '', true) +
       row('详细诊断', toggle('diagnostics', value.diagnostics, '详细诊断'), '记录读取来源、筛选原因和注入全文。关掉后仍可手动试算。', true);
 
     const labels = new Map(CHANNELS);
@@ -744,7 +750,8 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const interfaceRows =
       row('界面模式', '<div class="lj-interface-controls">' + (desktop ? bird + modes : modes + bird) + '</div>') +
       (ui.bridge.phoneLayoutOnly ? row('界面布局', '<span class="lj-layout-fixed">手机竖屏</span>') : row('界面布局', controlButtons([['desktop', '横版'], ['portrait', '竖版'], ['mobile', '手机版']]))) +
-      row('界面主题', select('theme', readThemePreference(saved), [['auto', '跟随系统'], ['day', '和纸日间（锁定）'], ['night', '深夜墨色（锁定）']])) +
+      row('界面主题', themeChoices) +
+      row('纸纹', toggle('paperTexture', saved.extensionUi?.paperTexture !== false, '纸纹'), '', true) +
       row('锁定界面', toggle('pinned', saved.extensionUi?.pinned ?? saved.livingJapanUIPreferences?.panelPinned, '锁定界面'), '点面板外部时保持打开，仍可移动窗口。', true) +
       row('悬浮小山雀大小', typeof birdSizeControls === 'function' ? birdSizeControls() : '');
 
@@ -756,9 +763,18 @@ export function mountSettings(ui,{renderInitially=true}={}) {
 
     return '<div class="lj-common-board"><div>' +
       group('背景资料与诊断', '开关即时生效', promptRows, 'settings-common') +
-      group('词条通道总开关', '关闭后保留各项设置', '<div class="lj-common-channels">' + channelRows + '</div>') +
+      group('词条通道总开关', '关闭后保留各项设置', '<div class="lj-common-channels">' + channelRows + '</div>', 'lj-settings-channels') +
       '</div><div>' + group('界面与布局', '', interfaceRows, 'lj-settings-appearance') +
       group('常用工具', '', tools, 'lj-settings-tools') + '</div></div>';
+  }
+
+  // 即使总开关关闭，也保留各项原值和可编辑状态。
+  function showInjectionState(enabled) {
+    const board = content.querySelector('.lj-common-board');
+    if (!board) return;
+    board.classList.toggle('is-injection-off', !enabled);
+    const note = board.querySelector('#lj-settings-channels :is(.set12-savekind,.save-note)');
+    if (note) note.textContent = enabled ? '关闭后保留各项设置' : '随注入停，原设置保留';
   }
 
   function wrapperPromptRowHtml(value = {}) {
@@ -780,20 +796,15 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const picker = `<div class="lj-wrapper-bar"><select class="${desktop ? '' : 'input grow '}lj-wrapper-select" data-settings-common="wrapperMode" aria-label="外围提示词">${optionMarkup}</select>` +
       `<button type="button" class="${desktop ? 'set12-button' : 'btn'} lj-wrapper-edit-btn${isOpen ? ' soft on' : ''}" data-settings-action="toggle-wrapper-edit" aria-expanded="${isOpen}">${isOpen ? '收起' : isDirty ? '✎ 继续编辑 ●' : '✎ 编辑'}</button></div>`;
     const headRow = row('外围提示词', picker, '放在背景资料前后的写作说明。');
-    if (!isOpen) {
-      return isDirty
-        ? headRow + `<div class="lj-wrapper-unsaved-bar" data-wrapper-unsaved-bar role="status"><span>⚠ 外围提示词有未保存修改，点「立即保存」后才会生效</span><div class="lj-wrapper-unsaved-actions">${button('toggle-wrapper-edit', '展开查看')}${button('wrapper-discard', '放弃修改')}${button('wrapper-save', '立即保存', true, '', 'is-dirty-ready')}</div></div>`
-        : headRow;
-    }
+    if (!isOpen) return headRow;
     const resetOrDelete = active.builtin
       ? button('wrapper-restore', '恢复内置默认', false, !active.customized && !isDirty ? 'disabled' : '')
       : button('wrapper-delete', '删除此档位');
-    const dirtyNotice = `<span class="lj-wrapper-dirty-pill" data-wrapper-dirty-pill ${isDirty ? '' : 'hidden'}>⚠ 尚未保存，离开或收起前请点「保存修改」</span>`;
     const editor = `<div class="lj-wrapper-editor" data-wrapper-editor>` +
       `<label class="lj-wrapper-field"><span>档位名称</span><input${desktop ? '' : ' class="input"'} type="text" maxlength="24" data-wrapper-field="label" value="${safeEsc(draft.label)}" aria-label="档位名称"></label>` +
       `<label class="lj-wrapper-field"><span>资料前导说明</span><textarea${desktop ? '' : ' class="input"'} rows="3" data-wrapper-field="top" aria-label="资料前导说明">${safeEsc(draft.top)}</textarea></label>` +
       `<label class="lj-wrapper-field"><span>资料后收尾说明</span><textarea${desktop ? '' : ' class="input"'} rows="3" data-wrapper-field="bottom" aria-label="资料后收尾说明">${safeEsc(draft.bottom)}</textarea></label>` +
-      `<div class="lj-wrapper-editor-actions">${resetOrDelete}${dirtyNotice}<div class="lj-wrapper-editor-save">${button('wrapper-save-as', '另存新档位')}${button('wrapper-save', isDirty ? '● 保存修改' : '保存修改', true, !isDirty ? 'disabled' : '', isDirty ? 'is-dirty-ready' : '')}</div></div>` +
+      `<div class="lj-wrapper-editor-actions">${resetOrDelete}<div class="lj-wrapper-editor-save"><span data-wrapper-only hidden></span>${button('wrapper-save-as', '另存新档位')}</div></div>` +
       `</div>`;
     return headRow + editor;
   }
@@ -805,6 +816,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       mapOpen: cardOpen.map,
       expansionOpen: cardOpen.expansion,
       quotasOpen: cardOpen.quotas,
+      slotsOpen: cardOpen.slots,
       mapScope: mapCard.scope,
       mapGroups: { ...mapCard.groups },
       quotaScope: quotaCard.scope,
@@ -841,47 +853,56 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       const edited = !locked && (quotas.peerQuotaScene === 'auto'
         ? quotaDrafts.has(item.id) || Object.hasOwn(quotas.peerPlaceQuotas,item.id)
         : Number(shownVal) !== baselineFor(item.id));
-      const lockTip = streetLocked ? ' title="街边随机抽取固定为 0，可手动指定地点"' :
-        locked ? ' title="已在上方「周边与下辖地点展开 → 成人场所」设为不出现（生效 0 个）"' : '';
-      return `<div class="lj-peer-quota-control"><label class="${edited ? 'has-quota-edit' : ''}"${lockTip}><input type="number" min="0" max="20" step="1" inputmode="numeric" data-peer-place-quota="${esc(item.id)}" value="${esc(shownVal)}"${locked ? ' disabled' : ''} aria-label="${esc(item.label)}附近名额"><span>个</span></label></div>`;
+      if (streetLocked) return '<span class="lj-quota-off" title="街边随机抽取固定为 0，可手动指定地点">固定 0</span>';
+      if (locked) return '<button type="button" class="lj-quota-off" data-place-go="expansion" title="成人场所已设为不出现，前往修改">去开启 →</button>';
+      const adjust=(delta,label)=>`<button type="button" data-quota-step="${delta}" data-step-id="${esc(item.id)}" aria-label="${esc(item.label)}名额${label}">${delta>0?'＋':'−'}</button>`;
+      return `<div class="lj-peer-quota-control">${adjust(-1,'减一')}<label class="${edited?'has-quota-edit':''}"><input type="number" min="0" max="20" step="1" inputmode="numeric" data-peer-place-quota="${esc(item.id)}" value="${esc(shownVal)}" aria-label="${esc(item.label)}附近名额"></label>${adjust(1,'加一')}</div>`;
     };
     const groupAllAdult = isQuota && !query && current.categoryIds.length && current.categoryIds.every(id=>isAdultPeerCategory(id,index));
     const quotaHeadingSub = groupAllAdult
-      ? (adultLocked ? `${current.categoryIds.length} 类 · 上方总控设为「不出现」，当前全部生效 0 个` : adultMode === 'night_open' ? `${current.categoryIds.length} 类 · 18:00–05:00 按下列数字放开并提权（白天归 0）` : `${current.categoryIds.length} 类 · 全天按下列数字生效`)
+      ? (adultLocked ? `${current.categoryIds.length} 类 · 成人场所已设为「不出现」` : adultMode === 'night_open' ? `${current.categoryIds.length} 类 · 18:00–05:00 按下列数字放开并提权（白天归 0）` : `${current.categoryIds.length} 类 · 全天按下列数字生效`)
       : `${current.categoryIds.length} 类 · 0＝不附带该类对象`;
 
     return `<div class="lj-map-point-tabs" aria-label="地点大类">${scopes.map(item => `<button type="button" data-cat-card="${prefix}" data-map-point-select-scope="${item.id}" aria-pressed="${item.id === scope.id}">${esc(item.label)}</button>`).join('')}</div>` +
       `<div class="lj-map-point-browser${query ? ' searching' : ''}"><nav class="lj-map-point-groups" aria-label="分类组" data-cat-scroll="${prefix}:groups"><span>选择分类</span>${scope.groups.map(item => `<button type="button" data-cat-card="${prefix}" data-map-point-select-group="${esc(item.id)}" aria-pressed="${item.id === current.id}"><span>${esc(item.label)}</span><small>${groupCount(item)}</small></button>`).join('')}</nav>` +
       `<div class="lj-map-point-content"><div class="lj-map-point-select"><label>分类组</label><select data-cat-card="${prefix}" data-map-point-group-select>${scope.groups.map(item => `<option value="${esc(item.id)}"${item.id === current.id ? ' selected' : ''}>${esc(item.label)}　${groupCount(item)}</option>`).join('')}</select></div>` +
       `<div class="lj-map-point-heading"><div><strong>${esc(query ? `“${state.query.trim()}”的匹配结果` : current.label)}</strong><small>${query ? `共 ${items.length} 类` : isQuota ? quotaHeadingSub : `已显示 ${count(current)} / ${current.categoryIds.length} 类`}</small></div>${query || !current.categoryIds.length ? '' : isQuota ? quotaGroupControls(current,quotas,esc,index) : `<div class="lj-map-point-actions">${mapPointButton('本组显示', `data-map-point-toggle-group="${esc(current.id)}" data-map-point-value="show"`)}${mapPointButton('本组隐藏', `data-map-point-toggle-group="${esc(current.id)}" data-map-point-value="hide"`)}</div>`}</div>` +
-      `<div class="lj-map-point-results" data-cat-scroll="${prefix}:categories" tabindex="0"><div class="lj-map-point-grid">${items.length ? items.map(item => `<div class="lj-map-point-row"><span>${spatialBadgeImage(content.ownerDocument,index.byId.get(item.id)?.iconId)}${esc(item.label)}${isQuota && directory.parents.has(item.id) ? '<small>新建子类沿用上级名额，单独调整后分开计数</small>' : ''}${query ? `<small>${esc(item.path)}</small>` : ''}</span>${isQuota ? quotaControl(item) : `<button type="button" class="${switchClass(visibility[item.id] !== false)}" data-map-point-category="${esc(item.id)}" aria-label="在地图显示${esc(item.label)}" aria-pressed="${visibility[item.id] !== false}"></button>`}</div>`).join('') : '<p class="lj-map-point-empty">没有找到相应分类，换个关键词试试。</p>'}</div></div></div></div>`;
+      `<div class="lj-map-point-results" data-cat-scroll="${prefix}:categories" tabindex="0"><div class="lj-map-point-grid">${items.length ? items.map(item => `<div class="lj-map-point-row"><span>${spatialBadgeImage(content.ownerDocument,index.byId.get(item.id)?.iconId)}${esc(item.label)}${isQuota && directory.parents.has(item.id) ? '<small>新建子类沿用上级名额，单独调整后分开计数</small>' : ''}${query ? `<small>${esc(item.path)}</small>` : ''}</span>${isQuota ? quotaControl(item) : `<button type="button" class="${optionClass(visibility[item.id] !== false)}" data-map-point-category="${esc(item.id)}" aria-label="在地图显示${esc(item.label)}" aria-pressed="${visibility[item.id] !== false}"></button>`}</div>`).join('') : '<p class="lj-map-point-empty">没有找到相应分类，换个关键词试试。</p>'}</div></div></div></div>`;
   }
 
   function mapIconCardHtml(value) {
     const visibility = mapPointVisibility(value);
-    return `<details class="lj-settings-fold-card" data-settings-card="map" ${cardOpen.map ? 'open' : ''}>` +
-      `<summary class="lj-settings-fold-summary" data-place-category-mode="map"><span class="lj-fold-title"><strong>地图图标显示开关</strong><small>仅控制地图画布上的图标显隐，不影响词条与聊天注入</small></span><span class="lj-fold-badge" data-map-point-count>${esc(mapPointCount(visibility))}</span></summary>` +
-      `<div class="lj-map-point-settings" data-cat-panel="map">` +
+    return `<details name="lj-place-setting" data-settings-card="map" ${cardOpen.map ? 'open' : ''}>` +
+      `<summary data-place-category-mode="map">地图图标显隐<span class="lj-fold-badge" data-map-point-count>${esc(mapPointCount(visibility))}</span></summary>` +
+      `<div class="lj-place-panel lj-map-point-settings" data-cat-panel="map">` +
       `<div class="lj-map-point-search"><input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="search" data-cat-card="map" data-map-point-search value="${esc(mapCard.query)}" placeholder="搜索要开关的地图点位分类">${mapPointButton('清空', `data-cat-card="map" data-clear-ready="true" data-map-point-clear-search${mapCard.query ? '' : ' hidden'}`)}<div class="lj-map-point-actions">${mapPointButton('全部显示', 'data-map-point-all="show"')}${mapPointButton('全部隐藏', 'data-map-point-all="hide"')}</div></div>` +
-      `<div data-cat-browser="map">${renderCategoryBrowser('map', visibility)}</div>` +
+      `<div data-cat-browser="map">${renderCategoryBrowser('map', visibility)}</div><p class="lj-map-point-note">只改变地图上的图标显隐，词条与聊天注入不受影响。</p>` +
       `</div></details>`;
+  }
+
+  function quotaBadge(config) {
+    const scene=peerScenes.find(([id])=>id===config.peerQuotaScene)?.[1] || config.peerQuotaProfiles.find(p=>p.id===config.peerQuotaScene)?.name;
+    const edits=quotaDifferences(config,Object.fromEntries([...quotaDrafts].map(([id,value])=>
+      [id,clampPlaceCount(value,20,configuredForId(config,id))])),liveTypeIndex());
+    const count=Object.keys(edits).length;
+    return (config.peerQuotaScene==='auto'?'自动随剧情':scene || '')+(count?' · 改 '+count:'');
   }
 
   function peerQuotaCardHtml(value) {
     const visibility = mapPointVisibility(value);
     const config = settings();
     const peerMode = config.peerSelectionMode;
-    const scene = peerScenes.find(([id])=>id===config.peerQuotaScene)?.[1] || config.peerQuotaProfiles.find(p=>p.id===config.peerQuotaScene)?.name;
+    const badge=quotaBadge(config);
     const autoScene = config.peerQuotaScene === 'auto';
     const quotaHelp = autoScene
       ? '轻语义顺带选景，关闭或没选到时用日常街景。下方显示日常名额，手调值对每轮自动选景都生效。'
       : '数字是各分类的名额上限，填 0 就不出现。内置剧情预设让同一大类、中类共用名额，优先选符合场景的常见场所。';
-    return `<details class="lj-settings-fold-card lj-quota-group" data-settings-card="quotas" ${cardOpen.quotas ? 'open' : ''}>` +
-      `<summary class="lj-settings-fold-summary" data-place-category-mode="introductions"><span class="lj-fold-title"><strong>附近与下辖地点分类名额</strong><small>${quotaHelp}</small></span><span class="lj-fold-badge" title="${esc(scene)}">${esc(autoScene ? '自动随剧情' : scene)} · ${peerMode === 'redraw' ? '每轮重抽' : '固定名单'}</span></summary>` +
-      `<div class="lj-map-point-settings lj-peer-quota-mode" data-cat-panel="quotas">` + quotaSceneControls(config,esc) +
+    return `<details name="lj-place-setting" class="lj-quota-group" data-settings-card="quotas" ${cardOpen.quotas ? 'open' : ''}>` +
+      `<summary data-place-category-mode="introductions">分类名额与场景<span class="lj-fold-badge" data-quota-badge title="${esc(badge)}">${esc(badge)}</span></summary>` +
+      `<div class="lj-place-panel lj-map-point-settings lj-peer-quota-mode" data-cat-panel="quotas">` + quotaSceneControls(config,esc) +
       `<div class="lj-map-point-search"><label class="lj-quota-mode-inline">抽取方式<select data-settings-common="peerSelectionMode"><option value="fixed" ${peerMode !== 'redraw' ? 'selected' : ''}>固定名单</option><option value="redraw" ${peerMode === 'redraw' ? 'selected' : ''}>每轮重新抽</option></select></label><input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="search" data-cat-card="quotas" data-quota-card-search value="${esc(quotaCard.query)}" placeholder="搜索要调整名额的地点分类">${mapPointButton('清空', `data-cat-card="quotas" data-clear-ready="true" data-map-point-clear-search${quotaCard.query ? '' : ' hidden'}`)}</div>` +
       `<div data-cat-browser="quotas">${renderCategoryBrowser('quotas', visibility)}</div>` +
-      `<p class="lj-map-point-note">收藏的地点优先。暖铜色圆点表示这项名额已手动调整。</p>` +
+      `<p class="lj-map-point-note">${quotaHelp} 收藏优先。铜色点表示手动调整。</p>` +
       `</div></details>`;
   }
 
@@ -919,7 +940,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   }
 
   function readingHtml() {
-    const text = select('textScript', reading.textScript, [['simplified', '简体中文'], ['traditional', '繁體中文（港台）']], 'reading');
+    const text = select('textScript', reading.textScript, [['simplified', '简体界面 · 原文输出'], ['traditional', '繁體中文（港台）']], 'reading');
     const history = `<input${desktop ? '' : ' class="input grow"'} type="number" min="0" max="${maxHistoryDepth}" step="1" data-settings-reading="historyDepth" value="${esc(reading.historyDepth)}" aria-label="回看 AI 回复层数">`;
     const boundaries = [['start', '开始'], ['end', '结束']].map(([key, label]) => `<label>${label}<input${desktop ? '' : ' class="input"'} type="text" data-settings-boundary="${key}" value="${esc(reading.currentUserBoundary[key])}" aria-label="本轮输入${label}标签"></label>`).join('');
     // LJ-QUEUE-1.4-READING: share the reading rules across the three layouts.
@@ -942,19 +963,60 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       `<div class="set-row" id="settingsChannels"><div class="set-label"><b>四条读取通道</b></div><p>${channelHelp}多个标签用顿号或逗号分隔。</p>${channels}</div>`, 'settings-reading');
   }
 
+  function slotLabel(item,index) {
+    return item.displayName || '常用'+(index+1);
+  }
+
+  function refreshBoundSlots(){
+    const slots=favorites;
+    slots.forEach(async (item,index)=>{
+      const id=item.entityId;
+      if(!id || catalog.get(id))return;
+      const target=await catalog.resolve(id).catch(()=>null);
+      if(favorites!==slots || tab!=='favorites' || slots[index].entityId!==id)return;
+      const input=content.querySelector('[data-favorite-index="'+index+'"][data-favorite-field="name"]');
+      if(!input)return;
+      if(!target){favoriteHint(index,'暂不可用');return;}
+      Object.assign(item,{entityId:target.id,name:target.name,regionCode:target.regionCode || item.regionCode});
+      input.value=item.name;
+      favoriteHint(index,'✓ 已绑定',true);
+      syncFavoritePreview(index);
+    });
+  }
+
+  function syncFavoritePreview(index) {
+    const item=favorites[index];
+    const caption=content.querySelector(`[data-slot-place="${index}"]`);
+    caption.textContent=item.name || '未选地点';
+    const slot=content.querySelector(`[data-slot-preview="${index}"]`);
+    slot.textContent=slotLabel(item,index);
+    slot.classList.toggle('is-bound',Boolean(item.entityId));
+    content.querySelector('[data-slot-counter]').textContent=`已绑定 ${favorites.filter(x=>x.entityId).length} / 4`;
+  }
+
+  function closeSlotPicker() {
+    favoritePicker.close();
+    const open = content.querySelector('[data-slot-pick][aria-expanded="true"]');
+    if (!open) return;
+    open.setAttribute('aria-expanded','false');
+    open.textContent='选地点';
+    document.getElementById(open.getAttribute('aria-controls')).hidden=true;
+  }
+
   function favoritesHtml() {
+    const preview=favorites.map((item,i)=>`<span class="${item.entityId?'is-bound':''}" data-slot-preview="${i}">${esc(slotLabel(item,i))}</span>`).join('');
     const rows = favorites.map((item, index) => {
-      const name = `<input${desktop ? '' : ' class="input"'} type="text" placeholder="8字内简称" data-favorite-index="${index}" data-favorite-field="displayName" value="${esc(item.displayName)}" aria-label="常用地点${index + 1}自定义名">`;
-      const place = `<input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"${desktop ? '' : ' class="input"'} type="text" placeholder="搜索已有地点全名" role="combobox" aria-haspopup="listbox" aria-autocomplete="list" aria-expanded="false" data-favorite-index="${index}" data-favorite-field="name" value="${esc(item.name)}" aria-label="常用地点${index + 1}地点全名">`;
-      const statusBadge = `<span class="lj-fav-slot-hint ${item.entityId ? 'is-ok' : ''}" id="lj-favorite-hint-${index}">${item.entityId ? '✓ 已绑定' : '未选点'}</span>`;
-      if (desktop) {
-        return `<div class="set12-favorite set12-favorite-compact"><span class="lj-fav-num">#${index + 1}</span>${name}${place}<div class="lj-favorite-inline-btns">${button('favorite-current', '用当前点', false, `data-index="${index}"`)}${button('favorite-clear', '清空', false, `data-clear-ready="${favoriteHasValue(item)}" data-index="${index}"`)}${statusBadge}</div></div>`;
-      }
-      return `<div class="lj-narrow-fav-row"><div class="v-favorite-setting"><span class="lj-fav-num">#${index + 1}</span>${name}${place}</div><div class="set-control lj-favorite-actions">${button('favorite-current', '用当前点', false, `data-index="${index}"`)}${button('favorite-clear', '清空', false, `data-clear-ready="${favoriteHasValue(item)}" data-index="${index}"`)}${statusBadge}</div></div>`;
+      const name = `<input type="text" maxlength="8" placeholder="8 字内简称" data-favorite-index="${index}" data-favorite-field="displayName" value="${esc(item.displayName)}" aria-label="常用地点${index + 1}自定义名">`;
+      const place = `<input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="text" placeholder="搜索已有地点全名" role="combobox" aria-haspopup="listbox" aria-autocomplete="list" aria-expanded="false" data-favorite-index="${index}" data-favorite-field="name" value="${esc(item.name)}" aria-label="常用地点${index + 1}地点全名">`;
+      const statusBadge = `<span class="lj-fav-slot-hint ${item.entityId ? 'is-ok' : ''}" id="lj-favorite-hint-${index}">${item.entityId ? '✓ 已绑定' : item.name?'待选地点':'未选点'}</span>`;
+      return `<div class="lj-slot-row">
+        <span class="lj-fav-num">${index+1}</span>${name}<span data-slot-place="${index}">${esc(item.name || '未选地点')}</span>${statusBadge}
+        <div class="lj-slot-actions"><button type="button" class="lj-button" data-slot-pick="${index}" aria-controls="lj-slot-picker-${index}" aria-expanded="false">选地点</button>${button('favorite-current','用当前点',false,`data-index="${index}"`)}${button('favorite-clear','清空',false,`data-clear-ready="${favoriteHasValue(item)}" data-index="${index}"`)}</div>
+        <div class="lj-slot-search" id="lj-slot-picker-${index}" hidden>${place}</div>
+      </div>`;
     }).join('');
-    const note = '地图边缘 4 个快捷槽位（与地区页 ★ 收藏独立）；在地图空白槽上点击也可直接存入。';
-    if (desktop) return group('四个常用地点', '', `<p class="set12-favoritenote">${note}</p>${rows}`);
-    return group('四个常用地点', '', `<div class="set-row"><div class="v-favorite-labels"><span>按钮简称</span><span>对应地点全名</span></div>${rows}<p>${note}</p></div>`, 'settings-places');
+    return `<details name="lj-place-setting" data-settings-card="slots" ${cardOpen.slots?'open':''}><summary>地图四个常用槽<span class="lj-fold-badge" data-slot-counter>已绑定 ${favorites.filter(x=>x.entityId).length} / 4</span></summary>
+      <div class="lj-place-panel lj-slot-panel"><div class="lj-slot-preview">${preview}</div><p>地图贴边常用槽与地区页的 ★ 收藏独立。也可在地图上直接点空槽存入。</p>${rows}</div></details>`;
   }
 
   function readDraftExpansionSettings(commitDom = false) {
@@ -992,16 +1054,36 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     return next;
   }
 
+  const renderedQuickviews = new WeakMap();
   function paintExpansionQuickview(effectiveSettings = readDraftExpansionSettings()) {
     const host = content.querySelector('[data-expansion-quickview]');
     if (!host) return;
-    const prevPre = host.querySelector('.lj-expand-quick-body');
-    const prevTop = prevPre ? prevPre.scrollTop : 0;
-    host.innerHTML = renderExpansionQuickviewInner(effectiveSettings, expansionPreview);
-    const nextPre = host.querySelector('.lj-expand-quick-body');
-    if (nextPre && prevTop) nextPre.scrollTop = prevTop;
-    const card = content.querySelector('.lj-expansion-card');
-    if (card) syncExpansionCardDom(card, effectiveSettings);
+    const markup = renderExpansionQuickviewInner(effectiveSettings, expansionPreview);
+    if (renderedQuickviews.get(host) === markup) return;
+    renderedQuickviews.set(host, markup);
+    const previous = host.querySelector('.lj-expand-quick-body');
+    const previousTop = previous?.scrollTop || 0;
+    const previousStats = host.querySelector('.lj-expand-quick-pill')?.textContent;
+    const focused = host.contains(document.activeElement) ? document.activeElement.dataset : null;
+    host.innerHTML = markup;
+    const next = host.querySelector('.lj-expand-quick-body');
+    const sameSection = previous?.dataset.quickSection === next.dataset.quickSection;
+    if (sameSection) next.scrollTop = previousTop;
+    if (focused?.expandQuickSource) host.querySelector(`[data-expand-quick-source="${focused.expandQuickSource}"]`)?.focus({preventScroll:true});
+    if (focused?.expandQuickScope) host.querySelector(`[data-expand-quick-scope="${focused.expandQuickScope}"]`)?.focus({preventScroll:true});
+    if (focused?.expandQuickFold != null) host.querySelector('[data-expand-quick-fold]')?.focus({preventScroll:true});
+    syncExpansionCardDom(content.querySelector('.lj-expansion-card'), effectiveSettings);
+    if (expansionPreview.lastField && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const stats = host.querySelector('.lj-expand-quick-pill');
+      if (stats.textContent !== previousStats) stats.animate([{backgroundColor:'var(--soft)'},{backgroundColor:'transparent'}],{duration:900});
+      const oldLines = new Set(Array.from(previous?.children || [],node=>node.textContent));
+      const changed = Array.from(next.children).filter(line=>line.textContent && !oldLines.has(line.textContent));
+      if (sameSection && changed.length) {
+        for (const line of changed) line.animate([{backgroundColor:'var(--soft)'},{backgroundColor:'transparent'}],{duration:900});
+      } else if (!sameSection || previous.textContent!==next.textContent) {
+        next.animate([{boxShadow:'inset 3px 0 var(--accent)'},{boxShadow:'inset 3px 0 transparent'}],{duration:600});
+      }
+    }
   }
 
   function scheduleLiveExpansionPreview(effectiveSettings = readDraftExpansionSettings(), delayMs = 0) {
@@ -1015,7 +1097,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     if (!expansionPreview.liveChecked) paintExpansionQuickview(effectiveSettings);
     expansionPreviewTimer = setTimeout(async () => {
       try {
-        const res = await session.preview(effectiveSettings, { silent: true });
+        const res = await session.preview(pendingExpansionDraft || expansionDirtyEmpty ? effectiveSettings : undefined, { silent: true });
         if (ticket !== expansionPreviewTicket) return;
         const living = res?.diagnostics?.livingAreaExpansion || null;
         expansionPreview.liveLiving = living?.directPlaceIds?.length ? living : null;
@@ -1062,7 +1144,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
             if (expansionPreview.sourceMode !== 'sample' && typeof session?.preview === 'function') {
               clearTimeout(expansionPreviewTimer);
               const ticket = ++expansionPreviewTicket;
-              const res = await session.preview(settings(), { silent: true });
+              const res = await session.preview(undefined, { silent: true });
               if (ticket === expansionPreviewTicket && !pendingExpansionDraft) {
                 const living = res?.diagnostics?.livingAreaExpansion || null;
                 expansionPreview.liveLiving = living?.directPlaceIds?.length ? living : null;
@@ -1105,7 +1187,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
 
   function placesHtml() {
     const rawVis = store.read().extensionUi?.mapPointVisibility;
-    return favoritesHtml() + placeExpansionCard(settings(), row, cardOpen.expansion, expansionPreview) + peerQuotaCardHtml(rawVis) + mapIconCardHtml(rawVis);
+    return '<div class="lj-place-board">' + placeExpansionCard(settings(),row,cardOpen.expansion,expansionPreview) + peerQuotaCardHtml(rawVis) + favoritesHtml() + mapIconCardHtml(rawVis) + '</div>';
   }
 
   const birdPreferences = ui.bridge.interfacePreferences;
@@ -1246,6 +1328,10 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     quotaActions?.flush?.();
     void flushExpansionCommit(true, false);
     rememberScroll();
+    if (value==='slots' || value==='expansion') {
+      for (const key of Object.keys(cardOpen)) cardOpen[key]=key===value;
+      value='favorites';
+    }
     const nextTab = value === 'places' ? 'favorites' : value;
     if (tab === 'api' && nextTab !== 'api' && subApiModelDropdownOpen) hideModelMenu();
     const leavingDirtyWrapper = tab === 'common' && nextTab !== 'common' && wrapperDirty;
@@ -1280,6 +1366,9 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     } else {
       content.innerHTML = `<div class="settings-status ${tone}" role="status" id="lj-settings-status"${status ? '' : ' hidden'}>${esc(status)}</div>${page}`;
     }
+    if (tab==='common') showInjectionState(settings().masterEnabled!==false);
+    if(tab==='favorites')refreshBoundSlots();
+    if (wrapperDraft) bindHeightSession(content,wrapperDraft);
     syncSaveBar();
     scroller().scrollTop = scrolls[tab] || 0;
     restoreBrowserScrolls();
@@ -1665,6 +1754,8 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const replacingValue=writingPeerQuota?.id===id && writingPeerQuota.value!==input.valueAsNumber;
     if(sameAsSaved && !replacingValue) quotaDrafts.delete(id);
     else quotaDrafts.set(id,input.value);
+    const badge=content.querySelector('[data-quota-badge]');
+    if (badge) badge.textContent=badge.title=quotaBadge(current);
   }
 
   async function commitPeerQuota(id) {
@@ -1733,9 +1824,11 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const details = event.target;
     if (!details.matches?.('details[data-settings-card]')) return;
     const kind = details.dataset.settingsCard;
-    if (cardOpen[kind] === details.open) return;
-    cardOpen[kind] = details.open;
-    if (kind === 'expansion' && details.open) scheduleLiveExpansionPreview(readDraftExpansionSettings(), 0);
+    if (!details.open || cardOpen[kind]) return;
+    for (const key of Object.keys(cardOpen)) cardOpen[key]=key===kind;
+    if (kind === 'expansion') scheduleLiveExpansionPreview(readDraftExpansionSettings(), 0);
+    else void flushExpansionCommit(true);
+    if (kind !== 'slots') closeSlotPicker();
     void persistCategoryView().catch(() => {});
   }, true);
 
@@ -1743,10 +1836,10 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const field = event.target?.dataset?.placeExpansion;
     if (!field) return;
     const mapped = scopeForExpansionField(field);
-    const changed = (mapped && mapped !== expansionPreview.scope) || expansionPreview.lastField !== field;
-    if (mapped) expansionPreview.scope = mapped;
-    expansionPreview.lastField = field;
-    if (changed) paintExpansionQuickview();
+    if (!mapped || mapped === expansionPreview.scope) return;
+    expansionPreview.scope = mapped;
+    expansionPreview.lastField = '';
+    paintExpansionQuickview();
   });
 
   content.addEventListener('focusout', event => {
@@ -1778,6 +1871,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       }
       syncExpansionCount(input,content,settings().placeExpansion,false);
       scheduleExpansionCommit(420);
+      if (expansionPreview.sourceMode==='sample' || !expansionPreview.liveLiving) paintExpansionQuickview();
       return;
     }
     if (input.hasAttribute('data-peer-place-quota')) {
@@ -1801,14 +1895,6 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       syncWrapperDraft();
       wrapperDraft[input.dataset.wrapperField] = input.value;
       wrapperDirty = isWrapperDraftModified();
-      const saveBtn = content.querySelector('[data-settings-action="wrapper-save"]');
-      if (saveBtn) {
-        saveBtn.disabled = !wrapperDirty;
-        saveBtn.classList.toggle('is-dirty-ready', wrapperDirty);
-        saveBtn.textContent = wrapperDirty ? '● 保存修改' : '保存修改';
-      }
-      const dirtyPill = content.querySelector('[data-wrapper-dirty-pill]');
-      if (dirtyPill) dirtyPill.hidden = !wrapperDirty;
       const restoreBtn = content.querySelector('[data-settings-action="wrapper-restore"]');
       if (restoreBtn) {
         const active = resolveActiveWrapper(settings(), builtinWrappers());
@@ -1845,6 +1931,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
         if(!event.isComposing)favoritePicker.search(index,input);
       }
       syncFavoriteClear(index);
+      syncFavoritePreview(index);
       markDraft('favorites');
     }
   });
@@ -1894,10 +1981,11 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       }
     }
     const succeeded = await saving(async () => {
-      if (key === 'theme' || key === 'pinned') await store.update(draft => { draft.extensionUi ||= {}; draft.extensionUi[key] = value; });
+      if (key === 'theme' || key === 'pinned' || key === 'paperTexture') await store.update(draft => { draft.extensionUi ||= {}; draft.extensionUi[key] = value; });
       else {
         const next = ui.engine.normalizeSettings(store.read().livingJapanSettings);
         if (key.startsWith('layer:')) next.layers[key.slice(6)] = value;
+        else if (key === 'compactBranchNames') next.placeExpansion.compactBranchNames = value;
         else if (key === 'castOffstageSettlement') next[key] = value ? 'next_send' : 'confirm';
         else if (['castHistoryKeepTurns','castRuleDepth','preSendFastSemanticTimeoutSec','preSendRecentFloors','castOffstageCadenceFloors'].includes(key)) next[key] = Number(value);
         else next[key] = value;
@@ -1905,6 +1993,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       }
     }, '设置已即时生效');
     if (key === 'theme' && succeeded) document.body.dataset.theme = value === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day') : value;
+    if (key === 'paperTexture' && succeeded) document.body.dataset.tex = value ? 'on' : 'off';
   }
 
   content.addEventListener('change', async event => {
@@ -1940,6 +2029,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
         }
         return;
       }
+      if (expansionPreview.sourceMode==='sample' || !expansionPreview.liveLiving) paintExpansionQuickview();
       void flushExpansionCommit(true, true);
       return;
     }
@@ -2024,9 +2114,56 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   });
 
   async function handleActionClick(event) {
+    const menu = event.target.closest('[data-settings-card] > summary');
+    if (menu) {
+      if (menu.parentElement.open) event.preventDefault();
+      return;
+    }
+    const jump=event.target.closest('[data-place-go]');
+    if (jump) {
+      const key=jump.dataset.placeGo;
+      const card=content.querySelector(`[data-settings-card="${key}"]`);
+      card.open=true;
+      const field=key==='expansion'?card.querySelector('[data-place-expansion="adultPlacesMode"]') :
+        [...card.querySelectorAll('[data-quota-scene][aria-pressed="true"],select[data-quota-field="peerQuotaScene"]')].find(el=>el.getClientRects().length);
+      field?.focus();
+      field?.scrollIntoView({block:'nearest'});
+      return;
+    }
+    const step = event.target.closest('[data-quota-step]');
+    if (step && !busy) {
+      const input = step.parentElement.querySelector('input');
+      input.value=clampPlaceCount((input.valueAsNumber || 0)+Number(step.dataset.quotaStep),20);
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+      return;
+    }
+    const slot=event.target.closest('[data-slot-pick]');
+    if (slot) {
+      const wasOpen=slot.getAttribute('aria-expanded')==='true';
+      closeSlotPicker();
+      if (wasOpen) return;
+      slot.setAttribute('aria-expanded','true');
+      slot.textContent='收起';
+      const field=document.getElementById(slot.getAttribute('aria-controls'));
+      field.hidden=false;
+      const search=field.querySelector('input');
+      search.focus();
+      search.select();
+      if (search.value) favoritePicker.search(Number(slot.dataset.slotPick),search);
+      return;
+    }
+    // LJ-PILOT-PREVIEW-RETURN · 地点速览去当前聊天诊断，原有返回条仍回原记录。
     if (event.target.closest('[data-expansion-preview]')) {
       await flushPendingLiveInputs();
-      await ui.returnToDiagnosticPreview();
+      if (await ui.showPage('diagnostic',{chatPreview:true})) {
+        ui.pushContextReturn({sourcePage:'settings',activeOnPage:'diagnostic',label:'返回地点设置'});
+      }
+      return;
+    }
+    const fold = event.target.closest('[data-expand-quick-fold]');
+    if (fold) {
+      expansionPreview.foldOpen = !expansionPreview.foldOpen;
+      fold.setAttribute('aria-expanded', String(expansionPreview.foldOpen));
       return;
     }
     const quickSource = event.target.closest('[data-expand-quick-source]');
@@ -2040,11 +2177,6 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     if (quickScope) {
       expansionPreview.scope = quickScope.dataset.expandQuickScope;
       paintExpansionQuickview();
-      return;
-    }
-    const summaryMode = event.target.closest('summary[data-place-category-mode]');
-    if (summaryMode) {
-      // Native <details> handles toggling; if opened programmatically by tour while already open, keep it open!
       return;
     }
     const mapNavigation = event.target.closest('[data-map-point-select-scope],[data-map-point-select-group],[data-map-point-clear-search]');
@@ -2397,7 +2529,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
         content.querySelector('[data-settings-backup-download]')?.click();
         message('个人配置与自建点位 JSON 已生成。若未自动下载，请点“保存备份文件”。');
       } else if (action === 'import') content.querySelector('[data-settings-file]').click();
-      else if (action === 'region-packs') { if (packUpdates.available && ui.bridge.updateNotices) await ui.bridge.updateNotices.openPackUpdates(); else await ui.bridge.openPackages(); }
+      else if (action === 'region-packs') { if (packUpdates.available && ui.bridge.updateNotices) await ui.bridge.updateNotices.openPackUpdates(); else await ui.bridge.openPackages({manageRegions:true}); }
       else if (action === 'open-update-section') { openUpdateSection(); }
       else if (action === 'open-guide-archive') {
         openTab('backup');
@@ -2422,6 +2554,8 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   content.addEventListener('click', handleActionClick);
   narrowSaveBar?.addEventListener('click', handleActionClick);
 
+  const expansionControls = current => [current.masterEnabled,current.namedPlaceBodiesEnabled,current.placeExpansion?.compactBranchNames,current.skipUserLocationInput,current.layers.IN,current.layers.EX].join('|');
+  let observedExpansionControls = expansionControls(settings());
   let observedQuotaScene = settings().peerQuotaScene;
   // LJ-R31-QUOTA-SYNC: quick switches carry unsaved single-category edits to the scene being left.
   function quotaEditsForScene(scene) {
@@ -2448,9 +2582,34 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   let observedWrapperSignature = JSON.stringify([settings().wrapperMode, settings().wrappers, settings().wrapperProfiles]);
   const syncLocationInput = () => {
     const current = settings();
-    if (tab === 'favorites' && liveTypeIndex() !== lastPointIndex && !busy) {
-      refreshCategoryPanel('quotas',true);
-      refreshCategoryPanel('map',true);
+    const saved = store.read();
+    const themeControl = content.querySelector('select[data-settings-common="theme"]');
+    if (themeControl) themeControl.value = readThemePreference(saved);
+    for (const button of content.querySelectorAll('.lj-theme-choices button')) {
+      const on=button.dataset.settingsValue===readThemePreference(saved);
+      button.classList.toggle('on',on);
+      button.setAttribute('aria-pressed',String(on));
+    }
+    const pinControl = content.querySelector('[data-settings-common="pinned"]');
+    if (pinControl) {
+      const pinned = (saved.extensionUi?.pinned ?? saved.livingJapanUIPreferences?.panelPinned) !== false;
+      pinControl.setAttribute('aria-pressed',String(pinned));
+      pinControl.classList.toggle('on',pinned);
+    }
+    const controls = expansionControls(current);
+    const controlsChanged = controls !== observedExpansionControls;
+    observedExpansionControls = controls;
+    if (controlsChanged) {
+      expansionPreview.liveChecked = false;
+      expansionPreview.liveLiving = null;
+    }
+    if (tab === 'favorites' && !busy) {
+      const typesChanged = liveTypeIndex() !== lastPointIndex;
+      if (typesChanged) {
+        refreshCategoryPanel('quotas',true);
+        refreshCategoryPanel('map',true);
+      }
+      if (cardOpen.expansion && (typesChanged || controlsChanged)) scheduleLiveExpansionPreview(readDraftExpansionSettings());
     }
     taskPromptEditor.syncPersona(current);
     const nextCastSubApiSig = computeCastSubApiSig(current);
@@ -2466,14 +2625,16 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     }
     content.querySelectorAll('[data-settings-common][aria-pressed]').forEach(node => {
       const key = node.dataset.settingsCommon;
-      if (!['masterEnabled', 'namedPlaceBodiesEnabled', 'skipUserLocationInput', 'preSendFastSemanticEnabled', 'castTrackingEnabled', 'diagnostics'].includes(key) && !key.startsWith('layer:')) return;
+      if (!['masterEnabled', 'namedPlaceBodiesEnabled', 'compactBranchNames', 'skipUserLocationInput', 'preSendFastSemanticEnabled', 'castTrackingEnabled', 'diagnostics'].includes(key) && !key.startsWith('layer:')) return;
+      const setting = key === 'compactBranchNames' ? current.placeExpansion?.compactBranchNames : current[key];
       const on = key.startsWith('layer:')
         ? current.layers[key.slice(6)] !== false
         : (key === 'skipUserLocationInput' || key === 'preSendFastSemanticEnabled')
-          ? current[key] === true
-          : current[key] !== false;
+          ? setting === true
+          : setting !== false;
       node.setAttribute('aria-pressed', String(on)); node.classList.toggle('on', on);
     });
+    if (tab==='common') showInjectionState(current.masterEnabled!==false);
     if (current.peerQuotaScene !== observedQuotaScene) {
       observedQuotaScene = current.peerQuotaScene;
       quotaDrafts.clear();

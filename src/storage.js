@@ -1,3 +1,4 @@
+import { vaultName } from './distribution.js';
 import { normalizeBirdScale } from './ui-preferences.js';
 import { normalizeMaterialLibrary } from './material-library.js';
 import { mergeMaterialNumbers } from './material-number-backup.js';
@@ -9,7 +10,6 @@ import { normalizePlaceExclusiveOrderMap, normalizePlaceExclusiveOverlayMap } fr
 import { mergePlaceNumberCursor, isPlaceEntityId, isShortPlaceNumber } from './place-numbers.js';
 import { withFileWriteLock } from './file-write-lock.js';
 import { migrateLegacyTextFile, migratePersonalMaterialIds } from './personal-material-ids.js';
-import { migrateMetroExclusiveTitles } from './metro-exclusive-title-migration.js';
 import { portableSubApiSettings } from './sub-api-options-backup.js';
 import { bindKnownSubApiDestinations, migrateSubApiSettings, needsSubApiMigration, subApiDeviceStorage } from './sub-api-options-migration.js';
 
@@ -127,14 +127,11 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
 
   function normalizeContainer(input, { resolveTextSlots = true, importing = false } = {}) {
     if (input != null && !isObject(input)) throw storageError('INVALID_DATA', '用户保存文件不是有效对象');
-    if (input?.productId && input.productId !== PRODUCT_ID) throw storageError('INVALID_DATA', '用户文件不属于 Living Japan');
+    if (input?.productId && input.productId !== PRODUCT_ID) throw storageError('INVALID_DATA', '用户文件不属于 活点地图');
     if (Number(input?.storageVersion || 1) > 1) throw storageError('UNSUPPORTED_VERSION', '用户文件来自更新的保存格式，请先更新扩展');
     if (boardId && input?.boardId && boardId !== input.boardId) throw storageError('BOARD_MISMATCH', '个人资料所属板块不一致');
     if (mapId && input?.mapId && mapId !== input.mapId) throw storageError('BOARD_MISMATCH', '个人资料所属地图不一致');
     const source = { ...clone(initialData), ...(input == null ? {} : clone(input)) };
-    if (importing && isMetroProfile(source) && source.placeExclusiveEntries) {
-      source.placeExclusiveEntries = migrateMetroExclusiveTitles(source.placeExclusiveEntries);
-    }
     migratePersonalMaterialIds(source, { importing, japan:isMetroProfile(source) });
     if (importing) migrateImportedEvents?.(source);
     keepNumberedPlaces(source);
@@ -190,7 +187,7 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
   }
   function notify(changed) {
     for (const listener of listeners) {
-      try { listener(clone(confirmed), changed); } catch (error) { console.error('[Living Japan] 保存状态订阅失败', error); }
+      try { listener(clone(confirmed), changed); } catch (error) { console.error('[活点地图] 保存状态订阅失败', error); }
     }
   }
   async function load() {
@@ -208,18 +205,6 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
         });
       }
       if (credentialStorage) bindKnownSubApiDestinations(raw?.livingJapanSettings,credentialStorage);
-      if (isMetroProfile(raw) && migrateMetroExclusiveTitles(raw?.placeExclusiveEntries) !== raw?.placeExclusiveEntries) {
-        raw = await withFileWriteLock(fileLock, async () => {
-          const current = await transport.read();
-          if (!isMetroProfile(current)) return current;
-          const updated = migrateMetroExclusiveTitles(current?.placeExclusiveEntries);
-          if (updated === current?.placeExclusiveEntries) return current;
-          const next = {...current, placeExclusiveEntries:updated, revision:normalizeContainer(current).revision + 1};
-          await transport.write(next);
-          if (!equal(await transport.read(), next)) throw storageError('READBACK_MISMATCH', '专属词条标题升级后读回不一致，请重新打开后重试');
-          return next;
-        });
-      }
       const next = normalizeContainer(raw);
       serverSnapshot = raw == null ? null : clone(raw);
       confirmed = next;
@@ -274,7 +259,7 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
   function importBackup(value) {
     const parsed = typeof value === 'string' ? JSON.parse(value) : clone(value);
     if (!isObject(parsed) || parsed.productId !== PRODUCT_ID || parsed.formatVersion !== 1 || ![BACKUP_FORMAT, LEGACY_FORMAT].includes(parsed.format)) {
-      throw storageError('INVALID_BACKUP', '不是受支持的 Living Japan 用户备份');
+      throw storageError('INVALID_BACKUP', '不是受支持的 活点地图 用户备份');
     }
     const owner = parsed.mapId || parsed.data?.mapId || parsed.boardId || parsed.data?.boardId || 'japan';
     if ((mapId || boardId) && (mapId || boardId) !== owner) throw storageError('BOARD_MISMATCH', '这份备份属于“' + boardName(owner) + '”。请切换到该地图再导入。');
@@ -505,6 +490,7 @@ function encodeUtf8Base64(text) {
 
 export function createSillyTavernTransport({ context, fetcher = globalThis.fetch, filename = 'living-japan-user-data.json' } = {}) {
   if (!/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.json$/.test(filename)) throw new Error('用户保存文件名无效');
+  filename = vaultName(filename);
   const fileUrl = `/user/files/${encodeURIComponent(filename)}`;
   const requestHeaders = () => ({ 'Content-Type': 'application/json', ...(context?.getRequestHeaders?.() || {}) });
   return {

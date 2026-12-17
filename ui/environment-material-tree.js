@@ -59,11 +59,11 @@ export function addEnvironmentTree(data,nodes,packageNodes,readingOnly,acceptsFr
       const control = {kind:'package',id:pkg.id};
       const entry = add({id:'package:'+pkg.id,name:title,layer:subject.layer,kind:'package',type:'词条片段',parentId:id,
         categoryId:category.id,regionId:fragment.regionId,packageId:pkg.id,package:pkg,fragmentId:fragment.id,
-        subjectSlice:true,control,terms:[title,fragment.title]});
+        subjectSlice:true,control,terms:[title]});
       packageNodes.set(pkg.id,entry);
       node.sliceIds.push(entry.id);
       node.bodyControls.push(control);
-      node.terms.push(title,fragment.title);
+      if (!Object.hasOwn(fragment,'sliceLabel')) node.terms.push(title);
     }
     node.hasDirectProse = true;
   }

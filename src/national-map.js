@@ -1,3 +1,4 @@
+import { spatialCategoryId } from './legacy-spatial-ids.js';
 import {mapPagerMarkup, bindMapPager, closeMapPager} from '../ui/map-pager.js';
 import {updateListRouteButtons} from './map-list-route.js';
 import { projectCoordinates } from './catalog.js';
@@ -239,9 +240,9 @@ function capitalGroup(entity,category) {
 }
 function schoolPointColor(entity, theme) {
   const raw = resolvePlaceTaxonomyNode(entity)?.id || entity?.typeId || entity?.materialTypeId || entity?.classificationId || entity?.typePathIds?.at(-1);
-  if (raw === 'in.education.nursery-elementary.elem-school') return theme === 'night' ? '#5eead4' : '#0f766e';
-  if (raw === 'in.education.middle-high.middle-high-school') return theme === 'night' ? '#7ec2fa' : '#1d4ed8';
-  if (raw === 'in.education.university-vocational.university-campus') return theme === 'night' ? '#b4bcff' : '#4338ca';
+  if (raw === 'IN_C000509') return theme === 'night' ? '#5eead4' : '#0f766e';
+  if (raw === 'IN_C000517') return theme === 'night' ? '#7ec2fa' : '#1d4ed8';
+  if (raw === 'IN_C000539') return theme === 'night' ? '#b4bcff' : '#4338ca';
   return null;
 }
 function capitalPointColor(entity, pal, theme, index) {
@@ -267,10 +268,10 @@ export function paintEntityCircleIcon(canvas,entity,theme='day',index) {
 }
 
 // LJ-NATIONAL-MAP-01: canvas viewport; selection and name append are separate actions.
-export function createNationalMap(container, { catalog, interactionViewport, viewportScope = 'map-viewport', preparationSize, getLivingAreaFrame = () => null, getCastFrame, getFocusFrame, onSelect = () => {}, onAppend = () => {}, onEmptyClick = () => {}, isCastRosterOpen, onError = () => {}, onViewChange = () => {}, onCameraFrame, onPickPosition = () => {}, onPickListChange, revealFacilityChildren, onEndpoint, getRouteEndpoints, onOpenDetail, onDeselect = null, getPickObstacles = () => [] } = {}) {
+export function createNationalMap(container, { catalog, interactionViewport, viewportScope = 'map-viewport', preparationSize, getLivingAreaFrame = () => null, getCastFrame, getFocusFrame, onSelect = () => {}, onSearchHover, onAppend = () => {}, onEmptyClick = () => {}, isCastRosterOpen, onError = () => {}, onViewChange = () => {}, onCameraFrame, onPickPosition = () => {}, onPickListChange, revealFacilityChildren, onEndpoint, getRouteEndpoints, onOpenDetail, onDeselect = null, getPickObstacles = () => [], getSearchObstacles } = {}) {
   if (!container || !catalog) throw new Error('地图缺少容器或资料目录');
   const canvas = container.ownerDocument.createElement('canvas');
-  canvas.setAttribute('aria-label', 'Living Japan 地图，可拖动、缩放和选择地点');
+  canvas.setAttribute('aria-label', '活点地图 地图，可拖动、缩放和选择地点');
   canvas.setAttribute('role', 'img');
   Object.assign(canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', touchAction: 'none', cursor: 'grab' });
   if (!container.style.position) container.style.position = 'relative';
@@ -381,6 +382,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     if (cleared) schedule();
   }
   let searchResults = [], searchHits = [], pendingSearchResults = null, hoveredSearchId = null;
+  let hoveredPin = null;
   let markerTopHost = null;
   let expandedSearch = null;
   let overviewPage = '', previousCore = null;
@@ -1311,7 +1313,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     }
     for (const placeLabel of activeLabelRequests) placeLabel();
     if (searchResults.length) {
-      searchHits = layoutSearchResults(pointFits);
+      searchHits = layoutSearchResults();
       for (const v of searchHits) {
         const halfW = v.w / 2 || v.radius + 2, halfH = v.h / 2 || v.radius + 2;
         solid.add({left: Math.min(v.x-halfW,v.tipX,v.badge?.left ?? Infinity), right: Math.max(v.x+halfW,v.tipX),
@@ -2049,7 +2051,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     title.id = 'lj-map-pick-heading'; title.title = titleText; header.appendChild(title);
     if (state.kind === 'facility' && state.status === 'ready' && parent) {
       if (!parentCurrent) {
-        const building=['ordinary','venue'].includes(capitalBuildingKind(parent)) && !String(parent.materialTypeId || parent.classificationId || '').startsWith('ex.');
+        const building=['ordinary','venue'].includes(capitalBuildingKind(parent)) && !String(spatialCategoryId(parent.materialTypeId || parent.classificationId)).startsWith('EX_C');
         const selfBtn = button('lj-map-pick-self',building?'选本楼':'选此处',()=>openPickEntity(parent,false),'self');
         selfBtn.title = '选中'+titleName; header.appendChild(selfBtn);
       }
@@ -2462,6 +2464,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
         previousCore = null;
         expandedSearch = null;
         searchHits = []; hoveredSearchId = null;
+        if (typeof onSearchHover === 'function') reportPinHover();
         canvas.dataset.searchMarkerCount = canvas.dataset.searchVisualCount = '0';
         if (pickState?.kind === 'search') hideCapitalPickList();
       }
@@ -2507,12 +2510,20 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     scale = Math.min(maxScale(), scale); changed(); await refresh(); return true;
   }
   function viewportSearchRows() {
+    if (!searchResults.length) return [];
+    const controls = getSearchObstacles?.(width,viewportHeight) || getPickObstacles(width,height) || [];
     return searchPoints().map(row => {
       const [x,y] = screen(row.point);
       return {...row,x,y};
-    }).filter(row => row.x >= 0 && row.x <= width && row.y >= 0 && row.y <= viewportHeight);
+    }).filter(row => uncovered(row.x,row.y,controls));
   }
   function getVisibleSearchCount() { return viewportSearchRows().length; }
+  // LJ-MAP-PIN-LINK: use exactly the single pin or merged group that would receive the click.
+  function reportPinHover(pin = null) {
+    if (pin === hoveredPin) return;
+    hoveredPin = pin;
+    onSearchHover?.(pin?.members ? pin.members.map(row => row.entity.id) : pin ? [pin.entity.id] : []);
+  }
   function setHoveredSearchEntity(id) {
     const next = id && searchResults.some(row => row.id === id) ? id : null;
     if (next === hoveredSearchId) return;
@@ -2544,9 +2555,9 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     const value = Math.floor(top * host.clientHeight / height) + 'px';
     if (host.style.getPropertyValue('--lj-search-marker-top') !== value) host.style.setProperty('--lj-search-marker-top', value);
   }
-  function layoutSearchResults(pointFits) {
-    let rows = viewportSearchRows();
-    if (pointFits) rows=rows.filter(row=>row.entity.id===selected?.id || pointFits(row.x,row.y));
+  function layoutSearchResults() {
+    const rows = viewportSearchRows();
+    if (hoveredPin && (hoveredPin.members || [hoveredPin]).some(pin => !rows.some(row => row.entity.id === pin.entity.id))) reportPinHover();
     canvas.dataset.searchMarkerCount = String(rows.length);
     const visuals = layoutSearchPins(rows, width, viewportHeight, selected?.id, hoveredSearchId, expandedSearch);
     canvas.dataset.searchVisualCount = String(visuals.length);
@@ -3172,6 +3183,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   }
   function getView() { return { regionCode: code, center: [...center], scale, detail, mode, ...(retainRailCamera ? {retainRailCamera:true} : {}), ...(castExtent ? {castExtent:[...castExtent]} : {}), canReturnView:viewHistory.length > 0, viewHistory:viewHistory.map(v=>({...v,center:[...v.center]})),  selectedId: selected?.id || null, outlineId: outline?.id || null, ...(outline?.livingArea ? {outlineKind: 'livingArea', ...(livingFocusId !== outline.id ? {outlineFocusId:livingFocusId} : {})} : {}) }; }
   function changed(draw = true, delay = 100, eventTime = performance.now(), userNavigated = false, measuredFrame = null) {
+    reportPinHover();
     verifyWheelView=false;
     if (userNavigated) retainRailCamera=false;
     constrainCamera(measuredFrame);
@@ -3242,7 +3254,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     else if (pendingFit) { const area = pendingFit; pendingFit = null; fit(area, 100, pendingFitAvoidControls); } else changed();
   }
   // LJ-MAP-TOKYO-HOME-20261031: Tokyo is the subject; nearby Kawasaki and the edges of Yokohama and Chiba remain in the frame.
-  function fit(area, delay = 100, avoidControls = false, previousAreaView = null) {
+  function fit(area, delay = 100, avoidControls = false, previousAreaView = null, publish = true) {
     if (!map) return;
     retainRailCamera=false;
     castExtent = null;
@@ -3254,7 +3266,8 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       const f=railCountryFrame(), targetScale=railCountryScale(f);
       const [w,n,e,s]=railCountryBounds;
       center=capitalAlignedCenter([(w+e)/2,(n+s)/2],targetScale,f);scale=targetScale;
-      changed(true,delay);return;
+      if (publish) changed(true,delay);
+      return;
     }
     if (!area && code === 'metro' && map.capitalRailVersion === 1 && hasSize) {
       const core = [569.5, 427.5], currentCore = capitalAlignedCenter(core,0.45,capitalViewportFrame());
@@ -3262,7 +3275,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       const full = atCore && delay !== null;
       const frame = capitalViewportFrame(), targetScale = full ? capitalFitScale(frame.width,frame.height) : 0.45;
       const target = {center:capitalAlignedCenter(full ? capitalFullCenter() : core,targetScale,frame), scale:targetScale, mode};
-      if (delay === null) { center = target.center; scale = target.scale; changed(true, null); }
+      if (delay === null) { center = target.center; scale = target.scale; if (publish) changed(true, null); }
       else travelToView(target);
       return;
     }
@@ -3275,7 +3288,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     center = [(x1 + x2) / 2, (y1 + y2) / 2];
     if (frame) { center[0] += (width / 2 - frame.x) / scale; center[1] += (viewportHeight / 2 - frame.y) / scale; }
     if (previousAreaView) rememberAreaMove(previousAreaView);
-    changed(true, delay);
+    if (publish) changed(true, delay);
   }
   function capitalViewportFrame() {
     return getLivingAreaFrame(5700,4770,width,viewportHeight) || {x:width/2,y:viewportHeight/2,width,height:viewportHeight};
@@ -3559,7 +3572,8 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     if (selected?.id!==entity.id) selectLocal(entity);
     void locate(entity,{avoidControls:true}).catch(onError);
   }
-  function hit(point) {
+  function hit(point, searchOnly = false) {
+    if (searchOnly && (mode === 'schem' || !searchHits.length)) return null;
     if (mode==='schem') {
       const [x,y]=point;
       const hit=railHits.find(row=>Math.hypot(row.x-x,row.y-y)<=7 ||
@@ -3579,6 +3593,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     const head = expandedSearch && searchHits.findLast(v => v.expanded && Math.hypot(v.x-point[0],v.y-point[1]) <= v.radius + (v.active ? 2.7 : 1.5));
     const pin = head || searchHits.findLast(v => hitSearchPin(v,point[0],point[1]));
     if (pin) return {searchVisual:pin};
+    if (searchOnly) return null;
     if (map?.capitalRailVersion === 1) {
       const areaLabel=labelHits.findLast(label=>isLivingArea(label.entity) && point[0]>=label.left && point[0]<=label.right && point[1]>=label.top && point[1]<=label.bottom);
       if (areaLabel) return areaLabel.entity;
@@ -3742,7 +3757,9 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       zoom(step,wheelPoint,wheelTime,true,viewportFrame);
     });
   }, { passive: false });
+  listen('pointerleave', () => reportPinHover());
   listen('pointerdown', event => {
+    reportPinHover();
     cancelCastFlight();
     if (livingAreaDrawing) {
       if (event.button!==0 || rangeStroke || !livingAreaDrawing.interactive) return;
@@ -3769,7 +3786,13 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       schedule();
       return;
     }
-    if (!touches.has(event.pointerId)) return; const p = localPoint(event); touches.set(event.pointerId, p);
+    if (!touches.has(event.pointerId)) {
+      if (onSearchHover && layoutActive && !positionPicking && !touches.size && event.pointerType !== 'touch' && (searchHits.length || hoveredPin)) {
+        reportPinHover(hit(localPoint(event), true)?.searchVisual);
+      }
+      return;
+    }
+    const p = localPoint(event); touches.set(event.pointerId, p);
     if (touches.size === 2 && pinch) {
       const [a, b] = [...touches.values()], distance = Math.hypot(a[0] - b[0], a[1] - b[1]), middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       if (distance > 0 && pinch.distance > 0) zoom(Math.log(distance / pinch.distance) * 4, middle); pinch = { distance, center: middle }; if (drag) drag.moved = true; return;
@@ -3911,19 +3934,27 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     fontSet.ready?.then?.(onFontLoaded);
     fontSet.addEventListener?.('loadingdone', onFontLoaded);
   }
-  async function setRegion(nextCode, locateTicket = null, deferRefresh = false, castCurrent = null) {
-    if (!castCurrent) cancelCastFlight();
+  async function setRegion(nextCode, locateTicket = null, deferRefresh = false, intentCurrent = null) {
+    if (!intentCurrent) cancelCastFlight();
     restoreModeFrame=null;
     cancelWheel(); cameraPlace=null;
-    expandedSearch = null;
-    endDragPreview(); paintedView = null;
+    endDragPreview();
     const epoch = ++regionEpoch, requested = String(nextCode).padStart(2, '0');
-    cancelDeselect(); facilityGroups.clear(); facilityGroupReads.clear(); preparedViews.length=0; breadcrumbView=null;
+    cancelDeselect();
     if (locateTicket === null) releaseLivingFocus();
     const ticket = locateTicket ?? ++locateEpoch;
+    const current = () => !dead && epoch === regionEpoch && ticket === locateEpoch && (!intentCurrent || intentCurrent());
     try {
       overviewPromise ||= Promise.resolve().then(() => catalog.landOverview?.() || []).then(land => { overviewLand = land; }).catch(error => { overviewPromise = null; throw error; });
-      const [result] = await Promise.all([catalog.loadRegion(requested), overviewPromise]); if (dead || epoch !== regionEpoch || ticket !== locateEpoch || castCurrent && !castCurrent()) return null;
+      await overviewPromise;
+      if (!current()) return null;
+      const result = await catalog.loadRegion(requested, current);
+      if (!result || !current()) return null;
+      clearRefreshTimer();
+      if (readingView !== null) { catalog.cancelViewport?.(viewportScope); readingView = null; }
+      facilityGroups.clear(); facilityGroupReads.clear(); preparedViews.length=0; breadcrumbView=null;
+      paintedView = null; expandedSearch = null; searchHits = []; reportPinHover();
+      canvas.dataset.searchMarkerCount = canvas.dataset.searchVisualCount = '0';
       code = requested; ++viewEpoch; outline = null; pendingFit = null;
       viewHistory.length = 0;
       roads = []; viewportAnchors = []; contextAreas = []; capitalMarkers = []; capitalClusters = []; hideCapitalPickList(); labelHits = []; shownLabelKeys.clear(); wheelActive = false; overlays = null; overlayPaths.clear(); areaOutlines.clear(); areaParents.clear();
@@ -3943,8 +3974,11 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
         const pair = { region, anchor }; anchorPairs.set(region.id, pair);
         for (const id of [anchor.id, anchor.legacyPlaceId, ...(anchor.sourceIds || []), ...(anchor.allSourceIds || [])].filter(Boolean)) if (!anchorPairs.has(id)) anchorPairs.set(id, pair);
       }
-      paths.clear(); visible = []; roads = []; fit(undefined, null); if (!deferRefresh) await refresh(); return result;
-    } catch (error) { if (dead || epoch !== regionEpoch || ticket !== locateEpoch) return null; onError(error); throw error; }
+      paths.clear(); visible = []; roads = [];
+      fit(undefined, null, false, null, !deferRefresh);
+      if (!deferRefresh) await refresh();
+      return result;
+    } catch (error) { if (!current()) return null; onError(error); throw error; }
   }
   function setMode(value, deferView = false) {
     if (!['schem', 'map', 'detail', 'ultra'].includes(value)) return;
@@ -3974,6 +4008,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   async function setPointVisibility(value, index) {
     const next = normalizeMapPointVisibility(value,index), key = JSON.stringify(next);
     if (key === visibilityKey && index === typeIndex) return;
+    reportPinHover();
     typeIndex = index;
     pointVisibility = next; visibilityKey = key; ++viewEpoch; labelHits = []; lastTouch = null;
     visible = visible.filter(entity => roleOf(entity) === 'region' || isMapPointVisible(entity, pointVisibility,typeIndex));
@@ -4026,9 +4061,8 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       if (!boundary && !anchor) { releaseLivingFocus(); return 'no-area-location'; }
     }
     const targetRegion = boundary?.regionCode || entity.regionCode;
-    if (targetRegion && (targetRegion !== code || !map) && !viewIncludesRegion(targetRegion)) {
-      if (!(await setRegion(targetRegion, ticket)) || !current()) return;
-    }
+    const switching = targetRegion && (targetRegion !== code || !map) && !viewIncludesRegion(targetRegion);
+    if (switching && (!(await setRegion(targetRegion, ticket, true, current)) || !current())) return;
     focusRegionCode = targetRegion;
     const start = {center: [...center], scale, mode};
     const previousAreaView = areaVisit && area && map?.capitalRailVersion===1 ? start : null;
@@ -4070,7 +4104,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       }
     }
     if (pendingRefresh) { clearTimeout(pendingRefresh); pendingRefresh = null; wheelActive = false; }
-    if (animate && hasSize && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) await flyFrom(start, current);
+    if (animate && !switching && hasSize && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) await flyFrom(start, current);
     if (!current() || !layoutActive) return;
     await refresh();
     if (adminFrame || anchor && entity.type === '行政区' && !boundary) return 'admin-reference';
@@ -4183,6 +4217,8 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     },
     locate, syncSelection, releaseLivingFocus, setMode, setPointVisibility, setSearchResults, hasSearchResults, setHoveredSearchEntity, getVisibleSearchCount, fitSearchResults,
     getSearchBounds: () => bounds(viewportHeight),
+    refreshSearchPins: schedule,
+    getPointVisibility: () => pointVisibility,
     hasAnchor: entity => isLivingArea(entity) ? Boolean(project(navigationCoordinates(entity)) || catalog.hasLivingAreaBoundaryPart?.(entity)) : Boolean(xy(entity)),
     setReadingFilter(value){if(readingFilter!==value){readingFilter=value;schedule();}},
     setTheme(value) { const next = value === 'night' ? 'night' : 'day'; if (next === theme) return; theme = next; palette = map?.capitalRailVersion === 1 ? capitalMapPalette(next) : mapPalette(next); if(pickState)renderCapitalPick();schedule(); },
@@ -4199,6 +4235,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       cancelCastFlight();
       cancelWheel();
       clearSearchMarkerTop();
+      reportPinHover();
       hoveredSearchId = expandedSearch = null;
       layoutActive = false;
       refreshOnReturn ||= readingView !== null || pendingRefresh !== null || resizeAwaitingView;
@@ -4230,7 +4267,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       cancelWheel(); cameraPlace=null;
       endDragPreview(); releaseLivingFocus();
       const ticket = ++locateEpoch;
-      if (value.regionCode && (value.regionCode !== code || !map)) await setRegion(value.regionCode, ticket, true);
+      if (value.regionCode && (value.regionCode !== code || !map) && !(await setRegion(value.regionCode, ticket, true))) return;
       if (dead || ticket !== locateEpoch) return;
       let restored = null;
       if (value.outlineId) {
@@ -4255,5 +4292,5 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       if (outline?.livingArea) livingFocusId = value.outlineFocusId || value.outlineId;
       changed(true, null); await refresh();
     },
-    destroy() { cancelCastFlight(); clearSearchMarkerTop(); fontSet?.removeEventListener?.('loadingdone', onFontLoaded); endDragPreview(); cancelDeselect(); dead = true; ++regionEpoch; ++viewEpoch; observer?.disconnect(); if (frame != null) frameCancel(frame); if (pendingRefresh) clearTimeout(pendingRefresh); for (const args of handlers) canvas.removeEventListener(...args); canvas.remove(); releaseGroupInk(); releasePickGeography(); pickLayer?.remove(); pickBackdrop?.remove(); breadcrumb?.remove(); pickLayer = null; pickBackdrop = null; pickState = null; breadcrumb = null; paths.clear(); overlayPaths.clear(); areaOutlines.clear(); areaParents.clear(); overlays = null; visible = []; viewportAnchors = []; contextAreas = []; capitalMarkers = []; capitalClusters = []; searchResults = []; searchHits = []; hoveredSearchId = null; pendingSearchResults = null; map = null; breadcrumbView=null; } };
+    destroy() { reportPinHover(); cancelCastFlight(); clearSearchMarkerTop(); fontSet?.removeEventListener?.('loadingdone', onFontLoaded); endDragPreview(); cancelDeselect(); dead = true; ++regionEpoch; ++viewEpoch; observer?.disconnect(); if (frame != null) frameCancel(frame); if (pendingRefresh) clearTimeout(pendingRefresh); for (const args of handlers) canvas.removeEventListener(...args); canvas.remove(); releaseGroupInk(); releasePickGeography(); pickLayer?.remove(); pickBackdrop?.remove(); breadcrumb?.remove(); pickLayer = null; pickBackdrop = null; pickState = null; breadcrumb = null; paths.clear(); overlayPaths.clear(); areaOutlines.clear(); areaParents.clear(); overlays = null; visible = []; viewportAnchors = []; contextAreas = []; capitalMarkers = []; capitalClusters = []; searchResults = []; searchHits = []; hoveredSearchId = null; pendingSearchResults = null; map = null; breadcrumbView=null; } };
 }

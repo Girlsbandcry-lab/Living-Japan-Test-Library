@@ -1,4 +1,7 @@
+import { calendarSandboxTime,calendarSceneReader } from './calendar-sandbox.js';
+import { floorPlace, priorCalendarFloor } from './story-realm-scene.js';
 import { hasWorldCalendar } from './world-calendar.js';
+import {checkPlaceAddress} from './place-address-check.js';
 import { isPlaceEntityId } from './place-numbers.js';
 import { getIdentityOverride, sanitizeIdentity } from './place-identity-overrides.js';
 import { displayRepresentativeId, isSecondaryDisplayPoint, augmentDisplayRepresentative } from './place-display-representatives.js';
@@ -10,7 +13,7 @@ import { regionBackgroundRelations } from './region-selections.js';
 import { bindingKey } from './place-binding-edits.js';
 import { applyPlaceEdit, placeEditRecord } from './place-edits.js';
 import { hasPersonalPlaceWork } from './personal-place-data.js';
-import { isSpatialPlace } from './place-admin-context.js';
+import { calendarFocusPlace, isSpatialPlace } from './place-admin-context.js';
 import { storyDatesIn } from './story-time-nodes.js';
 import { createLivingAreaExpansion, placeListPolicy, placeTextGroupBlockReason, spatialScopes } from './living-area-expansion.js';
 import { expandInternalPlaces, logicalRelatives, isAreaBoundary, nearbyPlacesEnabled, normalizePlaceExpansion, namedFloorParts } from './place-expansion-options.js';
@@ -21,8 +24,8 @@ import { isHiddenPlace, normalizeHiddenPlaceIds } from './place-hidden.js';
 import { channelVenueIntents, boostedCategorySetFromIntents } from './generic-venue-intents.js';
 import { placeScanText } from './structured-scene-fields.js';
 import { resolveScopedReserveMatch } from './reserve-chat.js';
-import { markAppendedPlace } from './diagnostic-reading.js';
-import { savedNumberReferences, projectSavedNumbers, venueReferenceIds } from './personal-place-aliases.js';
+import { bindMapSelection, markAppendedPlace } from './diagnostic-reading.js';
+import { savedNumberReferences, savedShortcutIds, projectSavedNumbers, venueReferenceIds } from './personal-place-aliases.js';
 import { mergePlaceExclusiveEntriesForPlace } from './place-exclusive-entries.js';
 import { compactBrandKey, completePersonalMatchParents, guardPersonalActivationNames, surfaceNameOf } from './place-surface-names.js';
 const unique = values => [...new Set(values.filter(value => typeof value === 'string' && value))];
@@ -107,6 +110,14 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
   if (!index.canonicalPlaces) return undefined;
   const overture = index.runtimeSource?.kind === 'overture';
   const contexts = { aliases: {}, rows: {}, adminNodes: Object.fromEntries((index.adminNodes || []).map(node => [node.id, node])) }, resolved = new Set(), expanded = new Set(), baselineIds = new Set();
+  // LJ-ADMIN-EDITION: carry the selected author's aliases into the immutable base for personal restores.
+  for (const [id, row] of Object.entries(data.canonicalPlaceContexts?.rows || {})) {
+    const node = contexts.adminNodes[id];
+    if (!node) continue;
+    const author = catalog.resolveBuiltin ? await catalog.resolveBuiltin(id) : row;
+    const names = author?.searchAliases;
+    if (Array.isArray(names)) contexts.adminNodes[id] = {...node, searchAliases:names, aliases:names};
+  }
   let revision = 0;
   let personalContainer = {}, spatialCategories;
   const register = source => {
@@ -376,7 +387,7 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
           if (edge.kind === 'contains' && !owners.has(edge.id)) owners.set(edge.id,venue);
         }
         const siblings=[...owners.keys()].map(id=>requestRows[id]).filter(row=>surfaceNameOf(row) && !excluded.has(row.id) && !listPolicy.shell(row) && !isAreaBoundary(row) && !placeTextGroupBlockReason(selectionSettings,row));
-        const distinct = listPolicy.contained(siblings,row=>owners.get(row.id),undefined,{surroundings:[subject,...areas,...regions]});
+        const distinct = listPolicy.contained(siblings,row=>owners.get(row.id),undefined,{focus:subject});
         const capacity=selectContextualPeerPlaces(distinct,{settings:selectionSettings,storyState,capacityOnly:true,introducedOnly:expansion.onlyIntroducedOrFavorite,
           contentIds:expansion.onlyIntroducedOrFavorite?listPolicy.content():null,favoritePlaceIds:selectionSettings.favoritePlaceIds,hiddenPlaceIds:selectionSettings.hiddenPlaceIds,data:requestData});
         if(capacity<expansion.peerLimit) for(const area of areas.length?areas:!venues.length?regions:[])await retainChildren(area);
@@ -416,16 +427,19 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
   }
   let savedAliases={}, numbersKey;
   const prepare = async container => {
+    let shortcutTargets;
     if (catalog.resolvePlaceAliases) {
       const ids=savedNumberReferences(container), key=JSON.stringify(ids);
       if (key!==numbersKey) {
         savedAliases=ids.length ? await catalog.resolvePlaceAliases(ids) : {};
         numbersKey=key;
       }
+      shortcutTargets=unique(savedShortcutIds(container).map(id=>savedAliases[id]));
       container=projectSavedNumbers(container,savedAliases);
     }
     personalContainer = {...container, spatialCategories};
     catalog.setPersonalPlaces?.(container);
+    if (shortcutTargets?.length) await Promise.all(shortcutTargets.filter(id=>!catalog.get?.(id)).map(id=>catalog.resolve(id)));
     for(const [id,row]of Object.entries(contexts.rows))if(row.personalPlace&&!hasPersonalPlaceWork(container,id)){delete contexts.rows[id];resolved.delete(id);expanded.delete(id);revision++;}
     const before = revision, library = container.materialLibrary || {};
     const edits = container.placeEdits || {};
@@ -457,7 +471,8 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
     return revision !== before;
   };
   prepare.resolve = id => catalog.resolve(id);
-  if(catalog.activationCandidates)prepare.venueCandidates = names => catalog.activationCandidates(names);
+  if(catalog.venueCandidates)prepare.venueCandidates = names => catalog.venueCandidates(names);
+  else if(catalog.activationCandidates)prepare.venueCandidates = names => catalog.activationCandidates(names);
   prepare.venueRevision = catalog.placeEditRevision;
   prepare.setSpatialCategories = (categories, state) => {
     spatialCategories = categories;
@@ -470,27 +485,34 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
   prepare.officialPlaceHighWater = index.identityScheme?.highWater;
   prepare.nameSurfaceVersion = index.canonicalPlaces?.nameSurfaceVersion;
   const contextBrands = new Set((index.canonicalPlaces?.contextBrandNames || []).map(compactBrandKey));
+  prepare.checkPlaceAddress=options=>checkPlaceAddress({...options,catalog,contextBrands});
   prepare.browseNode = id => catalog.browseNode(id);
   // LJ-R17-CALENDAR-FOCUS: a chosen calendar location is already identified, including its explicit administrative scope.
-  async function prepareCalendarFocus(id,settings,engine,peerCache,spatial,normalizedSettings,messages) {
-    let storyState = undefined;
-    const useClock = settings.placeExpansion?.timeOfDayWeighting !== false || settings.adultPlacesMode === 'night_open';
-    if (useClock && Array.isArray(messages) && engine?.collectChannelEntries && engine?.resolveTimeStateDetailed) {
-      const tnEntries = engine.collectChannelEntries(messages, 'TN', settings.historyDepth, 'preview', settings, normalizedSettings)
-        .map(entry => ({ ...entry, text: engine.maskTrafficDurationForTimeChannel ? engine.maskTrafficDurationForTimeChannel(entry.text) : entry.text }));
-      storyState = (tnEntries[0]?.source === 'current_user' && engine.plannedStoryTime?.(tnEntries)?.anchor?.state) ||
-        engine.resolveTimeStateDetailed(tnEntries).state;
-    }
-    const cacheKey = storyState !== undefined ? `${id}:slot=${storyTimeSlot(storyState)}:night=${isNightAdultWindow(storyState)}` : id;
+  function expansionTime(engine,entries,focus,diagnostics,projection,choice){
+    const read=calendarSceneReader(engine.data,engine.resolveRealmScene,projection,focus);
+    const scene=read ? read(entries,focus,diagnostics) : {entries,realm:null};
+    if(choice)return calendarSandboxTime(choice,scene.realm,scene.entries[0]);
+    const timeline=scene.entries[0]?.source==='current_user'?engine.plannedStoryTime?.(scene.entries,scene.realm,diagnostics):null;
+    return {timeline,state:(timeline?.anchor || engine.resolveTimeStateDetailed(scene.entries,scene.realm,diagnostics)).state};
+  }
+  async function prepareCalendarFocus(id,settings,engine,peerCache,spatial,normalizedSettings,messages,projection,choice) {
     if (spatial && spatial.contextRevision !== revision) {
       spatial.contextRevision = revision;
       spatial.focusById = new Map();
       spatial.resolvedPlaces = new Map();
     }
-    if (spatial?.focusById?.has(cacheKey)) return spatial.focusById.get(cacheKey);
     const stable=engine.data.canonicalPlaceContexts || contexts;
     const spatialPlaceCache = spatial ? (spatial.resolvedPlaces ||= new Map()) : null;
-    const place=stable.adminNodes[id] || await requestPlace(id,stable,spatialPlaceCache);
+    const place=calendarFocusPlace(stable.adminNodes[id],stable.adminNodes) || await requestPlace(id,stable,spatialPlaceCache);
+    let storyState = undefined;
+    const useClock = settings.placeExpansion?.timeOfDayWeighting !== false || settings.adultPlacesMode === 'night_open';
+    if (useClock && Array.isArray(messages) && engine?.collectChannelEntries && engine?.resolveTimeStateDetailed) {
+      const tnEntries = engine.collectChannelEntries(messages, 'TN', settings.historyDepth, 'preview', settings, normalizedSettings)
+        .map(entry => ({ ...entry, text: engine.maskTrafficDurationForTimeChannel ? engine.maskTrafficDurationForTimeChannel(entry.text) : entry.text }));
+      storyState=expansionTime(engine,tnEntries,place || id,undefined,projection,choice).state;
+    }
+    const cacheKey = storyState !== undefined ? `${id}:slot=${storyTimeSlot(storyState)}:night=${isNightAdultWindow(storyState)}` : id;
+    if (spatial?.focusById?.has(cacheKey)) return spatial.focusById.get(cacheKey);
     const admin=place && (place.isAdministrative || place.type==='行政区' || stable.adminNodes[id]) ? place : null;
     const hasAdminText=admin && (Object.values(personalContainer?.placeBodyOverrides?.[id] || {}).some(r=>r.body?.trim()) ||
       [engine.data.authorPlaceExclusiveEntries?.[id],engine.data.placeExclusiveEntries?.[id],personalContainer?.placeExclusiveEntries?.[id]]
@@ -507,17 +529,21 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
     spatial?.focusById?.set(cacheKey, focus);
     return focus;
   }
-  if (overture) prepare.prepareRequest = async (messages, settings, { engine, requestType = 'normal', peerPlaceSelectionCache = {}, timeNode = false, focusPlaceId, exclusiveFocus = false, matchOnly = false, calendarTrial = false, calendarLocation, normalizedSettings = false } = {}) => {
+  if (overture) prepare.prepareRequest = async (messages, settings, { engine, requestType = 'normal', peerPlaceSelectionCache = {}, timeNode = false, focusPlaceId, exclusiveFocus = false, matchOnly = false, calendarTrial = false, calendarLocation, calendarProjection, calendarState, normalizedSettings = false } = {}) => {
     const before = revision;
     if (settings.masterEnabled === false) return { directPlaceIds: [], changed: false,
       placeMatchDiagnostics: { directPlaceIds: [], matches: [], stopReason: 'master_disabled' } };
-    if(calendarTrial && focusPlaceId)return prepareCalendarFocus(focusPlaceId,settings,engine,peerPlaceSelectionCache,calendarLocation,normalizedSettings,messages);
+    if(calendarTrial && focusPlaceId)return prepareCalendarFocus(focusPlaceId,settings,engine,peerPlaceSelectionCache,calendarLocation,normalizedSettings,messages,calendarProjection,calendarState);
     const entries = engine.collectChannelEntries(messages, 'EX', settings.historyDepth, requestType, settings, normalizedSettings);
     const currentEntry = entries[0]?.source === 'current_user' ? entries[0] : null;
     const sharedEntry = timeNode?.sharedPlaceText && currentEntry ? {...currentEntry,text:timeNode.sharedPlaceText} : null;
     if (timeNode && currentEntry) currentEntry.itineraryDestination = true;
-    const recallEntries = sharedEntry ? [...entries, sharedEntry] : entries;
-    const recalled = await catalog.activationCandidates(recallEntries.map(entry => placeScanText(entry.text)));
+    bindMapSelection(catalog,messages,currentEntry);
+    const prior=entries.at(-1)?.previousTaggedLocation;
+    const recallEntries = [...entries,sharedEntry,prior].filter(Boolean);
+    const addresses=recallEntries.map(entry=>entry===prior ? entry.text : entry.locationBoundary)
+      .filter(name=>name && /[a-z0-9]{2}/iu.test(name.normalize('NFKC')));
+    const recalled=await catalog.activationCandidates(recallEntries.map(entry=>placeScanText(entry.text)),{addresses});
     const guarded = await completePersonalMatchParents(guardPersonalActivationNames(recalled,contextBrands),catalog);
     const candidates = catalog.unassignedFor ? await Promise.all(guarded.map(async row => {
       const unassigned = row.unassigned || await catalog.unassignedFor(row);
@@ -556,16 +582,17 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
     for (const row of candidates) {
       if (row?.id && ((row.bodyStatus && row.bodyStatus !== 'empty') || hasExclusiveBody(row.id))) authoredBodyPlaceIds.add(row.id);
     }
+    const adminNodes = engine.data?.canonicalPlaceContexts?.adminNodes || contexts.adminNodes;
     const match = (list, extra = []) => {
       const rows = extra.length ? [...candidates,...extra.filter(row=>!candidates.some(candidate=>candidate.id===row.id))] : candidates;
       for (const row of extra) if (hasExclusiveBody(row.id)) authoredBodyPlaceIds.add(row.id);
-      const matchOptions = { favoritePlaceIds, authoredBodyPlaceIds: [...authoredBodyPlaceIds], adminNodes: contexts.adminNodes };
+      const matchOptions = { favoritePlaceIds, authoredBodyPlaceIds: [...authoredBodyPlaceIds], adminNodes };
       return engine.resolveCanonicalPlaceMatchDetailed
         ? engine.resolveCanonicalPlaceMatchDetailed(list, rows, storyState, matchOptions)
         : { directPlaceIds: engine.resolveCanonicalPlaceMatches(list, rows), matches: [] };
     };
-    const resolveEntries = list => resolveScopedReserveMatch({entries:list,candidates,catalog,nodes:contexts.adminNodes,
-      match,ordinary:match(list)});
+    const resolveEntries = list => resolveScopedReserveMatch({entries:list,candidates,catalog,nodes:adminNodes,
+      match,engine});
     let scoped = await resolveEntries(entries), matchDiagnostics = scoped.diagnostics;
     if (sharedEntry && matchDiagnostics.selectedEntry?.source !== 'current_user' &&
         matchDiagnostics.activeAdministrativeContext?.evidence?.source !== 'current_user' &&
@@ -575,7 +602,7 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
       matchDiagnostics = scoped.diagnostics;
     }
     const placeMatchDiagnostics = await applyStreetRange(matchDiagnostics, engine);
-    markAppendedPlace(catalog,messages,currentEntry,placeMatchDiagnostics.matches);
+    markAppendedPlace(currentEntry,placeMatchDiagnostics.matches);
     const admin = placeMatchDiagnostics.activeAdministrativeContext;
     const explicitAdministrativePlace = !placeMatchDiagnostics.directPlaceIds.length && admin && (authoredBodyPlaceIds.has(admin.id) || hasExclusiveBody(admin.id)) ? admin : null;
     if (explicitAdministrativePlace) {
@@ -589,27 +616,33 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
     if (focusPlaceId) placeMatchDiagnostics.directPlaceIds = directPlaceIds;
     const id = directPlaceIds[0];
     const matchedPlace = scoped.rows?.find(row=>row.id===id) || candidates.find(row=>row.id===id) || (id && id!==admin?.id ? undefined : admin);
+    // LJ-030: use the same canonical resolver on each relevant older floor, with the context available at that point.
+    const calendarPrior=prior && hasWorldCalendar(engine.data);
+    if (calendarPrior || entries.length>1 && (directPlaceIds.length && !matchOnly || hasWorldCalendar(engine.data))) {
+      const stayDirectLocations = [];
+      const floors=calendarPrior ? [...entries,prior] : entries;
+      for (const [index,entry] of floors.entries()) {
+        if (!entry.text.trim()) continue;
+        const scope=index===0 ? scoped : await resolveEntries(entry===prior ? [prior] : entries.slice(index));
+        const floor=index===0 ? placeMatchDiagnostics : await applyStreetRange(scope.diagnostics,engine);
+        const here=floor.selectedEntry?.messageIndex === entry.messageIndex ? floor.directPlaceIds : [];
+        const area=floor.activeAdministrativeContext;
+        const local=area?.evidence?.historyIndex===entry.historyIndex ? area : null;
+        if (here.length || local || entry.locationBoundary!=null || floor.ambiguousPlaceIds?.length || floor.ambiguousAdministrativeContext) {
+          const owner=here.length ? scope.rows?.find(row=>row.id===here[0]) || candidates.find(row=>row.id===here[0]) || here[0] : local;
+          const record={messageIndex:entry.messageIndex,placeIds:here,[floorPlace]:owner};
+          if (entry===prior) placeMatchDiagnostics[priorCalendarFloor]=record;
+          else stayDirectLocations.push(record);
+        }
+      }
+      if (entries.length>1) placeMatchDiagnostics.stayDirectLocations = stayDirectLocations;
+    }
     if (!matchOnly && !timeNode?.state && timeEntries) {
-      const scene = hasWorldCalendar(engine.data) ? engine.resolveRealmScene(timeEntries,matchedPlace || id) : {entries:timeEntries,realm:null};
-      timeline = scene.entries[0]?.source === 'current_user' ? engine.plannedStoryTime?.(scene.entries,scene.realm,placeMatchDiagnostics) : null;
-      storyState = (timeline?.anchor || engine.resolveTimeStateDetailed(scene.entries,scene.realm,placeMatchDiagnostics)).state;
+      ({timeline,state:storyState}=expansionTime(engine,timeEntries,matchedPlace || id,placeMatchDiagnostics,calendarProjection,calendarState));
     }
     if (matchOnly) return {directPlaceIds, placeMatchDiagnostics, changed:revision!==before, focusPlace:matchedPlace};
-    // LJ-030: use the same canonical resolver on each relevant older floor, with the context available at that point.
-    if (directPlaceIds.some(id => (authorEntries[id] || userEntries[id]) && exclusiveFor(id).some(entry => entry.enabled !== false && entry.activationKeywords?.length))) {
-      const stayDirectLocations = [];
-      for (let index = 0; index < entries.length; index++) {
-        const entry = entries[index];
-        if (!entry.text.trim()) continue;
-        const floor = index === 0 ? placeMatchDiagnostics : await applyStreetRange(
-          (await resolveEntries(entries.slice(index))).diagnostics, engine);
-        if (floor.selectedEntry?.messageIndex !== entry.messageIndex || !floor.directPlaceIds.length) continue;
-        stayDirectLocations.push({ messageIndex: entry.messageIndex, placeIds: floor.directPlaceIds });
-      }
-      placeMatchDiagnostics.stayDirectLocations = stayDirectLocations;
-    }
     const inEntries = settings.layers?.IN === false ? [] : engine.collectChannelEntries(messages, 'IN', settings.historyDepth, requestType, settings, normalizedSettings);
-    const genericVenueIntents = channelVenueIntents(inEntries, settings.layers?.EX === false ? [] : entries);
+    const genericVenueIntents = channelVenueIntents(inEntries, settings.layers?.EX === false ? [] : entries,engine.data,settings);
     const boostedPeerCategories = boostedCategorySetFromIntents(genericVenueIntents);
     const livingExpansion=await prepareLivingRequest(directPlaceIds,settings,engine,peerPlaceSelectionCache,explicitAdministrativePlace,null,normalizedSettings,boostedPeerCategories,storyState);
     livingExpansion.genericVenueIntents = genericVenueIntents;

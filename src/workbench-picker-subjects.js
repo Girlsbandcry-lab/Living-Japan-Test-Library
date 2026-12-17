@@ -33,11 +33,14 @@ export function workbenchPickerSubjects(entries) {
       if (subject.base) subject.slices.push({name:subject.base.title,entry:subject.base});
       subject.base=entry;
     }
-    else subject.slices.push({name:entry.spatial?entry.title:environmentSliceTitle(fragment,name),entry});
+    else {
+      const label=fragment.sliceLabel ?? (entry.spatial?entry.title:environmentSliceTitle(fragment,name));
+      subject.slices.push({name:label.trim() || '切片 '+(subject.slices.length+1),entry});
+    }
   }
   for (const group of byKey.values()) {
     group.summary=[group.region,group.base && '常设正文',group.slices.length+' 个条件切片'].filter(Boolean).join(' · ');
-    group.searchFields=prepareSearchFields([group.title,group.branch,group.region,...group.members.flatMap(entry=>[entry.title,entry.summary])]);
+    group.searchFields=prepareSearchFields([group.title,group.branch,group.region,...group.slices.map(part=>part.name),...group.members.flatMap(entry=>[entry.title,entry.summary])]);
   }
   return rows;
 }

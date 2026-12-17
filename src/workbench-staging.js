@@ -1,4 +1,4 @@
-import {workbenchCalendarContext} from './workbench-calendar.js';
+import {workbenchConditionSpec} from './workbench-calendar.js';
 import {findWorkbenchReferences as byReference,parentOptions} from './workbench-parents.js';
 import {importWorkbenchMaterialCards,isWorkbenchMaterialSlice,shortWorkbenchSlice,workbenchSliceBody} from './workbench-material-staging.js';
 import { cleanLabelField, cleanProseBody, splitMultiValues, parseHumanConditionText } from './workbench-protocol.js';
@@ -89,7 +89,7 @@ function reviewedFields(item,draft,choices) {
 function appendSlice(work,place,item,title,fields={}) {
   const body=workbenchSliceBody(item,place.name);
   if(!body)throw new Error('请补上「'+title+'」的切片正文。');
-  const {conditions,activationKeywords}=parseHumanConditionText(item.cond,workbenchCalendarContext(work,place.id).calendarSpec);
+  const {conditions,activationKeywords}=parseHumanConditionText(item.cond,workbenchConditionSpec(work,place.id));
   const id=reserveWorkExclusiveId(work);
   const entry={id,title:shortWorkbenchSlice(title,place.name) || title,enabled:true,body,...fields};
   if(Object.keys(conditions).length)entry.conditions=conditions;

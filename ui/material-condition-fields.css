@@ -1,0 +1,47 @@
+/* LJ-PILOT-MAT · 二级操作收为同一组加号，有值的条件仍在原处直接改。 */
+.lj-material-editor [data-slice-nav]:has(.lj-scene-word-hint:not([hidden])) { flex-wrap:wrap; padding-bottom:3px; }
+.lj-scene-word-hint:not([hidden]) {
+  flex:0 0 100%; min-width:0; text-align:start; overflow-wrap:anywhere; color:var(--accent); font:600 13px/1.5 var(--lj-font-ui,sans-serif);
+}
+.lj-condition-shelf > :is(.lj-condition-item,.lj-condition-tray) {
+  grid-column:1/-1; min-width:0;
+}
+.lj-condition-shelf .lj-condition-item:not([hidden]) {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:6px;
+}
+.lj-condition-shelf .lj-condition-controls {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; align-items:end;
+}
+.lj-condition-shelf .lj-condition-controls > :only-child,
+.lj-condition-shelf .lj-condition-controls > :first-child:nth-last-child(3) { grid-column:1/-1; }
+.lj-condition-shelf label.lj-me-missing>span:first-child {color:var(--warn)}
+.lj-condition-shelf label.lj-me-missing>span:first-child::after {
+  content:"待填"; margin-inline-start:.44em; font-size:12px; white-space:nowrap;
+  padding:0 3px; border:1px solid currentColor; border-radius:3px;
+}
+.lj-condition-shelf label.lj-me-missing>:is(input,select)[aria-invalid=true] {border-color:var(--warn)}
+.lj-condition-shelf .lj-condition-tray {
+  display:flex; align-items:center; flex-wrap:wrap; gap:6px;
+}
+.lj-condition-shelf .lj-condition-tray:not(:has(button:not([hidden]))) { display:none; }
+.lj-condition-shelf :is([data-condition-add],[data-condition-undo],[data-condition-remove]) {
+  min-height:29px; padding:4px 7px; font-size:13px;
+}
+.lj-condition-shelf .lj-condition-tray [data-condition-add] {
+  color:var(--accent); border:1px solid var(--control-line); border-radius:5px; background:var(--panel);
+}
+.lj-condition-shelf .lj-condition-tray [data-condition-undo] {
+  color:var(--warn); border:1px solid currentColor; border-radius:5px; background:transparent;
+}
+.lj-condition-shelf .lj-condition-item [data-condition-remove] {
+  width:28px; padding:2px; border:0; background:transparent; color:var(--muted); font-size:18px;
+}
+.lj-condition-shelf .lj-condition-item [data-condition-remove]:hover { color:var(--origin); }
+.lj-condition-shelf :is(.lj-condition-item,.lj-condition-tray) [hidden],
+.lj-condition-shelf .lj-condition-item[hidden] { display:none!important; }
+@container (max-width:355px) {
+  .lj-condition-shelf .lj-condition-controls { grid-template-columns:minmax(0,1fr); }
+}
+@media (pointer:coarse) {
+  .lj-condition-shelf :is([data-condition-add],[data-condition-undo],[data-condition-remove]) { min-height:34px; }
+}

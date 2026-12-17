@@ -1,5 +1,8 @@
+import { vaultName } from './distribution.js';
+
 // LJ-TWO-TABS: hold one same-origin writer per file through its read, write and verification.
 export async function withFileWriteLock(name, write) {
+  name = vaultName(name);
   if (globalThis.navigator?.locks?.request) return navigator.locks.request(name, write);
   if (!globalThis.indexedDB) {
     if (typeof window === 'undefined') return write();
@@ -8,7 +11,7 @@ export async function withFileWriteLock(name, write) {
 
   // HTTP LAN pages can use IndexedDB. Only a version upgrade owns the lock;
   // other upgrades wait until this connection closes, also on tab shutdown.
-  const database = 'living-japan-write-' + name;
+  const database = 'huodian-map-write-' + name;
   function open(version) {
     return new Promise((resolve, reject) => {
       const request = version === undefined ? indexedDB.open(database) : indexedDB.open(database, version);

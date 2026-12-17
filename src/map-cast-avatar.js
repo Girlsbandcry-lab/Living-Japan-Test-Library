@@ -42,7 +42,7 @@ export function createCastAvatarLookup(ctx = {}, selectedAvatar = '') {
 
 export function createCastAvatarPreferences(ctx = {}, scope) {
   const storage = ctx.accountStorage;
-  const key = character => 'livingJapan.castAvatar.v1.' + JSON.stringify([scope, character]);
+  const key = character => 'huodianMap.castAvatar.v1.' + JSON.stringify([scope, character]);
   function read(character) {
     let row;
     try { row = JSON.parse(storage?.getItem(key(character)) || '{}'); } catch { row = {}; }

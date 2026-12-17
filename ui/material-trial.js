@@ -1,14 +1,17 @@
 import {esc} from './dom.js';
 import {eventVenueGroups,overviewFor} from './material-overview.js';
-import {materialCalendarFor,fragmentConditionConflict} from '../src/material-library.js';
+import {materialCalendarFor,fragmentConditionConflict,materialHasDateTrigger} from '../src/material-library.js';
 import {trialTransitionMinutes} from './material-trial-conditions.js';
 import {lookupVenue,venueBranch} from '../src/venue-links.js';
 import {canonicalPlaceContext} from '../src/place-identities.js';
 import {isHiddenPlace} from '../src/place-hidden.js';
 import {bindingsByCategory,bindingsByPlace} from '../src/reading-data.js';
-import {environmentBindingState,environmentBindingId} from '../src/material-subject-targets.js';
+import {environmentBindingState,environmentBindingId,materialKeywordTargets} from '../src/material-subject-targets.js';
 import {fitsLocalCalendar,hasWorldCalendar} from '../src/world-calendar.js';
 import {availableCalendarViews,calendarLabel,materialCalendarChoices} from '../src/calendar-scopes.js';
+import {tnActivationWords,tnNeedsKeyword} from '../src/tn-auto-regional.js';
+import {natureOccurrenceFor} from '../src/tn-nature-keywords.js';
+import {createSmartTextScanner} from '../src/smart-name-folding.js';
 
 // LJ-R67-TRIAL: look up only actual links. A place's automatic exception is not an attachment.
 export function trialAttachments(ui,f,categoryId,spatial,byRequest,settings) {
@@ -84,6 +87,32 @@ export function appendTrialWord(input,word) {
   }};
 }
 
+// LJ-PILOT-NATURE-TRIAL · 条件词只在沙盘中模拟，整条与单片都先检查此片允许的词。
+function trialKeywords(engine,layer,cat,parts,input,settings) {
+  const choices=new Map();
+  const gated=parts.filter(p=>p.fragment.keywordGate ?? cat?.keywordGate);
+  if(!gated.length)return choices;
+  const nature=layer==='TN';
+  const entry=input?.value && engine.collectChannelEntries([{is_user:true,mes:input.value}],
+    layer,0,'preview',settings,false,nature?'TN:nature':layer)[0];
+  const text=entry && (nature?engine.maskTrafficDurationForTimeChannel(entry.text):entry.text);
+  const scanner=text && createSmartTextScanner([text]);
+  const allowNature=nature && scanner ? natureOccurrenceFor(materialKeywordTargets(engine.data.materialLibrary)
+    .filter(row=>row.layer==='TN' && row.keywordGate).flatMap(row=>row.activationKeywords || []),scanner) : undefined;
+  for(const part of gated){
+    const f=part.fragment;
+    const find=words=>scanner && engine.findTriggerDetailed(text,words,scanner,undefined,allowNature);
+    const words=nature?tnActivationWords(cat,f):f.eventPreview?.leadOnly?[]:f.activationKeywords ?? cat?.activationKeywords ?? [];
+    const links=f.keywordSliceIds ?? cat?.keywordSliceIds ?? {};
+    const specific=nature?words.filter(word=>Object.hasOwn(links,word)):[];
+    const exact=find(specific), hit=exact || find(words);
+    const word=hit?.trigger || specific[0] || words[0];
+    const rank=exact?0:hit?1:nature && !word && tnNeedsKeyword(cat,f)?3:2;
+    choices.set(part,{word,hit,rank});
+  }
+  return choices;
+}
+
 export function trialSelection(ui,{node,summary:s,piece},settings,doc) {
   const data=ui.engine.data;
   const parts=piece?[piece]:[s.base,...s.slices].filter(Boolean);
@@ -92,6 +121,13 @@ export function trialSelection(ui,{node,summary:s,piece},settings,doc) {
   const transition=f=>trialTransitionMinutes(node.layer,f,data.materialLibrary);
   const conflict=p=>fragmentConditionConflict(p.fragment,s.cat || node,materialCalendarFor(data,p.fragment,s.cat),transition(p.fragment));
   const enabled=parts.filter(p=>p.on && p.hasText);
+  const input=settings.skipUserLocationInput?null:doc?.getElementById('send_textarea');
+  const cat=s.cat || data.materialLibrary.categories[node.categoryId];
+  const choices=!spatial && trialKeywords(ui.engine,node.layer,cat,enabled,input,settings);
+  if(choices?.size && !piece)enabled.sort((a,b)=>{
+    const x=choices.get(a),y=choices.get(b);
+    return (x?.rank ?? 2)-(y?.rank ?? 2) || (y?.hit?.end || 0)-(x?.hit?.end || 0);
+  });
   const part=enabled.find(p=>!p.byRequest && !p.fragment.eventPreview?.leadOnly && !conflict(p)) ||
     enabled.find(p=>!conflict(p)) || enabled[0] || parts.find(p=>p.byRequest) || parts[0];
   if(!part?.hasText)
@@ -105,10 +141,10 @@ export function trialSelection(ui,{node,summary:s,piece},settings,doc) {
   const f=spatial ? {...part.fragment,subjectConditions:s.cat?.subjectConditions,subjectCalendar:s.cat?.subjectCalendar} :
     minutes?{...part.fragment,trialTransition:minutes}:part.fragment;
   const info=overviewFor(node,s,data.materialLibrary,data);
+  const choice=choices && choices.get(part);
   const words=!spatial && f.activationKeywords?.length?f.activationKeywords:info.words;
-  const input=settings.skipUserLocationInput?null:doc?.getElementById('send_textarea');
   const alias=words.filter(w=>w!==node.name && node.name.includes(w)).sort((a,b)=>b.length-a.length)[0];
-  const word=words.find(w=>input?.value?.includes(w)) || alias || words.find(w=>w===node.name) || words[0];
+  const word=choice ? choice.word : words.find(w=>input?.value?.includes(w)) || alias || words.find(w=>w===node.name) || words[0];
   const spec=materialCalendarFor(data,f,s.cat);
   // LJ-R77-RETIRED: a saved month table can describe old dates but cannot open a live trial.
   const realmId=f.realmId || s.cat?.realmId;
@@ -127,13 +163,18 @@ export function trialSelection(ui,{node,summary:s,piece},settings,doc) {
   const place=venues?venues.sites.find(site=>site.row)?.row || venues.text:
     bound.find(p=>p.id===ui.state?.selected?.id) || bound[0];
   const localWord=spatial && part!==s.base && f.activationKeywords?.[0];
-  const linkedOnly=!spatial && info.modes.every(mode=>mode==='提词／关联');
-  const simulatedWord=!spatial && word && (f.eventPreview?.planning?.floatingSession || !place && linkedOnly) ? word : '';
+  const linkedOnly=choice ? node.layer==='EV' && !materialHasDateTrigger(f,'EV') && !venues && !f.venueTypeIds?.length :
+    !spatial && info.modes.every(mode=>mode==='提词／关联');
+  const simulatedWord=choice && node.layer==='TN' ? (tnNeedsKeyword(cat,f)?word || '':'') :
+    !spatial && word && (f.eventPreview?.planning?.floatingSession || !place && linkedOnly) ? word : '';
   const note=[part.byRequest && '仅手动挂接，须在已挂本片的地点',localWord && '场内触发词「'+localWord+'」'].filter(Boolean).join(' · ') ||
     (spatial?'按所在地点试算':'按片段条件试算');
   const conditional=spatial || venues || place || f.calendar || f.eventPreview?.planning || f.venueTypeIds?.length ||
-    [f.conditions,f.subjectConditions,f.subjectCalendar].some(rule=>Object.keys(rule || {}).length);
-  if(!target.stop && word && !part.byRequest && !f.eventPreview?.leadOnly && !(spatial && piece && piece!==s.base)){
+    [f.conditions,f.subjectConditions,f.subjectCalendar].some(rule=>Object.values(rule || {}).some(value=>Array.isArray(value)?value.length:Boolean(value)));
+  if(choice){
+    target.conditionWord=word || '';
+    if(choice.hit)Object.assign(target,{word,inputNote:'草稿提到「'+word+'」'});
+  }else if(!target.stop && word && !part.byRequest && !f.eventPreview?.leadOnly && !(spatial && piece && piece!==s.base)){
     const added=settings.skipUserLocationInput?{note:'当前设置不读取用户输入'}:appendTrialWord(input,word);
     if(added.undo || added.existing){
       const ordinary=[s.base,...s.slices].filter(p=>p?.hasText && !p.byRequest && !p.fragment.eventPreview?.leadOnly);
@@ -156,10 +197,11 @@ export function trialNotice(target,record,sandbox) {
   const row=pipe?.selected?.find(match) || pipe?.evaluated?.find(match);
   const route=row?.directKeyword?'独立激活词':row?.phaseStage==='before'?'节前预热':row?.typeReference?'分类自动补充':
     row?.attached?'手动挂接':row?.calendar?'会期':row?.regional?'地区条件':'';
-  const note=sandbox ? (target.simulatedWord?'按片段条件·模拟提及名称':target.fragment?target.note:'未读取草稿') : target.inputNote || target.note;
+  const conditional=target.conditionWord!==undefined;
+  const note=sandbox ? (target.simulatedWord?(conditional?'按片段条件 · 模拟提到「'+target.simulatedWord+'」':'按片段条件·模拟提及名称'):target.fragment?target.note:'未读取草稿') : target.inputNote || target.note;
   const outcome=target.stop || target.error || (!record?'试算中…':hit?[route,'已带出'].filter(Boolean).join('·'):'未带出，检查地点和条件');
   const label=note?.includes('「'+target.name+'」')?'':target.name;
-  const invite=sandbox && target.word ? '也可使用独立激活词「'+target.word+'」'+(target.standalone?'带出此片段正文':'唤醒词条，切片仍需符合条件'):'';
+  const invite=sandbox && !conditional && target.word ? '也可使用独立激活词「'+target.word+'」'+(target.standalone?'带出此片段正文':'唤醒词条，切片仍需符合条件'):'';
   const message=[label,note,outcome,sandbox && !target.word && target.inputNote].filter(Boolean).join(' · ');
   return `<div role="status" class="lj-cal-material${hit?' is-hit':''}"><span>${esc(message)}</span>${target.undo?'<button type="button" class="lj-button" data-story-peek-action="undo-word">撤销追加</button>':''}${invite?'<span class="lj-cal-word-hint" title="'+esc(target.inputNote)+'">'+esc(invite)+'</span>':''}</div>`;
 }

@@ -1,13 +1,23 @@
 import {hasWorldCalendar,resolveWorldCalendar} from './world-calendar.js';
-import {regionMember,regionSelection} from './region-groups.js';
+import {numberedScopeId} from './scope-numbers.js';
+import {gregorianPreset} from './gregorian-preset.js';
+import {coveredDescendants,regionMember,regionMemberPlace,regionSelection} from './region-groups.js';
 
 export function calendarLabel(spec,calendarBase) {
   if(!spec && calendarBase==='free')return '随剧情';
   if(spec?.cycleMode==='seasonal')return spec.seasonNames?.length?spec.seasonNames.slice(0,2).join('、')+
     (spec.seasonNames.length>2?'等 '+spec.seasonNames.length+' 季':''):'四季';
-  if(!spec?.months?.length)return '公历';
+  if(!spec?.months?.length)return gregorianPreset.name;
   const list=spec.months;
   return list.slice(0,2).map(m=>m.name).join('、')+(list.length>2?'等 '+list.length+' 个月':'');
+}
+
+// LJ-PILOT-REALM-NAME · 预设的名字和它采用的月份制度分开。
+export function calendarPresetTitle({realmId,calendarSpec,calendarBase,missingCalendar}) {
+  if(missingCalendar)return '历法未匹配';
+  if(calendarSpec?.name)return calendarSpec.name;
+  if(calendarSpec && realmId && realmId!=='gregorian' && !numberedScopeId(realmId) && !realmId.startsWith('@') && !realmId.includes('/'))return realmId;
+  return calendarLabel(calendarSpec,calendarBase);
 }
 
 export function calendarScopePath(data,id){
@@ -62,9 +72,7 @@ export function calendarPlaceLabel(data,row){
 }
 
 function point(data,id){
-  const ctx=data.canonicalPlaceContexts;
-  const row=ctx?.rows?.[id] || ctx?.adminNodes?.[id] || data.boardFolderRegions?.[id] ||
-    data.worldCalendarContext?.places?.[id] || data.placeEdits?.created?.[id] || data.materialLibrary?.places?.[id];
+  const row=regionMemberPlace(data,id) || data.worldCalendarContext?.places?.[id] || data.materialLibrary?.places?.[id];
   return row ? {...row,id,...data.placeEdits?.overrides?.[id]} : null;
 }
 
@@ -74,7 +82,7 @@ export function availableCalendarViews(data={}){
   function add(scopeId,place,local,isDefault=false){
     if(views.has(local.realmId))return;
     const path=calendarScopePath(data,scopeId);
-    views.set(local.realmId,{...local,scopeId,place,isDefault,path,label:path+' · '+calendarLabel(local.calendarSpec,local.calendarBase)});
+    views.set(local.realmId,{...local,scopeId,place,isDefault,path,label:path+' · '+calendarPresetTitle(local)});
   }
   add('',null,resolveWorldCalendar(data),true);
   if(!hasWorldCalendar(data))return [...views.values()];
@@ -117,21 +125,56 @@ export function calendarMemberFocus(data,id){
   return point(data,id) || (data.materialLibrary?.regions?.[id] ? id : null);
 }
 
-// Date fields use one named calendar. Pure time and weather keep following the local scene.
+export function calendarBranchRoots(data) {
+  const roots=new Set();
+  const hasBasis=row=>row?.realmOverride?.realmId || row?.realmOverride?.worldCalendar;
+  for(const row of Object.values(data.materialLibrary?.regions || {})){
+    if(hasBasis(row))for(const id of regionSelection(data,row.id).memberIds)roots.add(id);
+  }
+  const ctx=data.worldCalendarContext;
+  if(ctx?.configured)for(const row of Object.values(ctx.places || {})){
+    if(hasBasis(row) || row.sourceCalendarWorkKey && ctx.places[row.parentId]?.sourceCalendarWorkKey!==row.sourceCalendarWorkKey)
+      roots.add(row.id);
+  }
+  for(const rows of [data.placeEdits?.created,data.placeEdits?.overrides])
+    for(const [id,row] of Object.entries(rows || {}))if(hasBasis(row))roots.add(id);
+  return roots;
+}
+
+// 日期和天象都归所选历法，只有单独的钟点条件可以跟随场景。
 export function materialCalendarChoices(data,regionId,direct){
   const scope=direct || regionSelection(data,regionId);
   if(!direct && scope.mode==='any')return availableCalendarViews(data);
+  if(scope.mode==='missing')return [{realmId:'',calendarBase:'free',calendarSpec:null,missingCalendar:true,missingRegion:true,label:'地区组合未匹配'}];
+  if(!direct)regionId=scope.regionId;
   const choices=new Map(),first=resolveWorldCalendar(data,regionId);
   const add=(local,scopeId)=>{
     if(choices.has(local.realmId))return;
-    const name=calendarLabel(local.calendarSpec,local.calendarBase);
-    choices.set(local.realmId,{...local,scopeId,label:local.realmId==='gregorian'?name:calendarScopePath(data,scopeId)+' · '+name});
+    const name=calendarPresetTitle(local);
+    if(local.missingCalendar){
+      const number=numberedScopeId(local.realmId);
+      choices.set(local.realmId,{...local,scopeId,label:number?name+' · '+number:name});
+      return;
+    }
+    const named=local.calendarSpec?.name || name===local.realmId;
+    const months=local.calendarSpec?.months?.length && named ? calendarLabel(local.calendarSpec) : '';
+    const label=months?name+' · '+months:local.realmId==='gregorian' || named?name:calendarScopePath(data,scopeId)+' · '+name;
+    choices.set(local.realmId,{...local,scopeId,label});
   };
   const members=scope.memberIds || [];
-  if(hasWorldCalendar(data))for(const id of [...members].sort()){
-    const member=calendarMemberFocus(data,id);
-    if(member)add(resolveWorldCalendar(data,member),id);
-    else add(first,regionId);
+  if(hasWorldCalendar(data)){
+    const selected=new Set(members);
+    for(const id of [...selected].sort()){
+      const member=calendarMemberFocus(data,id);
+      if(member)add(resolveWorldCalendar(data,member),id);
+      else add(first,regionId);
+    }
+    const includes=coveredDescendants(data,members);
+    if(includes)for(const id of calendarBranchRoots(data)){
+      if(selected.has(id))continue;
+      const place=point(data,id);
+      if(place && includes(place))add(resolveWorldCalendar(data,place),id);
+    }
   }
   if(!choices.size)add(first,regionId);
   const rank=r=>r.realmId===first.realmId ? 0 : r.realmId==='gregorian' ? 1 : 2;

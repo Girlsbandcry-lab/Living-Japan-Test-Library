@@ -77,6 +77,9 @@ export function resolveWeatherVisual(weatherType) {
     case 'post_typhoon':
       return 'clear';
     case 'cloudy':
+    case 'overcast':
+    case 'fog':
+    case 'dense_fog':
       return 'cloudy';
     case 'light_rain':
     case 'steady_rain':
@@ -84,11 +87,13 @@ export function resolveWeatherVisual(weatherType) {
     case 'rainstorm':
     case 'rain':
       return 'rain';
+    case 'sleet':
     case 'light_snow':
     case 'heavy_snow':
     case 'snow_cover':
     case 'snow':
       return 'snow';
+    case 'dust_storm':
     case 'strong_wind':
     case 'typhoon_approach':
     case 'typhoon':
@@ -97,6 +102,8 @@ export function resolveWeatherVisual(weatherType) {
       return 'none';
   }
 }
+
+import {builtinWeather,weatherCalendar} from './gregorian-preset.js';
 
 export function resolveAmbientVisualState(engine, chat = [], settings = {}) {
   if (!engine?.collectChannelEntries || !engine?.resolveTimeStateDetailed) {
@@ -121,7 +128,7 @@ export function resolveAmbientVisualState(engine, chat = [], settings = {}) {
   return {
     season: resolveSeasonFromState(timeState, dayEntries),
     daypart: resolveDaypartFromState(timeState, focusPhase, daylight),
-    weather: resolveWeatherVisual(timeState?.weather?.type),
+    weather: resolveWeatherVisual(builtinWeather(timeState?.weather?.type,weatherCalendar(timeState))?.id),
   };
 }
 

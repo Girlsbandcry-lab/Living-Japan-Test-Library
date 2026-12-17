@@ -1,5 +1,5 @@
 import { readStoryFloor, semanticFloorText } from './chat-story-floor.js';
-import { ANCHOR_ENTRY_COMMENT, educationAndWorkAnchors } from './cast-character-reader.js';
+import { isAnchorSource, educationAndWorkAnchors } from './cast-character-reader.js';
 import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 import { buildStandardAnchorPath, cleanName, isAdminDirectoryNode } from './cast-anchor-spatial-catalog.js';
 import { parseLatestCastFromText, resolveCastPlacePath } from './cast-tag-parser.js';
@@ -7,13 +7,11 @@ import { CAST_TAG_INTERNAL_NOTE, extractCastBlocks, parseCastLines } from './cas
 import {maskTimeLocChapters,structuredSceneFields} from './structured-scene-fields.js';
 import {activeCastText,reunionText,selectCastForUpdate} from './cast-life-continuity.js';
 import { castNarrative, LOCAL_CAST_NOTE, collectCastEvents } from './cast-offstage-schedule.js';
-import { registeredAliasesOf } from './place-surface-names.js';
-import { splitHierarchySegments } from './cast-place-path.js';
+import { splitHierarchySegments, writtenCastPlace } from './cast-place-path.js';
 import { foldSmartKey } from './smart-name-folding.js';
 import { isLivingBeltReference, placeIntroduction, placeReferenceType } from './place-metadata.js';
 
 const keyOf = value => foldSmartKey(String(value || ''), {compactSpaces:true});
-const placeNames = entity => [cleanName(entity), ...registeredAliasesOf(entity)].filter(Boolean).map(keyOf);
 
 function declaredScene(text) {
   const card = [...maskTimeLocChapters(semanticFloorText(text)).matchAll(/<time_loc\b[^>]*>([\s\S]*?)<\/time_loc\s*>/giu)].at(-1)?.[1];
@@ -216,7 +214,7 @@ export async function postReplyMaterials({chat=[],floorIndex,worldContext={},set
     worldContext.databaseSummary && '【'+summaryLabel+'】\n'+worldContext.databaseSummary].filter(Boolean);
   if (progression.length) slots.story_progress = '幕后叙事参考；人物知情范围以本楼目击与实际通联为准。\n'+progression.join('\n\n');
   slots.world_lore = subApiWorldbookEntries(worldContext.activatedLore)
-    .filter(row=>String(row.title || row.comment || '').trim() !== ANCHOR_ENTRY_COMMENT
+    .filter(row=>!isAnchorSource(row)
       && typeof row.content === 'string' && row.content.trim() && row.content !== worldContext.databaseSummary)
     .map(row=>'【'+loreLabel+'：'+row.world+' · UID '+row.uid+(row.title ? ' · '+row.title : '')+'】\n'+row.content).join('\n\n');
   const known = new Map(), active = selection.people.slice(0,8);
@@ -230,15 +228,7 @@ async function verifiedPlace(rawPath, {catalog, data, known}) {
   for (let i=parts.length-1; i>=0; i--) {
     const path=parts.slice(0,i+1).join('·'), cached=known.get(keyOf(path));
     if (cached) return {path:cached, leaf:i===parts.length-1};
-    if (!catalog?.search) continue;
-    const leafKey=keyOf(parts[i]);
-    const hits=(await catalog.search(parts[i],{limit:24,exactFirst:true}) || [])
-      .filter(e=>e?.id && !e.isNavigation && !e.technicalShell && placeNames(e).includes(leafKey));
-    let match=hits.length===1 ? hits[0] : null;
-    if (hits.length>1 && i>0) {
-      const located=await resolveCastPlacePath(path,{catalog});
-      match=hits.find(e=>e.id===located.placeEntity?.id);
-    }
+    const match = await writtenCastPlace(parts.slice(0,i+1),catalog);
     if (!match) continue;
     const verified=await buildStandardAnchorPath(match,{catalog,data});
     if (verified) {

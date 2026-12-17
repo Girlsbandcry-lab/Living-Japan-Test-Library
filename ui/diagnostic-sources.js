@@ -6,7 +6,9 @@ import {calendarSeasonLabel} from '../src/calendar-seasons.js';
 import {daylightLabel} from '../src/realm-daylight.js';
 import {MATERIAL_LAYER_LABELS} from '../src/material-catalog.js';
 import {esc as escapeHtml} from './dom.js';
-import {weatherBadge,weatherOptions} from './material-labels.js';
+import {weatherBadge} from './material-labels.js';
+import {calendarWeatherLabels,weatherCalendar} from '../src/gregorian-preset.js';
+import {weatherTypeIds} from '../src/material-conditions.js';
 
 const locationMethods={traffic:'出发 · 目的地',location:'地点注释 · 目的地',append:'地图追加',address:'完整地址'};
 const join=items=>items.filter(Boolean).join(' · ');
@@ -51,16 +53,21 @@ function readPlaces(record,kind,place) {
   const evidence=match?.matches || [];
   const ids=match?.directPlaceIds ?? d.livingAreaExpansion?.directPlaceIds ?? [];
   const inputs=place?.entries?.length ? place.entries : ids.map(id=>({id}));
+  // LJ-DIAG-NAMED-ALIAS · 地区和地点可各自按登记别名命中。
+  const districtAlias=pair=>pair?.registeredAlias && pair.trigger ? '地区别名「'+pair.trigger+'」' : '';
   const entries=inputs.map(item=>{
     const hit=evidence.find(x=>x.id===item.id);
     const source=item.source || hit?.source || (item.id===admin?.id ? admin.evidence : null);
     const name=item.name || hit?.displayName || (item.id===admin?.id && admin.name);
     const trigger=item.trigger || hit?.trigger;
-    return {...item,name,trigger,...field('place','所在地点',name,source,kind,d,{excerpt:trigger,note:item.detail})};
+    const aliasNote=join([districtAlias(hit?.administrativePair || (item.id===admin?.id && admin?.evidence)),
+      hit?.triggerTier==='alias' && hit.trigger && '地点别名「'+hit.trigger+'」']);
+    return {...item,name,trigger,aliasNote,...field('place','所在地点',name,source,kind,d,{excerpt:trigger,note:join([aliasNote,item.detail])})};
   });
   if (!entries.length && admin?.name && !match?.ambiguousAdministrativeContext) {
-    entries.push({id:admin.id,name:admin.name,administrative:true,trigger:admin.evidence?.trigger,
-      ...field('place','所在地区',admin.name,admin.evidence,kind,d,{excerpt:admin.evidence?.trigger,note:'定位到地区'})});
+    const aliasNote=districtAlias(admin.evidence);
+    entries.push({id:admin.id,name:admin.name,administrative:true,trigger:admin.evidence?.trigger,aliasNote,
+      ...field('place','所在地区',admin.name,admin.evidence,kind,d,{excerpt:admin.evidence?.trigger,note:aliasNote || '定位到地区'})});
   }
   const first=entries[0] || field('place','所在地点','',null,kind,d,{empty:place?.message || '未读到具体地点'});
   return {...first,entries,value:entries.length>1 ? entries.map(r=>r.value).join('、') : first.value,stopCode:place?.stopCode};
@@ -98,13 +105,15 @@ export function diagnosticScene(record,{recordKind=record?.kind,place}={}) {
   const period=storyClockPeriod(state), start=clockText(state.timeRange?.start);
   const end=clockText(point);
   const clock=named ? named+(end?'（'+end+'）':'（时段）') : period ? period+'（时段）' : start && end ? start+'–'+end+'（取 '+end+'）' : end;
-  const w=state.weather, weatherName=spec?.customWeathers?.find(x=>x.id===w?.type)?.name ||
-    weatherOptions.find(x=>x.value===w?.type)?.label || w?.trigger || (sources.weather?'已读到天气栏':'');
+  const w=state.weather,sky=weatherCalendar(state),labels=calendarWeatherLabels(sky);
+  const readings=weatherTypeIds(w,sky).map(id=>({id,name:labels.get(id)}));
+  const weatherName=state.missingCalendar?'历法未匹配':join(readings.map(r=>r.name)) || (!labels.size?'未设天象':sources.weather?'已读到天气栏':'');
   const weather=field('weather','天气状态',weatherName,sources.weather,recordKind,d,{
-    empty:'未读到天气字段',excerpt:w?.trigger,note:weatherName && typeof d.specialWeatherTriggered==='boolean'
+    empty:'未读到天气字段',excerpt:readings.length?w?.trigger:undefined,
+    note:labels.size && weatherName && (recordKind!=='actual' || record.status==='expanded') && typeof d.specialWeatherTriggered==='boolean'
       ? d.specialWeatherTriggered?'已触发特殊天气词条':'未触发特殊天气词条' : ''});
-  weather.type=w?.type;
-  weather.badge=!weather.missing && w?.type ? weatherBadge(w.type,weatherName,spec) : '';
+  weather.type=readings[0]?.id;
+  weather.badge=weather.missing ? '' : readings.map(r=>weatherBadge(r.id,r.name,sky)).join(' ');
   return {
     date:field('date','故事日期',dateValue,sources.stageTimeLabel || sources.date || sources.weekday,recordKind,d,{
       note:date?.month && precision==='clock-without-day' ? '还缺具体几日' : '',empty:dateEmpty,excerpt:date?.raw}),
@@ -118,7 +127,8 @@ export function diagnosticSourcesHtml(record,{recordKind=record?.kind,place,esc=
   const title=recordKind==='actual'?'上轮采用的来源':recordKind==='calendar'?'试算采用的来源':'本轮采用的来源';
   const row=entry=>{
     const {label,value,who,scope,excerpt,badge}=entry;
-    const cells='<span class="field">'+esc(label)+'</span><span class="result">'+(badge || esc(value))+'</span>'+
+    const alias=entry.aliasNote && !entry.missing ? '<small class="lj-trace-alias">'+esc(entry.aliasNote)+'</small>' : '';
+    const cells='<span class="field">'+esc(label)+'</span><span class="result">'+(badge || esc(value))+alias+'</span>'+
       '<span class="from">'+esc(who)+'</span><span class="scope">'+esc(scope)+'</span>';
     if (!excerpt) return '<div class="lj-diag-trace">'+cells+'</div>';
     return '<details><summary class="lj-diag-trace">'+cells+'</summary><div class="lj-diag-excerpt">采用片段　'+esc(excerpt)+'</div></details>';

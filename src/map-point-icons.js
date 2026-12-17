@@ -3357,13 +3357,11 @@ export const MAP_POINT_ICONS = Object.freeze(
 const LEGACY_ICON_ALIASES = Object.freeze({"unknown": "info_center", "unmapped": "landmark_bldg", "train": "rail_station", "shrine": "shrine_torii", "temple": "temple_manji", "church": "church_cross", "cemetery": "cemetery_saijo", "cafe": "cafe_cup", "bakery": "bakery_croissant", "cake": "cake_slice", "ramen": "ramen_bowl", "noodles": "soba_udon_lift", "tempura": "tempura_shrimp", "unagi": "unagi_kanji", "yakiniku": "yakiniku_grill", "bbq": "karaage_drumstick", "burger": "burger_fast", "pizza": "pizza_slice", "sushi": "sushi_rolls", "dumpling": "chinese_dumpling", "curry": "curry_soup", "plate": "famiresu_plate", "bowl": "teishoku_bowl", "lantern": "izakaya_lantern", "beer": "beer_mug", "wine": "wine_bistro", "music-bar": "jazz_lounge", "disco": "nightclub_dj", "convenience": "convenience_store", "cart": "supermarket_cart", "cart-boxes": "warehouse_bulk", "pill": "drugstore_pill", "bag": "mall_dept", "store": "convenience_store", "hammer": "home_diy", "hanger": "fashion_hanger", "vintage-hanger": "vintage_hanger", "book": "bookstore_open", "record": "vinyl_record", "guitar": "music_guitar", "instrument-guitar": "music_guitar", "character": "anime_sparkles", "blocks": "gacha_figure", "camera": "photo_camera", "craft": "workshop_gei", "museum": "museum_pillar", "picture": "art_gallery", "science": "science_atom", "telescope": "planet_scope", "library": "library_book", "convention": "expo_mice", "masks": "theater_drama", "film": "cinema_clapper", "music": "concert_piano", "microphone": "karaoke_mic", "gamepad": "arcade_joystick", "pachinko": "pachinko_7", "bowling": "bowling_tabler", "school": "school_wen", "graduation": "university_cap", "hospital": "hospital_cross", "scissors": "hair_scissors", "washer": "coin_washer", "wrench": "auto_wrench", "paw": "pet_paw", "zoo": "zoo_elephant", "fish": "aquarium_fish", "greenhouse": "botanical_gh", "ferris": "theme_ferris", "bath": "onsen_sento", "sauna": "sauna_zheng", "government": "city_gov", "badge": "police_koban", "mail": "post_office", "bank": "bank_yen", "community": "civic_community", "bus": "bus_stop", "boat": "ferry_pier", "plane": "airport_plane", "taxi": "taxi_stand", "bicycle": "bicycle_shop", "parking": "parking_p", "fuel": "fuel_station", "bed": "hotel_bed", "capsule": "capsule_pod", "bunk": "hostel_bunk", "guesthouse": "ryokan_guesthouse", "building": "landmark_bldg", "factory": "landmark_plant", "warehouse": "warehouse_kura", "house": "ex_roji_house", "apartments": "ex_danchi_apt", "tree": "ex_city_park", "garden": "ex_jp_garden", "playground": "ex_playground", "viewpoint": "ex_view_bino", "bridge": "ex_bridge", "stairs": "ex_slope_stair", "tunnel": "ex_sky_tunnel", "tower": "ex_tower_mark", "river": "ex_river_bank", "waterfall": "ex_waterfall", "lake": "ex_lake_dam", "beach": "ex_beach_surf", "lighthouse": "ex_cape_light", "island": "ex_island", "harbor": "ex_port_ind", "mountain": "ex_mountain", "farmland": "ex_satoyama", "castle": "ex_castle_keep", "ruins": "ex_kofun_ruin"});
 
 // LJ-R25-MEDICAL-ICON: outpatient clinics and hospital wards have distinct map symbols.
-const clinicLeaves = new Set(['internal-pediatric', 'ent-eye-derm', 'psychosomatic', 'urgent-night-clinic', 'international-clinic', 'gender-inclusive-clinic']);
+const clinicLeaves = new Set(['IN_C000400', 'IN_C000402', 'IN_C000404', 'IN_C000405', 'IN_C000407', 'IN_C000408']);
 function medicalMapIcon(typeId, target) {
-  if (!typeId?.startsWith('in.medical-life.hospital-clinic.')) return null;
-  const leaf = typeId.split('.').at(-1);
-  if (leaf === 'dental-clinic') return 'dental_tooth';
-  if (clinicLeaves.has(leaf)) return 'clinic_stethoscope';
-  if (leaf === 'general-hospital' && !target?.typeId) {
+  if (typeId === 'IN_C000401') return 'dental_tooth';
+  if (clinicLeaves.has(typeId)) return 'clinic_stethoscope';
+  if (typeId === 'IN_C000398' && !target?.typeId) {
     const name = target?.name || '';
     if (/牙科|歯科|齿科|齒科|\bdental\b/iu.test(name) && !/大学.*(?:医院|病院)/u.test(name)) return 'dental_tooth';
     if (/诊所|診所|诊疗所|診療所|クリニック|\bclinic\b/iu.test(name)) return 'clinic_stethoscope';
@@ -3371,9 +3369,9 @@ function medicalMapIcon(typeId, target) {
   return null;
 }
 function schoolMapIcon(typeId) {
-  if (typeId === 'in.education.nursery-elementary.elem-school') return 'school_elem';
-  if (typeId === 'in.education.middle-high.middle-high-school') return 'school_wen';
-  if (typeId === 'in.education.university-vocational.university-campus') return 'university_cap';
+  if (typeId === 'IN_C000509') return 'school_elem';
+  if (typeId === 'IN_C000517') return 'school_wen';
+  if (typeId === 'IN_C000539') return 'university_cap';
   return null;
 }
 export function mapPointIconId(target, index) {

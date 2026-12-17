@@ -1,7 +1,9 @@
+import {JAPAN_SPATIAL_DIRECTORY} from '../data/materials/japan-spatial-directory.js';
 import {officialMaterialNumbers} from './material-number-register.js';
 
 // LJ-R73-NUMBER: the public number follows an object, never a name, directory path or display position.
 const official = new Map();
+for (const {layer,id} of JAPAN_SPATIAL_DIRECTORY) official.set(layer+'_C/'+id,id);
 const prefixFor = (layer,role) => layer+'_'+role;
 const code = (prefix,n) => prefix+String(n).padStart(6,'0');
 const entry = (prefix,id) => prefix+'/'+id;
@@ -11,8 +13,13 @@ for (const [prefix,ids] of Object.entries(officialMaterialNumbers)) {
 const environmental = layer => layer==='TN'||layer==='EV';
 export const isOfficialTerm = (layer,id) => official.has(entry(prefixFor(layer,'T'),id));
 export const isMaterialNumber = id => /^(?:TN|EV)_[DTS]\d{6}$|^(?:IN|EX)_[CS]\d{6}$/.test(id);
+export function parseMaterialNumberQuery(query) {
+  const value=String(query ?? '').normalize('NFKC').trim().toUpperCase().replace(/^#/,'');
+  return isMaterialNumber(value) ? value : null;
+}
 export function publishedAddress(number) {
   if (!isMaterialNumber(number)) return;
+  if (number[3]==='C') return official.get(entry(number.slice(0,4),number));
   return officialMaterialNumbers[number.slice(0,4)]?.[Number(number.slice(4))-1];
 }
 export function nextPersonalNumber(lib,layer,role,offset=1) {
@@ -92,12 +99,12 @@ export function recordPersonalNumbers(raw,live,layer,category,fragments) {
   if (category && !live.categories[category.id] && (!env || category.environmentKind==='folder'))
     claim(raw,layer,env?'D':'C',category.id,true);
   for (const f of fragments) {
-    if (live.fragments[f.id]) continue;
-    if (env) {
+    const previous=live.fragments[f.id];
+    if (env && (!previous || f.subjectId && f.subjectId!==previous.subjectId)) {
       const id=f.subjectId || f.categoryId;
       if (!live.numberBook?.[entry(prefixFor(layer,'T'),id)]) claim(raw,layer,'T',id,true);
     }
-    if (!f.ownBody && f.environmentRole!=='base') claim(raw,layer,'S',f.id,true);
+    if (!previous && !f.ownBody && f.environmentRole!=='base') claim(raw,layer,'S',f.id,true);
   }
 }
 

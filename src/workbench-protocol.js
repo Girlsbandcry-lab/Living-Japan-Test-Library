@@ -1,5 +1,6 @@
 import {stripEjsTemplates} from './sub-api-text.js';
 import {structuredDateCandidates} from './story-calendar-tokens.js';
+import {gregorianPreset,builtinWeather} from './gregorian-preset.js';
 import {structuredClock} from './story-time-nodes.js';
 import {WEEKDAY_SHORT_LABELS,validateConditions} from './material-conditions.js';
 export { assembleCopilotPrompt } from './workbench-copilot.js';
@@ -31,14 +32,16 @@ export function workbenchItemAnnotations(item) {
 
 export function workbenchFragmentMetadata(item) {
   const fields = ['realmId','headingMode','displayTitle','sourcePath','defaultEnabled','manualOnly','scopeNote','standingBody','familyId',
-    'pendingCondition','dateTrigger','calendar','adultOnly','eventPreview','typeId','type','summary',
-    'subjectId','subjectName','environmentRole','activationKeywords','wakeMode','sliceLabel',
+    'pendingCondition','dateTrigger','calendar','adultOnly','eventPreview','eventLeadDays','typeId','type','summary',
+    'subjectId','subjectName','environmentRole','inheritRegion','activationKeywords','keywordGate','keywordSliceIds','wakeMode','sliceLabel',
     'subjectConditions','subjectCalendar','transitionMinutes','venueTypeIds'];
-  return Object.fromEntries(fields.filter(key => item[key] != null).map(key => [key, structuredClone(item[key])]));
+  const metadata=Object.fromEntries(fields.filter(key => item[key] != null).map(key => [key, structuredClone(item[key])]));
+  if (metadata.calendar && item.eventLeadDays===null) delete metadata.calendar.leadDays;
+  return metadata;
 }
 
 export function workbenchEnvironmentDirectory(row) {
-  const keys=['id','name','layer','parentId','environmentKind','authorRegionId','activationKeywords','headingMode','displayTitle','realmId','canonicalId','wakeMode','regionWakeModes','adultOnly','semanticEmission','subjectConditions','subjectCalendar','transitionMinutes'];
+  const keys=['id','name','layer','parentId','environmentKind','authorRegionId','activationKeywords','keywordGate','keywordSliceIds','headingMode','displayTitle','realmId','canonicalId','wakeMode','regionWakeModes','adultOnly','semanticEmission','subjectConditions','subjectCalendar','transitionMinutes','eventLeadDays'];
   return Object.fromEntries(keys.filter(key=>row[key]!=null).map(key=>[key,structuredClone(row[key])]));
 }
 
@@ -53,35 +56,14 @@ export function splitMultiValues(raw) {
   )];
 }
 
-const WEATHER_KEYWORDS = [
-  ['暴雨', 'rainstorm'],
-  ['大雨', 'heavy_rain'],
-  ['雷雨', 'heavy_rain'],
-  ['小雨', 'light_rain'],
-  ['微雨', 'light_rain'],
-  ['连绵雨', 'steady_rain'],
-  ['持续降雨', 'steady_rain'],
-  ['雨停', 'not_raining'],
-  ['雨后', 'not_raining'],
-  ['雨', 'rain'],
-  ['大雪', 'heavy_snow'],
-  ['小雪', 'light_snow'],
-  ['积雪', 'snow_cover'],
-  ['雪', 'snow'],
-  ['阴', 'cloudy'],
-  ['多云', 'cloudy'],
-  ['晴', 'clear'],
-  ['强风', 'strong_wind'],
-  ['大风', 'strong_wind'],
-  ['台风前', 'typhoon_approach'],
-  ['台风后', 'post_typhoon'],
-  ['台风', 'typhoon'],
-];
+const shortWeather={rain:['雨'],snow:['雪'],steady_rain:['连绵雨'],light_rain:['微雨'],
+  typhoon_approach:['台风前'],post_typhoon:['台风后']};
+const civilWeather=gregorianPreset.weather.map(row=>({...row,aliases:[...row.aliases,...(shortWeather[row.id] || [])]}));
+const civilNames=new Map(civilWeather.flatMap(row=>[row.name,row.id,...row.aliases].map(word=>[word,row.id])));
 
 const WEEKDAY_MAP = {
   日: 0, 天: 0, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6,
 };
-const weatherCodes = new Set(WEATHER_KEYWORDS.map(([,code]) => code));
 
 function takeNamedConditions(text,rows,ids) {
   const words=(rows || []).flatMap(row=>[row.name,...(row.aliases || []),row.id].map(name=>({name,id:row.id}))).filter(row=>row.name).sort((a,b)=>b.name.length-a.name.length);
@@ -226,18 +208,17 @@ export function parseHumanConditionText(raw,spec) {
   } else if (['none','ten_day_xun'].includes(spec?.weekMode)) weekdays.clear();
   if (weekdays.size) conditions.weekdays = [...weekdays].sort((a, b) => a - b);
 
-  // Weather
-  for (const [token, code] of WEATHER_KEYWORDS) {
-    if (text.includes(token)) weathers.add(code);
-  }
-  if (weathers.size) conditions.weatherTypes = [...weathers];
-
-  // Match the numeric lists and weather codes shown when editing an existing condition.
-  for (const part of text.split(/\s*·\s*/u)) {
-    const list = /^(\d+(?:\/\d+)*)(月|日)$/u.exec(part);
-    if (list) conditions[list[2] === '月' ? 'months' : 'daysOfMonth'] = list[1].split('/').map(Number);
-    const codes=part.split('/');
-    if (codes.every(code=>weatherCodes.has(code))) conditions.weatherTypes=codes;
+  const active=civilWeather.filter(row=>builtinWeather(row.id,spec));
+  if(active.length)takeNamedConditions(text,active,weathers);
+  if(weathers.size)conditions.weatherTypes=[...weathers];
+  for(const part of text.split(/\s*·\s*/u)){
+    const list=/^(\d+(?:\/\d+)*)(月|日)$/u.exec(part);
+    if(list)conditions[list[2]==='月'?'months':'daysOfMonth']=list[1].split('/').map(Number);
+    for(const word of part.split(/[/、，,]/u)){
+      const id=civilNames.get(word.trim());
+      if(id && !builtinWeather(id,spec) && !spec?.seasonNames?.includes(word) && !spec?.months?.some(m=>m.name===word))
+        throw Error('本历法未登记天象「'+word.trim()+'」。');
+    }
   }
 
   validateConditions(conditions,spec);
@@ -456,7 +437,7 @@ SUMMARY: 地下二层西扇区无窗应急处置间，配双锁不锈钢药械�
 
 === ITEM: SLICE ===
 PARENT: 西侧应急医疗室
-TITLE: 停电蓄电池冷光·后台备注
+TITLE: 停电蓄电池冷光
 COND: 22:00-05:00 · 暴雨 · 触发词：停电、备用电源
 === BODY ===
 外部供电中断时，药械柜上方的冷白蓄电池应急灯条自动亮起，除湿风扇转为低功耗间歇运转。

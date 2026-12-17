@@ -64,7 +64,7 @@ export function createTextResources({ data, baseUrl, fetcher = globalThis.fetch 
   async function read(path) {
     if (!pending.has(path)) pending.set(path, (async () => {
       const response = await fetcher(new URL(path, baseUrl));
-      if (!response.ok) throw new Error('Living Japan 文字资源读取失败：' + response.status);
+      if (!response.ok) throw new Error('活点地图 文字资源读取失败：' + response.status);
       return response.json();
     })().catch(error => { pending.delete(path); throw error; }));
     return pending.get(path);

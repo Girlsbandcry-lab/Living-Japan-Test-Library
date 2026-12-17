@@ -1,8 +1,8 @@
-import { inferClimateRegion } from './material-library.js';
+import { regionIdsForPlace } from './region-groups.js';
 import { scenePlaceReader } from './story-realm-scene.js';
 import { completePlaceNames } from './place-surface-names.js';
 import { personalPlaceRecord } from './place-identities.js';
-import { semanticDestinationText } from './pre-send-semantic.js';
+import { semanticDestinationText } from './structured-scene-fields.js';
 
 // LJ-QUEUE-3.3-SCOPE: scope the menu to this turn's destination or the last confirmed scene.
 export function semanticMaterialFocus(data, {mapPlaceId, mapDestination, playerText = '', lastLocation, castState = {}, catalog, seeds, mapPlace} = {}) {
@@ -24,9 +24,11 @@ export function semanticMaterialFocus(data, {mapPlaceId, mapDestination, playerT
   const focus = picked || arrived || match(lastLocation) || seeds?.previous?.[0] ||
     last || match(castState.hasMainStage !== false && (castState.fullStageLabel || castState.mainLocationLabel));
   const personal = focus && personalPlaceRecord(focus,data,'climateRegionId');
-  const region = focus && library && (library.regions?.[focus.id] ? focus.id :
-    personal ? personal.climateRegionId : inferClimateRegion(focus,library,data));
-  return {focus, region:region || null, explicitPlaceIds:[mapPlaceId || picked?.id,arrived?.id].filter(Boolean)};
+  // LJ-PILOT-FOCUS · 预选和正式取用都按这个地点实际加入的所有范围判断。
+  const regionIds=focus && library && !library.regions?.[focus.id]
+    ? regionIdsForPlace(data,personal ? {...focus,climateRegionId:personal.climateRegionId} : focus,library) : undefined;
+  const region=regionIds?.at(-1) || (library?.regions?.[focus?.id] && focus.id);
+  return {focus,region:region || null,regionIds,explicitPlaceIds:[mapPlaceId || picked?.id,arrived?.id].filter(Boolean)};
 }
 
 export function semanticFocusRegion(data, options) {

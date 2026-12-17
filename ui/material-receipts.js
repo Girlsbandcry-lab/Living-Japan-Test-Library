@@ -1,4 +1,5 @@
 import {materialRegionPath,materialRegionRows} from '../src/material-library.js';
+import {regionGroups} from '../src/region-groups.js';
 import {resolveWorldCalendar} from '../src/world-calendar.js';
 import { parseMaterialLeaves } from '../src/material-leaf-import.js';
 import { fragmentConditionText } from './material-editor.js';
@@ -28,15 +29,19 @@ export function materialReceiptDialog(ui) {
     const firstPath = picked[0].webkitRelativePath || '';
     const defaultTitle = defaults.title || (firstPath ? firstPath.split('/')[0] : picked[0].name.replace(/\.(?:md|txt)$/i, ''));
     const data=ui.engine.data, materialLibrary=data.materialLibrary;
-    const regions=Object.values(materialLibrary.regions).map(row=>{
+    const numbers=new Map(regionGroups(data).map(g=>[g.id,g.shortNumber]));
+    const regions=Object.values(materialLibrary.regions).map(item=>{
+      const row=numbers.has(item.id)?{...item,shortNumber:numbers.get(item.id)}:item;
       const rule=row.realmOverride;
       if (!rule?.realmId || rule.worldCalendar || rule.realmId==='gregorian') return row;
       const spec=resolveWorldCalendar(data,row.id).calendarSpec;
       return spec ? {...row,realmOverride:{...rule,worldCalendar:spec}} : row;
     });
     const regionChoices=[{value:'',label:'按文件夹或文内地域识别'},...materialRegionRows(materialLibrary).map(row=>({
-      value:row.id,label:materialRegionPath(materialLibrary,row.id).map(part=>part.name).join(' › '),
+      value:row.id,label:materialRegionPath(materialLibrary,row.id).map(part=>part.name).join(' › ')+(numbers.has(row.id)?' · '+numbers.get(row.id):''),
     }))];
+    if(defaults.regionId && !regionChoices.some(row=>row.value===defaults.regionId))
+      regionChoices.push({value:defaults.regionId,label:'原地区未匹配 · '+defaults.regionId});
     const boardRealm=resolveWorldCalendar(data);
     const meta = await ui.ask({
       title: defaults.append ? '补入叶稿至「' + defaultTitle + '」' : '收取叶稿',
@@ -59,10 +64,10 @@ export function materialReceiptDialog(ui) {
       version,
       previousFragments,
       regions,isolatedBoard:materialLibrary.isolatedBoard,
-      calendarSpec:boardRealm.calendarSpec && {...boardRealm.calendarSpec,realmId:boardRealm.realmId},
+      calendarBase:boardRealm.calendarBase,calendarSpec:boardRealm.calendarSpec && {...boardRealm.calendarSpec,realmId:boardRealm.realmId},
       mapId: ui.bridge.board?.mapId || ui.bridge.board?.id || 'japan',
     });
-    return library.receive(publication, { incremental: true });
+    return library.receive(publication, { incremental: true, localData:data });
   }
   const editionLabel=row=>[row.title,'作者 '+row.authorId,'作品 '+row.workId,'第 '+row.version+' 版'].filter(Boolean).join(' · ');
   const numberLine=f=>f.destinations?.map(d=>'分类 '+d.termNumber+'　切片 '+d.shortNumber).join('\n') ||

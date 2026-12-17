@@ -1,5 +1,6 @@
 import {nextPersonalNumber} from '../src/material-numbers.js';
 import {folderScope,subjectScopeParent} from '../src/environment-directory.js';
+import {sourceSubjectRules} from '../src/environment-subject-rules.js';
 import {isEnvironmentDirectory} from '../src/material-subject-targets.js';
 import { materialCalendarFor, materialOwnFragmentId, materialCategoryNodeId, materialPackageId, materialRegionRows, materialRegionPath, materialHasDateTrigger, MATERIAL_ANY_REGION_ID } from '../src/material-library.js';
 import { environmentSliceTitle, environmentSubjectName, isEnvironmentBase } from '../src/environment-material-subjects.js';
@@ -8,8 +9,8 @@ import { BUILTIN_MATERIAL_CATEGORIES } from '../src/material-catalog.js';
 import { environmentConditionForm } from './environment-condition-editor.js';
 import { eventScope, inheritedEventScope } from './material-event-scope.js';
 import { isEventAreaRule } from '../src/event-venues.js';
-import {usesCalendar} from '../src/world-calendar.js';
-import {availableCalendarViews,materialCalendarChoices,calendarLabel} from '../src/calendar-scopes.js';
+import {calendarReference,usesCalendar,fitsLocalCalendar} from '../src/world-calendar.js';
+import {availableCalendarViews,materialCalendarChoices,calendarPresetTitle,calendarLabel} from '../src/calendar-scopes.js';
 import {regionGroups,regionSelection} from '../src/region-groups.js';
 
 export const emissionOptions=[
@@ -30,11 +31,23 @@ export function regionOptions(library) {
     materialRegionPath(library,row.id).filter(r=>library.isolatedBoard || r.id!=='jp' || row.id==='jp').map(r=>r.name).join(' › ')}));
 }
 
-const copyFields=['title','sliceLabel','subjectId','activationKeywords','subjectName','environmentRole','regionId','headingMode','displayTitle','conditions','calendar','clearCalendar','dateTrigger','eventPreview','clearPending',
-  'subjectParentId','inheritRegion','subjectConditions','subjectCalendar','venueTypeIds','transitionMinutes'];
+const copyFields=['title','sliceLabel','subjectId','activationKeywords','keywordGate','keywordSliceIds','eventLeadDays','subjectName','environmentRole','regionId','headingMode','displayTitle','conditions','calendar','clearCalendar','dateTrigger','eventPreview','clearPending',
+  'subjectParentId','inheritRegion','venueTypeIds'];
 function changedFragment(before,next) {
   const patch={id:next.id,categoryId:next.categoryId};
   for(const key of copyFields) if (Object.hasOwn(next,key) && !same(before?.[key],next[key])) patch[key]=next[key];
+  if (patch.calendar && Object.hasOwn(next,'eventLeadDays')) {
+    // 预热单独存。只改天数时不把整套会期、历法抄成个人设置。
+    const {leadDays,...dates}=patch.calendar;
+    const previous={...before?.calendar};
+    delete previous.leadDays;
+    if (before?.calendar && same(previous,dates)) delete patch.calendar;
+    else {
+      patch.calendar=next.eventLeadDays==null ? dates : {...dates,leadDays:next.eventLeadDays};
+      patch.eventLeadDays=next.eventLeadDays;
+    }
+  }
+  if (patch.regionId && next.inheritRegion) patch.inheritRegion=true;
   if (Object.hasOwn(patch,'inheritRegion')) patch.regionId=next.regionId;
   if(before?.calendar && !next.calendar) patch.clearCalendar=true;
   if(before?.pendingCondition && !next.pendingCondition) patch.clearPending=true;
@@ -43,22 +56,54 @@ function changedFragment(before,next) {
 
 export function effectiveCalendarRegion(data,regionId,direct) {
   const scope=direct ? {mode:'direct',memberIds:direct.memberIds} : regionSelection(data,regionId);
-  return scope.mode==='direct' ? scope.memberIds[0] || regionId : regionId;
+  return scope.mode==='direct' ? scope.memberIds[0] || regionId : scope.regionId || regionId;
 }
+
+import {weatherCalendar} from '../src/gregorian-preset.js';
 
 export function draftCalendars(data,draft,regionId=draft.regionId,direct,selected) {
   const choices=materialCalendarChoices(data,draft.spatial?'@any':regionId,direct);
   const owner=draft.category || {};
-  const stored=draft.sample?.realmId || draft.subject?.slices?.find(s=>s.realmId)?.realmId || owner.realmId;
-  const saved=stored || (draft.sample?.builtin || draft.sample?.officialJapanEvent ? 'gregorian' : '');
+  const original=draft.sample?.realmId || draft.subject?.slices?.find(s=>s.realmId)?.realmId || owner.realmId;
+  const stored=calendarReference(data,original) || original;
+  selected=calendarReference(data,selected) || selected;
+  const pieces=[draft.sample,...(draft.subject?.slices || [])].filter(Boolean);
+  const dated=pieces.filter(row=>usesCalendar(row) || usesCalendar(owner));
+  const implicit=dated.some(row=>row.builtin || row.officialJapanEvent || row.bundledSource || row.materialSource?.bundled);
+  let saved=stored || (implicit?'gregorian':'');
+  if(choices.length && choices.every(c=>c.missingCalendar)){
+    const current={...choices[0],inactive:true,calendarSpec:weatherCalendar(choices[0])};
+    return {choices,current,saved,scopeText:''};
+  }
+  // LJ-PILOT-EV-CALENDARS · 先按各地实际使用的历法算适用面，再把原稿的日期依据放回选单。
+  const relevant=dated.length?dated:pieces;
+  const compatible=choices.filter(c=>relevant.every(row=>fitsLocalCalendar(c,row,owner)));
+  const scopeText=!draft.spatial && choices.length>1 && compatible.length ?
+    (compatible.length===choices.length?'各按当地历法':'仅适用「'+compatible.map(calendarPresetTitle).join('」「')+'」'):'';
+  if(implicit || saved==='gregorian'){
+    const civil=saved==='gregorian'?compatible:choices.filter(c=>relevant.every(row=>fitsLocalCalendar(c,{...row,realmId:'gregorian'},owner)));
+    const index=choices.findIndex(c=>c.realmId==='gregorian');
+    if(!draft.spatial && (civil.length>1 || civil.length && stored==='gregorian' && index<0)){
+      const localBasis=stored!=='gregorian';
+      const label=!localBasis?'公历（本条原设）':civil.length===choices.length?'各按当地历法':'按当地公历';
+      if(index>=0)choices.splice(index,1);
+      choices.unshift({realmId:'gregorian',calendarBase:'gregorian',calendarSpec:null,label,localBasis,
+        locals:civil.map(calendarPresetTitle)});
+    }else if(index<0 && saved==='gregorian' && compatible.length)saved=compatible[0].realmId;
+  }
   if(saved && !draft.creating && (draft.spatial || regionId===draft.regionId) && !choices.some(c=>c.realmId===saved)){
     const calendarSpec=materialCalendarFor(data,{realmId:saved},owner);
     const elsewhere=availableCalendarViews(data).some(c=>c.realmId===saved);
-    const label=calendarLabel(calendarSpec)+(elsewhere?'（本地区未使用）':'（原历法，已停用）');
-    choices.push({realmId:saved,calendarSpec,label,inactive:true,elsewhere});
+    const title=calendarPresetTitle({realmId:saved,calendarSpec});
+    const months=calendarSpec?.months?.length && calendarLabel(calendarSpec);
+    const name=months && months!==title?title+' · '+months:title;
+    const label=name+(elsewhere?'（本地区未使用）':'（原历法，已停用）');
+    choices.push({realmId:saved,calendarSpec,label,name,inactive:true,elsewhere});
   }
+  if(selected && !choices.some(c=>c.realmId===selected))
+    choices.push({realmId:selected,label:'历法未匹配',calendarBase:'free',missingCalendar:true,inactive:true});
   const current=choices.find(c=>c.realmId===selected) || choices.find(c=>c.realmId===saved) || choices[0];
-  return {choices,current,saved};
+  return {choices,current:{...current,calendarSpec:weatherCalendar(current)},saved,scopeText};
 }
 
 export function materialDraftCalendar(data,draft,regionId=draft.regionId,direct,selected) {
@@ -134,7 +179,7 @@ export async function readMaterialDraft(ui,node,creating,canModify) {
   const sharedDirectory=Boolean(entry && !independent && (!single || separateDirectory));
   const owner=independent ? subjectScopeParent(sample) : category.parentId || null;
   const regionId=entry ? sample.regionId : folderScope(lib,creating ? owner : category.id).regionId;
-  const inheritRegion=Boolean(owner && (creating || (folder ? !category.authorRegionId : sample.inheritRegion)));
+  const inheritRegion=Boolean(creating ? owner : folder ? owner && !category.authorRegionId : sample.inheritRegion);
   const regions=!creating && (folder || sharedDirectory) ? movingRegions(lib,category.id) : [];
   const originalCategory=ui.engine.data.sharedMaterials?.categories?.[category.id] ||
     ui.engine.data.boardMaterials?.categories?.[category.id] || BUILTIN_MATERIAL_CATEGORIES.find(row=>row.id===category.id);
@@ -146,13 +191,16 @@ export async function readMaterialDraft(ui,node,creating,canModify) {
     semanticEmission:category.semanticEmission || 'auto',regionId,
     subjectConditions:sample.subjectConditions || {},subjectCalendar:sample.subjectCalendar || {},
     transitionMinutes:(folder?category:sample).transitionMinutes ?? null,venueTypeIds:sample.venueTypeIds || [],
+    ...(layer==='EV' && {eventLeadDays:(folder?category:sample).eventLeadDays ?? null}),
     wakeMode:tnWakeMode(category,regionId,materialRegionPath(lib,regionId).map(row=>row.id)),
-    headingMode:sample.headingMode || category.headingMode || (layer==='EV'?'formal':'none'),
+    headingMode:sample.headingMode || category.headingMode || (creating || layer==='EV'?'formal':'none'),
     displayTitle:sample.displayTitle ?? category.displayTitle ?? '',
     activationKeywords:source.some(row=>Object.hasOwn(row,'activationKeywords')) ? activationKeywords : category.activationKeywords || [],
+    keywordGate:sample.keywordGate ?? category.keywordGate ?? false,
+    ...(layer==='TN' && {keywordSliceIds:sample.keywordSliceIds ?? category.keywordSliceIds ?? {}}),
     body:baseVersion.body,slices,
   };
-  return {spatial:false,creating,entry,category,sample,subject,regionId,sharedDirectory,independent,regions,originalParent,enabled,baseEnabled:pieceOn(entry?.base?.id),
+  return {spatial:false,creating,entry,category,sample,subject,subjectDefaults:sourceSubjectRules(category,sample),regionId,sharedDirectory,independent,regions,originalParent,enabled,baseEnabled:pieceOn(entry?.base?.id),
     controlGroupId:creating?undefined:node.control?.id,baseVersion:canModify ? undefined : baseVersion.original,versions};
 }
 
@@ -160,6 +208,7 @@ function eventTemplate(sample) {
   const calendar={...sample.calendar};
   delete calendar.timeWindows;
   delete calendar.dayPart;
+  if (sample.eventLeadDays===null) delete calendar.leadDays;
   const eventPreview={...sample.eventPreview};
   delete eventPreview.leadOnly;
   delete eventPreview.timingNote;
@@ -168,6 +217,7 @@ function eventTemplate(sample) {
     delete eventPreview.planning.note;
   }
   return {...(Object.keys(calendar).length && {calendar}), ...(Object.keys(eventPreview).length && {eventPreview}),
+    ...(sample.eventLeadDays!==undefined && {eventLeadDays:sample.eventLeadDays}),
     ...(calendar.start && sample.dateTrigger && {dateTrigger:true})};
 }
 
@@ -210,7 +260,7 @@ export async function saveEnvironmentDraft(ui,draft,edit,eventChanges={}) {
   const {category,entry,creating,subject:initial,sample,sharedDirectory,independent,originalParent}=draft;
   const {layer,name,parentId}=edit;
   const inherited=folderScope(ui.engine.data.materialLibrary,parentId).regionId;
-  const inheritRegion=Boolean(parentId && edit.inheritRegion &&
+  const inheritRegion=Boolean((parentId || layer==='TN') && edit.inheritRegion &&
     (edit.regionId===initial.regionId || edit.regionId===inherited));
   const regionId=inheritRegion ? inherited : edit.regionId;
   if (!name) throw Error('请填写名称');
@@ -226,14 +276,26 @@ export async function saveEnvironmentDraft(ui,draft,edit,eventChanges={}) {
   if (edit.kind==='folder') {
     if (creating || edit.semanticEmission!==initial.semanticEmission) fields.semanticEmission=edit.semanticEmission;
     if (layer==='TN' && edit.transitionMinutes!==initial.transitionMinutes) fields.transitionMinutes=edit.transitionMinutes;
-    if (creating || inheritRegion!==initial.inheritRegion || regionId!==initial.regionId)
-      fields.authorRegionId=inheritRegion ? null : regionId;
+    if (layer==='EV' && edit.eventLeadDays!==initial.eventLeadDays) fields.eventLeadDays=edit.eventLeadDays;
+    // LJ-PILOT-SCOPE-MOVE · 还原未单设的根目录时，不能把默认空值写成主动「不限」。
+    if (creating || inheritRegion!==initial.inheritRegion || regionId!==initial.regionId ||
+        (moved && parentId && !inheritRegion && !category.authorRegionId)) {
+      if(!inheritRegion || category.authorRegionId)fields.authorRegionId=inheritRegion ? null : regionId;
+    }
     if (Object.keys(fields).length>1 || switches.enabled!==undefined) await ui.bridge.session.runtime.saveEnvironmentEdit({layer,category:fields,restoreParent,...switches,
       directRegion:edit.directRegion,...(!creating && {controlGroupId:draft.controlGroupId})});
     return materialCategoryNodeId(category.id);
   }
   const wordsChanged=!same(edit.activationKeywords,initial.activationKeywords);
-  if (!sharedDirectory && !independent && wordsChanged) fields.activationKeywords=edit.activationKeywords;
+  const localWords=sharedDirectory || independent;
+  if (!localWords && wordsChanged) fields.activationKeywords=edit.activationKeywords;
+  const wordFields=layer==='TN'?['keywordGate','keywordSliceIds']:['keywordGate'];
+  const wordRules={};
+  for (const key of wordFields) {
+    // 新词单一并保存对应关系，包含作者主动选择的整条和未指定。
+    if (edit[key]!==undefined && (!same(edit[key],initial[key]) || key==='keywordSliceIds' && wordsChanged)) wordRules[key]=edit[key];
+  }
+  if (!localWords) Object.assign(fields,wordRules);
   if (layer==='TN' && (creating || edit.wakeMode!==initial.wakeMode || regionId!==initial.regionId)) {
     fields.regionWakeModes={[regionId]:edit.wakeMode};
     // A single authored subject keeps its own choice when its folder changes scope.
@@ -245,6 +307,12 @@ export async function saveEnvironmentDraft(ui,draft,edit,eventChanges={}) {
   const {current,saved}=draftCalendars(ui.engine.data,draft,regionId,edit.directRegion,edit.calendarRealmId);
   const spec=current.calendarSpec;
   const dateBasisChanged=edit.calendarRealmId && saved && current.realmId!==saved;
+  const subjectRules={};
+  for (const key of ['subjectConditions','subjectCalendar','transitionMinutes']) {
+    if (edit[key]===undefined || key==='transitionMinutes' && layer!=='TN')continue;
+    if (!same(edit[key],initial[key]) || dateBasisChanged && key!=='transitionMinutes' && Object.keys(edit[key]).length)
+      subjectRules[key]=edit[key];
+  }
   const fragments=[],bodies=[],orderedSliceIds=[],sliceEnabled={};
   const initialSlices=new Map(initial.slices.map(row=>[row.id,row]));
   const storedRows=new Map((entry?.slices || []).map(({fragment})=>[fragment.id,fragment]));
@@ -284,9 +352,9 @@ export async function saveEnvironmentDraft(ui,draft,edit,eventChanges={}) {
       orderedSliceIds.push(id);
     }
     if (wordsChanged || !before && edit.activationKeywords.length) next.activationKeywords=edit.activationKeywords;
-    for (const key of ['subjectConditions','subjectCalendar','transitionMinutes']) {
-      if (edit[key]===undefined || key==='transitionMinutes' && layer!=='TN') continue;
-      if (!same(edit[key],initial[key]) || !before && (key==='transitionMinutes' ? edit[key]!=null : Object.keys(edit[key]).length)) next[key]=edit[key];
+    for (const key of wordFields) {
+      if (localWords && !before && edit[key]!==undefined) next[key]=edit[key];
+      else if ((localWords || Object.hasOwn(next,key)) && Object.hasOwn(wordRules,key)) next[key]=wordRules[key];
     }
     if (layer==='TN') {
       const scope=eventChanges.scope || (!before && sample.eventPreview && eventScope(sample.eventPreview));
@@ -330,10 +398,10 @@ export async function saveEnvironmentDraft(ui,draft,edit,eventChanges={}) {
   const reordered=!same([...storedRows.keys()],orderedSliceIds);
   if (baseId && typeof edit.baseEnabled==='boolean' && edit.baseEnabled!==draft.baseEnabled) switches.baseEnabled=edit.baseEnabled;
   if (Object.keys(sliceEnabled).length) switches.sliceEnabled=sliceEnabled;
-  if (Object.keys(fields).length>1 || fragments.length || bodies.length || reordered || Object.keys(switches).length) {
+  if (Object.keys(fields).length>1 || fragments.length || bodies.length || reordered || Object.keys(switches).length || Object.keys(subjectRules).length) {
     const subjectFragmentIds=[entry?.base?.id,...storedRows.keys()].filter(Boolean);
-    await ui.bridge.session.runtime.saveEnvironmentEdit({layer,category:fields,fragments,bodies,removedSliceIds,restoreParent,subjectFragmentIds,
-      ...(edit.calendarRealmId && !current.inactive && {calendarRealmId:current.realmId, dateBasisChanged:Boolean(dateBasisChanged)}),
+    await ui.bridge.session.runtime.saveEnvironmentEdit({layer,category:fields,fragments,bodies,removedSliceIds,restoreParent,subjectFragmentIds,subjectRules,subjectRegionId:regionId,
+      ...((edit.calendarRealmId || current.inactive) && {calendarRealmId:current.realmId, dateBasisChanged:Boolean(dateBasisChanged)}),
       ...switches,baseId,subjectFragmentId:baseId || orderedSliceIds[0],...(reordered && {orderedSliceIds}),
       ...(edit.directRegion && {directRegion:edit.directRegion})});
   }

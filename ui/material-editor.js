@@ -281,6 +281,7 @@ export function createMaterialEditor(ui) {
 
   return {
     open:inline.open, leave:inline.leave, isOpen:inline.isOpen, isDirty:inline.isDirty, save:inline.save,
+    refreshContext:inline.refreshContext,
     editIntroduction,
     chooseCategory,
     showPlace,

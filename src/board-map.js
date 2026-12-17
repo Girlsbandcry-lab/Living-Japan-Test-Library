@@ -1,4 +1,5 @@
 import {placeMarkIcon} from './favorite-star.js';
+import {mapPalette} from './map-palette.js';
 import {isMapPointVisible, normalizeMapPointVisibility} from './map-point-categories.js';
 import {pointSpatialType} from './metro-point-categories.js';
 import {drawMapPointIcon, mapPointIconId} from './map-point-icons.js';
@@ -13,7 +14,7 @@ export { sheetId, boardCoordinateLabel, positionOnSheet, coordinatesInSheet } fr
 const maximumZoom = 4096;
 const limitZoom = (value,minimum=.6) => Math.max(minimum, Math.min(maximumZoom, value));
 
-export function createBoardMap(surface, {board, baseUrl, catalog, interactionViewport, getPickObstacles, getLivingAreaFrame, getCastFrame, onSelect, onAppend, onEmptyClick, isCastRosterOpen, onPickPosition, onViewChange,onCameraFrame}) {
+export function createBoardMap(surface, {board, baseUrl, catalog, interactionViewport, getPickObstacles, getSearchObstacles = getPickObstacles, getLivingAreaFrame, getCastFrame, onSelect, onSearchHover, onAppend, onEmptyClick, isCastRosterOpen, onPickPosition, onViewChange,onCameraFrame}) {
   const doc = surface.ownerDocument, win = doc.defaultView;
   const layer = doc.createElement('div'), artwork = doc.createElement('div'), marks = doc.createElement('div');
   const source = doc.createElement('a'), error = doc.createElement('p');
@@ -66,7 +67,8 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     artwork.style.height = marks.style.height = f.height+'px';
     base?.render(f);
     if (raster) Object.assign(raster.style,{left:f.left+'px',top:f.top+'px',width:f.sheetWidth+'px',height:f.sheetHeight+'px'});
-    for (const {node,xy,isRefRing} of pins) {
+    const controls = searchNodes.size ? getSearchObstacles?.(f.width,f.height) || [] : [];
+    for (const {node,xy,isRefRing,number} of pins) {
       const x = f.left + xy[0]*f.sheetWidth, y = f.top + xy[1]*f.sheetHeight;
       if (isRefRing) {
         const diameter = Math.round(Math.max(76, Math.min(220, Math.min(f.sheetWidth, f.sheetHeight) * 0.22)));
@@ -75,7 +77,11 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
         node.style.left = x + 'px'; node.style.top = y + 'px';
         continue;
       }
-      node.hidden = x < -12 || x > f.width+12 || y < -12 || y > f.height+12;
+      node.hidden = number
+        ? x < 0 || x >= f.width || y < 0 || y >= f.height ||
+          controls.some(r=>x>=r.left && x<=r.right && y>=r.top && y<=r.bottom)
+        : x < -12 || x > f.width+12 || y < -12 || y > f.height+12;
+      if (number && node.hidden && hoveredPinId && searchNodes.get(hoveredPinId)?.node === node) reportPinHover();
       if (!node.hidden) { node.style.left = x+'px'; node.style.top = y+'px'; }
     }
     castFrames.publish('board:'+board.id+':'+sheetId(sheet),f.left,f.top,f.sheetWidth,f.sheetHeight,f.width,f.height);
@@ -94,9 +100,36 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     if (layoutActive && !frameId) frameId = win.requestAnimationFrame(() => { frameId = 0; render(); });
   }
   let favoriteMarks=new Set(), contentMarks=new Set(), readingFilter=false, hasContent=null;
-  let typeIndex, pointVisibility={}, visibilityKey='';
+  let typeIndex, pointVisibility=normalizeMapPointVisibility(), visibilityKey='';
+  const searchNodes=new Map();
+  let hoveredSearchId=null, hoveredPinId=null, searchPage='', palette=mapPalette('day');
+  function reportPinHover(id=null) {
+    if (id===hoveredPinId) return;
+    hoveredPinId=id;
+    onSearchHover?.(id?[id]:[]);
+  }
+  function paintSearchNode(id) {
+    const pin=searchNodes.get(id);
+    if (!pin) return;
+    const hover=id===hoveredSearchId, active=hover || id===selected?.id;
+    Object.assign(pin.node.style,{
+      background:active?palette.searchPinActive:palette.searchPin,
+      borderColor:active?palette.searchPinActiveRim:palette.searchPinRim,
+      color:palette.searchPinText,opacity:active?'1':pin.opacity,zIndex:hover?'6':active?'5':'4',
+      boxShadow:active?'0 0 0 2px '+palette.searchPinActive+', 0 2px 8px rgba(0,0,0,.28)':'0 0 0 1px '+palette.searchPin,
+    });
+  }
+  function setHoveredSearchEntity(id) {
+    const previous=hoveredSearchId;
+    hoveredSearchId=searchNodes.has(id)?id:null;
+    if (previous===hoveredSearchId) return;
+    paintSearchNode(previous); paintSearchNode(hoveredSearchId);
+  }
   function markers() {
     sourceLayoutDirty=true;
+    reportPinHover();
+    searchNodes.clear();
+    const numbers=new Map(results.map((entity,index)=>[entity.id,index+1]));
     pins = []; marks.replaceChildren();
     if (picking && pickRef) {
       const refXy = positionOnSheet(pickRef.coordinates, sheet);
@@ -127,7 +160,17 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
       const favorite=favoriteMarks.has(entity.id), content=contentMarks.has(entity.id)||(entity.exclusiveEntries?.length && hasContent?.(entity));
       node.style.opacity=readingFilter && !active && !content ? '.24' : (hasFocusedStage && !active ? '.76' : '1');
       node.innerHTML=placeMarkIcon(favorite,content);
-      if (pointSpatialType(entity,typeIndex)) {
+      const number=numbers.get(entity.id);
+      if (number) {
+        node.dataset.searchNumber=String(number);
+        node.prepend(String(number));
+        Object.assign(node.style,{width:'24px',height:'24px',font:'bold 12px/1 sans-serif',textAlign:'center'});
+        searchNodes.set(entity.id,{node,opacity:node.style.opacity});
+        paintSearchNode(entity.id);
+        node.onpointerenter=event=>{if(event.pointerType!=='touch')reportPinHover(entity.id);};
+        node.onpointerleave=node.onblur=()=>reportPinHover();
+        node.onfocus=()=>reportPinHover(entity.id);
+      } else if (pointSpatialType(entity,typeIndex)) {
         const icon=doc.createElement('canvas');
         icon.width=icon.height=32;
         icon.dataset.pointIcon=mapPointIconId(entity,typeIndex);
@@ -141,8 +184,9 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
         node.prepend(icon);
       }
       if(favorite||content)node.setAttribute('aria-label',entity.name+'，'+[favorite?'收藏':'',content?'有稿':''].filter(Boolean).join('，'));
-      node.onclick = () => onSelect?.(entity); node.ondblclick = () => onAppend?.(entity);
-      pins.push({node,xy}); marks.append(node);
+      node.onclick = () => number ? onSelect?.(entity,{searchResult:true}) : onSelect?.(entity);
+      node.ondblclick = () => onAppend?.(entity);
+      pins.push({node,xy,number}); marks.append(node);
     }
     schedule();
   }
@@ -201,7 +245,7 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     artwork.append(base.element);
     sheetReady();
   }
-  function show(id) {
+  function show(id,deferView=false) {
     const next = sheets.find(s=>sheetId(s)===id);
     if (!next) return;
     castFlights.cancel();
@@ -228,7 +272,7 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
       img.onerror = () => fail('未能载入本板块底图');
       artwork.append(img); img.src=sheet.image||url;
     }
-    markers(); changed();
+    if (!deferView) { markers(); changed(); }
   }
   function magnify(factor, point) {
     castFlights.cancel();
@@ -254,12 +298,13 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     schedule(); changed();
   }
   function locate(entity,{pointViewportRatio,isCurrent=()=>true,select=true}={}) {
+    if (!isCurrent()) return;
     castMinZoom=.6;
     let xy=positionOnSheet(entity?.coordinates,sheet);
     if (!xy) {
       const other=sheets.find(s=>positionOnSheet(entity?.coordinates,s));
       if (!other) return;
-      show(sheetId(other)); xy=positionOnSheet(entity.coordinates,other);
+      show(sheetId(other),true); xy=positionOnSheet(entity.coordinates,other);
     }
     if (select) selected=entity;
     zoom=Math.max(1.5,zoom); markers(); focus(...xy,pointViewportRatio,isCurrent);
@@ -357,7 +402,7 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     setPlaceMarks({favoriteIds,bodyIds,hasContent:effectiveContent}){favoriteMarks=new Set(favoriteIds);contentMarks=new Set(bodyIds);hasContent=effectiveContent;markers();},
     setReadingFilter(value){if(readingFilter!==value){readingFilter=value;markers();}},
     setGeographyVisible,
-    suspendLayout(){setGeographyVisible(false);castFlights.cancel();layoutActive=false;resize.disconnect();win.cancelAnimationFrame(frameId);frameId=0;},
+    suspendLayout(){reportPinHover();setHoveredSearchEntity(null);setGeographyVisible(false);castFlights.cancel();layoutActive=false;resize.disconnect();win.cancelAnimationFrame(frameId);frameId=0;},
     activateLayout(){layoutActive=true;resize.observe(surface);resize.observe(layer);if(interactionViewport)resize.observe(interactionViewport);schedule();},
     setView(v) {
       castFlights.cancel();
@@ -369,13 +414,17 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
       schedule(); changed();
     },
     showSheet:show,locate,hasAnchor:e=>sheets.some(s=>positionOnSheet(e?.coordinates,s)),getSearchBounds:()=>null,
+    getPointVisibility:()=>pointVisibility,setHoveredSearchEntity,
+    refreshSearchPins:schedule,
     fit(){castMinZoom=.6;zoom=1;focus(.5,.5);},zoom:dir=>magnify(dir>0?1.5:1/1.5),
     syncSelection(e){selected=e;markers();},
     hasSearchResults:()=>results.length>0,
-    setSearchResults(items){
+    setSearchResults(items,pageKey=''){
       if(!items?.length && !results.length)return {total:0,located:0};
+      if(pageKey!==searchPage || !items?.some(item=>item.id===hoveredSearchId))hoveredSearchId=null;
+      searchPage=pageKey;
       results=items||[];markers();
-      if(!results.length)return {total:0,located:0};
+      return {total:results.length,located:searchNodes.size};
     },
     fitSearchResults(){
       const points=results.map(e=>positionOnSheet(e.coordinates,sheet)).filter(Boolean);
@@ -386,12 +435,16 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     },
     setHiddenPlaces(ids){hidden=new Set(ids||[]);markers();},
     setPositionPick(active,candidate,referenceEntity=null){picking=active;picked=candidate;pickRef=active?referenceEntity:null;layer.style.cursor=active?'crosshair':'grab';markers();},
-    setRegion(){},setMode(){},setTheme(){},setPointVisibility(value,index){
+    setRegion(){},setMode(){},setTheme(value){
+      const next=mapPalette(value);
+      if (next===palette) return;
+      palette=next; searchNodes.forEach((_,id)=>paintSearchNode(id));
+    },setPointVisibility(value,index){
       const next=normalizeMapPointVisibility(value,index), key=JSON.stringify(next);
       if (key===visibilityKey && index===typeIndex) return;
       typeIndex=index; pointVisibility=next; visibilityKey=key; markers();
     },setRoute(){},releaseLivingFocus(){},
-    destroy(){clearTimeout(geographyIdle);if(isModernBoardSheet(sheet))releaseModernGeography(baseUrl);castFlights.cancel();layoutActive=false;++revision;resize.disconnect();win.cancelAnimationFrame(frameId);clearLayers();layer.remove();}
+    destroy(){reportPinHover();searchNodes.clear();clearTimeout(geographyIdle);if(isModernBoardSheet(sheet))releaseModernGeography(baseUrl);castFlights.cancel();layoutActive=false;++revision;resize.disconnect();win.cancelAnimationFrame(frameId);clearLayers();layer.remove();}
   };
 }
 

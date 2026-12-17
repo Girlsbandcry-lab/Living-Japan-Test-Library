@@ -5,9 +5,9 @@ import { bookTimeLocState, isInjectedTimeRule, isManagedTimeRule, isTimeLocRuleE
 
 // LJ-R41-WORLDBOOK + Phase 2 @D 4 cast locator upgrade & one-click patcher for existing worldbooks.
 export const companionWorldbookName = '【Living Japan】世界书_自带时间地点栏和展开宏位置.json';
-export const companionWorldbookTitle = '【Living Japan】世界书_自带时间地点栏和展开宏位置';
+export const companionWorldbookTitle = '【活点地图】世界书_自带时间地点栏和展开宏位置';
 
-const CANONICAL_MACRO_ENTRY_COMMENT = '【Living Japan】展开宏&提示词注入位置';
+const CANONICAL_MACRO_ENTRY_COMMENT = '【活点地图】展开宏&提示词注入位置';
 const CANONICAL_MACRO_ENTRY_CONTENT = '---\n\n{{livingjapan}}\n\n---';
 export async function downloadCompanionWorldbook(doc = document, { timeLocMode = 'modern_minimal', fetcher = globalThis.fetch } = {}) {
   const link = doc.createElement('a');
@@ -17,7 +17,7 @@ export async function downloadCompanionWorldbook(doc = document, { timeLocMode =
   setBookTimeLoc(copy, companionWorldbookTitle, timeLocMode || 'modern_minimal', 4, {freshCopy:true});
   const url = URL.createObjectURL(new Blob([JSON.stringify(copy)], {type:'application/json'}));
   link.href = url;
-  link.download = companionWorldbookName;
+  link.download = companionWorldbookTitle + '.json';
   doc.body.append(link);
   try { link.click(); } finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 0); }
 }
@@ -148,7 +148,7 @@ export async function unselectLegacyCompanionBooks(context = {}, {doc = globalTh
 
 function patchBookNames(globalBooks, chatBook, cards, allNames) {
   return [...new Set([...globalBooks, chatBook, ...cards.map(card => resolveCharacterPrimaryWorldbookName(card)),
-    ...allNames.filter(name => /Living\s*Japan/i.test(name))].filter(Boolean))];
+    ...allNames.filter(name => name.includes('活点地图'))].filter(Boolean))];
 }
 
 async function findPatchBook(ctx, names) {

@@ -81,7 +81,7 @@ export function addUserDataToData(data, container = {}) {
 export async function loadBaseline(baseUrl, { fetcher = globalThis.fetch.bind(globalThis), lazyTexts = false, metroNames, updateGlobalMetroNames = true, board, resolveWorkFile, readAuthorBody } = {}) {
   const root = new URL('./', baseUrl);
   const response = await fetcher(new URL(lazyTexts ? 'data/runtime/runtime.json' : 'data/base.json', root));
-  if (!response.ok) throw new Error('Living Japan 内置资料读取失败：' + response.status);
+  if (!response.ok) throw new Error('活点地图 内置资料读取失败：' + response.status);
   let data = await response.json();
   if (board && board.id !== 'japan') data = createBoardRuntime(data, board);
   const workFile = await resolveWorkFile?.(data);
@@ -89,7 +89,7 @@ export async function loadBaseline(baseUrl, { fetcher = globalThis.fetch.bind(gl
   if (updateGlobalMetroNames) installMetroNames(data.isolatedBoardRuntime ? {} : metroNames || {});
   if (!lazyTexts && !data.isolatedBoardRuntime) {
     const metadata = await fetcher(new URL('data/place-metadata.json', root));
-    if (!metadata.ok) throw new Error('Living Japan 地点简介读取失败：' + metadata.status);
+    if (!metadata.ok) throw new Error('活点地图 地点简介读取失败：' + metadata.status);
     data = applyPlaceMetadata(data, await metadata.json());
   }
   const textResources = lazyTexts ? createTextResources({ data, baseUrl: root, fetcher }) : null;
@@ -143,7 +143,7 @@ export async function loadBaseline(baseUrl, { fetcher = globalThis.fetch.bind(gl
   const loadData = () => transitPromise ||= (async () => {
     if (data.isolatedBoardRuntime) throw new Error('当前板块没有交通资料');
     const result = await fetcher(new URL('src/legacy/transit-data.json', root));
-    if (!result.ok) throw new Error('Living Japan 交通资料读取失败：' + result.status);
+    if (!result.ok) throw new Error('活点地图 交通资料读取失败：' + result.status);
     const fields = await result.json();
     Object.assign(data, fields);
     return fields;

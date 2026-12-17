@@ -1,4 +1,5 @@
-import { daylightMismatchText, evaluateConditionWindow } from '../src/material-conditions.js';
+import { daylightMismatchText, evaluateConditionWindow, matchesWeatherType, weatherTypeIds } from '../src/material-conditions.js';
+import { calendarWeatherLabels,weatherCalendar,calendarWeather } from '../src/gregorian-preset.js';
 import { exclusiveEntryConditionText } from '../src/place-exclusive-entries.js';
 import {describeDate,displayCalendarMonthDay,fragmentConditionText} from './environment-condition-editor.js';
 
@@ -46,6 +47,7 @@ function unmetCondition(reason, conditions, calendarSpec) {
     };
     return '需要在' + monthDay(selected.startDate) + '至' + monthDay(selected.endDate) + '之间才会触发';
   }
+  if(reason==='weather_mismatch' && !selected.weatherTypes.some(id=>calendarWeather(id,calendarSpec)))return '当前历法没有所需天象';
   const value = calendarSpec ? ruleLabels(selected,null,{calendarSpec}).slice(1).join('、') : exclusiveEntryConditionText({conditions:selected});
   if(!value)return '当前历法没有对应的'+conditionLabels[reason];
   if (reason === 'weather_mismatch') return '需要' + value + '才会触发';
@@ -80,6 +82,7 @@ function unmetReason(code, input, conditions) {
   if (code === 'venue_type_mismatch') return '当前地点不属于指定的场所类别';
   if (code === 'venue_mismatch') return '当前地点不在指定的生效范围内';
   if (code === 'generic_venue_limit') return '本轮同类场所参考的名额已满';
+  if (code === 'alternate_version' && evidence.sceneCoveredBy) return '场内词只在「'+evidence.sceneCoveredBy+'」等完整词中出现，没有单独提及';
   if (code === 'alternate_version') return '同组已有更贴合当前地区的版本，这篇不再重复附上';
   if (code === 'duplicate' || code === 'duplicate_body' || code === 'deduplicated') return '相同正文已经带出，这篇不再重复附上';
   if (code === 'pending_condition' || code === 'invalid_condition') return '这篇的触发条件还有待核实，本轮暂不采用';
@@ -97,19 +100,28 @@ function unmetReason(code, input, conditions) {
     });
     if (!result.matched) cause = result.reason;
   }
-  const mismatch = unmetCondition(cause, conditions, storyState?.calendarSpec);
+  let mismatch;
+  if (cause === 'weather_excluded') {
+    const spec=weatherCalendar(storyState), labels=calendarWeatherLabels(spec);
+    const current=weatherTypeIds(storyState?.weather ?? storyState?.weatherType,spec);
+    const rules=[evidence.conditions,evidence.spatial?.conditions,fragment.subjectConditions,conditions];
+    const excluded=rules.find(rule=>rule?.excludedWeatherTypes?.length &&
+      current.some(id=>matchesWeatherType(rule.excludedWeatherTypes,id,spec)))?.excludedWeatherTypes;
+    const names=excluded && current.filter(id=>matchesWeatherType(excluded,id,spec)).map(id=>labels.get(id) || id);
+    mismatch=names?.length ? '当前天气含「'+names.join('、')+'」，已按设置排除' : '当前天气在排除范围内';
+  } else mismatch = unmetCondition(cause, conditions, cause==='weather_mismatch'?weatherCalendar(storyState):storyState?.calendarSpec);
   if (mismatch) return (originName && (evidence.attached || kind==='exclusive') ? '挂在「'+originName+'」下，' : '') + mismatch;
   if (code === 'time_or_weather_mismatch') return fragment.calendar ? '当前故事日期、时段或天气未满足这项活动的安排' : '当前故事时间或天气未满足这篇的条件';
   return '本轮已识别到这篇资料，但没有满足带出条件';
 }
 
 function ruleLabels(conditions={},calendar,state,regionId='@any',regionName) {
-  const spec=state?.calendarSpec;
-  const weather=state?.weather?.type || state?.weather?.id || state?.weatherType;
+  const spec=weatherCalendar(state);
   const rule={regionId,calendar,conditions};
-  if (weather && conditions.weatherTypes?.length) {
-    const custom=spec?.customWeathers?.find(w=>w.name===weather || w.aliases?.includes(weather));
-    rule.conditions={...conditions,weatherTypes:[custom?.id || weather]};
+  if (conditions.weatherTypes?.length) {
+    const matched=weatherTypeIds(state?.weather ?? state?.weatherType,spec)
+      .filter(id=>matchesWeatherType(conditions.weatherTypes,id,spec));
+    if(matched.length)rule.conditions={...conditions,weatherTypes:matched};
   }
   const library={regions:{[regionId]:{name:regionName}}};
   const parts=fragmentConditionText(library,rule,{calendarSpec:spec,asParts:true});
@@ -190,7 +202,7 @@ export function diagnosticWording({status, kind, detail={}, evidence={}, fragmen
       const parts = [];
       if (conditions.months?.length || conditions.monthParts?.length || conditions.daysOfMonth?.length || conditions.weekdays?.length || conditions.startDate) parts.push('日期');
       if (conditions.startTime) parts.push('时段');
-      if (conditions.weatherTypes?.length) parts.push('天气');
+      if (conditions.weatherTypes?.length || conditions.excludedWeatherTypes?.length) parts.push('天气');
       const description = parts.length ? parts.join('与')+'条件' : '触发条件';
       reason = originName ? '符合「'+originName+'」当前的'+description : '本轮地点和这篇的'+description+'相符';
     }

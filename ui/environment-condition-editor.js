@@ -8,12 +8,12 @@ import {calendarWeekChoices, normalizeWeekdays, validateConditions, formatWeekda
 import {parseCalendarNumberToken} from '../src/story-calendar-tokens.js';
 import {structuredClock} from '../src/story-time-nodes.js';
 
-import {weatherOptions} from './material-labels.js';
-export {weatherOptions};
-export function weatherFor(spec) {
-  const options=new Map(weatherOptions.map(option=>[option.value,option]));
-  for (const weather of spec?.customWeathers || []) options.set(weather.id,{value:weather.id,label:weather.name});
-  return [...options.values()];
+import {calendarWeatherLabels} from '../src/gregorian-preset.js';
+export {weatherOptions} from './material-labels.js';
+export function weatherFor(spec,current) {
+  const labels=calendarWeatherLabels(spec);
+  for (const id of current || []) if (!labels.has(id)) labels.set(id,'当地未设此天象');
+  return Array.from(labels,([value,label])=>({value,label}));
 }
 
 export const periodNames={predawn:'凌晨',dawn:'清晨',morning:'上午',midday:'正午',afternoon:'午后',evening:'傍晚',night:'夜间',late_night:'深夜',daylight:'白天'};
@@ -109,11 +109,12 @@ function dateRanges(text,original,spec,label) {
   return calendar;
 }
 export function materialSchedule(values,original,spec) {
-  const calendar=dateRanges(values.schedule,original,spec);
-  if (calendar.start) calendar.event=true;
-  const lead=Number(values.leadDays || 0);
-  if (!Number.isInteger(lead) || lead<0 || lead>15) throw new Error('节前预热天数请填 0 至 15 的整数');
-  if (calendar.start && (lead || original?.leadDays!==undefined)) calendar.leadDays=lead;
+  const datesChanged=values.schedule!==scheduleValue(original,spec);
+  const calendar=datesChanged ? dateRanges(values.schedule,original,spec) : {...original};
+  if (calendar.start && datesChanged) calendar.event=true;
+  const lead=readEventLead(values.leadDays);
+  if (calendar.start && lead!=null) calendar.leadDays=lead;
+  else delete calendar.leadDays;
   return calendar;
 }
 
@@ -142,15 +143,23 @@ function scheduledAccess(fragment) {
   return fragment.eventPreview?.scheduledAccess || (legacyEventDate(fragment) ? 'linked' : 'automatic');
 }
 
-const eventLeadDays=fragment=>fragment.calendar?.leadDays ?? fragment.eventPreview?.scheduledLeadDays ?? fragment.eventPreview?.planning?.leadDays ?? 0;
+export function readEventLead(raw) {
+  if (raw==null || String(raw).trim()==='') return null;
+  const days=Number(raw);
+  if (!Number.isInteger(days) || days<0 || days>15) throw new Error('节前预热天数请填 0 至 15 的整数，或留空沿用上级');
+  return days;
+}
+
+const eventLeadDays=fragment=>fragment.eventLeadDays!==undefined ? fragment.eventLeadDays :
+  fragment.calendar?.leadDays ?? fragment.eventPreview?.scheduledLeadDays ??
+  (!fragment.calendar?.start ? fragment.eventPreview?.planning?.leadDays : null) ?? null;
 
 function eventFields(fragment,spec) {
   const preview=fragment.eventPreview || {}, cal=fragment.calendar;
   const sample=sampleRange(spec?.months?.[0] || {name:'5月',days:31},5,8);
   const plan=preview.planning || {};
   const planningWeek=plan.weekdays && weekdayField(plan.weekdays,spec);
-  const weather=weatherFor(spec);
-  for (const id of preview.weatherTypes || []) if (!weather.some(row=>row.value===id)) weather.push({value:id,label:id});
+  const weather=weatherFor(spec,preview.weatherTypes);
   const references=[
     {id:'eventStart',label:'⏱ 开始时刻（可不设）',type:'time',value:preview.startTime || '',half:true},
     {id:'eventEnd',label:'结束时刻（与开始同填）',type:'time',value:preview.endTime || '',half:true},
@@ -169,7 +178,7 @@ function eventFields(fragment,spec) {
     {id:'eventAccess',label:'有会期时的取用方式',value:scheduledAccess(fragment),options:[
       {value:'automatic',label:'适用范围内到期自动带出'},{value:'linked',label:'仅到场、提及或关联时带出'}]},
     ...references,
-    {id:'leadDays',label:'节前预热天数（0～15）',type:'number',value:String(eventLeadDays(fragment))},
+    {id:'leadDays',label:'节前预热天数（0～15）',type:'number',value:String(eventLeadDays(fragment) ?? '')},
     ...(cal?.tailDays ? [{id:'tailDays',label:'原稿节后延续天数',type:'number',value:String(cal.tailDays)}] : []),
     ...week,
     ...(plan.months ? [{id:'planningMonths',label:'到场额外限制 · 月份',multiple:true,options:(spec?.months || Array.from({length:12},(_,i)=>({name:(i+1)+'月'}))).map((m,i)=>({value:String(i+1),label:m.name})),value:plan.months.map(String)}]:[]),
@@ -196,10 +205,6 @@ function sliceFields(fragment,spec,presets,spatialDates,showDaylight) {
   const parts=spec?.weekMode==='ten_day_xun' ? ['上旬','中旬','下旬'] : ['上旬（1—10日）','中旬（11—20日）','下旬（21日至月底）'];
   const solarPeriods=[{value:'',label:'不限日照时段'},...Object.entries(periodNames).map(([value,label])=>({value,label}))];
   const solar=fragment.calendar?.timeWindows?.[0];
-  const weather=weatherFor(spec);
-  for (const [value,label] of (c.weatherTypes||[]).map(type=>[type,type])) {
-    if (!weather.some(option=>option.value===value)) weather.push({value,label});
-  }
   return [
     ...(seasons.length ? [{id:'seasons',label:'适用季节',multiple:true,options:seasons.map(({id,name})=>({value:id,label:name})),value:c.seasons || []}] : []),
     ...(spec?.cycleMode==='seasonal' ? [] : [
@@ -221,7 +226,8 @@ function sliceFields(fragment,spec,presets,spatialDates,showDaylight) {
     {id:'startTime',label:'开始时刻（可不设）',type:'time',value:c.startTime||'',half:true},{id:'endTime',label:'结束时刻（与开始同填）',type:'time',value:c.endTime||'',half:true},
     {id:'solarFrom',label:'当地日照时段起',value:solar?.from||'',options:solarPeriods,half:true,advanced:true},
     {id:'solarTo',label:'当地日照时段止',value:solar?.to||'',options:solarPeriods,half:true,advanced:true},
-    {id:'weatherTypes',label:'适用天气（可多选，留空不限）',multiple:true,options:weather,value:c.weatherTypes||[]},
+    {id:'weatherTypes',label:'适用天气（可多选，留空不限）',multiple:true,options:weatherFor(spec,c.weatherTypes),value:c.weatherTypes||[]},
+    {id:'excludedWeatherTypes',label:'排除天气（可多选，遇到任一种就跳过）',multiple:true,options:weatherFor(spec,c.excludedWeatherTypes),value:c.excludedWeatherTypes||[]},
   ];
 }
 
@@ -260,8 +266,14 @@ function updatePreview(fragment,v,spec) {
       if (dates.length) plan.dates=dates;
       else delete plan.dates;
     }
-    if (week && week.join(',')!==(old?.planning?.weekdays || []).join(',')) preview.planning.weekdays=week;
-    if (v.leadDays!==undefined && Number(v.leadDays || 0)!==(fragment.calendar?.leadDays ?? old?.planning?.leadDays ?? 0)) preview.planning.leadDays=Number(v.leadDays || 0);
+    const prior=old?.planning?.weekdays || [];
+    if (week && (week.length!==prior.length || week.some(day=>!prior.includes(day)))) plan.weekdays=week;
+    if (!fragment.calendar?.start && !v.schedule?.trim() && v.leadDays!==undefined &&
+        readEventLead(v.leadDays)!==eventLeadDays(fragment)) {
+      const days=readEventLead(v.leadDays);
+      if (days==null) delete plan.leadDays;
+      else plan.leadDays=days;
+    }
   }
   return Object.keys(preview).length ? preview : null;
 }
@@ -272,16 +284,19 @@ export function environmentConditionForm(fragment,layer,spec,{part='all'}={}) {
   const spatialDates=(layer==='IN' || layer==='EX') && (part==='slice' || part==='all');
   const presets=timePresets(spec);
   const showDaylight=layer==='TN' && part==='subject';
-  const fields=[...(event?eventFields(fragment,spec):[]),...(slice?sliceFields(fragment,spec,presets,spatialDates,showDaylight):[])];
+  const fields=[...(event?eventFields(fragment,spec):[]),...(slice?sliceFields(fragment,spec,presets,spatialDates,showDaylight):[])]
+    .filter(field=>!['weatherTypes','excludedWeatherTypes','eventWeather'].includes(field.id) || field.options.length);
   function apply(values) {
     const next={...fragment}, c=fragment.conditions || {};
     let calendar=fragment.calendar;
     if (event) {
-      const oldSchedule=scheduleValue(calendar,spec),lead=Number(values.leadDays || 0);
+      const oldSchedule=scheduleValue(calendar,spec);
+      const lead=values.leadDays===undefined ? eventLeadDays(fragment) : readEventLead(values.leadDays);
       const preview=updatePreview(fragment,values,spec) || {};
-      if (values.schedule!==undefined && (values.schedule!==oldSchedule || lead!==eventLeadDays(fragment))) {
-        calendar=materialSchedule(values,calendar,spec);
-        if (!calendar.start && !preview.planning && lead) preview.scheduledLeadDays=lead;
+      if (lead!==eventLeadDays(fragment) || values.schedule!==undefined && values.schedule!==oldSchedule) {
+        calendar=materialSchedule({schedule:values.schedule ?? oldSchedule,leadDays:lead},calendar,spec);
+        next.eventLeadDays=lead;
+        if (!calendar.start && !preview.planning && lead!=null) preview.scheduledLeadDays=lead;
         else delete preview.scheduledLeadDays;
       }
       if (values.eventAccess && (fragment.calendar?.start && !calendar?.start ||
@@ -289,7 +304,7 @@ export function environmentConditionForm(fragment,layer,spec,{part='all'}={}) {
         preview.scheduledAccess=values.eventAccess;
       }
       if (Object.keys(preview).length) next.eventPreview=preview;
-      else if (fragment.eventPreview?.scheduledLeadDays) delete next.eventPreview;
+      else if (fragment.eventPreview?.scheduledLeadDays!=null) delete next.eventPreview;
       if (calendar?.start && values.solarDate!==undefined) {
         const yearly=values.solarDate==='year';
         if (yearly && ![3,9,12].includes(calendar.start.month)) throw Error('按年份推算只适用于春分、秋分和冬至，请切换为按上方会期');
@@ -305,7 +320,9 @@ export function environmentConditionForm(fragment,layer,spec,{part='all'}={}) {
       const months=(Array.isArray(values.months)?values.months:String(values.months || '').split(/[,，、\s]+/u)).filter(Boolean).map(Number);
       const days=calendarWeekChoices(spec).length ? normalizeWeekdays(values.weekdays,spec)
         : values.weekdays!==undefined && !values.weekdays.length ? [] : c.weekdays;
-      const edited={startTime:values.startTime,endTime:values.endTime,weatherTypes:values.weatherTypes};
+      const edited={startTime:values.startTime,endTime:values.endTime};
+      if (values.weatherTypes!==undefined) edited.weatherTypes=values.weatherTypes;
+      if (values.excludedWeatherTypes!==undefined) edited.excludedWeatherTypes=values.excludedWeatherTypes;
       if (values.months!==undefined) edited.months=months;
       if (values.monthParts!==undefined) edited.monthParts=values.monthParts.map(Number);
       if (values.startDate!==undefined) edited.startDate=rangeDate(values.startDate,spec);
@@ -409,19 +426,25 @@ export function fragmentConditionText(library, fragment, { compact = false, list
   const onsiteHours = c.startTime ? c.startTime + ' 至 ' + c.endTime : '';
   if (onsiteWeekdays) parts.push(onsiteWeekdays);
   if (onsiteHours) parts.push(onsiteHours);
-  if (c.weatherTypes?.length) {
-    const labels = new Map(weatherFor(spec).map(option=>[option.value,option.label]));
-    if (asParts) parts.push(...c.weatherTypes.map(value=>labels.get(value) || ({breeze:'微风',rainstorm:'暴雨'})[value] || value));
-    else parts.push(c.weatherTypes.map(value=>labels.get(value) || value).join('／'));
+  const weather=[];
+  if (c.weatherTypes?.length || c.excludedWeatherTypes?.length) {
+    const labels = calendarWeatherLabels(spec);
+    for(const [ids,prefix] of [[c.weatherTypes,''],[c.excludedWeatherTypes,'排除']]) {
+      if (!ids?.length) continue;
+      const names=ids.map(id=>labels.get(id) || '当地未设此天象');
+      if (asParts) weather.push(...names.map(name=>prefix+name));
+      else weather.push(prefix+names.join('／'));
+    }
+    parts.push(...weather);
   }
-  if (!compact && !calendar && !fragment.pendingCondition && !c.seasons?.length && !c.daysOfMonth?.length && !c.periodIds?.length && !c.months?.length && !c.monthParts?.length && !c.weekdays?.length && !c.startDate && !c.startTime && !c.weatherTypes?.length) parts.push('不限时间和天气');
+  if (!compact && !calendar && !fragment.pendingCondition && !c.seasons?.length && !c.daysOfMonth?.length && !c.periodIds?.length && !c.months?.length && !c.monthParts?.length && !c.weekdays?.length && !c.startDate && !c.startTime && !weather.length) parts.push('不限时间和天气');
   if (asParts) return parts;
   if (!hasWritingReference) return parts.join(' · ');
 
   const planningWeekdays = weekdayLabel(plan?.weekdays);
   const summary = '现场 ' + (onsiteWeekdays || onsiteHours || '按会期')
     + ' · 写作参考 ' + (planningWeekdays || (plan ? '按参考时段' : calendar?.leadDays ? '可提前' + calendar.leadDays + '天' : '看会期说明'));
-  if (compact) return summary;
+  if (compact) return [summary,...weather].join(' · ');
   const placeNames = preview.placeNames || [];
   const areas = [...new Set((preview.venueScopes || []).map(rule => rule.area.join('')))];
   const referenceTimes = [];

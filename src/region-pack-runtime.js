@@ -1,4 +1,5 @@
-import { retiredRuntimeGroups } from './retired-runtime-groups.js';
+import { spatialCategoryId } from './legacy-spatial-ids.js';
+import { stripRetiredRuntimeGroups } from './retired-runtime-groups.js';
 import { EX_PLACE_TAXONOMY_V3, IN_PLACE_TAXONOMY_V3 } from './place-taxonomy-v3.js';
 
 // LJ-REGION-RUNTIME-20261102: active packages own the complete Overture indexes; framework data never fills missing places.
@@ -28,14 +29,23 @@ export function composeRegionIndex(core, snapshot = {}) {
   index.activeRegionCodes = [...new Set((snapshot.manifests || []).flatMap(item => item.regionCodes || []))];
   index.regionPackageIds = core.regionPackageIds;
   const regions = new Map(fragments.flatMap(item => item.regions || []).map(row => [row.code, row]));
-  index.regions = (core.availableRegions || []).map(row => ({ ...row, ...regions.get(row.code), packageId: core.regionPackageIds[row.code], available: regions.has(row.code) }));
+  index.regions = (core.availableRegions || []).map(row => ({ ...row, ...regions.get(row.code),
+    ...(row.code === '00' && row.name ? {name:row.name} : {}),
+    packageId: core.regionPackageIds[row.code], available: regions.has(row.code) }));
   for (const row of regions.values()) if (!index.regions.some(item => item.code === row.code)) index.regions.push({...row, available:true});
   index.views = unique(fragments.flatMap(item => item.views || []), 'code').map(row=>({...row,available:true}));
   if (!index.views.some(row=>row.code==='metro')) index.views.unshift({code:'metro',name:'首都圈',regionCodes:['11','12','13','14'],packageId:'metro',available:false});
   for (const fragment of fragments) for (const [key,value] of Object.entries(fragment)) {
     if (['regions','views','canonicalPlaces'].includes(key)) continue;
     if (key === 'geo2Offline') index[key] = {...index[key], ...clone(value)};
-    else if (key === 'adminNodes' || key === 'navigationRegions') index[key] = unique([...(index[key] || []), ...clone(value)], 'id');
+    else if (key === 'adminNodes') {
+      const nodes=new Map((index.adminNodes || []).map(node=>[node.id,node]));
+      for (const row of clone(value)) {
+        const base=nodes.get(row.id);
+        nodes.set(row.id, base && base.name===row.name ? {...base,...row} : row);
+      }
+      index.adminNodes=[...nodes.values()];
+    } else if (key === 'navigationRegions') index[key] = unique([...(index[key] || []), ...clone(value)], 'id');
     else index[key] = clone(value);
   }
   const sources = fragments.map(item => item.canonicalPlaces).filter(source => source &&
@@ -48,7 +58,10 @@ export function composeRegionIndex(core, snapshot = {}) {
   } else delete canonical.contextBrandNames;
   if (canonical.schemaVersion === undefined && frameworkCanonical.schemaVersion !== undefined) canonical.schemaVersion = frameworkCanonical.schemaVersion;
   const categories = sources.flatMap(source => source.categories || []);
-  canonical.categories = clone(categories.length ? unique(categories, 'id') : frameworkCanonical.categories || []);
+  const normalized = (categories.length ? categories : frameworkCanonical.categories || []).map(row => ({
+    ...row, id:spatialCategoryId(row.id), ...(row.parentId && {parentId:spatialCategoryId(row.parentId)})
+  }));
+  canonical.categories = clone(unique(normalized, 'id'));
   for (const [key, arrays] of Object.entries(sections)) {
     const enabled = sources.map(source => source[key]).filter(Boolean);
     if (key === 'categorySearchIndex') {
@@ -63,19 +76,24 @@ export function composeRegionIndex(core, snapshot = {}) {
     canonical[key] = mergeIndex(enabled, arrays, key === 'geographicIndex' ? { version: 1 } : {});
   }
   const placeTables = unique(sources.flatMap(source=>source.placeTables || []));
-  if (placeTables.length) {
-    canonical.schemaVersion = 2;
+  if (placeTables.length || !categories.length) {
     const types = new Map(canonical.categories.map(row=>[row.id,row]));
     for (const row of [...IN_PLACE_TAXONOMY_V3,...EX_PLACE_TAXONOMY_V3]) {
       types.set(row.id,{...types.get(row.id),id:row.id,name:row.name,parentId:row.parentId,layer:row.layer});
     }
     canonical.categories = [...types.values()];
+  }
+  if (placeTables.length) {
+    canonical.schemaVersion = 2;
     canonical.placeTables = placeTables.map(table=>({...table,detailPath:table.path}));
     canonical.placeLocatorPaths = [...new Set(sources.map(source=>source.placeLocatorPath).filter(Boolean))];
     canonical.placeActivationPaths = [...new Set(sources.map(source=>source.placeActivationPath).filter(Boolean))];
     canonical.placeDeltaPaths = [...new Set(sources.map(source=>source.placeDeltaPath).filter(Boolean))];
     const searchable = sources.filter(source=>source.placeTables?.length);
     canonical.placeSearchPaths = searchable.every(source=>source.placeSearchPath) ? searchable.map(source=>source.placeSearchPath) : [];
+    if (canonical.placeSearchPaths.length) {
+      canonical.placeSearchScopes = searchable.map(source=>source.placeTables.map(table=>table.path));
+    }
     canonical.parts = canonical.placeTables;
     canonical.aliasParts = [];
     canonical.catalogIndex = {parts:canonical.placeTables};
@@ -112,16 +130,7 @@ export function createRuntimeFetcher({baseUrl,index,emptyRuntime,resourceFetcher
     if (!response.ok) return response;
     const runtime = await response.json();
     runtime.defaultSettings ??= {};
-    // Old metro packages also carry the empty template. Keep groups with real members.
-    if (runtime.controlGroups) {
-      runtime.controlGroups = runtime.controlGroups.filter(group => !retiredRuntimeGroups.has(group.controlGroupId) ||
-        group.globalMemberCount > 0 || group.memberPackageIds?.length || group.canonicalPackageId);
-      const live = new Set(runtime.controlGroups.map(group => group.controlGroupId));
-      for (const id of retiredRuntimeGroups) if (!live.has(id)) {
-        delete runtime.defaultSettings.groups?.[id];
-        delete runtime.groupLabels?.[id];
-      }
-    }
+    stripRetiredRuntimeGroups(runtime);
     if (emptyRuntime?.textConversion) {
       const {s2t,s2tStages,...local} = runtime.textConversion || {};
       runtime.textConversion = {...emptyRuntime.textConversion,...local};
@@ -144,11 +153,6 @@ export function createRuntimeFetcher({baseUrl,index,emptyRuntime,resourceFetcher
   fetchRuntime.readJson = resourceFetcher.readJson;
   fetchRuntime.regionIndex = index;
   return fetchRuntime;
-}
-export function preserveUnavailableSettings(previous={},normalized={},activePackageIds) {
-  const packages={...previous.packages,...normalized.packages};
-  if(activePackageIds) { const active=new Set(activePackageIds); for(const [id,value] of Object.entries(previous.packages || {})) if(!active.has(id)) packages[id]=value; }
-  return {...previous,...normalized,groups:{...previous.groups,...normalized.groups},packages};
 }
 
 export function createBoardRegionIndex(board) {

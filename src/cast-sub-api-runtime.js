@@ -931,7 +931,7 @@ export function createPreSendFastSemanticController({
       const sceneChoices = peerSceneChoices(settings);
       const sceneMenuKey = JSON.stringify(sceneChoices);
       const cacheKey = JSON.stringify([ticket.chatId,ticket.owner, userIdx, slotResolved.binding, semanticUserText, comments, mapPlaceId,
-        settings.currentUserBoundary, excluded, sliceMode, freeCalendar, data.boardId,realm,hasRealms ? scope.region : null,floors,castState.mainPlace?.id,castState.fullStageLabel,castState.mainLocationLabel,
+        settings.currentUserBoundary, excluded, sliceMode, freeCalendar, data.boardId,realm,scope.regionIds || scope.region,floors,castState.mainPlace?.id,castState.fullStageLabel,castState.mainLocationLabel,
         settings.adultPlacesMode,settings.layers,settings.groups,settings.packages]);
       if (retry) {
         const c = sameSentenceCache.get(cacheKey);
@@ -1033,7 +1033,7 @@ export function createPreSendFastSemanticController({
             engine?.resolveTimeStateDetailed?.(entries,realm)?.state;
         }
         const world = buildSemanticWorldTrees(data,settings,realm,focusRegion,{
-          storyState,explicitText:explicitMaterialText,explicitPlaceIds:scope.explicitPlaceIds});
+          storyState,explicitText:explicitMaterialText,explicitPlaceIds:scope.explicitPlaceIds,regionIds:scope.regionIds});
         const spaceRows = [...world.spaceRows,...local].filter(row => !catalog?.isPlaceHidden?.(row.placeId));
         const space = foldSemanticTree(spaceRows);
         const candidates = spaceRows.concat(cast.places.map(place => ({
@@ -1083,7 +1083,8 @@ export function createPreSendFastSemanticController({
           resolvedWeather ? {weather:resolvedWeather} : {}),
           ...(events.ids.length ? {eventIds:events.ids} : {}),
           ...(environments.ids.length ? {environmentIds:environments.ids} : {}),
-          ...(focusRegion && (events.ids.length || environments.ids.length) ? {materialRegionId:focusRegion} : {})};
+          ...(focusRegion && (events.ids.length || environments.ids.length) ? {materialRegionId:focusRegion,
+            ...(scope.regionIds && {materialRegionIds:scope.regionIds})} : {})};
         const record = {semanticLines,sceneHint,resolvedPlaceId,resolvedPlacePath,resolvedTime,
           resolvedWeather,candidateCount:candidates.length,
           ...(parsed.peerQuotaScene ? {peerQuotaScene:parsed.peerQuotaScene} : {}),

@@ -1,4 +1,6 @@
-import { flattenPromptProse, promptItemLine, promptObject } from './prompt-prose.js';
+import { spatialCategoryId } from './legacy-spatial-ids.js';
+import { flattenPromptProse, promptObject } from './prompt-prose.js';
+import {addPlaceMaterial,renderPlaceMaterials} from './tn-auto-regional.js';
 import { canonicalPlaceContext } from './place-identities.js';
 import { expandInternalPlaces, logicalRelatives, isAreaBoundary, isSpatialShell, isPlaceContainer, nearbyPlacesEnabled, normalizePlaceExpansion, namedFloorParts, matchingFloorLevel } from './place-expansion-options.js';
 import { isLivingBeltReference, placeReferenceCategory, placeReferenceType, placeIntroduction } from './place-metadata.js';
@@ -10,11 +12,11 @@ import { isFavoritePlace } from './place-favorites.js';
 import { isHiddenPlace, normalizeHiddenPlaceIds } from './place-hidden.js';
 import { isSpatialPlace } from './place-admin-context.js';
 import { boardContainerLabel, boardContainerLevel } from './board-region-containers.js';
-import {directSpaceParentIds,surfaceNameOf} from './place-surface-names.js';
+import {directSpaceParentIds,surfaceNameOf,registeredAliasesOf} from './place-surface-names.js';
 import { foldSmartKey } from './smart-name-folding.js';
 import { GENERIC_VENUE_INTENTS } from './generic-venue-intents.js';
 
-// LJ-QUEUE-2.4: shorten a local branch address only in the displayed list for its focus.
+// LJ-PACK-BRANCH-TAIL · 只认当前名单上级的表面名和登记别名，保留完整店名中的连接词组。
 const compactKey = name => foldSmartKey(name, {compactSpaces:true});
 const retailBrands = /^(.*?)(三越|伊势丹|高岛屋|parco|パルコ|丸井|マルイ|大丸|松坂屋|阪急|阪神|西武|东武|小田急|京王|东急)$/u;
 const railPrefix = /^(?:jr(?:东日本|西日本|东海|北海道|四国|九州)?|东京(?:地下铁|メトロ)|都营|京成|东武|西武|京王|小田急|京急|东急|相铁|近铁|阪急|阪神|京阪|南海|名铁|西铁)/u;
@@ -22,7 +24,7 @@ const headquarters = /本店|[总総總]本|本[铺舖舗]|元祖|[发発發]祥
 const separators = /[\s・･·\-－/／(（【\[]+/gu;
 const brackets = {'(' : ')', '（':'）', '【':'】', '[':']'};
 // Match the *whole* remainder after the exact locality, including Japanese block and shop numbers.
-const stationPosition = '(?:车?站)?(?:前|[东西南北]{1,2}口|改札口|出口|入口)|车?站';
+const stationPosition = '(?:车?站)?(?:前|[东西南北]{1,2}口|改札口|出口|入口)|车?站(?:[东西南北]{1,2})?';
 const streetNumber = '[0-9一二三四五六七八九十百]+丁目(?:[0-9]+(?:[-‐‑−ー之の][0-9]+){0,2})?';
 const buildingPart = '[场場构構]内|内|[本新别別东西東西南北][馆館]|アネックス|b?[0-9]{1,2}[f阶階层層]';
 const branchKind = '[0-9]{1,3}[号號](?:店|馆|館)?|24(?:h|小时|時間)?|分店|支店|[売卖]店|ショップ|ストア|[営营][業业]所|出[張张]所|支行|分行|分校|校区|校|店';
@@ -39,13 +41,15 @@ function containedOwnerStems(owner) {
   const add = value => {
     if (Array.from(value).length >= 2 && !genericPrefixes.has(value)) stems.add(value);
   };
-  for (const name of [surfaceNameOf(owner),owner.originalName,...(owner.searchAliases || [])]) {
+  for (const name of [surfaceNameOf(owner),...registeredAliasesOf(owner)]) {
     const full = String(name || '').replace(/〔[大小]带〕/gu,'');
     const parts = isAreaBoundary(owner) ? [full,...full.split(/[·・／/]/u)] : [full];
     for (const part of parts) {
       const stem = compactKey(part);
       add(stem);
-      const core = stem.replace(/(?:车?站)(?:周边|周围|[东西南北]{1,2}口|前|内)?$/u,'');
+      const area = isAreaBoundary(owner) ? stem.replace(/(?:一带|周边|住宅街|商圈|[东西南北]{1,2}侧)$/u,'') : stem;
+      if (area !== stem) add(area);
+      const core = area.replace(/(?:车?站)(?:周边|周围|[东西南北]{1,2}口|前|内)?$/u,'');
       if (core !== stem) { add(core); add(core.replace(railPrefix,'')); }
       const brand = stem.match(retailBrands);
       if (brand?.[1]) add(brand[2] + brand[1]);
@@ -54,11 +58,46 @@ function containedOwnerStems(owner) {
   return stems;
 }
 
-function compactContainedPlaceName(row, stems) {
+// LJ-PILOT-BRANCH-CHAIN · 只从当前焦点的上级往下认完整地址，行政名不代替同名车站。
+const administrativeBranch = new RegExp('^(?:'+branchKind+')$','u');
+function branchAdminLevels(focus,data,hidden) {
+  const nodes=data.canonicalPlaceContexts?.adminNodes || {};
+  const local=[...(focus.adminNodes || []),...(focus.adminPath || []).filter(n=>typeof n==='object')];
+  const node=id=>local.find(n=>n.id===id) || nodes[id] || data.adminNodes?.find?.(n=>n.id===id);
+  const path=placeTextAdminPath(focus,local);
+  const last=node(path.at(-1));
+  const ids=new Set([...(last?.adminPath || []).map(administrativeId),...path]);
+  const levels=[];
+  for (const id of ids) {
+    const row=node(id);
+    if (!row || isHiddenPlace(row,hidden,data)) continue;
+    const full=compactKey(surfaceNameOf(row) || row.nameJa || '');
+    if (!full) continue;
+    const names=new Set([full]),base=full.replace(/(?:特别区|市|区|县|町|村|府|都)$/u,'');
+    if (base.length>=2) names.add(base);
+    levels.push({names,tail:administrativeBranch});
+  }
+  return levels;
+}
+function matchesBranchAddress(address,levels) {
+  const rest=new Set([address,address.replace(railPrefix,'')]);
+  for (const {names,tail} of levels) {
+    for (const value of [...rest]) for (const name of names) {
+      if (!value.startsWith(name)) continue;
+      const suffix=value.slice(name.length).replace(/^[·・･／/－-]+/u,'');
+      if (tail.test(suffix)) return true;
+      if (suffix) rest.add(suffix);
+    }
+  }
+  return false;
+}
+
+function compactContainedPlaceName(row, stems, levels) {
   const name = surfaceNameOf(row);
   if (!stems.size || headquarters.test(name)) return name;
   for (const boundary of name.matchAll(separators)) {
     const prefix = name.slice(0,boundary.index).trim();
+    if (/(?:^|\s)(?:in|at|by|of|for|with|[&@＠×])$/iu.test(prefix)) continue;
     const key = compactKey(prefix);
     if ((key.match(/[\p{L}\p{N}]/gu) || []).length < 2 || stems.has(key) || genericPrefixes.has(key)) continue;
     let address = name.slice(boundary.index + boundary[0].length).trimEnd();
@@ -68,11 +107,7 @@ function compactContainedPlaceName(row, stems) {
       address = address.slice(0,-1);
     }
     const tail = compactKey(address).replace(/^(?:旧|舊|元)/u,'');
-    for (const place of new Set([tail,tail.replace(railPrefix,'')])) {
-      for (const stem of stems) {
-        if (place.startsWith(stem) && localAddressTail.test(place.slice(stem.length))) return prefix;
-      }
-    }
+    if (matchesBranchAddress(tail, levels)) return prefix;
   }
   return name;
 }
@@ -86,18 +121,21 @@ function listType(row,data) {
   return type;
 }
 
-function containedCandidates(rows,venueFor,names,stemCache,priority,data,surroundings) {
+function containedCandidates(rows,venueFor,names,stemCache,priority,data,chain,administrative) {
   function stemsFor(owner) {
     if (!stemCache.has(owner)) stemCache.set(owner,containedOwnerStems(owner));
     return stemCache.get(owner);
   }
-  const common = surroundings.flatMap(owner=>[...stemsFor(owner)]);
+  const common = [...administrative,...chain.map(owner=>({names:stemsFor(owner),tail:localAddressTail}))];
   const byVenue = new Map();
   const records = rows.map(row => {
     const venue = venueFor(row);
-    if (!byVenue.has(venue)) byVenue.set(venue,new Set([...stemsFor(venue),...common]));
-    const stems = byVenue.get(venue);
-    return {row,venue,stems,name:compactContainedPlaceName(row,stems),type:listType(row,data)};
+    if (!byVenue.has(venue)) {
+      const levels = chain.includes(venue) ? common : [...common,{names:stemsFor(venue),tail:localAddressTail}];
+      byVenue.set(venue,{levels,stems:new Set(levels.flatMap(level=>[...level.names]))});
+    }
+    const {stems,levels} = byVenue.get(venue);
+    return {row,venue,stems,name:compactContainedPlaceName(row,stems,levels),type:listType(row,data)};
   });
   const shortNames = new Map(), distinct = new Map();
   for (const {venue,type,name} of records) shortNames.set(JSON.stringify([venue.id,type,compactKey(name)]),name);
@@ -134,7 +172,7 @@ export function placeTextAdminPath(place, fallbackAdminPath = []) {
 export function placeChannelLayer(place, explicitLayer) {
   if (explicitLayer === 'IN' || explicitLayer === 'EX') return explicitLayer;
   const types = [place?.materialTypeId, place?.classificationId, place?.typeId, ...(place?.typePathIds || [])];
-  return types.some(id => /^(?:in\.|layer:IN(?:$|[.:/]))/i.test(id)) ? 'IN' : 'EX';
+  return types.some(id => /^(?:IN_C\d{6}$|layer:IN(?:$|[.:/]))/i.test(spatialCategoryId(id))) ? 'IN' : 'EX';
 }
 export function placeTextGroupBlockReason(settings, place, fallbackAdminPath = [], explicitLayer) {
   if (settings.masterEnabled === false) return 'master_off';
@@ -195,8 +233,27 @@ export function placeListPolicy(data,settings,textOverrides,saved,storyState) {
     return settings.placeExpansion?.onlyIntroducedOrFavorite && !isAreaBoundary(row) &&
       isPlaceContainer(row) && !blocked(row) && !introduced(row);
   }
+  const active=new Set(), addressCache=new Map();
+  function addressChain(child) {
+    if (active.has(child.id)) return [];
+    const cached=addressCache.get(child.id);
+    if (cached && !cached.some(row=>active.has(row.id))) return cached;
+    active.add(child.id);
+    let longest=[];
+    for (const id of directSpaceParentIds(child)) {
+      const parent=canonicalPlaceContext(id,data) || data.canonicalPlaceContexts?.rows?.[id];
+      if (!isSpatialPlace(parent,data.canonicalPlaceContexts?.adminNodes) || active.has(id)) continue;
+      const chain=addressChain(parent);
+      const show=surfaceNameOf(parent) && !parent.technicalShell && !['technical_shell','wrapper'].includes(parent.kind);
+      const path=show ? [parent,...chain] : chain;
+      if (path.length>longest.length) longest=path;
+    }
+    active.delete(child.id);
+    addressCache.set(child.id,longest);
+    return longest;
+  }
   const stemCache = new Map();
-  function contained(rows, venueFor, names = new Map(), {surroundings = [], internalLimit, usedByCategory} = {}) {
+  function contained(rows, venueFor, names = new Map(), {focus, areaOnly, internalLimit, usedByCategory} = {}) {
     const sampling = peerSceneSampling(settings,typeIndex,{internalLimit,usedByCategory});
     function priority(row) {
       const type = pointSpatialType(row,typeIndex)?.id || peerPlaceCategoryId(row);
@@ -206,9 +263,11 @@ export function placeListPolicy(data,settings,textOverrides,saved,storyState) {
       return (settings.placeExpansion?.onlyIntroducedOrFavorite && introduced(row) ? 4 : 0)
         + (isFavoritePlace(row,favorites,data) ? 2 : 0) + (placeIntroduction(row,data).trim() ? 1 : 0);
     }
-    return containedCandidates(rows,venueFor,names,stemCache,priority,data,surroundings);
+    const parents=addressChain(focus).filter(row=>(!areaOnly || isAreaBoundary(row)) && !isHiddenPlace(row,hidden,data));
+    const chain=[...parents.reverse(),focus];
+    return containedCandidates(rows,venueFor,names,stemCache,priority,data,chain,branchAdminLevels(focus,data,hidden));
   }
-  return {shell,promote,content,introduced,contained};
+  return {shell,promote,content,introduced,contained,addressChain};
 }
 
 // LJ-R30-11-NEARBY: both the request loader and prompt follow the same buildings, living areas and enclosing regions.
@@ -323,7 +382,7 @@ export function createLivingAreaExpansion(data, directPlaceIds, settings, option
       ...(expansion.grandparentEnabled && expansion.grandparentSummary?regions:[]),
       ...(expansion.outerAreaEnabled && expansion.grandparentEnabled && expansion.grandparentSummary?outer:[])].map(row=>row.id));
     const peerLists=[], peerIntroIds=new Set(), listNames=new Map();
-    const nearbyStemsFrom=[entity,...areas,...regions], nearbyNameKeys=new Set();
+    const nearbyNameKeys=new Set();
     function makeSection(layer,owner,enabled,limit) {
       const info={sourceId:entity.id,sourceName:surfaceNameOf(entity),layer,ownerId:owner.id,ownerName:surfaceNameOf(owner),enabled,limit,
         linkedCount:0,totalCandidateCount:0,filteredByIntroducedOnly:0,categoryQuotaFiltered:0,truncatedByLimit:0,adultFiltered:0,hiddenFiltered:0,
@@ -345,7 +404,7 @@ export function createLivingAreaExpansion(data, directPlaceIds, settings, option
       const key=info.layer+':'+entity.id+':'+scope+':'+owners.map(row=>row.id).sort().join('|');
       const displayNames = venueFor ? new Map() : null;
       let choices = venueFor ? policy.contained(eligible,venueFor,displayNames,{
-        surroundings:info.layer==='out' ? nearbyStemsFrom : [], internalLimit, usedByCategory:categoryUse,
+        focus:entity, areaOnly:scope==='area', internalLimit, usedByCategory:categoryUse,
       }) : eligible;
       const nearbyKey = row => listNameKey(listType(row,data),displayNames.get(row.id));
       if (info.layer==='out' && nearbyNameKeys.size) choices=choices.filter(row=>!nearbyNameKeys.has(nearbyKey(row)));
@@ -442,26 +501,7 @@ export function createLivingAreaExpansion(data, directPlaceIds, settings, option
     areaPeers('p2',regions,['grandparentEnabled','grandparentPeersEnabled'],expansion.grandparentPeerLimit,expansion.grandparentPeerSummaries);
     areaPeers('outer',outer,['outerAreaEnabled','grandparentEnabled','grandparentPeersEnabled'],expansion.grandparentPeerLimit,expansion.grandparentPeerSummaries);
     const physicalParents=ancestorsWithDepth.map(item=>item.entity);
-    const active=new Set(), addressCache=new Map();
-    function addressChain(child) {
-      if (active.has(child.id)) return [];
-      const cached=addressCache.get(child.id);
-      if (cached && !cached.some(row=>active.has(row.id))) return cached;
-      active.add(child.id);
-      let longest=[];
-      for (const id of directSpaceParentIds(child)) {
-        const parent=resolve(id);
-        if (!eligible(parent) || active.has(id)) continue;
-        const chain=addressChain(parent);
-        const show=surfaceNameOf(parent) && !parent.technicalShell && !['technical_shell','wrapper'].includes(parent.kind);
-        const path=show ? [parent,...chain] : chain;
-        if (path.length>longest.length) longest=path;
-      }
-      active.delete(child.id);
-      addressCache.set(child.id,longest);
-      return longest;
-    }
-    const addressParents=addressChain(entity);
+    const addressParents=policy.addressChain(entity);
     return { entity, memberSection, members, nearbySection, neighbors, listNames, nearbyIntroIds, peerLists, peerIntroIds, parentIntroIds, displayParents, parentRoles,
       ancestors:physicalParents.filter(row=>!policy.shell(row)), addressParents, materialParents, showPlaceText };
   });
@@ -473,12 +513,11 @@ export function createLivingAreaExpansion(data, directPlaceIds, settings, option
 }
 
 // LJ-R23-P3: choose a single owner for each package before arranging subjects and their surroundings.
-export function renderLivingAreaExpansion(data, plan, packages, materialResult) {
+export function renderLivingAreaExpansion(data, plan, packages, materialResult, convert) {
   const hidden = new Set(plan.hiddenPlaceIds || []);
   const visible = row => row && !isHiddenPlace(row, hidden, data);
   const textVisible = row => visible(row) && !placeTextGroupBlockReason(plan.placeTextSettings, row);
   const library = data.materialLibrary;
-  const typeIndex = library && pointTypeIndex(data);
   const selections = new Map();
   for (const row of materialResult.diagnostics.selected || []) {
     if (!selections.has(row.packageId)) selections.set(row.packageId, []);
@@ -512,14 +551,11 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult) 
       continue;
     }
     emittedIds.add(item.id); placedIds.add(item.id);
-    if (item.materialFragmentId) placedMaterials.push({packageId:item.id, entityId:owner.row.id});
-    if (type) {
-      const category = isLivingBeltReference(owner.row,data) ? '' : typeIndex?.byId.get(item.categoryId)?.effectiveExpansionTag ||
-        library?.categories?.[item.categoryId]?.name || item.promptHeading?.title || item.displayName;
-      if (!owner.types.has(category)) owner.types.set(category, []);
-      owner.types.get(category).push(item);
-    } else if (item.materialFragmentId || item.placeExclusive) owner.attachments.push(item);
-    else if (!item.materialAnchor) owner.own.push(item);
+    if (item.materialFragmentId || item.placeExclusive) {
+      const referenceCategoryId = type ? (isLivingBeltReference(owner.row,data) ? '' : item.categoryId) : undefined;
+      if (item.materialFragmentId) placedMaterials.push({packageId:item.id, entityId:owner.row.id, referenceCategoryId});
+      addPlaceMaterial(owner,item,referenceCategoryId);
+    } else if (!item.materialAnchor) owner.own.push(item);
   }
   const adminNodes = data.canonicalPlaceContexts?.adminNodes || {};
   const adminName = row => {
@@ -543,6 +579,7 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult) 
   const outputSections = new Map((plan.sections || []).map(info => [info, {...info, outputIds:[], introductionIds:[]}]));
   const displayedLists = new Map();
   const outputContexts = [];
+  let directHeading=0;
   function addList(target, label, rows, introIds, info, names) {
     if(!rows?.length)return;
     if (!target.lists.has(label)) target.lists.set(label, {rows:[],omitted:false});
@@ -552,7 +589,9 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult) 
       if (listed.has(row.id) || !textVisible(row) || !surfaceNameOf(row)) continue;
       listed.add(row.id);
       const intro = introIds.has(row.id) && placeIntroduction(row, data).trim();
-      list.rows.push({row, intro, name:names?.get(row.id) || surfaceNameOf(row)});
+      // LJ-PILOT-BRANCH-NAMES · 先按同签短名去重并分配名额，开关只控制入选后的名单用名。
+      const name = plan.expansion.compactBranchNames === false ? surfaceNameOf(row) : names?.get(row.id) || surfaceNameOf(row);
+      list.rows.push({row, intro, name});
       if (info) {
         const section = outputSections.get(info);
         section.outputIds.push(row.id);
@@ -610,30 +649,33 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult) 
     }
   }
   // LJ-R23-P4: retain the introduction quota, then group the remaining names by their recorded use.
-  function renderList(label, rows) {
+  function renderList(label, rows, previewGroups, prose = text=>text) {
     if (!rows.length) return '';
     const isAreaPeerList = label === '附近片区' || label === '附近区域' || label === '附近大圈';
-    const restAreaRole = label === '附近片区' ? '其余片区' : label === '附近区域' ? '其余区域' : '其余大圈';
+    // LJ-AREA-NAMES · 同级街区按表面名列出，介绍名额不会让地名变成归纳签。
     const lines = [], byType = new Map(), unintroducedAreas = [];
     for (const {row, intro, name} of rows) {
-      if (intro) lines.push('  - ' + name + '：' + flattenPromptProse(intro).replace(/[。．]+$/u,''));
-      else if (isLivingBeltReference(row,data)) {
-        if (isAreaPeerList) unintroducedAreas.push(name);
-        else lines.push('  - ' + name);
-      } else {
+      if (intro) lines.push('  - ' + name + '：' + prose(flattenPromptProse(intro)).replace(/[。．]+$/u,''));
+      else if (isAreaPeerList) unintroducedAreas.push(name);
+      else if (isAreaBoundary(row) || isLivingBeltReference(row,data)) lines.push('  - ' + name);
+      else {
         const type = listType(row,data);
         if (!byType.has(type)) byType.set(type, new Set());
         byType.get(type).add(name);
       }
     }
     const concrete = [];
-    for (const [type,names] of byType) concrete.push(type + '：' + [...names].join('、'));
-    if (concrete.length) lines.push('  - ' + concrete.join('；'));
-    if (unintroducedAreas.length) {
-      if (!lines.length) return '- ' + label + '：' + unintroducedAreas.join('、');
-      lines.push('  - ' + restAreaRole + '：' + unintroducedAreas.join('、'));
+    for (const [type,names] of byType) concrete.push(prose(type) + '：' + [...names].join('、'));
+    if (concrete.length) {
+      const line = '  - ' + concrete.join('；');
+      lines.push(line);
+      if (previewGroups) previewGroups.set(label, {line, groups:[...byType].map(([tag,names]) => [tag,[...names]])});
     }
-    return '- ' + label + '：\n' + lines.join('\n');
+    if (unintroducedAreas.length) {
+      if (!lines.length) return '- ' + prose(label) + '：' + unintroducedAreas.join('、');
+      lines.push('  - ' + unintroducedAreas.join('、'));
+    }
+    return '- ' + prose(label) + '：\n' + lines.join('\n');
   }
   function render(target, requireContent = false) {
     if (!target.show && !hasText(target)) return '';
@@ -643,30 +685,44 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult) 
       const body = flattenPromptProse(item.body), heading = '【' + name + '】\n';
       parts.push(body.startsWith(heading) ? body.slice(heading.length) : body);
     }
-    parts.push(...target.attachments.map(item => promptItemLine(item, library)));
+    parts.push(...renderPlaceMaterials(target,library));
     if (target.own.length) {
       for (const items of target.types.values()) for (const item of items) {
         placedIds.delete(item.id);
         emittedIds.delete(item.id);
       }
-    } else for (const [type, items] of target.types) {
-      const bodies = items.map(item => flattenPromptProse(item.body)).join('\n');
-      parts.push(type ? '- [同类参考 · ' + type + ']：' + bodies : bodies);
     }
-    const lists = [...target.lists].map(([label, list]) => renderList(label, list.rows)).filter(Boolean);
-    parts.push(...lists);
+    const previewGroups = plan.directIds.has(row.id) ? new Map() : null;
+    const lists = [...target.lists].map(([label, list]) => renderList(label, list.rows, previewGroups)).filter(Boolean);
     // LJ-R24-NEARBY: place hierarchy is already carried by the direct point's breadcrumb.
-    if (requireContent && !parts.some(part => part.trim())) return '';
-    if (visible(row) && name) outputContexts.push({id:row.id, name, role:target.context, isFocus:plan.directIds.has(row.id),
-      hasBody:Boolean(target.own.length),hasIntroduction:Boolean(target.intro),lists:[...target.lists]
-        .filter(([,list])=>list.rows.length).map(([label,list])=>({label,count:list.rows.length}))});
+    if (requireContent && !lists.length && !parts.some(part => part.trim())) return null;
+    if (visible(row) && name) {
+      const context = {id:row.id, name, role:target.context, isFocus:plan.directIds.has(row.id),
+        hasBody:Boolean(target.own.length),hasIntroduction:Boolean(target.intro),lists:[...target.lists]
+          .filter(([,list])=>list.rows.length).map(([label,list])=>({label,count:list.rows.length}))};
+      // LJ-PILOT-PREVIEW-GROUPS · 速览复用这一次的真实归组，不靠标点猜店名，也不把副份名单写进诊断存档。
+      if (!requireContent) context.directHeading=directHeading++;
+      if (previewGroups?.size) Object.defineProperty(context,'previewGroups',{value:previewGroups});
+      outputContexts.push(context);
+    }
     if (plan.directIds.has(row.id) && name && textVisible(row)) {
       emittedPlaces.push({placeId:row.id,displayName:name,hasBody:Boolean(target.own.length),hasIntroduction:Boolean(target.intro),hasReferences:Boolean(lists.length)});
     }
-    return promptObject(visible(row) ? name : '', target.context, parts);
+    const title = visible(row) ? name : '';
+    const raw = promptObject(title, target.context, [...parts,...lists]);
+    if (!convert) return {raw};
+    // LJ-SURFACE-SCRIPT · 速览保留原文。送出时只转换说明、归纳签和正文，不拆写选定的地点名与定位链。
+    const role = plan.directIds.has(row.id) ? target.context : convert(target.context);
+    const printedLists = [...target.lists].map(([label,list])=>renderList(label,list.rows,null,convert));
+    return {raw, output:promptObject(title,role,[...parts.map(convert),...printedLists])};
   }
-  const directText = [...direct].map(row => render(row)).filter(Boolean).join('\n\n');
-  const nearbyText = [...nearby].filter(row => !direct.has(row)).map(row => render(row, true)).filter(Boolean).join('\n\n');
+  const directBlocks = [...direct].map(row => render(row)).filter(Boolean);
+  const nearbyBlocks = [...nearby].filter(row => !direct.has(row)).map(row => render(row, true)).filter(Boolean);
+  const compose = key => ({
+    directText: directBlocks.map(block=>block[key]).filter(Boolean).join('\n\n'),
+    nearbyText: nearbyBlocks.map(block=>block[key]).filter(Boolean).join('\n\n'),
+  });
+  const {directText,nearbyText} = compose('raw');
   for(const section of outputSections.values()) {
     section.outputCount=section.outputIds.length;
     section.hiddenReason=section.outputCount ? null : !section.enabled?(Object.keys(section.blockers).length?'blocked':section.disabledControl?'disabled':'no_candidates'):!section.limit?'zero_limit':
@@ -674,7 +730,7 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult) 
       !section.linkedCount?'no_candidates':section.eligibleCount>0 && section.truncatedByLimit>0?'quota_exhausted':
       !section.totalCandidateCount && section.alreadyListed===section.linkedCount?'deduplicated':'all_filtered';
   }
-  return {text:[directText,nearbyText].filter(Boolean).join('\n\n'), directText, nearbyText, placedPackageIds:[...placedIds], emittedPackageIds:[...emittedIds],
+  return {text:[directText,nearbyText].filter(Boolean).join('\n\n'), directText, nearbyText, ...(convert ? {prompt:compose('output')} : {}), placedPackageIds:[...placedIds], emittedPackageIds:[...emittedIds],
     duplicatePackageIds:[...duplicateIds], placedMaterials:placedMaterials.filter(row => placedIds.has(row.packageId)), emittedPlaces,
     sections:[...outputSections.values()], outputContexts};
 }

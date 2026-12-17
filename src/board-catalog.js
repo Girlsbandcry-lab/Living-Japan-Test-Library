@@ -2,7 +2,7 @@ import { createGeographicDirectory } from './geographic-directory.js';
 import { placeScanText } from './structured-scene-fields.js';
 import {createPlaceRank,displayPlaceName} from './place-ranking.js';
 import { spatialParentIds } from './map-document-composition.js';
-import { matchesSearchFields, normalizeSearchText } from './search-text.js';
+import { matchesSearchFields, matchesPlaceFragments, normalizeSearchText, prepareSearchFields, tokenizeSearchQuery } from './search-text.js';
 import { placeCategoryChoices, placeCategoryPath, suggestPlaceCategories } from './place-category-search.js';
 import { createTextSearchSession } from './text-search-session.js';
 import { createMapSearchSession } from './map-search-session.js';
@@ -12,11 +12,12 @@ import { applyPlaceEdit, placeEditCategorySignature, placeEditPackageId } from '
 import { boardNavigationRoot, isWorkPlaceId, parseShortPlaceIdQuery } from './place-numbers.js';
 import { personalPlaceSnapshots } from './personal-place-data.js';
 import { cleanNameList, createSmartTextScanner } from './smart-name-folding.js';
-import { completePlaceNames, declaredPlaceNames, normalizeSurfacePlaceEntity, registeredAliasesOf, surfaceNameOf, searchableFullPlaceNames } from './place-surface-names.js';
+import { declaredPlaceNames, normalizeSurfacePlaceEntity, registeredAliasesOf, surfaceNameOf, searchableFullPlaceNames, joinedAddressTerms } from './place-surface-names.js';
 
 import { boardContainerLevel, boardContainerLabel, isPausedBoardRegion } from './board-region-containers.js';
-import { administrativePathJoin } from './place-admin-context.js';
-import { markAppendedPlace, readingDetails } from './diagnostic-reading.js';
+import { addressLink, wholeAddressWords, writtenBranches, narrowByEarlierBranch } from './place-admin-context.js';
+import { bindMapSelection, markAppendedPlace, readingDetails, selectedMapId } from './diagnostic-reading.js';
+import { priorCalendarFloor } from './story-realm-scene.js';
 import { createLivingAreaExpansion } from './living-area-expansion.js';
 export { BOARD_ADMIN_LEVELS } from './board-region-containers.js';
 
@@ -172,10 +173,12 @@ export function createBoardCatalog(board, {data} = {}) {
   }
   synchronize();
 
-  function find(query, {entityIds, exactFirst, categoryId} = {}) {
+  function find(query, {entityIds, exactFirst, categoryId, manual=false} = {}) {
     const allowed = entityIds && new Set(entityIds);
-    if (!categoryId && isWorkPlaceId(query)) return rows.has(query) && (!allowed || allowed.has(query)) ? [rows.get(query)] : [];
+    if (!categoryId && isWorkPlaceId(query)) return rows.has(query) && !searchHiddenIds.has(query) && (!allowed || allowed.has(query)) ? [rows.get(query)] : [];
     const shortQueryId = parseShortPlaceIdQuery(query);
+    if (manual && !categoryId && shortQueryId && rows.has(shortQueryId) && !searchHiddenIds.has(shortQueryId) && (!allowed || allowed.has(shortQueryId))) return [rows.get(shortQueryId)];
+    const tokens=manual && tokenizeSearchQuery(query);
     const matched = Array.from(rows.values()).filter(e => {
       if (e.id === rootId || searchHiddenIds.has(e.id) || (allowed && !allowed.has(e.id))) return false;
       if (categoryId) return placeCategoryPath(e).includes(categoryId);
@@ -183,6 +186,7 @@ export function createBoardCatalog(board, {data} = {}) {
       // Archival originalName is strictly excluded from search!
       const ownFields = [surfaceNameOf(e), ...registeredAliasesOf(e), ...searchableFullPlaceNames(e), e.displayType, e.type, e.subtype,
         ...placeCategoryPath(e).map(id=>categoryNames.get(id)).filter(Boolean)];
+      if (manual) return matchesPlaceFragments(prepareSearchFields(ownFields),tokens);
       const contextFields=[],seen=new Set([e.id]);
       const pending=[...(e.parents || [])];
       while(pending.length){
@@ -235,7 +239,7 @@ export function createBoardCatalog(board, {data} = {}) {
   }
   const notify = e => callbacks.get(e.requestScope)?.(e);
   async function scan(query, options) {
-    const matches = find(query, options).filter(row => !searchHiddenIds.has(row.id));
+    const matches = find(query, {...options,manual:true}).filter(row => !searchHiddenIds.has(row.id));
     const priority = matches.filter(row => row.fictionalStageBoost);
     if (priority.length) options.onBatch(priority, {phase:'exact-preview',scanned:0});
     options.onBatch(matches, {phase:'remainder',scanned:rows.size});
@@ -295,36 +299,80 @@ export function createBoardCatalog(board, {data} = {}) {
 
   // LJ-R64-BOARD-AREA: use the board's own parent links, including skipped levels and user-defined region names.
   function qualifyAddress(text, spans) {
-    const [last,...earlier]=[...spans.values()].sort((a,b)=>b.end-a.end);
-    const path=[last];
-    for (const prior of earlier) {
+    const words=wholeAddressWords([...spans.values()]);
+    const path=[words[0]];
+    for (const prior of words.slice(1)) {
       const next=path[0];
-      if (prior.end<=next.end-next.length && administrativePathJoin.test(text.slice(prior.end,next.end-next.length))) path.unshift(prior);
+      const gap=text.slice(prior.end,next.end-next.length);
+      if (!addressLink(gap) && !(/^\s*\(\s*$/u.test(gap) && /^\s*\)/u.test(text.slice(words[0].end)))) break;
+      path.unshift(prior);
     }
-    if (path.length===1 || !path.some(span=>span.hits.some(hit=>boardContainerLevel(hit.row.typeId)))) return last;
-    let current=path[0];
-    for (const child of path.slice(1)) {
-      const hits=child.hits.filter(hit=>ancestorFoldersOf(hit.row).some(parent=>current.hits.some(prev=>prev.row.id===parent.id)));
-      if (!hits.length) break;
-      current={...child,hits};
+    // An explicit path with incompatible regions ends at the last confirmed level.
+    if (path.length>1 && path.some(word=>word.hits.some(hit=>boardContainerLevel(hit.row.typeId)))) {
+      const related=(a,b)=>ancestorFoldersOf(a.row).some(row=>row.id===b.row.id) ||
+        ancestorFoldersOf(b.row).some(row=>row.id===a.row.id);
+      let previous=path[0];
+      for (const next of path.slice(1)) {
+        const declared=next.hits.filter(hit=>hit.declared);
+        const scope=declared.length ? declared : next.hits;
+        const hits=scope.filter(hit=>previous.hits.some(owner=>related(hit,owner)));
+        if (!hits.length && !declared.length) return previous;
+        next.hits=hits.length ? hits : declared;
+        previous=next;
+      }
+      for (let i=path.length-2;i>=0;i--){
+        const word=path[i];
+        if (word.hits.length<2 || word.hits.some(hit=>hit.declared)) continue;
+        const matches=word.hits.filter(hit=>path[i+1].hits.some(next=>related(hit,next)));
+        if (matches.length) word.hits=matches;
+      }
     }
-    return current;
+    const evidence=words.flatMap(({hits,end,length})=>hits.map(hit=>({
+      ...hit, id:hit.row.id, start:end-length, end, primary:hit.isPrimary,
+      stage:hit.row.fictionalStageBoost,
+      parents:ancestorFoldersOf(hit.row).map(owner=>owner.id)
+    })));
+    const sameAddress=(a,b)=>{
+      const [earlier,later]=a.start<=b.start ? [a,b] : [b,a];
+      if (earlier.end>later.start) return true;
+      const between=text.slice(earlier.end,later.start);
+      return !/[\n。！？!?；;]/u.test(between);
+    };
+    const branch=writtenBranches(evidence,sameAddress);
+    const last=branch[0];
+    const target=branch.find(hit=>hit.declared && sameAddress(last,hit)) || last;
+    return {hits:branch.filter(hit=>hit.start===target.start && hit.end===target.end),
+      end:target.end,length:target.end-target.start};
   }
-
   if ((board.activationRule || 'folder') === 'folder') prepare.prepareRequest = async (messages, settings, {engine, requestType, focusPlaceId, calendarTrial, exclusiveFocus}) => {
     const entries = engine.collectChannelEntries(messages, 'EX', settings.historyDepth, requestType, settings)
-      .map(entry => ({...entry, text:placeScanText(entry.text)}));
+      .map(entry=>{
+        const start=entry.locationBoundary ? entry.text.lastIndexOf(entry.locationBoundary) : -1;
+        return {...entry,text:start<0 ? placeScanText(entry.text) : ' '.repeat(start)+entry.locationBoundary};
+      });
     let result = { directPlaceIds:[], matches:[], stopReason: settings.masterEnabled ? 'no_place_match' : 'master_disabled' };
     const focus=settings.masterEnabled && rows.get(focusPlaceId);
     const fixed=focus && (calendarTrial || exclusiveFocus || boardContainerLevel(focus.typeId));
-    if (settings.masterEnabled && !fixed) for (const [index, entry] of entries.entries()) {
+    const byFloor=new Map(), prior=entries.at(-1)?.previousTaggedLocation;
+    bindMapSelection(boardCatalog,messages,entries[0]);
+    const readable=prior ? [...entries,prior] : entries;
+    function resolveFloor(index) {
+      if (!byFloor.has(index)) byFloor.set(index,readFloor(index));
+      return byFloor.get(index);
+    }
+    function readFloor(index) {
+      const entry=readable[index];
       const scanner = createSmartTextScanner([entry.text]);
       const normInput = scanner.normalizedInputs[0] || '';
+      const joined=joinedAddressTerms(entry===prior ? entry.text : entry.locationBoundary,rows.values(),
+        row=>ancestorFoldersOf(row).map(owner=>owner.id));
       const spans = new Map();
       for (const row of rows.values()) {
         if (row === root || searchHiddenIds.has(row.id) || isPausedBoardRegion(row,settings)) continue;
         for (const { term, isPrimary, declared } of rowActivationSpecs(row)) {
-          for (const rawSpan of scanner.matchedRawSpans(term)) {
+          const forms=scanner.matchedRawSpans(term);
+          const literal=term.normalize('NFKC').toLocaleLowerCase();
+          for (const rawSpan of joined.get(row.id)?.has(literal) && !forms.includes(literal) ? [literal,...forms] : forms) {
             let from = normInput.length;
             while (from >= 0) {
               const position = normInput.lastIndexOf(rawSpan, from);
@@ -333,7 +381,7 @@ export function createBoardCatalog(board, {data} = {}) {
               if (shortBoardPlaceAllows(normInput, position, finish, rawSpan)) {
                 let span = spans.get(finish);
                 if (!span || rawSpan.length > span.length) {
-                  span={end:finish,length:rawSpan.length,hits:[]};
+                  span={position,end:finish,length:rawSpan.length,hits:[]};
                   spans.set(finish,span);
                 }
                 if (rawSpan.length === span.length) {
@@ -341,7 +389,6 @@ export function createBoardCatalog(board, {data} = {}) {
                   if (!existing) span.hits.push({ row, name: rawSpan, isPrimary, declared });
                   else { existing.isPrimary ||= isPrimary; existing.declared ||= declared; }
                 }
-                break;
               }
               if (position === 0) break;
               from = position - 1;
@@ -349,51 +396,36 @@ export function createBoardCatalog(board, {data} = {}) {
           }
         }
       }
-      if (!spans.size) continue;
+      if (!spans.size) return null;
       let {hits,end,length}=qualifyAddress(normInput,spans);
-      if (hits.some(hit => hit.row.fictionalStageBoost)) hits = hits.filter(hit => hit.row.fictionalStageBoost);
-      if (hits.some(hit => hit.declared)) hits = hits.filter(hit => hit.declared);
-      if (hits.length > 1) {
-        for (const context of entries.slice(index)) {
-          const ctxScanner = createSmartTextScanner([context.text]);
-          const maskedRaw = context === entry
-            ? (ctxScanner.normalizedInputs[0] || '').slice(0, end - length) + ' ' + (ctxScanner.normalizedInputs[0] || '').slice(end)
-            : context.text;
-          const qualScanner = context === entry ? createSmartTextScanner([maskedRaw]) : ctxScanner;
-          const scoped = hits.map(hit => ({
-            hit,
-            score: new Set(
-              ancestorFoldersOf(hit.row)
-                .filter(owner => boardContainerLevel(owner.typeId)
-                  ? rowActivationSpecs(owner).some(({term})=>qualScanner.hasMatch(term))
-                  : completePlaceNames(owner).some(t => qualScanner.hasMatch(t)))
-                .map(owner => owner.id)
-            ).size,
-          }));
-          const best = Math.max(...scoped.map(value => value.score));
-          if (best > 0) hits = scoped.filter(value => value.score === best).map(value => value.hit);
-          if (hits.length === 1) break;
-        }
+      if (hits.length>1) {
+        const id=selectedMapId(entry,end-length,end);
+        const picked=id && hits.find(hit=>hit.row.id===id);
+        if (picked) hits=[picked];
       }
-      // A place name is insufficient to override an equally plausible regional alias.
-      if (hits.length > 1 && !hits.some(hit=>boardContainerLevel(hit.row.typeId))) {
-        const primaryHits = hits.filter(hit => hit.isPrimary);
-        if (primaryHits.length >= 1 && primaryHits.length < hits.length) {
-          hits = primaryHits;
+      if (hits.length>1) {
+        // Only the already resolved earlier branch can supply an omitted prefix.
+        for (let i=index+1;i<readable.length;i++) {
+          const previous=resolveFloor(i);
+          if (!previous && readable[i].locationBoundary==null) continue;
+          const owner=rows.get(previous?.directPlaceIds[0]);
+          if (!owner) break;
+          const written=[owner.id,...ancestorFoldersOf(owner).map(row=>row.id)];
+          hits=narrowByEarlierBranch(hits,written,hit=>ancestorFoldersOf(hit.row).map(row=>row.id));
+          break;
         }
       }
       if (hits.length === 1) {
         const {row, name} = hits[0];
         const source={source:entry.source,messageIndex:entry.messageIndex,historyIndex:entry.historyIndex,path:entry.path,tagNames:entry.tagNames,
           ...readingDetails(entry,end-length,end)};
-        markAppendedPlace(boardCatalog,messages,entry,[{id:row.id,position:end-length,triggerEnd:end,source}]);
-        result = {
+        return {
           directPlaceIds:[row.id],
           matches:[{id:row.id, displayName:row.name, trigger:name, position:end-length,triggerEnd:end,source}],
           stopReason:'matched',
         };
       } else {
-        result = {
+        return {
           directPlaceIds:[],
           matches:[],
           stopReason:'ambiguous_named_place',
@@ -401,7 +433,26 @@ export function createBoardCatalog(board, {data} = {}) {
           ambiguousPlaceIds:hits.map(hit => hit.row.id),
         };
       }
-      break;
+    }
+    if (settings.masterEnabled && !fixed) {
+      const stay=[];
+      for (const [index,entry] of entries.entries()) {
+        const floor=resolveFloor(index);
+        if (!floor && entry.locationBoundary==null) continue;
+        if (!stay.length) {
+          if (!floor) break;
+          result=floor;
+          if (!floor.directPlaceIds.length) break;
+          markAppendedPlace(entry,floor.matches);
+        }
+        const ids=floor?.directPlaceIds || [];
+        stay.push({messageIndex:entry.messageIndex,placeIds:ids});
+      }
+      if (stay.length && entries.length>1) result.stayDirectLocations=stay;
+      if (prior) {
+        const older=resolveFloor(entries.length);
+        if (older) result[priorCalendarFloor]={messageIndex:prior.messageIndex,placeIds:older.directPlaceIds};
+      }
     }
     if (focus && !isPausedBoardRegion(focus,settings)) {
       if (fixed) {
@@ -414,7 +465,7 @@ export function createBoardCatalog(board, {data} = {}) {
       const hit=result.matches[0], evidence={...hit.source,trigger:hit.trigger};
       const livingExpansion=createLivingAreaExpansion(engine.data,[],settings);
       livingExpansion.materialContexts.push({entity:focusPlace,climateOnly:true});
-      result={directPlaceIds:[],matches:[],stopReason:'no_paired_place_in_context',activeAdministrativeContext:{...focusPlace,evidence}};
+      result={...result,directPlaceIds:[],matches:[],stopReason:'no_paired_place_in_context',activeAdministrativeContext:{...focusPlace,evidence}};
       return {changed:false,directPlaceIds:[],placeMatchDiagnostics:result,focusPlace,livingExpansion};
     }
     return { changed:false, directPlaceIds:result.directPlaceIds, placeMatchDiagnostics:result, focusPlace };
@@ -459,6 +510,7 @@ export function createBoardCatalog(board, {data} = {}) {
     browseLocation:(e,o)=>graph.locate(typeof e==='string'?e:e.id,{...o,rankContext:rankingContext()}), navigationPath:(id,o)=>graph.path(id,o), ancestorPaths:(id,o)=>graph.ancestorPaths(id,o),
     normalizeBrowseState:async state=>({...state, current:rows.has(state.current)?state.current:rootId}),
     searchCategories:q=>suggestPlaceCategories(null,q,3,categoryChoices),
+    searchCategoryName:id=>categoryNames.get(id),
     search:async(q,o={})=>find(q,o).slice(0,o.limit??100), startTextSearch:(q,o)=>start(text,q,o), startMapSearch:(q,o)=>start(map,q,o),
     textSearchPage:async(id,o)=>text.page(id,o), mapSearchPage:async(id,o)=>map.page(id,o),
     cancelSearch:scope=>{searchEpoch.set(scope,(searchEpoch.get(scope)||0)+1); text.cancel(scope); map.cancel(scope); callbacks.delete(scope);},

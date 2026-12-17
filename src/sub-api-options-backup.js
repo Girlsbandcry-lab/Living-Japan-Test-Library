@@ -7,7 +7,7 @@ const publicPresetFields = ['id','name','mode','profileId','presetId','url','mod
   'format','viaTavern','timeoutSec','reasoningEffort','stream','sendTemperature','promptPostprocess'];
 const textFields = ['extraBody','excludeBody'];
 const localKeyField = key => isSecretField(key) ||
-  /^(?:livingjapan)?subapi(?:preset)?(?:keys?|headers?)(?:v\d+)?$/i.test(key.replace(/[-_]/g,''));
+  /^(?:livingjapan|huodianmap)?subapi(?:preset)?(?:keys?|headers?|privatefields)(?:v\d+)?$/i.test(key.replace(/[-_]/g,''));
 export function publicSubApiUrl(source,knownKey='') {
   if (typeof source !== 'string' || !source) return source;
   let url;

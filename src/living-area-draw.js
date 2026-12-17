@@ -1,3 +1,4 @@
+import { isLivingBeltType } from './spatial-place-types.js';
 import { capitalBroadHub, capitalStationLineCount } from './map-levels.js';
 
 // LJ-R48-LIVING-AREA-DRAW: work in canvas pixels during a gesture, store a simple geographic ring.
@@ -178,8 +179,8 @@ export function selectLivingAreaMembers(rows,{adminNodeId,geometry,targetId}) {
   for (const row of eligible) {
     if (row.id===targetId || !livingAreaContains(geometry,row.coordinates)) continue;
     const type=row.typeId || row.materialTypeId || row.classificationId || row.typePathIds?.at(-1);
-    const protectedMember=row.livingAreaRole || String(type).startsWith('ex.living-belt.') ||
-      (type==='in.transport.rail-station.mega-terminal' ||
+    const protectedMember=row.livingAreaRole || isLivingBeltType(type) ||
+      (type==='IN_C000346' ||
         row.kind==='station' && (capitalBroadHub(row) || capitalStationLineCount(row)>=5));
     (protectedMember ? special : candidates).push(row);
   }

@@ -1,4 +1,5 @@
 import { dateCandidates, weekdayCandidates, weekdayNames, parseCalendarNumberToken } from './story-calendar-tokens.js';
+import {gregorianPreset,gregorianPeriodAt} from './gregorian-preset.js';
 export { parseCalendarNumberToken, yearToken, writtenDate, writtenMonth } from './story-calendar-tokens.js';
 
 export function storyDatesIn(value, limit = Infinity) {
@@ -70,16 +71,14 @@ function storyClauses(text, records, reading) {
   return {sharedPlaceText:preamble.join('。'),clauses};
 }
 // LJ-R30-DAYPART: the reader and calendar use the same representative clock.
-export const storyPeriods = [
-  ['凌晨','02:00'], ['清晨','06:00'], ['早上','08:00'], ['上午','09:30'], ['正午','12:00'],
-  ['下午','15:00'], ['傍晚','18:00'], ['晚上','20:00'], ['深夜','23:00'],
-];
-const canonicalPeriods = {一早:'清晨',早晨:'早上',中午:'正午',午后:'下午',晚间:'晚上',夜里:'晚上',夜间:'晚上',半夜:'深夜',半夜里:'深夜',午夜:'深夜'};
-export const periodWords = '半夜里|一早|凌晨|清晨|早上|早晨|上午|中午|正午|下午|午后|傍晚|晚上|晚间|夜里|夜间|深夜|半夜|午夜';
-const periodMinutes = new Map(storyPeriods.map(([word,at])=>{
-  const [hour,minute]=at.split(':').map(Number);return [word,hour*60+minute];
+const clockWords=[...gregorianPreset.periods,...gregorianPreset.shortcuts].sort((a,b)=>a.at.localeCompare(b.at));
+export const storyPeriods=clockWords.map(({name,at})=>[name,at]);
+const periodMinutes=new Map(clockWords.flatMap(({name,aliases,at})=>{
+  const [h,m]=at.split(':').map(Number);
+  return [name,...aliases].map(word=>[word,h*60+m]);
 }));
-export function storyPeriodClock(word) { return periodMinutes.get(canonicalPeriods[word] || word); }
+export const periodWords=[...periodMinutes.keys()].sort((a,b)=>b.length-a.length).join('|');
+export function storyPeriodClock(word) { return periodMinutes.get(word); }
 export function storyClockPeriod(state) {
   const point = state?.clockEndpoint ?? state?.timeRange?.endPoint;
   if (point?.period) return point.period;
@@ -107,7 +106,7 @@ const hourNumber = '(?:\\d{1,2}|[〇零一二两兩三四五六七八九十]{1,3
 const unitMinutes = '(?:半|一刻|三刻|'+hourNumber+'分)';
 const preciseClock = new RegExp(
   '(?<![\\da-z:])(?:('+meridiem+'|'+periodWords+')[ \\t]*)?' +
-  '(?:(\\d{1,2}):([0-5]\\d)(?::[0-5]\\d)?(?![\\d:])|('+hourNumber+')[ \\t]*[点點时時]('+unitMinutes+')?)' +
+  '(?:(\\d{1,2}):([0-5]\\d)(?::[0-5]\\d)?(?![\\d:])|('+hourNumber+')[ \\t]*(?:[时時]|[点點](?!'+hourNumber+'次元))('+unitMinutes+')?)' +
   '(?:[ \\t]*('+meridiem+'))?(?:[ \\t]*(?:ごろ|頃|過ぎ|前後|左右))?', 'giu');
 const markedHour = new RegExp(
   '(?<![\\da-z:])(?:('+meridiem+')[ \\t]*(\\d{1,2})(?![\\d:点點时時])|(\\d{1,2})[ \\t]*('+meridiem+'))', 'giu');
@@ -194,6 +193,15 @@ const naturalHours=new Map([
 ].flatMap(([hour,start,end,words])=>words.map(word=>[word,{hour,start,end}])));
 const naturalPeriods=new RegExp([...naturalHours.keys()].sort((a,b)=>b.length-a.length).join('|'),'gu');
 
+export function periodEndpoint(p) {
+  const point={period:p.name,periodId:p.id,precision:'period'};
+  if (p.startTime && p.endTime) {
+    const [hour,minute]=p.startTime.split(':').map(Number),[h,m]=p.endTime.split(':').map(Number);
+    Object.assign(point,{hour,minute,minutes:hour*60+minute,periodStart:hour*60+minute,periodEnd:h*60+m});
+  }
+  return point;
+}
+
 export function structuredClock(value,spec) {
   const text=String(value || '').normalize('NFKC'), clock=readStoryClock(text);
   if (spec?.customPeriods?.length) {
@@ -201,12 +209,7 @@ export function structuredClock(value,spec) {
     for (const p of spec.customPeriods) for (const name of [p.name,...(p.aliases || [])]) {
       const token=name.normalize('NFKC'),index=text.lastIndexOf(token);
       if (index<0 || found && (index+token.length<found.end || index+token.length===found.end && token.length<=found.raw.length)) continue;
-      const endPoint={period:p.name,periodId:p.id,precision:'period'};
-      if (p.startTime && p.endTime) {
-        const [hour,minute]=p.startTime.split(':').map(Number),[h,m]=p.endTime.split(':').map(Number);
-        Object.assign(endPoint,{hour,minute,minutes:hour*60+minute,periodStart:hour*60+minute,periodEnd:h*60+m});
-      }
-      found={kind:'point',start:null,endPoint,raw:token,index,end:index+token.length};
+      found={kind:'point',start:null,endPoint:periodEndpoint(p),raw:token,index,end:index+token.length};
     }
     if (found) return clock && !clock.endPoint.period ? {...clock,endPoint:{...clock.endPoint,periodId:found.endPoint.periodId}} : found;
   }
@@ -235,7 +238,8 @@ export function structuredClock(value,spec) {
 function daypart(text, minutes) {
   if (Number.isInteger(minutes)) {
     const hour=Math.floor(minutes/60);
-    return [hour<5?'凌晨':hour<9?'清晨':hour<12?'上午':hour<14?'中午':hour<17?'下午':hour<19?'傍晚':hour<22?'晚间':'深夜',hour];
+    const period=gregorianPeriodAt(minutes);
+    return [period.id==='midday'?'中午':period.id==='night'?'晚间':period.name,hour];
   }
   const marked = text.match(/今晚|今夜|夜赛|夜场|夜战/u)?.[0];
   if (!marked) return ['白天',12];

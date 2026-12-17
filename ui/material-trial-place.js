@@ -5,11 +5,12 @@ import {catalogRows,pendingVenueNames} from '../src/venue-link-storage.js';
 import {regionIdsForPlace,regionSelection,regionalWakePath} from '../src/region-groups.js';
 import {categoryPath,fragmentConditionConflict,spatialBodyApplies,materialCategoryControls,materialFragmentPath,materialHasDateTrigger,MATERIAL_ANY_REGION_ID} from '../src/material-library.js';
 import {environmentBindingState} from '../src/material-subject-targets.js';
-import {tnWakeMode} from '../src/tn-auto-regional.js';
+import {tnWakeMode,tnNeedsKeyword} from '../src/tn-auto-regional.js';
 import {playerAdultVisibility} from '../src/player-adult-visibility.js';
 import {isHiddenPlace} from '../src/place-hidden.js';
 import {isPausedBoardRegion} from '../src/board-region-containers.js';
-import {realmMaterialVisible,resolveWorldCalendar} from '../src/world-calendar.js';
+import {hasWorldCalendar,realmMaterialVisible,resolveWorldCalendar} from '../src/world-calendar.js';
+import {calendarBranchRoots,calendarMemberFocus} from '../src/calendar-scopes.js';
 import {createEventVenueIndex,requiresEventVenue,matchesVenueType,matchSceneEventVenues} from '../src/event-venues.js';
 
 function venueRegions(preview,data){
@@ -108,14 +109,24 @@ async function locateTrialPlace(ui,target,settings,current,live){
       if(!hits.has(p))hits.set(p,matchSceneEventVenues(venues,data,[],{},[{entity:p}]).has(f.id));
       return hits.get(p);
     };
+    const path=p=>regionalWakePath(lib,f.regionId,regions(p));
     const automatic=p=>cat.layer==='EV'?date || typed || atVenue(p):
-      tnWakeMode(cat,f.regionId,regionalWakePath(lib,f.regionId,regions(p)))==='auto_regional';
+      tnWakeMode(cat,f.regionId,path(p))==='auto_regional';
+    const conditional=cat.layer==='TN' && target.conditionWord!==undefined;
+    const needsWord=p=>conditional && tnNeedsKeyword(cat,f,path(p));
+    const noWord=()=>Object.assign(target,{error:'这片没有可用的激活词',repair:true});
+    if(conditional && !target.conditionWord && tnNeedsKeyword(cat,f) &&
+        !Object.values(cat.regionWakeModes || {}).includes('auto_regional')){
+      noWord();return;
+    }
+    let missingWord=false;
     const eligible=p=>{
       if(!p || p.trialVenue || typed && p.isAdministrative || !matchesVenueType(f,p,lib) || !available(p) ||
         settings.groups?.['LJ_ADMIN_PLACE_'+p.id]===false)return false;
       if(required && !atVenue(p))return false;
       if(settings.groups && materialCategoryControls(lib,cat,cat.layer==='TN'?f.regionId:'',materialFragmentPath(lib,f)).some(id=>settings.groups[id]===false))return false;
-      if((target.linkedOnly || cat.regionWakeModes || cat.wakeMode) &&
+      if(needsWord(p) && !target.conditionWord){missingWord=true;return false;}
+      if(!conditional && (target.linkedOnly || cat.regionWakeModes || cat.wakeMode) &&
         !attached(p) && !automatic(p) && !target.simulatedWord && !target.word)return false;
       return realmMaterialVisible(resolveWorldCalendar(data,p),f,cat);
     };
@@ -123,6 +134,10 @@ async function locateTrialPlace(ui,target,settings,current,live){
       target.place=p;
       target.attached=attached(p);
       target.venueOrAttached=target.attached || atVenue(p);
+      if(conditional){
+        target.simulatedWord=needsWord(p)?target.conditionWord:'';
+        return;
+      }
       if(target.attached && !preview?.planning?.floatingSession)target.simulatedWord='';
       if(!target.attached && !automatic(p) && target.word)target.simulatedWord=target.word;
     };
@@ -162,10 +177,21 @@ async function locateTrialPlace(ui,target,settings,current,live){
     }
     const selected=nearby.find(eligible);
     if(selected){use(selected);return;}
+    // LJ-PILOT-TRIAL-BRANCH · 同历的第一个地点可能已停用，其余各处仍按本条范围与条件筛选。
+    const alternateCalendarPlace=tried=>{
+      if(!hasWorldCalendar(data))return;
+      for(const id of calendarBranchRoots(data)){
+        if(tried.includes(id))continue;
+        const place=calendarMemberFocus(data,id);
+        if(eligible(place))return place;
+      }
+    };
     if(target.calendarView && (!f.regionId || f.regionId===MATERIAL_ANY_REGION_ID)){
       const view=target.calendarView;
       if(eligible(view.place)){use(view.place);return;}
       if(view.isDefault && realmMaterialVisible(view,f,cat)){target.withoutPlace=true;return;}
+      const other=alternateCalendarPlace([view.place?.id]);
+      if(other){use(other);return;}
       target.error='没有找到使用这套历法的可用地点';
       return;
     }
@@ -181,11 +207,13 @@ async function locateTrialPlace(ui,target,settings,current,live){
       const member=await resolve({id});
       if(eligible(member)){chosen=member;break;}
     }
+    if(!chosen && f.regionId!==MATERIAL_ANY_REGION_ID)chosen=alternateCalendarPlace(members);
     chosen ||= Object.values(contexts?.rows || {}).find(p=>!p.isAdministrative && eligible(p));
     if(chosen)use(chosen);
-    else if(cat.layer==='TN' && f.regionId===MATERIAL_ANY_REGION_ID && automatic(null) &&
+    else if(cat.layer==='TN' && f.regionId===MATERIAL_ANY_REGION_ID && (automatic(null) || conditional && target.conditionWord) &&
       realmMaterialVisible(resolveWorldCalendar(data,null),f,cat))target.withoutPlace=true;
-    else if(!target.simulatedWord)target.error='这个地区还没有可用于试算的地点';
+    else if(missingWord)noWord();
+    else if(target.conditionWord!==undefined || !target.simulatedWord)target.error='这个地区还没有可用于试算的地点';
     return;
   }
   const fallback=f.ownBody && !target.byRequest && cat.nodeRole!=='material_tag';
@@ -195,7 +223,7 @@ async function locateTrialPlace(ui,target,settings,current,live){
     const local=resolveWorldCalendar(data,p);
     if(!realmMaterialVisible(local,f,cat))return false;
     const key=JSON.stringify([local.realmId,local.daylightProfile,local.daylightRules]);
-    if(fallback && !scenes.has(key))scenes.set(key,suggestedScene(f,live,local.calendarSpec,data.calendarSegments,false,undefined,undefined,
+    if(fallback && !scenes.has(key))scenes.set(key,suggestedScene(f,live,local.calendarSpec,data.calendarSegments,false,
       {preferCurrent:true,realmId:local.realmId,daylightProfile:local.daylightProfile,daylightRules:local.daylightRules}).state);
     const scene=scenes.get(key);
     const ids=scene && regions(p);

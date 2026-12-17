@@ -46,7 +46,7 @@ function buildTimeLoc(calendar, epigraph = false) {
     '随后写一句当场能看到的草木或能听见、看见的季节生物，例如「小雨，石阶的苔藓湿亮」「晴，树上传来蝉鸣」。封闭室内看不到外景时只写已知气象主词，天气未知就写未明。',
     '背景已给出的当季气温与日照天色照实写。未给时不猜摄氏度数，也不凭钟点断定黄昏。',
   ].join('\n');
-  return {title: '【Living Japan】time_loc时间栏·' + label, content, label, calendar};
+  return {title: '【活点地图】time_loc时间栏·' + label, content, label, calendar};
 }
 
 export const timeLocTemplates = {
@@ -69,10 +69,10 @@ export function isTimeRuleOwner(value) {
 
 // Exact length and FNV-1a fingerprints of previously installed text, including punctuation and newlines.
 const previousRules = [
-  {title:timeLocTemplates.modern_minimal.title, mode:'modern_minimal', injected:true, length:560, hash:'e449bf4451eb3314'},
-  {title:timeLocTemplates.modern_epigraph.title, mode:'modern_epigraph', injected:true, length:962, hash:'13ace468697531e2'},
-  {title:timeLocTemplates.stage_minimal.title, mode:'stage_minimal', injected:true, length:500, hash:'d5c4fa027fb3b0e9'},
-  {title:timeLocTemplates.stage_epigraph.title, mode:'stage_epigraph', injected:true, length:749, hash:'f25a2c1cf1db4412'},
+  {title:'【Living Japan】time_loc时间栏·现代公历 · 极简', mode:'modern_minimal', injected:true, length:560, hash:'e449bf4451eb3314'},
+  {title:'【Living Japan】time_loc时间栏·现代公历 · 章节题记', mode:'modern_epigraph', injected:true, length:962, hash:'13ace468697531e2'},
+  {title:'【Living Japan】time_loc时间栏·架空自由历法 · 极简', mode:'stage_minimal', injected:true, length:500, hash:'d5c4fa027fb3b0e9'},
+  {title:'【Living Japan】time_loc时间栏·架空自由历法 · 章节题记', mode:'stage_epigraph', injected:true, length:749, hash:'f25a2c1cf1db4412'},
   {title: '【Living Japan】time_loc时间栏A', mode: 'modern_minimal', injected: true, length: 485, hash: '2b6425d650eaa276'},
   {title: '【Living Japan】time_loc时间栏·当前舞台', mode: 'stage_minimal', injected: true, length: 268, hash: 'd1bc3f754b7d1f73'},
   {title: '【必开二选一】time_loc时间栏A', mode: 'modern_minimal', length: 1086, hash: 'eec45aeb908aab80'},
@@ -106,7 +106,7 @@ export function originalTimeMode(entry) {
   const title = entryTitle(entry);
   const owned = isTimeRuleOwner(entry.livingJapanOwned);
   for (const [mode, template] of templates) {
-    if ((owned || title === template.title) && entry.content === template.content) return mode;
+    if ((owned || title === template.title || title === '【Living Japan】time_loc时间栏·' + template.label) && entry.content === template.content) return mode;
   }
   const previous = previousRules.find(rule => rule.length === entry.content.length && (title === rule.title || (owned && rule.injected)));
   if (!previous) return '';

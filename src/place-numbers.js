@@ -84,7 +84,7 @@ export async function reservePlaceNumber(store, { officialHighWater, hasBuiltin 
     throw new Error('本地图的五位地点编号已用完');
   });
   const locks = globalThis.navigator?.locks;
-  if (locks) await locks.request('living-japan-place-number:' + (store.read().boardId || 'japan'), reserve);
+  if (locks) await locks.request('huodian-map-place-number:' + (store.read().boardId || 'japan'), reserve);
   else await reserve();
   return id;
 }

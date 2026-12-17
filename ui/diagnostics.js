@@ -1,5 +1,11 @@
+import { readPlaceState } from '../src/personal-place-aliases.js';
 import { jumpLabel } from './jump-label.js';
+import {refreshTrialSelection} from '../src/calendar-sandbox.js';
+import {resolveWorldCalendar} from '../src/world-calendar.js';
+import {parseShortPlaceIdQuery} from '../src/place-numbers.js';
+import {parseMaterialNumberQuery} from '../src/material-numbers.js';
 import { materialScopedSwitchId } from '../src/material-library.js';
+import { placeEditPermissions } from '../src/place-edits.js';
 import {diagnosticResults} from './diagnostic-results.js';
 import {diagnosticDateLabel,diagnosticScene,diagnosticSourcesHtml} from './diagnostic-sources.js';
 import {createDiagnosticTarget} from './diagnostic-target.js';
@@ -31,9 +37,10 @@ export function diagnosticJson(record) {
 }
 
 export function diagnosticResultPage(rows, filter, query, limit = FIRST_ROWS, layer) {
-  const term = query.trim().toLocaleLowerCase().replace(/^#(?=(tn|ev|in|ex)_)/,'');
+  const placeId=parseShortPlaceIdQuery(query), number=parseMaterialNumberQuery(query);
+  const term=(number || query.trim()).toLocaleLowerCase();
   const matched = rows.filter(item => (filter === 'all' || item.status === filter) &&
-    (layer ? item.layer===layer : !term || [item.name,item.trigger,LABELS[item.layer],item.source,item.reason,item.affectedNames?.join(' '),
+    (layer ? item.layer===layer : !term || (placeId && (item.placeId===placeId || item.boundPlaceId===placeId)) || [item.name,item.trigger,LABELS[item.layer],item.source,item.reason,item.affectedNames?.join(' '),
       item.editionLabel,item.numberRefs?.join(' ')].join(' ').toLocaleLowerCase().includes(term)));
   return {shown:matched.slice(0,limit), matched:matched.length, total:rows.length};
 }
@@ -59,7 +66,7 @@ export function diagnosticReadingHtml(record, {tab, recordKind, desktop, expande
     ? `${text.length.toLocaleString('zh-CN')} 字符 · 约 ${estimatePromptTokens(text).toLocaleString('zh-CN')} Tokens`
     : `${text.length} 字符`;
   const body = gated ? `<div class="lj-raw-json-gate"><strong>原始诊断 JSON 较长（共 ${text.length.toLocaleString('zh-CN')} 字符，约 ${Math.ceil(text.length/1024)} KB）</strong><p>可直接复制全文，或在这里展开查看。</p><div>${button('copy-page','复制诊断 JSON')}${button('expand-raw','确认展开查看')}</div></div>`
-    : `<pre${!desktop && !prompt ? ' class="code"' : ''}>${esc(text || '本记录没有提示词正文。')}</pre>`;
+    : `<pre${prompt && text ? ' data-text-script-skip' : ''}${!desktop && !prompt ? ' class="code"' : ''}>${esc(text || '本记录没有提示词正文。')}</pre>`;
   return `<section class="${desktop ? 'check11-reading' : 'lj-diagnostic-reading'} ${prompt ? 'is-prompt' : 'is-raw'}"><div class="${desktop ? 'check11-readinghead' : 'lj-diagnostic-readinghead'}"><strong>${title}</strong><span data-diag-prompt-stats>${statsText}</span>${long && !gated ? button('collapse-raw','收起') : ''}${gated ? '' : button('copy-page',prompt?'复制注入提示词':'复制诊断 JSON')}</div>${body}</section>`;
 }
 
@@ -147,12 +154,14 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
   let indexedData, packages;
   const packageById = id => { if (indexedData !== ui.engine.data) { indexedData = ui.engine.data; packages = new Map(indexedData.packages.map(item => [item.id, item])); } return packages.get(id); };
 
-  let previousRecord, previousData, previousRows;
+  let previousRecord, previousData, previousRows, resultCounts;
   function rowData(record) {
     const data = ui.engine.data;
     if (record !== previousRecord || data !== previousData) {
       previousRows = !record || !['expanded','preview','macro_dropped'].includes(record.status) || record.diagnostics?.detailLevel==='basic' ? [] :
         diagnosticResults(record,{data,packageById,placeById:id=>catalog.get?.(id)});
+      resultCounts={injected:0,closed:0,empty:0,all:previousRows.length};
+      for (const row of previousRows) resultCounts[row.status]++;
       previousRecord = record; previousData = data;
     }
     return previousRows;
@@ -303,7 +312,8 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
       return `<article class="lj-outcome is-status-${item.status}" data-diag-row-id="${esc(item.id)}" data-diag-kind="${esc(item.kind || '')}">
         <div class="lj-outcome-line">
           <button type="button" class="lj-outcome-name" data-lj-diag-toggle="${esc(key)}" aria-expanded="${opened.has(key)}"><i data-kind="${esc(kind || '')}">${icon(kind)}</i><span>${esc(title)}</span><b aria-hidden="true">›</b></button>
-          <div class="lj-outcome-origin">${filter==='all'?`<span class="lj-outcome-badge" data-status="${item.status}">${statusLabel(item.status)}</span>`:''}${source?`<span class="lj-outcome-badge">${esc(source)}</span>`:''}${item.pausedBinding?'<span class="lj-outcome-badge" data-status="closed">手挂暂停</span>':''}</div>
+          <div class="lj-outcome-origin"><span class="lj-outcome-status" data-status="${item.status}">${statusLabel(item.status)}</span>
+            <span class="lj-outcome-source">${esc(source)}${item.pausedBinding?'<span class="lj-outcome-badge" data-status="closed">手挂暂停</span>':''}</span></div>
           <div class="lj-outcome-why">${esc(reason)}${itemTimeWindowBadge(item,record)}</div>
           <button type="button" class="lj-outcome-fix" ${attrs}>${label}</button>
         </div>
@@ -319,7 +329,7 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
   }
   let scopeData,scopePlaces=new Map();
   function currentScopeHtml() {
-    const settings=ui.bridge.store.read().livingJapanSettings || {}, data=ui.engine.data;
+    const settings=readPlaceState(ui.bridge).livingJapanSettings || {}, data=ui.engine.data;
     if (scopeData!==data) { scopeData=data;scopePlaces=new Map(); }
     const resolved=scopePlaces,point=id=>resolved.get(id) || catalog.get?.(id) || data.canonicalPlaceContexts?.rows?.[id];
     const missing=Object.entries(settings.placeSwitches || {}).filter(([id,on])=>on===false && !point(id)?.adminPath && !scopePlaces.has(id));
@@ -355,9 +365,9 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
   function renderResults(record, place=placeReading(record), data=rowData(record), appendFrom=null, typing=false) {
     const scene=readingSummary(record,place);
     if(probing){main.innerHTML=scene+probe.html(record,recordKind,data);return;}
-    const {shown:rows, matched, total}=diagnosticResultPage(data,filter,query,visibleLimit,view.focusLayer);
+    const {shown:rows, matched}=diagnosticResultPage(data,filter,query,visibleLimit,view.focusLayer);
     const filters=FILTER_KEYS.map(key=>{
-      const n=key==='all'?total:data.filter(r=>r.status===key).length;
+      const n=resultCounts[key];
       return `<button data-lj-diag-filter="${key}" class="${key===filter?'on':''}" aria-pressed="${key===filter}">${statusLabel(key)} <span>${n}</span></button>`;
     }).join('');
     const field=`<input autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" type="search" class="lj-diag-search-input" data-lj-diag-query aria-label="检索诊断结果" placeholder="检索名称、编号、来源或条件" value="${esc(query)}">`;
@@ -392,7 +402,7 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
       main.querySelector('.lj-diag-footer').outerHTML=foot;
       return;
     }
-    main.innerHTML=scene+bar+`<div class="lj-diag-columns"><span>资料名称</span><span>来源与状态</span><span>判断依据</span><span>关联操作</span></div>
+    main.innerHTML=bar+scene+`<div class="lj-diag-columns"><span>资料名称</span><span>状态</span><span>来源</span><span>判断依据</span><span>关联操作</span></div>
       <div class="lj-diag-list" data-lj-diag-list>${body}</div>`+foot;
   }
   function readingText(record) { return tab === 'prompt' ? redactCredentialText(record?.prompt) : diagnosticJson(record); }
@@ -415,7 +425,14 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
     const status=statusText(record);
     const changed=recordKind==='actual' && record && view.changedAt && date?.getTime()<view.changedAt;
     const unusual=recordKind==='actual' && record && (record.status!=='expanded'||record.diagnostics?.reason==='generation_interrupted');
-    summary.innerHTML=`<span data-lj-diag-place-match>${esc([status,stamp && '记录于 '+stamp].filter(Boolean).join(' · '))}</span>`;
+    const rows=rowData(record);
+    const where=place.entries.map(item=>item.name).filter(Boolean).join('、');
+    const totals=!basic && ['expanded','preview','macro_dropped'].includes(record?.status)
+      ? FILTER_KEYS.filter(key=>key!=='all').map(key=>`<span data-status="${key}">${statusLabel(key)} ${resultCounts[key]}</span>`).join('') : '';
+    summary.innerHTML=`<span data-lj-diag-place-match class="${unusual?'is-warning':totals?'is-ready':''}"><span title="${esc(status)}">${esc(status)}</span>`+
+      (where?`<span class="lj-diag-location" title="${esc(where)}">· ${esc(where)}</span>`:'')+
+      (stamp?`<span class="lj-diag-time">· 记录于 ${esc(stamp)}</span>`:'')+'</span>'+
+      (totals?`<span class="lj-diag-totals">${totals}</span>`:'');
     if(actions)actions.innerHTML=(recordKind==='actual'?'':`<button data-lj-diag-action="preview" aria-label="刷新试算" ${previewing===recordKind?'disabled':''}>${icon('reset')}<span>${previewing===recordKind?'试算中…':'刷新试算'}</span></button>`)+
       (desktop?`<button data-lj-diag-action="copy-prompt" ${record?.prompt?'':'disabled'}>复制提示词</button><button data-lj-diag-action="copy" ${record?'':'disabled'}>复制诊断 JSON</button>`:'');
     tabs.innerHTML=TABS.map(([id,label],i)=>`<button data-lj-diag-tab="${id}" class="${tab===id?'on':''}" aria-pressed="${tab===id}">${icon(['results','doc','tune','raw'][i])}${label}</button>`).join('');
@@ -423,7 +440,7 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
       main.innerHTML=`<div class="lj-diag-empty">${esc(status)}${recordKind==='actual'?'<button data-lj-diag-record="preview">查看当前预览 →</button>':''}</div>`;
     } else if (basic && tab!=='raw') {
       main.innerHTML=readingSummary(record,place)+`<p class="lj-diag-empty">上轮只保留了场景摘要，无法还原逐项原因。<button data-lj-diag-record="preview">按当前设置预览 →</button></p>`;
-    } else if (tab==='results') renderResults(record,place,rowData(record));
+    } else if (tab==='results') renderResults(record,place,rows);
     else if (tab==='channels') {
       const trace=diagnosticPlaceTrace(record.diagnostics?.placeMatch,{esc,sourceText});
       main.innerHTML=diagnosticSourcesHtml(record,{recordKind,place,esc});
@@ -488,8 +505,11 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
     previewing = recordKind; render();
     try {
       if(calendar){
-        const record=ui.storyCalendar?.trial && ui.storyCalendar.params===view.calendarParams
-          ? await ui.storyCalendar.resolveFullTrial({forceRefresh:true})
+        const active=ui.storyCalendar?.trial && ui.storyCalendar.params===view.calendarParams;
+        if(!active && view.calendarParams?.state){
+          refreshTrialSelection(view.calendarParams,resolveWorldCalendar(ui.engine.data,view.calendarParams.placeId));
+        }
+        const record=active ? await ui.storyCalendar.resolveFullTrial({forceRefresh:true})
           : await session.preview(undefined,{calendarTrial:{...view.calendarParams,includeBodies:true}});
         if(!record || revision!==recordRevision)return false;
         saveCalendarRecord(record);
@@ -641,7 +661,8 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
         else if(mode==='switch') {
           focusControl('[data-action="browse-own-body-switch"]');
         } else if(mode==='edit') await ui.placeEditor.open(entity,{tab:'text'});
-        else if(mode==='binding' && !simple) {
+        // LJ-PILOT-BINDING-TARGET · 不可增删挂接的对象，在详情定位这条来源和停启键。
+        else if(mode==='binding' && !simple && placeEditPermissions(entity,entity.userCreated || Object.hasOwn(ui.bridge.store.read()?.placeEdits?.created || {},pid)).structure) {
           await ui.placeEditor.open(entity, { tab: 'bindings' });
           const cat=target.dataset.diagCategory;
           focusControl(cat ? `:is([data-pm-action="toggle"],[data-pm-action="toggle-auto"])[data-id="${CSS.escape(cat)}"]` : '.lj-material-linked.is-paused [data-pm-action="toggle"]');
@@ -650,7 +671,9 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
         } else if(mode==='exclusive-edit' && !simple) {
           focusControl(`[data-exclusive-action="edit"][data-entry-id="${CSS.escape(target.dataset.diagEntry)}"]`)?.click();
         } else if(mode==='binding') {
-          focusControl(`[data-binding-category="${CSS.escape(target.dataset.diagCategory)}"]`) || focusControl('.lj-detail-bindings-card');
+          const row=`[data-binding-category="${CSS.escape(target.dataset.diagCategory || '')}"]`;
+          focusControl(row+' :is([data-action="browse-toggle-manual-bind"],[data-action="browse-toggle-auto-bind"])') ||
+            focusControl(row) || focusControl('.lj-detail-bindings-card');
         } else if(mode==='exclusive' || mode==='exclusive-edit') {
           focusControl(`[data-exclusive-entry="${CSS.escape(target.dataset.diagEntry)}"]`);
         } else focusControl('.lj-inline-prose-card');
@@ -694,9 +717,7 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
       else if (target.dataset.ljDiagSettings) {
         const sec = target.dataset.ljDiagSettings;
         if (sec === 'expansion') {
-          await ui.openSettings('favorites');
-          const card=[...document.querySelectorAll('details[data-settings-card="expansion"]')].find(el=>el.getClientRects().length);
-          if (card) card.open=true;
+          await ui.openSettings('expansion');
           focusControl(`[data-place-expansion="${CSS.escape(target.dataset.diagControl)}"]`);
         } else if (sec === 'common') {
           await ui.openSettings('common');

@@ -8,6 +8,15 @@ function sourceSnapshot(source) {
   return {key,title,authorId,workId,version,sourceId,bundled,...(source.origin && {origin:{...source.origin}})};
 }
 
+// LJ-DIAG-SLICE · 记录展开当时的短名，不能借后来改过的名或制作原题。
+export function diagnosticSliceName(category,f) {
+  if (!category || !Object.hasOwn(f,'sliceLabel') || f.ownBody || f.standingBody || f.environmentRole==='base') return {};
+  const label=String(f.sliceLabel ?? '').trim(), subject=f.subjectName || category.name;
+  if (!label) return {subjectName:subject};
+  const env=category.layer==='TN' || category.layer==='EV';
+  return {sliceName:env && subject && label!==subject ? subject+' · '+label : label};
+}
+
 function materialEvidence(library,f) {
   const category=library.categories[f.categoryId];
   const env=category?.layer==='TN' || category?.layer==='EV';
@@ -23,7 +32,7 @@ function materialEvidence(library,f) {
     ancestors.push(number);
     parent=library.categories[parent.parentId];
   }
-  return {numbers,ancestors:ancestors.filter(Boolean)};
+  return {numbers,ancestors:ancestors.filter(Boolean),...diagnosticSliceName(category,f)};
 }
 
 // LJ-R75-MATCH-RULE: snapshot the applied limits, never the author's prose or event reference notes.
@@ -61,7 +70,7 @@ export function captureDiagnosticEditions(d,data,packages,exclusiveEntries) {
         const rule=matchedRule(category,f,hit);
         if (rule) entry.rule=rule;
       }
-      if (entry.name==='依条件显示' || (f.sliceLabel==='' && !f.ownBody && !f.standingBody && f.environmentRole!=='base'))
+      if (entry.name==='依条件显示' && !entry.sliceName)
         entry.subjectName=f.subjectName || category?.name;
       editions[item.id]=entry;
       continue;

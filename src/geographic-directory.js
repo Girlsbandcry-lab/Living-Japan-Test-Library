@@ -1,7 +1,10 @@
+import { shortPlaceTypeReferences } from './legacy-spatial-ids.js';
 import {createPlaceRank,displayPlaceName} from './place-ranking.js';
 import {createPagedPlaceOrder} from './paged-place-order.js';
 import {compareRegionOrder, matchesRegionFilter, regionOrderKey} from './region-browse-order.js';
 import {capitalTenantTier} from './map-levels.js';
+// Campuses, museums and stadiums listed directly under area-only map subdivisions.
+const promotedLandmarks = new Set(['IN_C000275', 'IN_C000276', 'IN_C000277', 'IN_C000281', 'IN_C000282', 'IN_C000283', 'IN_C000287', 'IN_C000305', 'IN_C000539', 'IN_C000540', 'IN_C000777', 'IN_C000816']);
 // LJ-GEO-DIRECTORY: direct geographic edges drive browsing; identities and text stay separate.
 export function createGeographicDirectory({ index, read, lookup = async () => null, mapTenantRows,
   supplements = async () => [], normalizeNode = value => value,
@@ -48,10 +51,11 @@ export function createGeographicDirectory({ index, read, lookup = async () => nu
   }
   function normalize(value) {
     if (!value?.id) return null;
-    const row = displayPlaceName(normalizeNode({ ...value }));
+    const row = displayPlaceName(shortPlaceTypeReferences(normalizeNode({ ...value })));
     if (!row?.id) return null;
     aliases.set(value.id, row.id);
     const { body, ...metadata } = row;
+    if (row.peer) metadata.peer = shortPlaceTypeReferences(row.peer);
     metadata.name ||= row.label || row.nameJa || row.id;
     metadata.adminNodeId ||= idOf(row.adminPath?.at(-1)) || null;
     if (row.regionCode != null) metadata.regionCode = code(row.regionCode);
@@ -287,7 +291,7 @@ export function createGeographicDirectory({ index, read, lookup = async () => nu
             if (!place || place.livingAreaRole) continue;
             const rank = ranker.prepare(row);
             if (rank.star === 0 || rank.word === 0 || place.kind === 'station' ||
-                /(?:univ-lecture-hall|univ-campus|university-campus|museum|large-park|stadium|major-shrine)/u.test((place.materialTypeId || place.classificationId || '').split('.').at(-1))) {
+                promotedLandmarks.has(place.materialTypeId || place.classificationId)) {
               promoted.add(id);
               members.add(id);
             }

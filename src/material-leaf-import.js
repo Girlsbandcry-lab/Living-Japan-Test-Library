@@ -1,11 +1,13 @@
 import { compactSourceId } from './material-identifiers.js';
 import { japaneseSolarTermDay } from './japan-solar-terms.js';
+import {gregorianPreset,isGregorianCalendar,builtinWeather} from './gregorian-preset.js';
+import {scopeNumberQuery,personalScopeNumber,scopeNumbers} from './scope-numbers.js';
 import {materialRegionCalendar} from './world-calendar.js';
 import {daylightCalendarDate,daylightFor,fixedDaylightPeriods,fixedDaylightPhase} from './realm-daylight.js';
 import {calendarDateAt, calendarDayNumber, calendarMonthDays, calendarMonthPart, calendarPartRange, calendarWeekday, calendarWeekLength, storyCalendarMonths} from './material-calendar-axis.js';
 import { calendarWeekChoices, clock, evaluateConditionWindow, localDayPeriods, normalizeWeekdays, weekdayMatches, WEEKDAY_ORDER } from './material-conditions.js';
 import {parseCalendarNumberToken} from './story-calendar-tokens.js';
-import { packSha256 } from './region-pack-resources.js';
+import {isEnvironmentBase} from './environment-material-subjects.js';
 import { BUILTIN_MATERIAL_CATEGORIES, MATERIAL_REGIONS } from './material-catalog.js';
 // LJ-MATERIAL-LEAVES: retain author folders and translate both legacy headers and unified pure-text return drafts
 // directly into structured `conditions` (`MM-DD` & season/text-aware buffered `HH:MM`) whenever contiguous.
@@ -21,19 +23,25 @@ const folderRegionAliases = new Map([
 const sortedLayerEntries = Object.entries(layers).sort((a, b) => b[0].length - a[0].length);
 function parseFolderDirective(segment, aliases) {
   const s = String(segment || '').trim();
+  function folderId(word){
+    const token=scopeNumberQuery(word);
+    if((token || word.startsWith('area-group:')) && !aliases.get(token || word))
+      throw Error('地区组合未匹配，请核对原编号 '+word+'。');
+    return aliases.get(token || word);
+  }
   if (!s) return { layer: null, regionId: null, directive: false };
   if (Object.hasOwn(layers, s)) return { layer: layers[s], regionId: null, directive: true };
   for (const [label, code] of sortedLayerEntries) {
     if (s.endsWith(label)) {
       const prefix = s.slice(0, -label.length).replace(/[_·・\-\s]+$/u, '').trim();
-      if (aliases.has(prefix)) return { layer: code, regionId: aliases.get(prefix), directive: true };
+      if (folderId(prefix)) return { layer: code, regionId: folderId(prefix), directive: true };
     }
     if (s.startsWith(label)) {
       const suffix = s.slice(label.length).replace(/^[_·・\-\s]+/u, '').trim();
-      if (aliases.has(suffix)) return { layer: code, regionId: aliases.get(suffix), directive: true };
+      if (folderId(suffix)) return { layer: code, regionId: folderId(suffix), directive: true };
     }
   }
-  if (aliases.has(s)) return { layer: null, regionId: aliases.get(s), directive: false };
+  if (folderId(s)) return { layer: null, regionId: folderId(s), directive: false };
   return { layer: null, regionId: null, directive: false };
 }
 const builtinTnTopById = new Map(BUILTIN_MATERIAL_CATEGORIES.filter(c => c.layer === 'TN' && !c.parentId).map(c => [c.id, c.name]));
@@ -54,23 +62,8 @@ const builtinTnSubfolderByLeaf = (() => {
   }
   return map;
 })();
-const weatherLabels = {
-  '晴朗':'clear', '晴':'clear', '晴天':'clear',
-  '阴天/多云':'cloudy', '阴/多云':'cloudy', '多云/阴天':'cloudy', '阴天':'cloudy', '多云':'cloudy',
-  '已经停雨':'not_raining', '雨停':'not_raining', '雨刚停':'not_raining', '雨后':'not_raining',
-  '下雨':'rain', '降雨':'rain', '阵雨':'rain', '雨天':'rain',
-  '小雨':'light_rain', '细雨':'light_rain', '毛毛雨':'light_rain',
-  '持续降雨':'steady_rain', '连绵降雨':'steady_rain',
-  '大雨/雷雨':'heavy_rain', '大雨':'heavy_rain', '暴雨':'heavy_rain', '雷雨':'heavy_rain', '强降雨':'heavy_rain',
-  '降雪':'snow', '下雪':'snow',
-  '小雪':'light_snow',
-  '大雪':'heavy_snow', '暴雪':'heavy_snow', '风雪':'heavy_snow',
-  '积雪':'snow_cover', '路面积雪':'snow_cover',
-  '强风':'strong_wind', '大风':'strong_wind',
-  '台风前夕':'typhoon_approach', '台风接近前夕':'typhoon_approach', '台风来临前':'typhoon_approach',
-  '台风':'typhoon', '台风天气':'typhoon', '台风过境':'typhoon',
-  '台风过后':'post_typhoon', '台风过境后':'post_typhoon', '台風一過':'post_typhoon', '台风一过':'post_typhoon'
-};
+const weatherLabels=new Map(gregorianPreset.weather.flatMap(({id,name,aliases})=>
+  [name,...aliases].map(word=>[word.replaceAll('／','/'),id])));
 
 const TIER1_NATIONWIDE_CALENDAR_TITLES = new Set([
   '正月三贺日','元日','七草之节句','成人式','节分','建国纪念之日','情人节',
@@ -95,9 +88,9 @@ function parseKeywordList(raw) {
 
 export function inferMaterialRegionFromVenue(raw) {
   const rg = String(raw || '').trim();
-  if (free(rg) || /^(?:明确适用全国|全国|日本全国)$/.test(rg)) return '@any';
+  if (free(rg)) return '@any';
   const exact = folderRegionAliases.get(rg);
-  if (exact) return exact === 'jp' ? '@any' : exact;
+  if (exact) return exact;
   if (/(?:东北太平洋沿岸及各地|山梨[・·、]静冈富士山|广岛尾道至爱媛今治|大阪市中央体育馆|福冈国际中心等会场|濑户内海直岛等诸岛)/u.test(rg)) return '@any';
   if (rg.includes('千叶') && rg.includes('茨城')) return 'kanto';
   if (/(?:北海道|札幌|函馆|小樽|旭川|富良野|纹别|网走)/u.test(rg)) return 'hokkaido';
@@ -313,10 +306,12 @@ function timeMatches(calendar,state,segments) {
 export function materialCalendarPhase(calendar,state={},segments=[],title='',allowAdvanceNotice=false,includeOccurrence=false) {
   const knownYear = state.date?.year;
   const spec = state.calendarSpec;
-  if (!spec && knownYear != null && /^天皇诞生日(?:一般参贺)?\s*[（(]平成版[）)]$/.test(title) && (knownYear < 1989 || knownYear > 2018)) return null;
-  if (!spec && knownYear != null && /^天皇诞生日(?:一般参贺)?\s*[（(]令和版[）)]$/.test(title) && knownYear < 2020) return null;
+  // LJ-PILOT-CIVIL-DATES · 另设公历时段或天象不会改变节气推日和适用年份。
+  const civil=isGregorianCalendar(spec);
+  if (civil && knownYear != null && /^天皇诞生日(?:一般参贺)?\s*[（(]平成版[）)]$/.test(title) && (knownYear < 1989 || knownYear > 2018)) return null;
+  if (civil && knownYear != null && /^天皇诞生日(?:一般参贺)?\s*[（(]令和版[）)]$/.test(title) && knownYear < 2020) return null;
   if(!calendar)return null;
-  if(calendar.japanSolarTerm && spec) return null;
+  if(calendar.japanSolarTerm && !civil) return null;
   if(calendar.japanSolarTerm) {
     const day=japaneseSolarTermDay(calendar.start?.month,knownYear);
     if(day) {
@@ -423,9 +418,11 @@ export function evaluateMaterialWindow(fragment,state={},options={}) {
 export function eventPlanningWindow(rule, fragment, story = {}, occurrence = false) {
   const date = story.date;
   if (!rule) return false;
-  if (rule.yearCycle?.length && (story.calendarSpec || !date?.year || !rule.yearCycle.includes(((date.year-4)%12+12)%12))) return false;
+  const civil=isGregorianCalendar(story.calendarSpec);
+  if (rule.yearCycle?.length && (!civil || !date?.year || !rule.yearCycle.includes(((date.year-4)%12+12)%12))) return false;
   if (rule.weekdays?.length) {
-    const weekdayState = !story.calendarSpec && date?.year && date?.day ? {date:{year:date.year,month:date.month,day:date.day}} : story;
+    const regularWeek=civil && (!story.calendarSpec?.weekMode || story.calendarSpec.weekMode===gregorianPreset.weekMode);
+    const weekdayState = regularWeek && date?.year && date?.day ? {date:{year:date.year,month:date.month,day:date.day}} : story;
     if (!weekdayMatches(rule.weekdays,weekdayState)) return false;
   }
   let spans = rule.dates;
@@ -490,13 +487,9 @@ export function eventLeadPriority(fragment,paragraphs) {
   return fragment.environmentRole==='base' || fragment.standingBody || fragment.ownBody ? 1 : 0;
 }
 
-// LJ-R22-OFFICIAL-CALENDAR: specific celebrations and venue entries take precedence on their shared day.
-export function supersededCalendarEvents(ids, date, replacedEventIds = []) {
+// LJ-EVENT-COEXIST · 同日节庆各按自身条件入选，只认地点专属明确登记的替代关系。
+export function supersededCalendarEvents(ids, replacedEventIds = []) {
   const muted = new Set();
-  if (ids.has('FKF4K3Y9A') && date?.month === 12 && date.day === 24) muted.add('FUWE5SSTF');
-  if (ids.has('F57WTCPBX') && date?.month === 1 && date.day === 1) muted.add('F1M9MVJEO');
-  if (['FU345VRX3','FZ7A3I91O','FXZIWR2AE','FD7QOD4OB','FCSP3Q65W'].some(id => ids.has(id)) &&
-      (date?.month === 4 && date.day === 29 || date?.month === 5 && [3,4,5].includes(date.day))) muted.add('FOSHD90XE');
   for (const id of replacedEventIds) if (ids.has(id)) muted.add(id);
   return muted;
 }
@@ -532,6 +525,12 @@ function dateSpan(raw,spec) {
   if(following && asDate(end,2000,spec)>=asDate(start,2000,spec))return null;
   return {start,end};
 }
+function importedLead(row,body) {
+  if (row.leadDays!=null && String(row.leadDays).trim()!=='') return {leadDays:Number(row.leadDays)};
+  const days=leadFromText(body);
+  return days?{leadDays:days}:{};
+}
+
 function leadFromText(body) {
   const match=/(?:节前|提前|活动前)(半个月|[一二两三四五七八九十\d]+(?:个)?(?:星期|周|天|日))/.exec(body);
   if(!match)return 0;
@@ -774,7 +773,7 @@ function parseWeatherTokens(raw,spec) {
   if (free(cleaned)) return [];
   const parts = cleaned.split(/[,，、]|(?:\s*或\s*)/u).map(x=>x.trim()).filter(Boolean);
   if (!parts.length) return [];
-  const mapped = parts.map(x=>spec?.customWeathers?.find(w=>w.id===x || w.name===x || w.aliases?.includes(x))?.id || weatherLabels[x]);
+  const mapped = parts.map(x=>spec?.customWeathers?.find(w=>w.id===x || w.name===x || w.aliases?.includes(x))?.id || builtinWeather(weatherLabels.get(x),spec)?.id);
   return mapped.every(Boolean) ? [...new Set(mapped)] : null;
 }
 
@@ -827,7 +826,7 @@ function parseDateValue(raw, body, layer, row, pending, hasKeywords = false,spec
     if (spans.length) {
       const [first, ...rest] = spans;
       return {
-        calendar: { ...first, ...(rest.length ? { additionalDates: rest } : {}), event: layer === 'EV', leadDays: 0, tailDays: 0 },
+        calendar: { ...first, ...(rest.length ? { additionalDates: rest } : {}), event: layer === 'EV', ...(layer!=='EV' ? {leadDays:0} : importedLead(row,body)), tailDays: 0 },
         dateTrigger: false,
       };
     }
@@ -874,11 +873,13 @@ function parseDateValue(raw, body, layer, row, pending, hasKeywords = false,spec
       };
     }
     const single = spans.every(s=>JSON.stringify(s.start)===JSON.stringify(s.end));
-    const lead = event ? (row.leadDays===undefined ? leadFromText(body) : Number(row.leadDays)) : 0;
-    const onlyDay = /(?:仅当天|仅当日|仅限当天|当天限定)/.test(raw) || (single && !!span.start.day && !/前后/.test(raw) && !lead && row.tailDays===undefined);
+    const fixedDay=/(?:仅当天|仅当日|仅限当天|当天限定)/.test(raw);
+    const advance=event && !fixedDay ? importedLead(row,body) : {leadDays:0};
+    const lead=advance.leadDays ?? 0;
+    const onlyDay = fixedDay || (single && !!span.start.day && !/前后/.test(raw) && !lead && row.tailDays===undefined);
     const tail = event && !onlyDay ? Number(row.tailDays ?? 0) : 0;
     if (!Number.isSafeInteger(lead)||lead<0||!Number.isSafeInteger(tail)||tail<0) pending?.push('预热或结束后天数');
-    const calendar = {...span,...(additionalDates.length?{additionalDates}:{}),event,leadDays:onlyDay?0:lead,tailDays:tail};
+    const calendar = {...span,...(additionalDates.length?{additionalDates}:{}),event,...advance,tailDays:tail};
     if (event && (lead || tail)) calendar.phaseParagraphs = phaseParagraphs(body);
     return { calendar, dateTrigger: shouldDateTrigger };
   }
@@ -894,14 +895,18 @@ function receiptRegionDirectory(rows, japan) {
   const aliases = new Map();
   if (japan) for (const [name,id] of folderRegionAliases) if (byId.has(id)) aliases.set(name,id);
   for (const row of rows) for (const name of [row.name,...(row.searchAliases || [])]) {
-    if (name) aliases.set(name,aliases.has(name) && aliases.get(name)!==row.id ? null : row.id);
+    if (name && !scopeNumberQuery(name) && !name.startsWith('area-group:')) aliases.set(name,aliases.has(name) && aliases.get(name)!==row.id ? null : row.id);
   }
-  for (const row of rows) aliases.set(row.id,row.id);
+  const groups=rows.filter(row=>row.scopeKind==='group' || japan && MATERIAL_REGIONS.some(r=>r.id===row.id));
+  for (const row of rows)if(!scopeNumberQuery(row.id))aliases.set(row.id,row.id);
+  for (const [id,number] of scopeNumbers('RG_G',groups.map(row=>row.id),japan))
+    aliases.set(byId.get(id).shortNumber || number,id);
   function infer(raw) {
     const name = String(raw || '').trim();
     if (free(name)) return null;
-    if (name==='@any' || /^(?:通用·不限地域|不限地域)$/.test(name)) return '@any';
-    if (aliases.has(name)) return japan && aliases.get(name)==='jp' ? '@any' : aliases.get(name);
+    if (name==='@any' || /^(?:通用·)?不限地[区域]$/.test(name)) return '@any';
+    if (scopeNumberQuery(name))return aliases.get(scopeNumberQuery(name)) || null;
+    if (aliases.has(name)) return aliases.get(name);
     const id = japan && inferMaterialRegionFromVenue(name);
     return id==='@any' || byId.has(id) ? id : null;
   }
@@ -1103,11 +1108,20 @@ function splitLeaf(text,stem){
         else{body.splice(last.idx);const nextTitle=last.s;flush();row.title=nextTitle;}
       }
     }
-    if(body.some(x=>x.trim())&&(key==='title'||key==='leafId'||key==='objectName'||key==='docType'))flush();
+    if(body.some(x=>x.trim())&&(key==='title'||key==='leafId'||key==='variantId'||key==='objectName'||key==='docType'))flush();
     afterExplicitEnd=false;
     const val=m[2].trim();
-    if(key==='leafId'&&!body.some(x=>x.trim()))sharedLeafId=val;
-    if(key==='objectName'&&!body.some(x=>x.trim()))sharedObjectName=val;
+    if(key==='leafId'){
+      if(sharedLeafId && sharedLeafId!==val){
+        if(!row.objectName)sharedObjectName=null;
+        if(!row.activationKeywords)sharedKeywords=null;
+      }
+      sharedLeafId=val;
+    }
+    if(key==='objectName'){
+      if(sharedObjectName && sharedObjectName!==val && !row.leafId)sharedLeafId=null;
+      sharedObjectName=val;
+    }
     if(key==='activationKeywords'&&!body.some(x=>x.trim()))sharedKeywords=val;
     if(key==='docType'&&rows.length){sharedLeafId=null;sharedObjectName=null;sharedKeywords=null;}
     row[key]=val;return true;
@@ -1243,39 +1257,32 @@ function expandMultiClockRow(r, layer, fallbackTitle,spec) {
     time: win.startTime + '至' + win.endTime,
   }));
 }
-function oneLeaf(rows) {
-  const ids = new Set(rows.map(row => row.categoryId));
-  return ids.size === 1 ? [...ids][0] : null;
-}
-async function resolveLeafId({rows, path, stem, layer, previous, incomingPaths, reserved, pathKey}) {
-  const declared = rows.find(row => row.leafId)?.leafId;
-  if (declared) return declared;
-  const key = pathKey(path);
-  const exact = oneLeaf(previous.filter(row => pathKey(row.sourcePath) === key));
-  if (exact) return exact;
-  const freePrevious = previous.filter(old => old.sourcePath && !incomingPaths.has(pathKey(old.sourcePath))
-    && !reserved.has(old.categoryId) && !pathKey(old.sourcePath).split('/').some(p=>Object.hasOwn(layers,p)&&layers[p]!==layer));
-  const labels = new Set(rows.map(row => row.title || stem));
-  const possible = freePrevious.filter(old => labels.has(old.title));
-  if (possible.length) {
-    const hashes = new Set(await Promise.all(rows.map(row => packSha256(new TextEncoder().encode(row.body)))));
-    const match = oneLeaf(possible.filter(old => hashes.has(old.bodyHash)));
-    if (match) return match;
+// LJ-PILOT-RECEIPT-ID · 明写的来源号优先。无号稿只在同一来源唯一时续收，不靠旧标题或片的位置猜。
+function resolveLeafId({rows,path,stem,layer,previous,reserved,pathKey}) {
+  const declared=rows[0].leafId;
+  if(declared)return declared;
+  const key=pathKey(path);
+  const ids=new Set(previous.filter(row=>pathKey(row.sourcePath)===key).map(row=>row.categoryId));
+  if(ids.size>1)throw Error('这份稿件上次包含多个词条，请写明词条编号：'+path);
+  if(ids.size===1){
+    const id=ids.values().next().value;
+    if(!/^T[0-9A-Z]{8}$/.test(id))throw Error('上次已指定词条编号，请在本稿保留该编号：'+path);
+    return id;
   }
-  const standard = compactSourceId('leaf-'+shortKey(layer+'/'+stem),'category');
+  const standard=compactSourceId('leaf-'+shortKey(layer+'/'+stem),'category');
   if (!reserved.has(standard) && !previous.some(old=>old.categoryId===standard)) return standard;
   return compactSourceId('leaf-'+shortKey(layer+'/'+key),'category');
 }
-export async function parseMaterialLeaves(files,{mapId,authorId,workId,version,title,layer:defaultLayer,regionId:defaultRegionId,previousFragments=[],audit,calendarSpec,regions:availableRegions,isolatedBoard=false}={}){
+export async function parseMaterialLeaves(files,{mapId,authorId,workId,version,title,layer:defaultLayer,regionId:defaultRegionId,previousFragments=[],audit,calendarSpec,calendarBase,regions:availableRegions,isolatedBoard=false}={}){
   const categories=new Map(), regions=new Map(), fragments=[], leafNames=new Map(),fragmentIds=new Set();
   const input=[...files].filter(f=>/\.(?:md|txt)$/i.test(f.name)&&!/^00[_-]/.test(f.name));
   if(!input.length)throw Error('请选择含有词条正文的 Markdown 文件夹或 .md 文件');
   const directory=availableRegions ? receiptRegionDirectory(availableRegions,!isolatedBoard && mapId==='japan') : japanReceiptRegions;
   const pathKey=path=>sourcePathKey(path,directory.aliases);
-  const incomingPaths=new Set(input.map(file=>pathKey(file.webkitRelativePath || file.name)));
+  const priorOwners=new Map(previousFragments.map(f=>[f.id,f.categoryId]));
   const table=Object.fromEntries(directory.byId), specs=new Map();
   function localCalendar(id) {
-    if (!specs.has(id)) specs.set(id,materialRegionCalendar(calendarSpec,table,id));
+    if (!specs.has(id)) specs.set(id,materialRegionCalendar(calendarSpec,table,id,calendarBase));
     return specs.get(id);
   }
   function registerRegionChain(id) {
@@ -1293,7 +1300,12 @@ export async function parseMaterialLeaves(files,{mapId,authorId,workId,version,t
     const tailSegments = parsedSegments.slice(index < 0 ? 0 : index);
     const regional=layer==='TN' || layer==='EV';
     const pathRegion=regional && parsedSegments.findLast(s=>s.regionId)?.regionId;
-    const regionId=pathRegion || (regional && directory.aliases.get(defaultRegionId)) || '@any';
+    const requested=scopeNumberQuery(defaultRegionId) || defaultRegionId;
+    const retained=directory.byId.get(requested);
+    const selected=regional && (retained?.scopeKind==='direct' && personalScopeNumber(requested).startsWith('RG_G') ? retained.id : directory.aliases.get(requested));
+    if(regional && !pathRegion && requested && requested!=='@any' && !selected)
+      throw Error('默认地区未匹配，请重新选择。原编号 '+requested);
+    const regionId=pathRegion || selected || '@any';
     let folders = tailSegments
       .filter(s => !s.directive && !(regional && s.regionId))
       .map(s => s.raw);
@@ -1310,30 +1322,39 @@ export async function parseMaterialLeaves(files,{mapId,authorId,workId,version,t
       const inferredSub = builtinTnSubfolderByLeaf.get(rawRows[0]?.objectName || '') || builtinTnSubfolderByLeaf.get(rawStem);
       if (inferredSub) folders = [inferredSub];
     }
-    const distinctObjects = [...new Set(rawRows.map(r => (r.objectName || '').trim()).filter(Boolean))];
-    const objectGroups = distinctObjects.length > 1
-      ? distinctObjects.map(objName => ({ groupStem: objName, groupPath: path + '#' + objName, groupRows: rawRows.filter(r => (r.objectName || '').trim() === objName) }))
-      : [{ groupStem: rawStem || rawRows[0]?.objectName || rawStem, groupPath: path, groupRows: rawRows }];
+    const groups=new Map();
+    for(const row of rawRows){
+      const previousOwner=row.variantId && priorOwners.get(row.variantId);
+      if(previousOwner && row.leafId && row.leafId!==previousOwner)throw Error('正文段号已属于另一个词条：'+row.variantId);
+      row.leafId ||= previousOwner;
+      const clause=splitPrerequisiteClauses(row.prerequisite).map(s=>/^(?:适用)?地域(?:为|[：:])\s*(.+)$/u.exec(s)?.[1]).find(Boolean);
+      row.receiptRegion=directory.infer(row.regionConstraint || clause) || regionId;
+      const name=row.objectName?.trim() || rawStem;
+      const key=JSON.stringify([row.leafId || null,row.leafId ? '' : name,regional ? row.receiptRegion : null]);
+      if(!groups.has(key))groups.set(key,{groupStem:name,groupRows:[]});
+      const group=groups.get(key);
+      if(row.objectName && group.groupStem!==name)throw Error('同一词条编号写了不同的对象名：'+row.leafId);
+      group.groupRows.push(row);
+    }
 
     let folderParentId;
     for(const [i,name] of folders.entries()){
       const id=compactSourceId('dir-'+shortKey(layer+'/'+folders.slice(0,i+1).join('/')),'category');
       const existing=categories.get(id);
       if (existing && (existing.name!==name || existing.parentId!==folderParentId)) throw Error('两个文件夹的编号冲突：'+path);
-      categories.set(id,{id,name,layer,...(folderParentId?{parentId:folderParentId}:{})});folderParentId=id;
+      categories.set(id,{id,name,layer,...(regional && {environmentKind:'folder'}),...(folderParentId?{parentId:folderParentId}:{})});folderParentId=id;
     }
 
-    for (const { groupStem: stem, groupPath, groupRows } of objectGroups) {
+    for (const { groupStem: stem, groupRows } of groups.values()) {
+      const groupPath=groups.size>1 ? path+'#'+stem+'#'+groupRows[0].receiptRegion : path;
       const rows = groupRows.flatMap(row=>{
-        const clause=splitPrerequisiteClauses(row.prerequisite).map(s=>/^(?:适用)?地域(?:为|[：:])\s*(.+)$/u.exec(s)?.[1]).find(Boolean);
-        const local=directory.infer(row.regionConstraint || clause) || regionId;
+        const local=row.receiptRegion;
         const spec=localCalendar(local);
         return expandNonEventMultiDateRow({...row,receiptRegion:local},layer,stem,spec,directory.aliases).flatMap(r=>expandMultiClockRow(r,layer,stem,spec));
       });
       const leafKeywords = parseKeywordList(rows.map(r => r.activationKeywords).filter(Boolean).join('、'));
       const parentId = folderParentId;
-      const leaf=await resolveLeafId({rows,path:groupPath,stem,layer,previous:previousFragments,incomingPaths,reserved:leafNames,pathKey});
-      const previous=previousFragments.filter(old=>old.categoryId===leaf);
+      const leaf=resolveLeafId({rows,path:groupPath,stem,layer,previous:previousFragments,reserved:leafNames,pathKey});
       if(leafNames.has(leaf)||categories.has(leaf))throw Error('两个词条使用同一编号：'+groupPath+'。请给其中一篇写入独立的“词条编号”。');
       leafNames.set(leaf,groupPath);
       categories.set(leaf,{
@@ -1341,20 +1362,28 @@ export async function parseMaterialLeaves(files,{mapId,authorId,workId,version,t
         name:stem,
         layer,
         ...(parentId?{parentId}:{}),
+        ...(regional && {environmentKind:'subject'}),
         ...(leafKeywords.length?{activationKeywords:leafKeywords}:{}),
       });
+      let basePresent=false;
       for(const row of rows){
         const rowRegionId=row.receiptRegion;
         registerRegionChain(rowRegionId);
         const label=row.title||row.objectName||stem;
-        const matching=previous.filter(old=>old.title===label);
-        const previousId=matching.length===1?matching[0].id:(rows.length===1&&previous.length===1?previous[0].id:null);
-        const id=row.variantId||previousId||compactSourceId(leaf+(label===stem?'-body':'-'+shortKey(label)),'fragment');
+        const id=row.variantId||compactSourceId(leaf+(label===stem?'-body':'-'+shortKey(label)),'fragment');
         if(fragmentIds.has(id))throw Error('同名正文分支需要单独的版本编号：'+groupPath+' / '+label);
         fragmentIds.add(id);
         const pending=[];
         const rules=conditionsFor(row,row.body,layer,pending,rowRegionId,leafKeywords.length>0,localCalendar(rowRegionId),directory);
-        fragments.push({id,title:label,categoryId:leaf,regionId:rowRegionId,body:row.body,sourcePath:path,...rules});
+        const fragment={id,title:label,categoryId:leaf,regionId:rowRegionId,body:row.body,sourcePath:path,...rules};
+        if(regional){
+          fragment.subjectName=stem;
+          const base=!basePresent && !row.variantId && isEnvironmentBase(fragment);
+          fragment.environmentRole=base?'base':'slice';
+          if(base)basePresent=true;
+          else fragment.sliceLabel=row.title || '';
+        }
+        fragments.push(fragment);
         audit?.({id,sourcePath:path,title:label,hasReferences,pending});
       }
     }

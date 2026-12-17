@@ -1,3 +1,5 @@
+import {diagnosticSliceName} from '../src/diagnostic-editions.js';
+import {materialNumber} from '../src/material-numbers.js';
 import { jumpLabel } from './jump-label.js';
 import {MATERIAL_LAYER_LABELS} from '../src/material-catalog.js';
 import {materialBindingTarget} from '../src/material-subject-targets.js';
@@ -69,7 +71,10 @@ export function currentDisabledScopes(settings={},data={},placeById=()=>null) {
       if(!pkg.materialFragmentId || (settings.packages?.[pkg.id] ?? pkg.defaultEnabled)!==false) continue;
       if(settings.layers?.[pkg.layer]===false || closedSet.has(materialLayerGroupId(pkg.layer)) ||
          pkg.controlGroupIds?.some(id=>closedSet.has(id))) continue;
-      rows.push({kind:'package',id:pkg.id,title:library?.fragments?.[pkg.materialFragmentId]?.title || pkg.displayName,
+      const f=library?.fragments?.[pkg.materialFragmentId];
+      const {sliceName,subjectName}=diagnosticSliceName(library?.categories?.[f?.categoryId],f);
+      const title=sliceName || (subjectName ? subjectName+' · '+materialNumber(library,f) : f?.title || pkg.displayName);
+      rows.push({kind:'package',id:pkg.id,title,
         builtinDefault:pkg.defaultEnabled===false,action:switchLabel('package')});
     }
     const pointFor=id=>placeById(id) || library?.places?.[id] || data.canonicalPlaceContexts?.rows?.[id] || {};

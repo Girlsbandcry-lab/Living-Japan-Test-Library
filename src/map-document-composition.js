@@ -1,6 +1,7 @@
 import { orderPlaceExclusiveEntries } from './place-exclusive-entries.js';
 import { validatePlaceReferences } from './content-file.js';
 import {calendarWorkKey} from './world-calendar.js';
+import {workRealmRule,workRealm} from './scope-numbers.js';
 import { boardContainerTypeError } from './board-region-containers.js';
 import { normalizeSurfacePlaceEntity, registeredAliasesOf, searchableFullPlaceNames } from './place-surface-names.js';
 import { isOfficialPlaceNumber, isWorkPlaceId, legacyOfficialExclusiveId } from './place-numbers.js';
@@ -10,6 +11,16 @@ import {placeFieldLabels,workEdition,workProseSource} from './place-prose-source
 
 function exclusiveId(entry) {
   return legacyOfficialExclusiveId(entry.legacyOfficialEntry) || entry.id;
+}
+
+// 在合并地点之前认清每片和地点历法的作者。只补介绍或顺序时，不接管其他作品的号。
+function workPlaceCalendars(work,row) {
+  const rule=Object.hasOwn(row,'realmOverride');
+  const entries=row.exclusiveEntries?.some(entry=>entry.realmId);
+  if(!rule && !entries)return row;
+  return {...row,...(rule && {realmOverride:workRealmRule(work,row.realmOverride),sourceCalendarWorkKey:calendarWorkKey(work)}),
+    ...(entries && {exclusiveEntries:row.exclusiveEntries.map(entry=>
+      entry.realmId?{...entry,realmId:workRealm(work,entry.realmId)}:entry)})};
 }
 
 function mergeSameWork(previous, patch) {
@@ -70,7 +81,7 @@ async function mergeWorkRows(layers, mapWithdrawals, geography, base, carried, a
   const withdrawn = new Map([...mapWithdrawals].map(id => [id,Infinity]));
   for (const [rank,work] of layers.entries()) {
     const workRows = new Map();
-    for (const patch of work.places) workRows.set(patch.id,mergeSameWork(workRows.get(patch.id),patch));
+    for (const patch of work.places) workRows.set(patch.id,mergeSameWork(workRows.get(patch.id),workPlaceCalendars(work,patch)));
     for (const id of work.withdrawnPlaceIds || []) {
       if (workRows.has(id)) continue;
       const source = await base(id);
@@ -214,7 +225,7 @@ function collectFictionalStages(places, works, mapFile, owners, geography) {
   }
   for (const row of places) {
     const source = owners.get(row.id)?.work || (geography.has(row.id) && mapFile);
-    if (calendarScope && source) row.sourceCalendarWorkKey = calendarWorkKey(source);
+    if(calendarScope && source && !row.sourceCalendarWorkKey)row.sourceCalendarWorkKey=calendarWorkKey(source);
     if (freeCalendarFiles.has(source)) row.sourceCalendarBase = 'free';
     const stage = stageFor.get(source);
     if (stage) {
@@ -259,7 +270,10 @@ export async function composeMapPlaces({
   const effectiveLayers=await effectiveWorkLayers(works,mapFile,withdrawnIds,resolvePlaceAliases);
   ({works,mapFile,withdrawnIds}=effectiveLayers);
   const geography = new Map();
-  for (const row of mapFile?.places || []) geography.set(row.id,geography.has(row.id) ? {...geography.get(row.id),...row} : row);
+  for (const patch of mapFile?.places || []) {
+    const row=workPlaceCalendars(mapFile,patch);
+    geography.set(row.id,geography.has(row.id) ? {...geography.get(row.id),...row} : row);
+  }
   const inactive = new Set(knownWorkPlaceIds);
   const authoredParent = new Set(), authoredCoordinates = new Set();
   const skipped = new Set(), missingRegionPacks = new Set();

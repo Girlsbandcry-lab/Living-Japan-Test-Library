@@ -1,4 +1,5 @@
 import { canonicalPlaceContext, placeIdentityIds } from './place-identities.js';
+import {materialNumber} from './material-numbers.js';
 import { buildEnvironmentSubjects } from './environment-material-subjects.js';
 import { materialFragmentHasContent, materialPackageId } from './material-library.js';
 
@@ -41,6 +42,11 @@ export function spatialReadingSubject(data, entity, readingOnly) {
   return { ...entity, id: 'material-category:' + categoryId, name: category.name, spatialCategoryId: categoryId, packageIds };
 }
 
+// LJ-SLICE-LABEL · 正式短名可留空，独立阅读时按片号区分。
+export function readingSliceName(library,fragment,legacy) {
+  return Object.hasOwn(fragment,'sliceLabel') ? String(fragment.sliceLabel ?? '').trim() || materialNumber(library,fragment,'S') : legacy;
+}
+
 const environmentReaders = new WeakMap();
 export function environmentReadingSubject(data, entity) {
   const library = data.materialLibrary;
@@ -51,7 +57,7 @@ export function environmentReadingSubject(data, entity) {
     entries = new Map();
     for (const subject of buildEnvironmentSubjects(data)) {
       const rows = subject.base ? [{fragment:subject.base,title:'常设基底'}, ...subject.slices] : subject.slices;
-      const titles = Object.fromEntries(rows.map(({fragment,title})=>[materialPackageId(fragment.id),title]));
+      const titles = Object.fromEntries(rows.map(({fragment,title})=>[materialPackageId(fragment.id),fragment===subject.base ? title : readingSliceName(library,fragment,title)]));
       const info = {id:'environment-subject:'+subject.id,name:subject.name,environmentTitles:titles,packageIds:Object.keys(titles)};
       for (const {fragment} of rows) entries.set(fragment.id,info);
     }

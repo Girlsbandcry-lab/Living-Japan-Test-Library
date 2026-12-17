@@ -1,8 +1,9 @@
+import { registryFile } from './distribution.js';
 import {materialPickerIdentity,workbenchPickerSubjects} from './workbench-picker-subjects.js';
 // Phase 2 Author Workbench · 4-Channel Read-Only Source Picker & Independent Copy Engine
 // Channels:
 // 1. official-mat: baseline.data + BUILTIN_METRO_TN_FRAGMENTS + data/materials/*.json (TN / IN / EX / EV)
-// 2. region-poi: living-japan-region-packs.json (including UNENABLED installed packs via temporary createPackResourceFetcher, 0 global state mutation!) + bundled metro places + 19 built-in boards
+// 2. region-poi: huodian-map-region-packs.json (including UNENABLED installed packs via temporary createPackResourceFetcher, 0 global state mutation!) + bundled metro places + 19 built-in boards
 // 3. author-work: localWorks.list() + sharedMaterials.list() (external installed works)
 // 4. personal-save: memory read-only workshop.listPersonal() + userStore customSlots / personal materials
 import { BUILTIN_MATERIAL_CATEGORIES, MATERIAL_REGIONS } from './material-catalog.js';
@@ -17,11 +18,16 @@ import { prepareSearchFields, matchesPreparedSearchFields, tokenizeSearchQuery }
 import { createTextResources } from './text-resources.js';
 import { reserveWorkPlaceId, reserveWorkExclusiveId } from './place-numbers.js';
 import { pointTypeIndex } from './metro-point-categories.js';
-import { reconcileCanonicalPlaceTaxonomy } from './place-taxonomy-v3.js';
+import { shortPlaceTypeReferences } from './legacy-spatial-ids.js';
 import { formatConditionSummary, cleanLabelField, cleanProseBody, workbenchEnvironmentDirectory,workbenchFragmentMetadata } from './workbench-protocol.js';
 import { spatialLayer, workbenchSpatialDescriptor } from './workbench-spatial-categories.js';
 import { materialPackageId } from './material-library.js';
 import {isEnvironmentLayer,isStandingBody} from './environment-standing-body.js';
+import {sourceSubjectRules,subjectRuleKey} from './environment-subject-rules.js';
+import {folderScope} from './environment-directory.js';
+import {tnWakeMode} from './tn-auto-regional.js';
+import {japanEventDefaults,eventArticleBase} from './official-event-conditions.js';
+import {remapKeywordSliceIds} from './portable-components.js';
 
 const PERSONAL_PLACE_RE = /^[U-Z][0-9A-Z]{4}$/u;
 
@@ -49,15 +55,22 @@ function buildCategoryPathMap(categories = []) {
 
 // LJ-QUEUE-2-PICKER: a picked spatial text carries just its own source fields and directory paths.
 function sourceFields(fragment, categories, regions, {draft = false, layer} = {}) {
-  const categoryPath = categories.rowsOf(fragment.categoryId);
+  let categoryPath = categories.rowsOf(fragment.categoryId);
   const channel=categoryPath.at(-1)?.layer || layer;
   const standing=isEnvironmentLayer(channel) && isStandingBody(fragment);
   const environmental=isEnvironmentLayer(channel);
   if (!spatialLayer(channel) && !environmental) return null;
-  const regionIds=[fragment.regionId,...categoryPath.flatMap(row=>Object.keys(row.regionWakeModes || {}))];
+  // 挑入新作按实际所属目录建树，回到顶层的独立条目不再带回旧目录。
+  if (environmental && fragment.subjectId && Object.hasOwn(fragment,'subjectParentId')) {
+    categoryPath=fragment.subjectParentId ? categories.rowsOf(fragment.subjectParentId) :
+      [{id:fragment.subjectId,layer:channel,name:fragment.subjectName || fragment.title,environmentKind:'subject'}];
+  }
+  const regionIds=[fragment.regionId,...categoryPath.flatMap(row=>[row.authorRegionId,...Object.keys(row.regionWakeModes || {})])];
   const regionPath=[...new Map(regionIds.flatMap(id=>regions.rowsOf(id)).map(row=>[row.id,row])).values()];
   const fields = {categoryPath:categoryPath.map(environmental ? workbenchEnvironmentDirectory : workbenchSpatialDescriptor),metadata:workbenchFragmentMetadata(fragment)};
-  if (categoryPath.length) fields.categoryId = fragment.categoryId;
+  if(channel==='TN' && (fragment.keywordSliceIds || categoryPath.some(c=>c.keywordSliceIds))) fields.sourceFragmentId=fragment.id;
+  if(channel==='TN' && fragment.builtin && categoryPath.length)fields.categoryPath.at(-1).wakeMode ??= tnWakeMode(categoryPath.at(-1));
+  if (categoryPath.length) fields.categoryId = categoryPath.at(-1).id;
   if (fragment.regionId) fields.regionId = fragment.regionId;
   if (regionPath.length) fields.regionPath = regionPath.map(({id,name,parentId,prefectureCodes,realmOverride}) =>
     ({id,name,...(parentId && {parentId}),...(prefectureCodes && {prefectureCodes:[...prefectureCodes]}),
@@ -80,7 +93,7 @@ function emptyDirectoryEntries(directory,entries,packId,credit,allowed) {
 const authoredFragment=fragment=>fragment && (fragment.body?.trim() || fragment.environmentRole==='base' || fragment.subjectId || fragment.ownBody && !fragment.id?.startsWith('@own/'));
 
 /**
- * Builds an isolated, strictly read-only pack snapshot from `living-japan-region-packs.json`
+ * Builds an isolated, strictly read-only pack snapshot from `huodian-map-region-packs.json`
  * for ANY installed pack (even when `enabled === false`), never mutating user settings.
  */
 export function buildReadOnlyRegionPackSnapshot(registry, targetPackId) {
@@ -259,12 +272,12 @@ export function createWorkbenchSourcePicker({
   async function readRegionRegistry() {
     if (sharedMaterialTransportFor) {
       try {
-        const reg = await sharedMaterialTransportFor('living-japan-region-packs.json').read();
+        const reg = await sharedMaterialTransportFor(registryFile).read();
         if (reg && typeof reg === 'object') return reg;
       } catch {}
     }
     try {
-      const res = await fetcher('/user/files/living-japan-region-packs.json', { cache: 'no-store' });
+      const res = await fetcher('/user/files/' + registryFile, { cache: 'no-store' });
       if (res.ok) return await res.json();
     } catch {}
     return null;
@@ -289,7 +302,8 @@ export function createWorkbenchSourcePicker({
     for (const frag of BUILTIN_METRO_TN_FRAGMENTS || []) {
       const key = tnCategories.rowsOf(frag.categoryId)[0]?.id || frag.categoryId.split('.').slice(0,2).join('.');
       if (!tnByGroup.has(key)) tnByGroup.set(key, []);
-      tnByGroup.get(key).push(frag);
+      // LJ-PILOT-PICK-DEFAULTS · 旧作品格式的整条条件单独携带，不混入切片自己的条件。
+      tnByGroup.get(key).push({...frag,...sourceSubjectRules(tnCategories.byId.get(frag.categoryId),frag)});
     }
     for (const [key, list] of tnByGroup) {
       const packId = `off-tn-${key.replace(/^tn\./u,'')}`;
@@ -330,6 +344,15 @@ export function createWorkbenchSourcePicker({
           data = spatialMaterialRelease(await readJsonUrl(`data/materials/${spec.file}`));
         } catch {
           return [];
+        }
+        if(spec.layer==='EV' && data.authorId==='living-japan' && data.workId==='jp-events-1005' && data.version===1){
+          data=japanEventDefaults(data);
+          data.regions=MATERIAL_REGIONS;
+          const tree={categories:Object.fromEntries(data.categories.map(c=>[c.id,c]))};
+          for(const f of data.fragments){
+            if(f.officialEventArticle)eventArticleBase(f);
+            if(f.inheritRegion)f.regionId=folderScope(tree,f.categoryId).regionId;
+          }
         }
         const categories = buildCategoryPathMap(data.categories);
         const regions = buildCategoryPathMap(data.regions);
@@ -426,7 +449,7 @@ export function createWorkbenchSourcePicker({
           snapshot:buildReadOnlyRegionPackSnapshot(registry,regPackId),baseUrl:rootUrl,fetcher,
         });
         const toPlace = raw => {
-          const row = reconcileCanonicalPlaceTaxonomy(raw);
+          const row = shortPlaceTypeReferences(raw);
           return normalizePlaceEntry({
             ...row,sourceRow:row,entryId:uiPackId+':'+row.id,sourcePlaceId:row.id,
             name:row.name || row.label || row.id,type:row.displayType || row.type || '地区点位',
@@ -755,24 +778,35 @@ export function createWorkbenchSourcePicker({
       const touched=new Set();
       for (const [id,frag] of fragments) touched.add(identity(live.fragments?.[id] || frag));
       for (const frag of Object.values(live.fragments || {})) {
-        if (Object.hasOwn(overrides,'P/'+materialPackageId(frag.id))) touched.add(identity(frag));
+        const edited=personal.categories?.[frag.categoryId];
+        const rules=edited?.subjectRules;
+        const source=categories.byId.get(frag.categoryId);
+        const changedWords=edited && (Object.hasOwn(edited,'priorityKeywords') || source?.layer==='TN' &&
+          (Object.hasOwn(edited,'keywordGate') || Object.hasOwn(edited,'keywordSliceIds') || source.keywordGate && Object.hasOwn(edited,'activationKeywords')));
+        if (Object.hasOwn(overrides,'P/'+materialPackageId(frag.id)) ||
+          changedWords || rules?.[subjectRuleKey(source,frag)]) touched.add(identity(frag));
       }
       touched.delete(null);
       for (const frag of Object.values(live.fragments || {})) {
         if (fragments.has(frag.id) || touched.has(identity(frag)) || Object.hasOwn(overrides,'P/' + materialPackageId(frag.id))) fragments.set(frag.id,frag);
       }
+      const loaded={sharedMaterials:live,sharedMaterialBodies:{}};
+      const lazy=[...fragments.values()].filter(f=>f.sharedBodyRef?.hasText && f.body==null &&
+        !Object.hasOwn(overrides,'P/'+materialPackageId(f.id)));
+      if(lazy.length)await sharedMaterials?.ensureBodies?.(lazy.map(f=>materialPackageId(f.id)),loaded);
       for (const frag of fragments.values()) {
         if (!frag) continue;
-        const body = overrides['P/' + materialPackageId(frag.id)]?.body ?? frag.body;
+        const body = overrides['P/' + materialPackageId(frag.id)]?.body ?? frag.body ?? loaded.sharedMaterialBodies[frag.sharedBodyRef?.hash];
         if (!authoredFragment({...frag,body})) continue;
         const cat = categories.byId.get(frag.categoryId);
+        const source=sourceFields(frag,categories,regions,{layer:frag.layer});
         items.push(normalizeMaterialEntry({
           entryId: `personal-frag:${frag.id}`,
           ch: cat?.layer || frag.layer || 'IN',
-          branch: categories.pathOf(frag.categoryId) || '个人自建支系',
+          branch: source?.categoryPath.map(c=>c.name).join(' / ') || '个人自建支系',
           title: frag.title || frag.id,
           conditions: frag.conditions,
-          source:sourceFields(frag,categories,regions,{layer:frag.layer}),
+          source,
           body,
           sourcePackId: 'personal-materials-pack',
           sourceCredit: '',
@@ -889,33 +923,75 @@ export function copyPickedEntriesToDraft(draft, pickedEntries = [], { targetPare
   }
   const copiedPlaceIds = [];
   const copiedMaterialIds = [],copiedCategoryIds=[];
-  const appendPath = (field,path) => {
+  // 先分配本次挑入的新号，再按原作品、原分类替换指向。来源号不进草稿。
+  const materialIds=new Map(), sliceIds=new Map();
+  const sliceKey=(entry,category,id)=>JSON.stringify([entry.sourcePackId,category,id]);
+  for(const entry of pickedEntries) if(entry.itemType==='material'){
+    const id=`wbmat_${Date.now().toString(36)}_${draft.workbenchMaterials.length+materialIds.size+1}`;
+    materialIds.set(entry,id);
+    const source=entry.environment;
+    if(source?.sourceFragmentId) sliceIds.set(sliceKey(entry,source.categoryId,source.sourceFragmentId),id);
+  }
+  const copySlices=(entry,category,map)=>remapKeywordSliceIds(map,id=>sliceIds.get(sliceKey(entry,category,id)));
+  function linkSubjectSlices(item) {
+    const category=draft.workbenchCategories?.find(row=>row.id===item.categoryId);
+    if(!category) return;
+    const subject=materialPickerIdentity(category,item);
+    // 分次挑入同一词条时，补齐每个片所存的词表；只补双方都保留的词。
+    for (const sibling of draft.workbenchMaterials) {
+      if (!sibling.keywordSliceIds || sibling.categoryId!==item.categoryId ||
+          materialPickerIdentity(category,sibling)!==subject) continue;
+      for (const [word,ids] of Object.entries(item.keywordSliceIds)) {
+        if (!Object.hasOwn(sibling.keywordSliceIds,word)) continue;
+        const prior=sibling.keywordSliceIds[word];
+        if (ids.includes(item.id) && !prior.includes(item.id)) prior.push(item.id);
+        if (prior.includes(sibling.id) && !ids.includes(sibling.id)) ids.push(sibling.id);
+      }
+    }
+  }
+  const appendPath = (field,path,entry) => {
     if (!path?.length) return;
     const directory = draft[field] ||= [];
-    for (const row of path) if (!directory.some(existing=>existing.id===row.id)) directory.push(structuredClone(row));
+    for (const row of path) {
+      const existing=directory.find(saved=>saved.id===row.id);
+      const assignments=row.keywordSliceIds && copySlices(entry,row.id,row.keywordSliceIds);
+      if (!existing) {
+        const copy=structuredClone(row);
+        if(assignments)copy.keywordSliceIds=assignments;
+        directory.push(copy);
+      } else if(assignments && existing.keywordSliceIds) {
+        for(const [word,ids] of Object.entries(assignments)) {
+          if (!ids.length || !Object.hasOwn(existing.keywordSliceIds,word)) continue;
+          existing.keywordSliceIds[word]=[...new Set([...existing.keywordSliceIds[word],...ids])];
+        }
+      }
+    }
   };
 
   pickedEntries.forEach((entry, index) => {
     if (!entry) return;
     if (entry.itemType==='material-directory') {
-      appendPath('workbenchCategories',entry.categoryPath);
+      appendPath('workbenchCategories',entry.categoryPath,entry);
       copiedCategoryIds.push(entry.categoryPath.at(-1).id);
     } else if (entry.itemType === 'material') {
-      const matId = `wbmat_${Date.now().toString(36)}_${draft.workbenchMaterials.length + 1}`;
-      const {categoryPath,regionPath,metadata,...fields} = entry.spatial || entry.environment || {};
-      appendPath('workbenchCategories',categoryPath);
-      appendPath('workbenchRegions',regionPath);
-      draft.workbenchMaterials.push({
+      const matId=materialIds.get(entry);
+      const {categoryPath,regionPath,metadata,sourceFragmentId,...fields} = entry.spatial || entry.environment || {};
+      appendPath('workbenchCategories',categoryPath,entry);
+      appendPath('workbenchRegions',regionPath,entry);
+      const item={
         id: matId,
         ch: ['TN', 'IN', 'EX', 'EV'].includes(entry.ch) ? entry.ch : 'TN',
         branch: cleanLabelField(entry.branch) || `${entry.ch || 'TN'} · 挑拣副本`,
         title: cleanLabelField(entry.title) || '挑拣词条副本',
         cond: String(entry.cond || '').trim(),
         ...structuredClone(metadata || {}),
+        ...(metadata?.keywordSliceIds && {keywordSliceIds:copySlices(entry,fields.categoryId,metadata.keywordSliceIds)}),
         ...structuredClone(fields),
         body: spatialLayer(entry.ch) || entry.environment ? String(entry.body ?? '') : cleanProseBody(entry.body || ''),
         ...(entry.eventVenueNames?.length ? { eventVenueNames: [...entry.eventVenueNames] } : {}),
-      });
+      };
+      if (item.ch==='TN' && item.keywordSliceIds) linkSubjectSlices(item);
+      draft.workbenchMaterials.push(item);
       copiedMaterialIds.push(matId);
     } else {
       const newPlaceId = newPlaces.get(entry);
@@ -925,7 +1001,7 @@ export function copyPickedEntriesToDraft(draft, pickedEntries = [], { targetPare
           delete copy.cond;
           return {...copy,id:reserveWorkExclusiveId(draft),enabled:ex.enabled !== false};
         });
-      appendPath('workbenchCategories',entry.categoryPath || sourceTypes.rowsOf(entry.fields?.typeId).map(workbenchSpatialDescriptor));
+      appendPath('workbenchCategories',entry.categoryPath || sourceTypes.rowsOf(entry.fields?.typeId).map(workbenchSpatialDescriptor),entry);
 
       const u = Number(Math.min(0.86, 0.22 + (index % 4) * 0.15).toFixed(3));
       const v = Number(Math.min(0.84, 0.24 + Math.floor(index / 4) * 0.14).toFixed(3));

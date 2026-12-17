@@ -1,4 +1,4 @@
-import {workbenchCalendarContext} from './workbench-calendar.js';
+import {workbenchConditionSpec} from './workbench-calendar.js';
 // Phase 2 Author Workbench · Standard ZIP Packager/Unpacker, Flat ASCII WebP Helper & 4-Gate Preflight
 import { packSha256, packBase64 } from './region-pack-resources.js';
 import { publicDiagnosticValue } from './sub-api-text.js';
@@ -363,7 +363,7 @@ export function buildPortableMaterialsFile(draft, effectiveMapId) {
     const catId = sourceId || `wb.${draft.authorId}.${draft.workId}.${layer.toLowerCase()}.${catSlug}-${index + 1}`;
     // LJ-WB-SPATIAL-ROUNDTRIP: a copied condition object is authoritative over its display text.
     const typed = sourced && item.conditions != null;
-    const parsedCond = typed ? {conditions:item.conditions,activationKeywords:[]} : parseHumanConditionText(item.cond || '',workbenchCalendarContext(draft,item.regionId).calendarSpec);
+    const parsedCond = typed ? {conditions:item.conditions,activationKeywords:[]} : parseHumanConditionText(item.cond || '',workbenchConditionSpec(draft,item.regionId));
     const catRecord = {
       id: catId,
       name: branchName,
@@ -412,6 +412,8 @@ export function buildPortableMaterialsFile(draft, effectiveMapId) {
     mapId: effectiveMapId,
     authorId: draft.authorId,
     workId: `${draft.workId}-materials`,
+    ...((draft.worldCalendar || draft.workbenchRegions?.some(r=>r.realmOverride) || draft.places?.some(p=>p.realmOverride)) &&
+      {calendarWorkId:draft.workId}),
     title: `${draft.title} · 通用背景词条`,
     ...(draft.worldCalendar && {worldCalendar:structuredClone(draft.worldCalendar),realmId:realmOfWork(draft)}),
     version: Number(draft.version) || 1,
@@ -889,7 +891,7 @@ export async function readWorkZipBundle(zipInput) {
         return { collection: null, mapFile: parsed, placesFile: null, materialsFile: null, creditsManifest: null, submapFiles: new Map() };
       }
     }
-    throw new Error('压缩包中未找到可识别的 Living Japan 作品文件（places.json 或 map.json）。');
+    throw new Error('压缩包中未找到可识别的 活点地图 作品文件（places.json 或 map.json）。');
   }
 
   const submapFiles = new Map();

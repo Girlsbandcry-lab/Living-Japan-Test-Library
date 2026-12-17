@@ -2,12 +2,12 @@
 export async function openWorkbenchDraftJournal(win, context, boardId) {
   if (!win.indexedDB) return null;
   const accounts = context?.accountStorage;
-  let account = accounts?.getItem('livingJapan.workbench.deviceScope');
+  let account = accounts?.getItem('huodianMap.workbench.deviceScope');
   if (!account && accounts?.setItem) {
     account = win.crypto.randomUUID();
-    accounts.setItem('livingJapan.workbench.deviceScope', account);
+    accounts.setItem('huodianMap.workbench.deviceScope', account);
   }
-  const name = 'livingJapan.workbench.drafts.' + JSON.stringify([account || 'local', boardId]);
+  const name = 'huodianMap.workbench.drafts.' + JSON.stringify([account || 'local', boardId]);
   const db = await new Promise((resolve, reject) => {
     const request = win.indexedDB.open(name, 1);
     request.onupgradeneeded = () => {

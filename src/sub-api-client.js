@@ -586,7 +586,7 @@ export async function sendSubApiRequest({
         };
         const send = request => sendSubApiHttpRequest({ request, context, fetcher, signal, format: normalized.format,
           transport: normalized.viaTavern ? 'tavern' : 'browser', operation: 'generate',
-          onRoute: value => { route = value; console.info('[Living Japan] 副接口发送', normalized.format, value); } });
+          onRoute: value => { route = value; console.info('[活点地图] 副接口发送', normalized.format, value); } });
         let streaming = stream;
         async function attempt(effort) {
           const response = await send(build(streaming,effort));
@@ -613,7 +613,7 @@ export async function sendSubApiRequest({
         }
         return withReasoningCompatibility(reasoningEndpointKey(normalized),normalized.reasoningEffort,signal,attempt);
       } else {
-        console.info('[Living Japan] 副接口发送', route);
+        console.info('[活点地图] 副接口发送', route);
         return withSubApiPluginSkipGuard(context, ctx => {
           const active = ctx?.chatCompletionSettings || {};
           const target = normalized.profileId === '__active__' ? {api:active.chat_completion_source,

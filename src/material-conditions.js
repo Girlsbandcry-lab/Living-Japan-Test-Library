@@ -1,6 +1,9 @@
 import {calendarDayNumber, calendarMonthDays, calendarMonthPart, calendarPartRange, calendarShift, calendarWeekday, calendarWeekLength, storyCalendarMonths} from './material-calendar-axis.js';
 import {calendarSeasonKey,daylightFor} from './realm-daylight.js';
 import {calendarSeasons,seasonConditionMonths} from './calendar-seasons.js';
+import {matchesWeatherType,weatherId,weatherTypeIds} from './weather-state.js';
+import {weatherCalendar} from './gregorian-preset.js';
+export {matchesWeatherType,weatherId,weatherTypeIds,weatherStateForIds,weatherForGates} from './weather-state.js';
 
 export const clock = value => { const m = String(value || '').match(/^(\d{2}):(\d{2})$/); return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : null; };
 export function monthDay(value, spec) {
@@ -109,7 +112,9 @@ export function validateConditions(c = {}, spec) {
     if (!Array.isArray(c.seasons) || c.seasons.some(id=>!choices.some(row=>row.id===id))) throw Error('请选择本历法的季节');
     if (seasonConditionMonths(c,spec)?.length===0) throw Error('所选季节与月份不重叠，请调整其中一项');
   }
-  if (c.weatherTypes && (!Array.isArray(c.weatherTypes) || c.weatherTypes.some(x => typeof x !== 'string'))) throw new Error('天气条件格式无效');
+  for(const types of [c.weatherTypes,c.excludedWeatherTypes]) {
+    if(types && (!Array.isArray(types) || types.some(x=>typeof x!=='string'))) throw new Error('天气条件格式无效');
+  }
   if (c.daylightProfile!==undefined && c.daylightProfile!=='' &&
       (typeof c.daylightProfile!=='string' || !Object.hasOwn(materialDaylightLabels,c.daylightProfile))) throw Error('适用日照无效');
 }
@@ -170,13 +175,6 @@ export function shiftedCalendarDates({year,month,day,monthPart}, storyState, off
     }
   }
   return days;
-}
-
-export function matchesWeatherType(types, weather, spec) {
-  const canonical = token => spec?.customWeathers?.find(w=>w.id===token || w.name===token || w.aliases?.includes(token))?.id || token;
-  if (!spec?.customWeathers?.length) return types.includes(weather) || (weather==='rainstorm' && types.includes('heavy_rain'));
-  const current = canonical(weather);
-  return types.some(t=>canonical(t)===current || (current==='rainstorm' && t==='heavy_rain'));
 }
 
 function overlapMinutes(start,end,clock) {
@@ -308,9 +306,16 @@ export function evaluateConditionWindow(c = {}, storyState = {}, { allowPartialD
   if (sMin !== null && eMin !== null) {
     if (!exact) return { matched: false, reason: 'time_window_mismatch' };
   }
-  if (Array.isArray(c.weatherTypes) && c.weatherTypes.length) {
-    const curW = String(storyState?.weather?.type ?? storyState?.weather?.id ?? storyState?.weatherType ?? storyState?.weather ?? '').trim();
-    if (curW ? !matchesWeatherType(c.weatherTypes, curW, calendarSpec) : !allowUnknownWeather) return { matched: false, reason: 'weather_mismatch' };
+  if (c.weatherTypes?.length || c.excludedWeatherTypes?.length) {
+    const weather = storyState?.weather;
+    const current = weather?.type || weather?.id ? weather : String(storyState?.weatherType ?? weather ?? '').trim();
+    const sky=weatherCalendar(storyState,calendarSpec);
+    const known=weatherTypeIds(current,sky).length;
+    if(known && c.excludedWeatherTypes?.length && matchesWeatherType(c.excludedWeatherTypes,current,sky))
+      return {matched:false,reason:'weather_excluded',excludedWeatherTypes:c.excludedWeatherTypes};
+    if(c.weatherTypes?.length && (known ? !matchesWeatherType(c.weatherTypes,current,sky) :
+      !allowUnknownWeather || !c.weatherTypes.some(id=>weatherId(id,sky))))
+      return {matched:false,reason:'weather_mismatch'};
   }
   let baseWeekday = storyState?.effectiveWeekday ?? storyState?.weekday?.exact ?? (Number.isInteger(storyState?.weekday) ? storyState.weekday : storyState?.date?.weekday);
   const computedWeekday = calendarWeekday(currentDate,calendarSpec);

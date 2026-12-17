@@ -1,7 +1,9 @@
 import {isManualSlice, materialCalendarFor, materialHasDateTrigger, materialPromptHeading, materialRegionPath, MATERIAL_ANY_REGION_ID} from '../src/material-library.js';
+import {parseMaterialNumberQuery} from '../src/material-numbers.js';
 import {calendarWeekChoices, formatWeekdaysLabel} from '../src/material-conditions.js';
 import {tnWakeMode} from '../src/tn-auto-regional.js';
 import {canonicalPlaceTypeNode} from '../src/place-taxonomy-v3.js';
+import {spatialMaterialCategory} from '../src/spatial-place-types.js';
 import {badgeLetters} from '../src/spatial-category-badge.js';
 import {describeDate, fragmentConditionText} from './environment-condition-editor.js';
 import {emissionOptions} from './material-editor-data.js';
@@ -13,13 +15,23 @@ import {isEventAreaRule} from '../src/event-venues.js';
 const unique=values=>[...new Set(values.map(value=>value?.trim()).filter(Boolean))];
 const hasVenue=f=>Boolean(f.venueTypeIds?.length || f.eventPreview?.placeNames?.length || f.eventPreview?.venueScopes?.length);
 const range=(first,last)=>last && first!==last ? first+' 至 '+last : first;
-const headingLabels={none:'隐藏标题',formal:'展示全名',category:'按分类名合并'};
+const headingLabels={none:'隐藏标题',formal:'展示全名',category:'按分类名显示'};
 
 export const materialBodyName=(layer,folder=false)=>layer==='TN'?'环境正文':layer==='EV'?'活动正文':folder?'泛类正文':'通用正文';
 
 // LJ-R62-BROWSE2-EVENT · 公布的场馆名并不等于实际用于判断地点的分组。
 export function eventAreaNames(area,anchors,areaNames) {
   return areaNames ?? anchors.filter(n=>area.some(a=>a===n || a.replace(/[市区县都道府町村県]$/u,'')===n));
+}
+
+// LJ-PILOT-EV-REFERENCE · 参考和限制分开保存。只合并显示完全相同的时段或整组天气。
+export function eventReferenceMatches(preview,conditions) {
+  const weather=new Set(preview?.weatherTypes);
+  const allowed=new Set(conditions?.weatherTypes);
+  return {
+    time:Boolean(preview?.startTime && preview.endTime && preview.startTime===conditions?.startTime && preview.endTime===conditions.endTime),
+    weather:weather.size>0 && weather.size===allowed.size && [...weather].every(id=>allowed.has(id)),
+  };
 }
 
 export function eventVenueGroups(fragments) {
@@ -64,10 +76,10 @@ export function eventLeadSummary(parts) {
 }
 
 export function materialWakeText(mode) {
-  return ({'提词／关联':'独立激活词或手动挂接','按日期':'范围内按日期自动','不限地域 · 自动':'全局自动'})[mode] || mode;
+  return ({'条件内提词':'满足条件并提到激活词','提词／关联':'独立激活词或手动挂接','按日期':'范围内按日期自动','不限地域 · 自动':'全局自动'})[mode] || mode;
 }
 
-export function eventWakeText(s,{modes,words}) {
+export function eventWakeText(s,{modes,words,keywordGate}) {
   const parts=[s.base,...s.slices].filter(p=>p?.hasText);
   const direct=words.length>0;
   const text=modes.map(mode=>{
@@ -81,6 +93,7 @@ export function eventWakeText(s,{modes,words}) {
       case '地区关联': return '身处指定地区';
       case '提词／关联':
         if(!direct)return '关联时激活';
+        if(keywordGate)return '在适用范围内按条件提词';
         if(parts.length===1 && parts[0].fragment.environmentRole!=='slice' && !parts[0].fragment.eventPreview?.leadOnly)return '直接提及可随时激活';
         return s.base?.hasText?'直接提及可带出活动正文':'直接提及仍需符合切片条件';
       default:return mode;
@@ -171,8 +184,12 @@ export function overviewFor(node,s,lib,data) {
     if (area) result.modes.push('整区生效');
     if (site) result.modes.push('指定地点');
     if (type) result.modes.push('指定类别');
-    if (!automatic || result.words.length) result.modes.push('提词／关联');
+    result.keywordGate=fragments[0]?.keywordGate ?? cat.keywordGate;
+    result.requiresKeyword=!!result.keywordGate && !automatic;
+    if (result.requiresKeyword) result.modes.push('条件内提词');
+    else if (!result.keywordGate && (!automatic || result.words.length)) result.modes.push('提词／关联');
   } else if (layer==='EV') {
+    result.keywordGate=fragments[0]?.keywordGate ?? cat.keywordGate;
     result.eventRules=[];
     const area=f=>f.eventPreview?.venueScopes?.some(isEventAreaRule);
     const site=f=>f.eventPreview?.placeNames?.length || f.eventPreview?.venueScopes?.some(row=>!isEventAreaRule(row));
@@ -192,17 +209,21 @@ export function overviewFor(node,s,lib,data) {
   }
   result.headings=unique(parts.map(part=>{
     const heading=part.entry?.package?.promptHeading || materialPromptHeading(part.fragment,cat,lib.categories);
-    return [headingLabels[heading.mode],heading.mode!=='none' && heading.title].filter(Boolean).join(' · ');
+    let label=headingLabels[heading.mode];
+    if (spatial && heading.mode==='category') {
+      label=cat.displayTitle?.trim() ? '按指定标题合并'
+        : spatialMaterialCategory(lib.categories,cat.id)?.expansionTagSourceId ? '按归纳签合并' : '按分类名合并';
+    }
+    return [label,heading.mode!=='none' && heading.title].filter(Boolean).join(' · ');
   }));
   return result;
 }
 
 // Only the two slice lists use positional search. A search for 1月 must not match 11月.
 export function sliceMatcher(query) {
-  const terms=normalizeSearchText(query).trim().split(/\s+/u).filter(Boolean);
+  const terms=normalizeSearchText(parseMaterialNumberQuery(query) || query).trim().split(/\s+/u).filter(Boolean);
   if (!terms.length) return null;
-  return (label,number,oldTitle='')=>{
-    if (oldTitle && normalizeSearchText(oldTitle).trim()===normalizeSearchText(query).trim()) return true;
+  return (label,number)=>{
     const text=normalizeSearchText(label);
     return terms.every(word=>{
       if (/^#\d+$/u.test(word)) return Number(word.slice(1))===number;
@@ -218,4 +239,12 @@ export function sliceMatcher(query) {
 
 export function cardConditions(lib,f,data) {
   return fragmentConditionText(lib,f,{data,asParts:true});
+}
+
+// LJ-PILOT-TN-LIMITS · 环境条件按真实归属显示，其他通道的相同时刻只作切片列表摘要。
+export function sliceClockSummary(layer,pieces) {
+  if(layer==='TN' || pieces.length<2)return '';
+  const {startTime,endTime}=pieces[0].conditions || {};
+  return startTime && endTime && pieces.every(f=>f.conditions?.startTime===startTime && f.conditions.endTime===endTime)
+    ? startTime+' 至 '+endTime : '';
 }

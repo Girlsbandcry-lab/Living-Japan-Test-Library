@@ -1,4 +1,4 @@
-import {linkPreview,linkedVenueId,lookupVenue,venueKey,venueLine} from './venue-links.js';
+import {linkPreview,linkedVenueId,localVenueAnchors,lookupVenue,venueKey,venueLine} from './venue-links.js';
 import {surfaceNameOf,registeredActivationNames} from './place-surface-names.js';
 import {venueReferenceIds} from './personal-place-aliases.js';
 
@@ -66,7 +66,8 @@ export function createVenueStorage(){
     }
     let changed=false;
     for(const row of records){
-      const owner=row.regionId || data.materialLibrary?.fragments?.[row.id]?.regionId;
+      // LJ-PILOT-VENUE-OWNER · 继承时存的占位值并非活动范围。
+      const owner=data.materialLibrary?.fragments?.[row.id]?.regionId || row.regionId;
       const next=linkPreview(row.eventPreview,data,owner);
       if(next===row.eventPreview)continue;
       row.eventPreview=next;
@@ -107,7 +108,12 @@ export async function rememberPublishedVenues(model,patch,data,prepare,personal)
       !(data.sharedMaterials?.fragments?.[f.id] || data.boardMaterials?.fragments?.[f.id]))continue;
     for(const term of unlinkedTerms(f)){
       if(term.name ? !lost.has(venueKey(term.name)) : !term.rule.area.some(part=>lost.has(venueKey(part))))continue;
-      if(term.name)wanted.add(term.name);
+      if(term.name){
+        wanted.add(term.name);
+        // LJ-VENUE-RENAME · 同查主场馆，仍只给实际被改的词留引用。
+        for(const anchor of localVenueAnchors(term.rule,term.name))
+          if(linkedVenueId(term.rule,anchor)===undefined)wanted.add(anchor);
+      }
       terms.push({...term,f});
     }
   }

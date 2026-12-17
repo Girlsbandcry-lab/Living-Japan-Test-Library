@@ -132,6 +132,9 @@ export function applyAuthorPlaces(source, { places = [], defaultSettings, withdr
     }
     const bodyId = bodyIds.get(row.id);
     const { body, authorBodyRef, proseSources, bodyId: articleId, bodySha256, defaultEnabled, exclusiveEntries, exclusiveEntryOrder, ...entity } = row;
+    if (contexts.adminNodes[row.id] && Array.isArray(row.searchAliases)) {
+      contexts.adminNodes[row.id]={...contexts.adminNodes[row.id],searchAliases:row.searchAliases,aliases:row.searchAliases};
+    }
     const base = contexts.rows[row.id];
     contexts.rows[row.id] = mergePlaceTopology(base && {...base,packageIds:(base.packageIds || []).filter(id=>!removed.has(id))}, {
       ...entity,

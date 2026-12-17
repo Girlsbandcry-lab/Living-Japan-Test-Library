@@ -1,7 +1,11 @@
-import { flattenPromptProse } from './prompt-prose.js';
+import {tnDirectoryCompare,tnWakeModes} from './material-catalog.js';
+import {flattenPromptProse,promptItemLine} from './prompt-prose.js';
+import {materialPromptHeading} from './material-library.js';
+import {environmentSubjectKey} from './material-subject-targets.js';
+import {isEnvironmentBase} from './environment-material-subjects.js';
+import { METRO_TN_SUBJECTS } from './builtin-metro-tn-rules.js';
 // LJ-QUEUE-3.2-WAKE: a regional subject shares its wake mode across all of its condition slices.
-export const tnWakeModes = ['auto_regional','keyword_or_bound'];
-const cityNature = new Set(['tn.plants.street-trees','tn.plants.ginkgo','tn.plants.maple','tn.plants.sakura','tn.plants.grass','tn.wildlife.birds']);
+export {tnWakeModes};
 
 export function tnWakeMode(category,sourceRegionId,focusRegionPath) {
   const overrides = category?.regionWakeModes;
@@ -9,8 +13,23 @@ export function tnWakeMode(category,sourceRegionId,focusRegionPath) {
   const override = overrides?.[closest ?? sourceRegionId] ?? category?.wakeMode;
   if (tnWakeModes.includes(override)) return override;
   const id = category?.canonicalId || category?.id;
-  const urban = rank.has(id) && id !== 'tn.surface.mud' && !id.startsWith('tn.plants.') && !id.startsWith('tn.wildlife.');
-  return urban || cityNature.has(id) ? 'auto_regional' : 'keyword_or_bound';
+  return METRO_TN_SUBJECTS[id]?.wakeMode || 'keyword_or_bound';
+}
+
+export function tnNeedsKeyword(category,fragment,focusRegionPath) {
+  return !!(fragment.keywordGate ?? category?.keywordGate) &&
+    tnWakeMode(category,fragment.regionId,focusRegionPath)!=='auto_regional';
+}
+
+export function tnWordTargetsSlice(category,fragment,word) {
+  const assignments=fragment.keywordSliceIds ?? category?.keywordSliceIds;
+  return !assignments || !Object.hasOwn(assignments,word) || assignments[word].includes(fragment.id);
+}
+
+export function tnActivationWords(category,fragment) {
+  const words=fragment.activationKeywords ?? category?.activationKeywords ?? [];
+  if (!(fragment.keywordGate ?? category?.keywordGate)) return words;
+  return words.filter(word=>tnWordTargetsSlice(category,fragment,word));
 }
 
 export function tnLeafChoices(library) {
@@ -19,27 +38,106 @@ export function tnLeafChoices(library) {
   return rows.filter(row=>row.environmentKind!=='folder' && !parents.has(row.id));
 }
 
-// LJ-R23-P2: each built-in TN leaf has one position; personal leaves follow the built-in sequence.
-const tier = (prefix, names) => names.split(' ').map(name => 'tn.' + prefix + '.' + name);
-export const TN_NINE_TIER_ORDER = [
-  tier('weather', 'climate-baseline'),
-  [...tier('weather', 'clear cloudy overcast rain showers heavy-rain snow blizzard wind strong-wind typhoon thunder fog humidity dry-air'),
-    ...tier('surface', 'dry wet puddles mud fresh-snow packed-snow ice snowmelt frost fallen-leaves heat sand-dust')],
-  tier('light', 'daylength'),
-  tier('light', 'slot-00-03 slot-03-06 slot-06-09 slot-09-12 slot-12-15 slot-15-18 slot-18-21 slot-21-24 moonlight'),
-  tier('temperature', 'day-night-difference indoor-outdoor-difference severe-cold cold cool mild warm hot extreme-heat humid-heat wind-chill'),
-  tier('clothing', 'light layers coat heavy-winter summer-fabrics winter-accessories sun-protection rainwear snowwear indoor-adjustment'),
-  tier('seasonal', 'spring-transition rainy-season summer-cooling summer-evening typhoon-season autumn-transition winter-heating snow-season snow-removal seasonal-household seasonal-street-use'),
-  tier('wildlife', 'birds insects mammals amphibians-reptiles freshwater marine'),
-  tier('plants', 'street-trees garden-flowers grass sakura ume peach magnolia camellia azalea wisteria hydrangea iris lotus sunflower cosmos red-spider-lily osmanthus ginkgo maple pine cedar-cypress bamboo evergreen-broadleaf subtropical reeds moss-ferns'),
-];
-const rank = new Map(TN_NINE_TIER_ORDER.flat().map((id, index) => [id, index]));
+// LJ-PILOT-TYPE-REFERENCE · 供稿分类决定标题，归纳签只供名单使用。
+export function addPlaceMaterial(target,item,referenceCategoryId) {
+  if (referenceCategoryId==null) target.attachments.push(item);
+  else {
+    if (!target.types.has(referenceCategoryId)) target.types.set(referenceCategoryId,[]);
+    target.types.get(referenceCategoryId).push(item);
+  }
+}
 
-export function renderRegionalTn(items, library) {
-  const personalTitle = item => library?.categories?.[item.categoryId]?.name || item.displayName || '';
-  return [...items].sort((a,b) => {
-    const first = rank.get(a.categoryId) ?? Infinity, second = rank.get(b.categoryId) ?? Infinity;
-    if (first !== second) return first - second;
-    return Number.isFinite(first) ? 0 : personalTitle(a).localeCompare(personalTitle(b), 'zh');
-  }).map(item => '- ' + flattenPromptProse(item.body).replace(/\n/g, ' ')).join('\n');
+export function renderPlaceMaterials(target,library) {
+  const lines=renderMaterialLines(target.attachments,library,{attached:true});
+  if (!target.own?.length) for (const [id,items] of target.types) lines.push(renderTypeReference(id,items,library));
+  return lines;
+}
+
+function renderTypeReference(id, items, library) {
+  const name = library?.categories?.[id]?.name;
+  if (!name) return items.map(item => flattenPromptProse(item.body)).join('\n');
+  const base = [], slices = [];
+  for (const item of items) {
+    const fragment = library.fragments[item.materialFragmentId];
+    const body = flattenPromptProse(item.body);
+    if (fragment.ownBody) {
+      base.push(body);
+      continue;
+    }
+    const label = (fragment.sliceLabel ?? '').trim();
+    slices.push('  - ' + (label ? '[' + label + ']：' : '') + body.replace(/\n/g, '\n    '));
+  }
+  return ['- [同类参考·' + name + ']：' + base.join('\n'), ...slices].join('\n');
+}
+
+// LJ-PILOT-TN-HEADING · 同一出处内，按独立词条编号归拢，短名不借用标题或条件。
+export function renderMaterialLines(items,library,{regional=false,attached=false,placements}={}) {
+  const blocks=[],subjects=new Map();
+  for (const item of items) {
+    const fragment=library?.fragments?.[item.materialFragmentId];
+    const category=library?.categories?.[fragment?.categoryId || item.categoryId];
+    const placement=placements?.get(item.id);
+    if (placement && (category?.layer==='IN'||category?.layer==='EX')) {
+      const key=JSON.stringify(['place',placement.entityId]);
+      if (!subjects.has(key)) {
+        const group={attachments:[],types:new Map()};
+        subjects.set(key,group);
+        blocks.push(group);
+      }
+      addPlaceMaterial(subjects.get(key),item,placement.referenceCategoryId);
+      continue;
+    }
+    const spatial=attached && (category?.layer==='IN'||category?.layer==='EX') &&
+      (category.headingMode || (item.promptHeading?.mode || fragment?.headingMode || 'category')==='category');
+    if (!fragment || (category?.layer!=='TN' && !spatial) || item.placeExclusive) {
+      blocks.push(regional ? '- '+flattenPromptProse(item.body).replace(/\n/g,' ') : promptItemLine(item,library));
+      continue;
+    }
+    const body=flattenPromptProse(item.body);
+    if (!body) continue;
+    const heading=item.promptHeading || materialPromptHeading(fragment,category,library.categories);
+    if (heading.mode==='none' || !heading.title) {
+      blocks.push('- '+(regional ? body.replace(/\n/g,' ') : body));
+      continue;
+    }
+    // LJ-BOUND-HEADING · 手挂只在同一地点、同一层内按所选标题归拢，展示全名时各条仍独立。
+    const key=spatial ? JSON.stringify([category.layer,heading.mode,heading.mode==='category'?heading.title:category.id])
+      : environmentSubjectKey(category,fragment);
+    if (!subjects.has(key)) {
+      const group={title:heading.title,base:[],slices:[]};
+      subjects.set(key,group);
+      blocks.push(group);
+    }
+    const group=subjects.get(key);
+    if (spatial ? fragment.ownBody : isEnvironmentBase(fragment)) group.base.push(body.replace(/\n/g,'\n  '));
+    else {
+      const label=fragment.sliceLabel?.trim();
+      group.slices.push('  - '+(label?'['+label+']：':'')+body.replace(/\n/g,'\n    '));
+    }
+  }
+  return blocks.map(block=>{
+    if (typeof block==='string') return block;
+    if (block.types) return renderPlaceMaterials(block,library).join('\n');
+    return ['- ['+block.title+']'+(block.base.length?'：'+block.base.join('\n  '):''),...block.slices].join('\n');
+  });
+}
+
+function orderedTn(items,library) {
+  const order=tnDirectoryCompare(library,item=>({categoryId:item.categoryId,fragment:library?.fragments?.[item.materialFragmentId]}));
+  return items.sort(order);
+}
+
+export function renderRegionalTn(items,library) {
+  return renderMaterialLines(orderedTn([...items],library),library,{regional:true}).join('\n');
+}
+
+export function renderDateReferenceLines(items,library,placedMaterials=[]) {
+  const weather=items.filter(item=>item.layer==='TN');
+  if (weather.length>1) {
+    orderedTn(weather,library);
+    let i=0;
+    items=items.map(item=>item.layer==='TN' ? weather[i++] : item);
+  }
+  const placements=new Map(placedMaterials.map(row=>[row.packageId,row]));
+  return renderMaterialLines(items,library,{placements});
 }

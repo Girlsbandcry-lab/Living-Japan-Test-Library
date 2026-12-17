@@ -3,7 +3,7 @@ import {createPlaceTypeIcon,bindSpatialBadgeField} from './place-type-icon.js';
 import {searchPlaceTypes, typeSections} from '../src/place-type-choices.js';
 import {boardContainerChoices, createContainerPicker} from './board-container-picker.js';
 
-export function openPlaceTypePicker({host, trigger, choices, currentId, currentLabel, onPick, onCreate, editExpansionTag=false}) {
+export function openPlaceTypePicker({host, trigger, choices, currentId, currentLabel, onPick, onCreate, contentFor, editExpansionTag=false}) {
   if (!host?.isConnected || !trigger || trigger.disabled || host.querySelector('.lj-type-sheet-backdrop')) return;
   const doc = host.ownerDocument;
   if (!doc.getElementById('lj-place-type-picker-style')) {
@@ -48,7 +48,9 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
   }
   const option = (row, path='') => {
     const tier = row.level === 1 ? '大类' : row.level === 2 ? '中类' : '';
-    return `<button type="button" data-type-option="${esc(row.id)}" aria-pressed="${row.id===currentId}">${icon(row.id)}<span class="lj-type-option-label">${esc(row.name)}${path ? `<small>${esc(path)}</small>` : ''}</span>${tier ? `<small class="lj-type-tier">${tier}</small>` : ''}${row.id===currentId?'✓':''}</button>`;
+    const note=contentFor?.(row);
+    const level=local && !path?' style="--level:'+Math.min(4,Math.max(0,(row.level || 1)-1))+'"':'';
+    return `<button type="button" data-type-option="${esc(row.id)}" aria-pressed="${row.id===currentId}"${level}>${icon(row.id)}<span class="lj-type-option-label">${esc(row.name)}${path ? `<small>${esc(path)}</small>` : ''}${note?`<small class="lj-type-source">${esc(note)}</small>`:''}</span>${tier ? `<small class="lj-type-tier">${tier}</small>` : ''}${row.id===currentId?'✓':''}</button>`;
   };
   function browse() {
     nav.innerHTML = sections.map(key=>{
@@ -61,6 +63,7 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
     const root = byId.get(rootId);
     const branch = node => option(node) + (children.get(node.id) || []).map(branch).join('');
     leaves.innerHTML = root ? branch(root) : '<p>此通道暂无地点分类。</p>';
+    if(local)leaves.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
   }
   function refresh() {
     const term=query.value.trim();

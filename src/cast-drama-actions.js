@@ -1,6 +1,6 @@
 // Phase 2 Step 1B: V3.1 all 46 single-Kanji prefixes -> 39 scene drama action groups,
 // dynamic distance travel mode filtering, physical comment/prose isolation & pure #send_textarea append.
-import { MAP_POINT_CATEGORIES_V3, resolvePlaceTaxonomyNode } from './place-taxonomy-v3.js';
+import { MAP_POINT_CATEGORIES_V3, resolvePlaceTaxonomyNode, canonicalPlaceTypePath, resolveCanonicalTypeId } from './place-taxonomy-v3.js';
 import { buildLocationComment, buildTrafficComment, isSameStationWalk } from './traffic-comment.js';
 import { qualifiedInjectionName } from './injection-names.js';
 
@@ -381,18 +381,20 @@ const PREFIX_PRIMARY_SCENE = Object.freeze({
 });
 
 export function mapTaxonomyToDramaSceneId(prefix, nodeId = '', typesText = '') {
-  const id = String(nodeId || '').toLowerCase();
+  const id = resolveCanonicalTypeId(nodeId) || nodeId;
+  const path = canonicalPlaceTypePath(id);
+  const beneath = parent => parent !== id && path.includes(parent);
   // The sign on a backstage room is often the sign of the public venue upstairs.
-  if (id.startsWith('in.private-home.')) return 's20';
-  if (id.startsWith('in.storage-hideout.')) return prefix === '住' ? 's20' : 's22a';
-  if (id.startsWith('in.workplace-backstage.')) {
-    if (/\.(idol-troupe-dance-lesson-room|pro-recording-control-booth|composer-dtm-radio-booth|orchestra-hall-luthier-shop)$/.test(id)) return 's09b';
+  if (beneath('IN_C000704')) return 's20';
+  if (beneath('IN_C000736')) return prefix === '住' ? 's20' : 's22a';
+  if (beneath('IN_C000755')) {
+    if (['IN_C000776', 'IN_C000780', 'IN_C000781', 'IN_C000782'].some(key => path.includes(key))) return 's09b';
     return 's22a';
   }
-  if (id.startsWith('in.restricted-underground.jsdf-usfj-base.') ||
-      id.startsWith('in.restricted-underground.security-forensic-royal.') ||
-      id.endsWith('.police-taped-crime-scene-kanshiki')) return 's17b';
-  if (id.startsWith('in.restricted-underground.')) {
+  if (beneath('IN_C000835') ||
+      beneath('IN_C000844') ||
+      id === 'IN_C000883') return 's17b';
+  if (beneath('IN_C000834')) {
     if (prefix === '宗') return 's15a';
     if (prefix === '医') return 's16';
     if (prefix === '旧' || prefix === '趣') return 's06d';
@@ -401,35 +403,35 @@ export function mapTaxonomyToDramaSceneId(prefix, nodeId = '', typesText = '') {
   const txt = String(typesText || '');
   switch (prefix) {
     case '甜':
-      if (id.includes('.parfait') || id.includes('.taiwan-korea-sweets') || /芭菲|豆花/u.test(txt)) return 's02a';
+      if (['IN_C000067', 'IN_C000070'].some(key => path.includes(key)) || /芭菲|豆花/u.test(txt)) return 's02a';
       return 's02b';
     case '酒':
-      if (id.includes('.nightclub') || id.includes('.drag-cabaret') || /夜店|舞池|DJ俱乐部/iu.test(txt)) return 's04b';
+      if (['IN_C000103', 'IN_C000118'].some(key => path.includes(key)) || /夜店|舞池|DJ俱乐部/iu.test(txt)) return 's04b';
       return 's04a';
     case '药':
-      if (id.startsWith('in.medical-life.') || /调剂药局|处方药局/u.test(txt)) return 's16';
+      if (beneath('IN_C000396') || /调剂药局|处方药局/u.test(txt)) return 's16';
       return 's05';
     case '书':
-      if (id.includes('musical-instruments') || id.includes('records-vinyl') || /乐器|唱片|黑胶|音像/u.test(txt)) return 's06b';
+      if (['IN_C000186', 'IN_C000187'].some(key => path.includes(key)) || /乐器|唱片|黑胶|音像/u.test(txt)) return 's06b';
       return 's06a';
     case '剧':
-      if (id.includes('cinema') || id.includes('mini-theater') || /电影|影院|影城|シネマ/iu.test(txt)) return 's08a';
+      if (path.includes('IN_C000244') || /电影|影院|影城|シネマ/iu.test(txt)) return 's08a';
       return 's08b';
     case '歌':
-      if (id.includes('studio') || id.includes('rehearsal') || id.includes('recording') || /排练|录音|スタジオ/iu.test(txt)) return 's09b';
+      if (['IN_C000231', 'IN_C000263', 'IN_C000431', 'IN_C000442', 'IN_C000532', 'IN_C000561', 'IN_C000562', 'IN_C000650', 'IN_C000769', 'IN_C000771', 'IN_C000781', 'IN_C000789', 'IN_C000791', 'IN_C000797'].some(key => path.includes(key)) || /排练|录音|スタジオ/iu.test(txt)) return 's09b';
       return 's09a';
     case '游':
-      if (id.includes('manga') || id.includes('netcafe') || /漫咖|漫画吃茶|网吧/u.test(txt)) return 's10b';
-      if (id.includes('pachinko') || id.includes('mahjong') || id.includes('shogi') || id.includes('igo') || id.includes('race') || id.includes('velodrome') || id.includes('otb') || /柏青哥|麻将|将棋|围棋|赛马|竞轮|竞艇/u.test(txt)) return 's10c';
+      if (['IN_C000212', 'IN_C000220', 'IN_C000256', 'IN_C000771'].some(key => path.includes(key)) || /漫咖|漫画吃茶|网吧/u.test(txt)) return 's10b';
+      if (['IN_C000075', 'IN_C000266', 'IN_C000564', 'IN_C000734', 'IN_C000807', 'IN_C000808', 'IN_C000809', 'IN_C000810', 'IN_C000852', 'EX_C000074', 'EX_C000144', 'EX_C000151'].some(key => path.includes(key)) || /柏青哥|麻将|将棋|围棋|赛马|竞轮|竞艇/u.test(txt)) return 's10c';
       return 's10a';
     case '宗':
-      if (id.includes('christian-church') || id.includes('mosque') || id.includes('chinese-temple') || /教堂|教会|清真寺|关帝庙|妈祖庙/u.test(txt)) return 's15a';
+      if (['IN_C000334', 'IN_C000336', 'IN_C000337'].some(key => path.includes(key)) || /教堂|教会|清真寺|关帝庙|妈祖庙/u.test(txt)) return 's15a';
       return 's15b';
     case '校':
-      if (id.includes('nursery-elementary') || id.includes('cram') || id.includes('juku') || id.includes('driving') || id.includes('language') || /小学|幼稚园|保育|私塾|补习|驾校|语言学校/u.test(txt)) return 's18b';
+      if (['IN_C000506', 'IN_C000552'].some(key => path.includes(key)) || /小学|幼稚园|保育|私塾|补习|驾校|语言学校/u.test(txt)) return 's18b';
       return 's18a';
     case '街':
-      if (id.includes('nightlife-alley') || id.includes('yokocho') || id.includes('hanamachi') || /横丁|高架下|饮屋街|欢场/u.test(txt)) return 's23b';
+      if (['IN_C000670', 'EX_C000024', 'EX_C000072'].some(key => path.includes(key)) || /横丁|高架下|饮屋街|欢场/u.test(txt)) return 's23b';
       return 's23a';
     default:
       return PREFIX_PRIMARY_SCENE[prefix] || 's22a';

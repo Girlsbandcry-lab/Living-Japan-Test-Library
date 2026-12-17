@@ -3,6 +3,7 @@ import { BOARD_ADMIN_LEVELS, allowsBoardRegionContainers } from './board-region-
 import { placeTypeChoices } from './place-type-choices.js';
 import { foldSemanticTree } from './semantic-place-tree.js';
 import { checkedBadgeText } from './spatial-category-badge.js';
+import { withBuiltinPriorityKeywords } from './generic-venue-intents.js';
 
 export const spatialLayer = layer => layer === 'IN' || layer === 'EX';
 export function workbenchMapId(draft) {
@@ -18,8 +19,10 @@ export function workbenchSpatialDescriptor(row) {
   for (const key of ['spatialKind','badgeText','expansionTag','defaultExpansionTag','headingMode','displayTitle','realmId']) {
     if (row[key] !== undefined) category[key] = row[key];
   }
-  if (row.activationKeywords) category.activationKeywords = [...row.activationKeywords];
-  for (const key of ['subjectConditions','subjectCalendar','transitionMinutes']) {
+  for (const key of ['activationKeywords','priorityKeywords','defaultPriorityKeywords']) {
+    if (Array.isArray(row[key])) category[key] = [...row[key]];
+  }
+  for (const key of ['subjectConditions','subjectCalendar','transitionMinutes','timeWeights']) {
     if (row[key] !== undefined) category[key]=structuredClone(row[key]);
   }
   return category;
@@ -28,7 +31,7 @@ export function workbenchSpatialTree(draft = {}, bridge) {
   const mapId = workbenchMapId(draft);
   const hostId = bridge?.board?.id || bridge?.board?.mapId || 'japan';
   const live = hostId === mapId && (bridge?.session?.engine || bridge?.engine)?.data.materialLibrary?.categories;
-  const board = live ? Object.values(live) : mapId === 'japan' ? JAPAN_SPATIAL_DIRECTORY : [];
+  const board = live ? Object.values(live) : mapId === 'japan' ? JAPAN_SPATIAL_DIRECTORY.map(withBuiltinPriorityKeywords) : [];
   const categories = new Map();
   for (const row of board) if (spatialLayer(row.layer)) categories.set(row.id,row);
   for (const row of draft.workbenchCategories || []) if (spatialLayer(row.layer)) {

@@ -1,4 +1,16 @@
 import {esc} from './dom.js';
+import {isPlaceEntityId} from '../src/place-numbers.js';
+
+// LJ-PILOT-FAVORITE-ID · 槽只按已绑定的地点号读取，作者自取的简称单独保留。
+export function currentFavoriteSlot(catalog,item,index) {
+  const ref=item.entityId || (isPlaceEntityId(item.endpoint?.id) ? item.endpoint.id : '');
+  const target=ref && catalog.get(ref);
+  return {
+    slotId:item.slotId || 'favorite_'+(index+1),displayName:item.displayName || '',
+    entityId:target?.id || ref,regionCode:target?.regionCode || item.regionCode || '',
+    name:target?.name || item.name || item.endpoint?.name || item.endpoint?.displayName || ''
+  };
+}
 
 export function favoriteCandidateLabel(entity,regions=[]){
   const path=(entity.adminNodes || []).filter(n=>n.kind!=='country').map(n=>n.label || n.name).filter(Boolean);
@@ -6,7 +18,7 @@ export function favoriteCandidateLabel(entity,regions=[]){
 }
 
 // LJ-R13-FAVORITE-PICKER: a slot takes a live entity ID only after a user chooses its row.
-export function createFavoritePlacePicker(doc,catalog,scope,onChoose){
+export function createFavoritePlacePicker(doc,catalog,scope,onChoose,boundSlots){
   let current,sequence=0,timer;
   const win=doc.defaultView;
   function close(){
@@ -31,7 +43,7 @@ export function createFavoritePlacePicker(doc,catalog,scope,onChoose){
     const {input,popup}=current, rect=input.getBoundingClientRect();
     if(rect.bottom<=0 || rect.top>=win.innerHeight){close();return;}
     const gap=4,margin=8, width=Math.min(win.innerWidth-2*margin,Math.max(300,rect.width));
-    const rowBottom=input.closest('.lj-narrow-fav-row')?.getBoundingClientRect().bottom ?? rect.bottom;
+    const rowBottom=rect.bottom;
     const below=win.innerHeight-rowBottom-margin-gap,above=rect.top-margin-gap,up=below<160 && above>below;
     popup.style.width=width+'px';
     popup.style.maxHeight=Math.max(64,Math.min(275,up?above:below))+'px';
@@ -88,7 +100,7 @@ export function createFavoritePlacePicker(doc,catalog,scope,onChoose){
         current.items=event.result.items.map(row=>row.entity || row);
         popup.setAttribute('aria-busy','false');
         const regions=catalog.regions();
-        popup.innerHTML=current.items.map((e,i)=>'<button type="button" role="option" tabindex="-1" aria-selected="false" id="'+popup.id+'-'+i+'" data-favorite-choice="'+i+'" data-place-id="'+esc(e.id)+'"><strong>'+esc(e.name)+'</strong><span>'+esc(e.displayType || e.type || '地点')+'</span><small>'+esc(favoriteCandidateLabel(e,regions))+'</small></button>').join('') || '<div class="lj-favorite-message">没有匹配的地点</div>';
+        popup.innerHTML=current.items.map((e,i)=>'<button type="button" role="option" tabindex="-1" aria-selected="false" id="'+popup.id+'-'+i+'" data-favorite-choice="'+i+'" data-place-id="'+esc(e.id)+'"><strong>'+esc(e.name)+'</strong><span>'+esc(e.displayType || e.type || '地点')+boundSlots(e.id).map(slot=>' · 槽 '+slot).join('')+'</span><small>'+esc(favoriteCandidateLabel(e,regions))+'</small></button>').join('') || '<div class="lj-favorite-message">没有匹配的地点</div>';
         position();
       }}).catch(error);
     },160);

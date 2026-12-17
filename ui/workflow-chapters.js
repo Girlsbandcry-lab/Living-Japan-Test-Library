@@ -76,8 +76,11 @@ const editPlace='[data-action="browse-edit"]', savePlace='[data-place-edit="save
 const wood='[data-material-read="material::demo.wood"]', light='.lj-realm-light', calendarMode='[name="calendarMode"]';
 const layer=id=>'[data-material-enter="layer:'+id+'"]';
 const channel=(id,label,what)=>press('type','到「'+label+'」',what,layer(id),menu,{check:'layer'});
+// LJ-TOUR-CREATE · 位置和类型都由当前新建菜单选择。
+const chooseLeaf='[data-create-kind="leaf"]';
 const newTerm=(name,detail)=>[
-  press('new','在当前目录新增',detail,menu,form+'[name="name"]'),
+  press('new','在当前目录新建','点「＋新建」，先看新词条放在哪一层。',menu,chooseLeaf),
+  press('leaf','选「独立词条」',detail,chooseLeaf,form+'[name="name"]'),
   fill('name','取名「'+name+'」','填名字，保留当前位置。上级留空会建在这一类的顶层。',form+'[name="name"]',name),
 ];
 const writeBase=(name,example)=>[
@@ -88,18 +91,17 @@ const writeBase=(name,example)=>[
 const openWood=()=>press('wood','打开「木窗与长桌」','这条通用资料已手动挂在木窗咖啡店。',wood,edit);
 const openTrial=()=>press('try','拿这条资料试算','点「试算」。看日历采用的地点和日期，再看目标有没有带出。','[data-detail-action="try"]','.lj-cal-trial-info');
 const chooseArea=()=>[
-  press('direct','限定在示例市','点「指定地区」，只选这一次要用的范围。要给多条资料共用同一范围，可另建地区组合。','[data-region-mode="direct"]','[data-region-expand]'),
-  press('tree','打开地区树','点「选地区」。勾上级会包含它的下级，点箭头只展开。','[data-region-expand]','[data-region-choice="00012"]'),
+  press('direct','限定在示例市','点「指定地区」就能挑地区。要给多条资料共用同一范围，可改选地区组合。','[data-region-mode="direct"]','[data-region-choice="00012"]'),
   press('city','选「示例市」','选中示例市，下面的庭院、会馆和店铺都在范围内。','[data-region-choice="00012"]','[data-region-remove="00012"]'),
 ];
 const authorChapters=[
   author('place','新建一个地点',[
     section('定好上级',
-      press('new','在会馆里再开一家店','已选中木窗咖啡店。点地区栏的「新增」，先看新店会建在哪一层。','[data-action="browse-add"]','[data-choice="parent"]'),
-      press('parent','和咖啡店并排','选「建在庭院会馆」。如果是咖啡店内的包间，才选建在咖啡店下辖。','[data-choice="parent"]','#lj-place-name'),
+      press('new','在会馆里再开一家店','已选中木窗咖啡店。点地区栏的「新增」，先看新店会建在哪一层。','[data-action="browse-add"]','[data-create-at="0"]'),
+      press('parent','和咖啡店并排','选「同级」，直接上级是庭院会馆。要在木窗咖啡店里建包间，就选「下级」。','[data-create-at="0"]','#lj-place-name'),
       fill('name','店名填「雨声书屋」','只填表面名就可以保存。手头没有坐标时，先把归属放对。','#lj-place-name','雨声书屋')),
     section('写独立正文',
-      press('text','打开「正文与介绍」','列表里看一句话介绍。定位到本店后要用的独有细节，写进常驻正文。','[data-place-edit="tab"][data-tab="text"]','#lj-place-body'),
+      press('text','打开「正文与切片」','列表里看一句话介绍。定位到本店后要用的独有细节，写进常驻正文。','[data-place-edit="tab"][data-tab="text"]','#lj-place-body'),
       fill('write','给这家店留个记号','在常驻正文填「门口挂一枚铜铃。」。同类资料与独立正文分开管理。','#lj-place-body','门口挂一枚铜铃。'),
       press('save','保存后核对路径','点「保存并返回」。确认书屋的上级是庭院会馆，正文里能看到铜铃。',savePlace,'[data-browse-detail]',{contains:'门口挂一枚铜铃。'})),
   ],{begin:'cafe'}),
@@ -119,8 +121,9 @@ const authorChapters=[
     section('先看适用地点',
       channel('IN','场馆与店铺','本章给已经挂在咖啡店里的通用资料补一张切片。'),
       openWood(),
-      press('new','给这条资料加一段','点「新增条件切片」。先核对整条条件，整条不满足，本片也不会带出。','[data-detail-action="add-slice"]',form+'[name="sliceKeywords"]')),
+      press('new','给这条资料加一段','点「新增条件切片」。先核对整条条件，整条不满足，本片也不会带出。','[data-detail-action="add-slice"]',form+'[data-slice-row] [data-condition-add="sliceKeywords"]')),
     section('再看场内词',
+      press('scene','加一项「场内词」','点「＋场内词」。这次只在店里提到特定词时补充这段，其他限制先不加。',form+'[data-slice-row] [data-condition-add="sliceKeywords"]',form+'[name="sliceKeywords"]'),
       fill('word','场内触发词填「等雨」','保留「同类自动」。只有在适用的地点读到「等雨」，这段才会出现。若改成「仅手动挂接」，还要把本片挂到具体地点。',form+'[name="sliceKeywords"]','等雨'),
       fill('piece','切片正文填「伞架在门边。」','通用正文继续保留。这里只写满足场内词时多出的细节。',form+'[name="sliceBody"]','伞架在门边。'),
       press('save','保存后看场内词','「本片手挂 0 处」只数直接挂这张片的地点。按同类补充或手挂整条时，仍会判断普通切片。',save,detail,{contains:'等雨'}),
@@ -130,7 +133,7 @@ const authorChapters=[
   author('environment','按地区带出环境',[
     section('选范围',
       look('entry','先决定是写环境还是店内细节','天气和环境按当地条件判断。要写一类店的共性，去「场馆与店铺」。',layer('TN')),
-      ...newTerm('石阶回声','建一篇独立词条。目录夹用于管理一组资料，不能直接充当正文。'),
+      ...newTerm('石阶回声','这篇环境要写正文。目录夹只管这一组资料的范围和开关。'),
       ...chooseArea()),
     section('定带出方式',
       press('auto','让范围内的地点自动使用','选「按地区自动带出」。如果只想在点名或手动挂接时出现，才选另一项。','[data-wake-mode="auto_regional"]','[data-wake-mode="auto_regional"][aria-pressed="true"]'),
@@ -140,11 +143,13 @@ const authorChapters=[
   author('festival','节庆正日和预告',[
     section('选活动范围',
       channel('EV','节庆与活动','为示例市安排一场灯会。'),
-      ...newTerm('庭院灯会','选独立词条。整座城市都能收到预告时，可把范围定在市这一级。'),
+      ...newTerm('庭院灯会','这次要给一场活动填会期和预告。整座城市都能收到预告时，可把范围定在市这一级。'),
       ...chooseArea()),
     section('填会期和预热',
+      press('schedule','点「＋会期」','要让日历排出正日，先加会期。',form+'[data-condition-add="schedule"]',form+'[name="schedule"]'),
       fill('date','会期填「4月9日」','保留「适用范围内到期自动带出」。只在具体场馆提醒时，再补举办地点和到场要求。',form+'[name="schedule"]','4月9日'),
-      fill('lead','节前预热天数填 3','从 4 月 6 日开始给预告。举办时段与天气供参考，想限制整条资料要用额外生效限制。',form+'[name="leadDays"]','3'),
+      press('lead-time','展开「节前预热」','这次希望灯会开始前就能看到预告。只在正日提醒时选「不预热」。',form+'[data-lead-field="leadDays"] summary',form+'[data-lead-field="leadDays"][open] [data-lead-days="3"]'),
+      press('lead','选「3 天」','4 月 9 日举办，提前 3 天就从 4 月 6 日开始预告。',form+'[data-lead-field="leadDays"][open] [data-lead-days="3"]',form+'[data-lead-field="leadDays"][open] [data-lead-days="3"][aria-pressed="true"]'),
       ...writeBase('活动正文','入口挂纸灯。')),
     section('对照预告和正日',
       press('open','查看 4 月 7 日的预告','故事当天还没到会期，先在小日历找庭院灯会。',calendar,'[data-story-peek-popover] .lj-calendar',{contains:'庭院灯会'}),
@@ -162,11 +167,11 @@ const authorChapters=[
       fill('named','改选「只记季节，无年月日」','没有固定月表，就让故事自己说现在是什么季节。这里不按公历月份猜。',calendarMode,'seasonal',{result:'[name="seasonNames"]',option:'只记季节，无年月日'}),
       fill('list','写下故事里的季名','试填「恒纪元、乱纪元」或自定季名，用顿号隔开。只有故事写出季名，才会采用这一季的条件。','[name="seasonNames"]','恒纪元、乱纪元',{free:'seasons'})),
     section('只改一季的天色',
-      press('special','展开「按季节另设日照」','给其中一季加一个例外，当地其他季节的日照不变。',light+' summary',light+'[open] [data-add-light="seasons"]'),
+      press('special','展开「昼夜与日照」','给其中一季加一个例外，当地其他季节的日照不变。',light+' summary',light+'[open] [data-add-light="seasons"]'),
       press('add','按季节加例外','有月表时也可以单独选月份。同一个月两边都选了，按月份的设置处理。','[data-add-light="seasons"]','[data-exceptions] select'),
       fill('sunless','例外日照选「永夜」','永夜改变天色判断，钟表仍照常走。固定日出日落还可以跨过午夜。','[data-exceptions] select','sunless',{option:'永夜'}),
       press('epoch','勾一个要采用永夜的季节','选刚才填的一个季名。示范选最后一季，写到这一季时，哪怕是正午也按夜间判断。','[data-light-choices]','[data-light-choices] label:has(:checked)',{check:'season'}),
-      press('save','保存这套无月日历法','点「保存」。只写入本章示例。下次建环境词条时，可以在当地选这些季名。','[data-realm-save]','[data-material-action="realm-calendar"]',{check:'savedCalendar',done:'已存入示例。关掉导览后，自己的历法保持原样。'})),
+      press('save','保存这套无月日历法','点「保存历法」。只写入本章示例。下次建环境词条时，可以在当地选这些季名。','[data-realm-save]','[data-material-action="realm-calendar"]',{check:'savedCalendar',done:'已存入示例。关掉导览后，自己的历法保持原样。'})),
   ],{begin:'package',calendarPractice:true}),
   author('verify','改稿和核对结果',[
     section('修改一篇通用正文',

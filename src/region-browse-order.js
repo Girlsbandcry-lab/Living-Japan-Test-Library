@@ -1,4 +1,4 @@
-import {foldSmartKey} from './smart-name-folding.js';
+import {matchesPlaceFragments,prepareSearchFields,tokenizeSearchQuery} from './search-text.js';
 import {surfaceNameOf,registeredAliasesOf} from './place-surface-names.js';
 import {compareNaturalPlaceName} from './place-ranking.js';
 import {isAdultPlaceRow} from './adult-place-types.js';
@@ -10,7 +10,8 @@ function isContainer(row) {
 }
 
 export function matchesMemberName(row,term) {
-  return [surfaceNameOf(row),...registeredAliasesOf(row)].some(label=>foldSmartKey(label,{compactSpaces:true}).includes(term));
+  const tokens=Array.isArray(term) ? term : tokenizeSearchQuery(term);
+  return matchesPlaceFragments(prepareSearchFields([surfaceNameOf(row),...registeredAliasesOf(row)]),tokens);
 }
 
 export function matchesRegionFilter(item, {oneLiner, packCodes, hideAdultPlaces, adultTypeIds, memberName} = {}, hasProse = false, allowDirectories = false) {

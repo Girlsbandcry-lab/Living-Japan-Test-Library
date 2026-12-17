@@ -1,5 +1,5 @@
 import {parseHumanConditionText,cleanLabelField,cleanProseBody,splitMultiValues,workbenchEnvironmentDirectory} from './workbench-protocol.js';
-import {workbenchCalendarContext,workbenchCalendarData} from './workbench-calendar.js';
+import {workbenchConditionSpec,workbenchCalendarData} from './workbench-calendar.js';
 import {recordWorkbenchType,spatialLayer,workbenchSpatialTree} from './workbench-spatial-categories.js';
 
 export function shortWorkbenchSlice(title,subject) {
@@ -79,7 +79,7 @@ export function importWorkbenchMaterialCards(work,items,bridge,typedFields) {
     const body=slice ? workbenchSliceBody(item,subject.name) : cleanProseBody(item.body);
     if (slice && !body) throw Error('请补上条件切片「'+item.name+'」的正文。');
     const regionId=subject.regionId;
-    const {conditions,activationKeywords}=parseHumanConditionText(item.cond,workbenchCalendarContext(work,regionId,data).calendarSpec);
+    const {conditions,activationKeywords}=parseHumanConditionText(item.cond,workbenchConditionSpec(work,regionId,data));
     const conditional=slice || Boolean(item.cond?.trim());
     const baseIndex=conditional ? -1 : work.workbenchMaterials.findIndex(row=>(row.subjectId || row.id)===subject.id &&
       (row.environmentRole==='base' || row.ownBody || !row.cond && row.environmentRole!=='slice'));

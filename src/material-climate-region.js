@@ -1,5 +1,5 @@
 export const MATERIAL_REGIONS = [
-  { id: 'jp', name: '明确适用全国', parentId: null },
+  { id: 'jp', name: '日本全国', searchAliases: ['全国','明确适用全国'], parentId: null },
   { id: 'hokkaido', name: '北海道', parentId: 'jp', prefectureCodes: ['01'] },
   { id: 'tohoku', name: '东北', parentId: 'jp', prefectureCodes: ['02', '03', '04', '05', '06', '07'] },
   { id: 'kanto', name: '关东甲信', parentId: 'jp', prefectureCodes: ['08', '09', '10', '11', '12', '13', '14', '19', '20'] },

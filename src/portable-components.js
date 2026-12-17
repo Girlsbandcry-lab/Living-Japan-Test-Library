@@ -4,7 +4,8 @@ import {calendarMonthDays,calendarWeekLength} from './material-calendar-axis.js'
 import { authorTimePeriods, materialDaylightLabels, validateConditions } from './material-conditions.js';
 import { spatialMaterialFormat, spatialMaterialRelease } from './spatial-material-source.js';
 import {isEnvironmentDirectory} from './material-subject-targets.js';
-import {isMaterialNumber} from './material-numbers.js';
+import {isMaterialNumber,publishedAddress} from './material-numbers.js';
+import {TIME_BAND_LABELS} from './peer-period-profiles.js';
 import {tnWakeModes} from './tn-auto-regional.js';
 import {worldCalendarSchema, realmOverrideSchema, validateCalendarDefinition,materialRegionCalendar} from './world-calendar.js';
 
@@ -29,11 +30,14 @@ const condition = record({
   endDate: text,
   startTime: text,
   endTime: text,
-  weatherTypes: list(label),periodIds:list(label),seasons:list(label),
+  weatherTypes: list(label),excludedWeatherTypes:list(label),periodIds:list(label),seasons:list(label),
 });
 const headingMode = { enum: ['formal', 'category', 'none'] };
+const timeWeights = {type:'object',propertyNames:label,additionalProperties:{
+  type:'object',propertyNames:label,additionalProperties:{type:'integer',minimum:-6,maximum:3},
+}};
 export const spatialCategoryFields = {realmId:label,spatialKind:{enum:['folder','leaf']},badgeText:text,expansionTag:text,defaultExpansionTag:text,
-  activationKeywords:list(label),headingMode,displayTitle:text};
+  activationKeywords:list(label),priorityKeywords:list(label),defaultPriorityKeywords:list(label),headingMode,displayTitle:text,timeWeights};
 const region = record({ id: key, name: label, parentId: key, prefectureCodes: list(label),realmOverride:realmOverrideSchema }, ['id', 'name']);
 const calendarPoint = record({ month: {type:'integer',minimum:1}, day: {type:'integer',minimum:-1},
   weekday:{type:'integer',minimum:0}, ordinal:{type:'integer',minimum:-1}, offsetDays:{type:'integer'} }, ['month']);
@@ -43,7 +47,15 @@ const eventCalendar = record({ start: calendarPoint, end: calendarPoint, event:b
   timeWindows: list(record({from:{enum:authorTimePeriods},to:{enum:authorTimePeriods}},['from','to'])),
   phaseParagraphs: record({before:paragraphNumbers,during:paragraphNumbers,after:paragraphNumbers}) });
 const transitionMinutes={type:['integer','null'],minimum:0};
-const commonRules={subjectConditions:condition,subjectCalendar:eventCalendar,transitionMinutes};
+const commonRules={subjectConditions:condition,subjectCalendar:eventCalendar,transitionMinutes,
+  eventLeadDays:{type:['integer','null'],minimum:0,maximum:15},
+  keywordGate:boolean,keywordSliceIds:{type:'object',propertyNames:label,additionalProperties:list(key)}};
+
+// LJ-PILOT-KEYWORD-IDS · 没挑到的切片留下空表。删词键反而会让该词匹配整条。
+export function remapKeywordSliceIds(assignments,resolve) {
+  return Object.fromEntries(Object.entries(assignments).map(([word,ids])=>
+    [word,[...new Set(ids.map(resolve).filter(Boolean))]]));
+}
 const environmentConditions=record({...condition.properties,daylightProfile:{enum:['',...Object.keys(materialDaylightLabels)]}});
 const workOrigin = record({
   authorId:identifier, workId:identifier, version:base.version, title:label, sourceId:key,
@@ -67,11 +79,15 @@ const eventPreview = record({
   scheduledLeadDays:{type:'integer',minimum:0,maximum:15},
   venueScopes, placeLinks:venueLinks, leadOnly:boolean, localScope:boolean, defaultVenueScopes:venueScopes, defaultPlaceNames:list(label), defaultPlaceLinks:venueLinks,
 });
+const placeScene=record({
+  sliceLabel:text, activationKeywords:list(label), conditions:condition, calendar:eventCalendar,
+  destinations:list(record({categoryId:key,shortNumber:key},['categoryId','shortNumber'])),
+},['sliceLabel','activationKeywords','destinations']);
 const fragment = record(
-  { id: key, title: label, headingMode, displayTitle: text, categoryId: key, regionId: key, realmId:label, body: text, conditions: condition, calendar:eventCalendar, eventPreview,...sourceFields,supplement:boolean,
+  { id: key, title: label, headingMode, displayTitle: text, categoryId: key, regionId: key, inheritRegion:boolean, realmId:label, body: text, conditions: condition, calendar:eventCalendar, eventPreview,...sourceFields,supplement:boolean,
     typeId:label, type:label, summary:text, subjectName:label, environmentRole:{enum:['base','slice']}, adultOnly:boolean, ownBody:boolean,standingBody:boolean,familyId:label,
     ...commonRules,subjectConditions:environmentConditions,venueTypeIds:list(key),subjectId:key, activationKeywords:list(label), bodyRef:record({hash:{type:'string',pattern:'^[a-f0-9]{64}$'},hasText:boolean,charCount:nonnegative},['hash','hasText','charCount']),
-    pendingCondition:boolean, sourcePath:text, dateTrigger:boolean, defaultEnabled:boolean, manualOnly:boolean, scopeNote:text, sliceLabel:text },
+    pendingCondition:boolean, sourcePath:text, dateTrigger:boolean, defaultEnabled:boolean, manualOnly:boolean, scopeNote:text, sliceLabel:text, placeScene },
   ['id', 'title', 'categoryId', 'regionId', 'body'],
 );
 const binding = record({ entityId: shortId, categoryId: key, enabled: boolean }, ['entityId', 'categoryId']);
@@ -85,7 +101,7 @@ const settings = record({
     grandparentEnabled: boolean, grandparentSummary: boolean, grandparentPeersEnabled: boolean,
     grandparentPeerLimit: nonnegative, grandparentPeerSummaries: nonnegative, outerAreaEnabled: boolean,
     parentEnabled: boolean, parentSummary: boolean, parentPeersEnabled: boolean, parentPeerLimit: nonnegative, parentPeerSummaries: nonnegative,
-    onlyIntroducedOrFavorite: boolean, showOmitted: boolean, timeOfDayWeighting: boolean, memberSceneQuotas: boolean,
+    onlyIntroducedOrFavorite: boolean, showOmitted: boolean, timeOfDayWeighting: boolean, memberSceneQuotas: boolean, compactBranchNames: boolean,
     members: { enum: ['all','areas','off'] }, memberPerCategory: nonnegative,
     memberSummaries: nonnegative, memberLimit: nonnegative, peers: boolean, peerSummaries: nonnegative,
     peerLimit: nonnegative, containerPeers: boolean,
@@ -144,15 +160,15 @@ function schema(format, title, fields, required) {
 export const componentSchemas = {
   'living-japan-materials': schema(
     'living-japan-materials',
-    'Living Japan 词条包',
-    { precompiled:{const:1},worldCalendar:worldCalendarSchema,realmId:label,categories: list(category), regions: list(region), fragments: list(fragment), bindings: list(binding),
+    '活点地图 词条包',
+    { precompiled:{const:1},worldCalendar:worldCalendarSchema,realmId:label,calendarWorkId:identifier,categories: list(category), regions: list(region), fragments: list(fragment), bindings: list(binding),
       lineageId:{type:'string',pattern:'^[a-zA-Z0-9][a-zA-Z0-9_-]*/[a-zA-Z0-9][a-zA-Z0-9_-]*$'},basedOn:workOrigin,upstream:list(workOrigin) },
     ['categories', 'fragments'],
   ),
-  'living-japan-config': schema('living-japan-config', 'Living Japan 可分享配置', { settings, wrappers }, []),
+  'living-japan-config': schema('living-japan-config', '活点地图 可分享配置', { settings, wrappers }, []),
   'living-japan-collection': schema(
     'living-japan-collection',
-    'Living Japan 整合包清单',
+    '活点地图 整合包清单',
     { components: list(component), groups: list(group) },
     ['components'],
   ),
@@ -225,8 +241,28 @@ export function validateComponentFile(file) {
     }
     tree('categories', categories);
     tree('regions', regions);
+    for (const [i,c] of file.categories.entries()) {
+      for (const period of Object.keys(c.timeWeights?.gregorian || {})) {
+        if (!Object.hasOwn(TIME_BAND_LABELS,period)) issue('$.categories['+i+'].timeWeights.gregorian.'+period,'找不到该公历时段');
+      }
+    }
+    const sceneNumbers=new Set();
     for (const [i, f] of file.fragments.entries()) {
       const at = '$.fragments[' + i + ']';
+      if (f.placeScene) {
+        const destinations=f.placeScene.destinations;
+        if (categories.get(f.categoryId)?.layer!=='EV' || !destinations.length) issue(at+'.placeScene','活动缺少对应的场所分类');
+        const types=new Set();
+        for (const [j,{categoryId,shortNumber}] of destinations.entries()) {
+          const target=at+'.placeScene.destinations['+j+']';
+          if (!/^(IN|EX)_C/.test(categoryId) || !publishedAddress(categoryId) || types.has(categoryId))
+            issue(target+'.categoryId','场所分类未登记或在同一篇中重复');
+          if (!shortNumber.startsWith(categoryId.slice(0,3)+'S') || !publishedAddress(shortNumber) || sceneNumbers.has(shortNumber))
+            issue(target+'.shortNumber','场所切片编号未登记、层级不符或重复');
+          types.add(categoryId);
+          sceneNumbers.add(shortNumber);
+        }
+      }
       if (!categories.has(f.categoryId)) issue(at + '.categoryId', '找不到词条分类');
       if (f.regionId !== '@any' && !regions.has(f.regionId)) issue(at + '.regionId', '找不到适用地域');
       const spec=materialRegionCalendar(file.worldCalendar,regionTable,f.regionId);

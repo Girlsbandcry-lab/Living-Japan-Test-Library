@@ -48,7 +48,7 @@ const authorExclusiveCondition = record({
   endDate: text,
   startTime: text,
   endTime: text,
-  weatherTypes: list(label),periodIds:list(label),seasons:list(label),
+  weatherTypes: list(label),excludedWeatherTypes:list(label),periodIds:list(label),seasons:list(label),
 });
 const publicPlaceId = { type: 'string', pattern: '^(?:' + spatialFields.id.pattern.slice(1, -1) + '|' + workPlaceIdPattern + ')$' };
 const workParentId = { type: ['string', 'null'], pattern: '^(?:[0-9A-T][0-9A-Z]{4}|' + workPlaceIdPattern + ')$' };
@@ -201,7 +201,7 @@ const packScope = {
 };
 export const authorFileSchema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
-  title: 'Living Japan 地图作者文件',
+  title: '活点地图 地图作者文件',
   ...record(
     {
       $schema: text,
@@ -271,7 +271,7 @@ function completePng(bytes) {
 }
 export const mapFileSchema = {
   $schema: authorFileSchema.$schema,
-  title: 'Living Japan 地图地点文件',
+  title: '活点地图 地图地点文件',
   ...record(
     {
       $schema: text,
