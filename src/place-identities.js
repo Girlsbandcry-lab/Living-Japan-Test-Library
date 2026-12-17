@@ -427,19 +427,18 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
   }
   let savedAliases={}, numbersKey;
   const prepare = async container => {
-    let shortcutTargets;
     if (catalog.resolvePlaceAliases) {
       const ids=savedNumberReferences(container), key=JSON.stringify(ids);
       if (key!==numbersKey) {
         savedAliases=ids.length ? await catalog.resolvePlaceAliases(ids) : {};
         numbersKey=key;
       }
-      shortcutTargets=unique(savedShortcutIds(container).map(id=>savedAliases[id]));
       container=projectSavedNumbers(container,savedAliases);
     }
     personalContainer = {...container, spatialCategories};
     catalog.setPersonalPlaces?.(container);
-    if (shortcutTargets?.length) await Promise.all(shortcutTargets.filter(id=>!catalog.get?.(id)).map(id=>catalog.resolve(id)));
+    const shortcutTargets=unique(savedShortcutIds(container).filter(isPlaceEntityId));
+    if (shortcutTargets.length) await Promise.all(shortcutTargets.filter(id=>!catalog.get?.(id)).map(id=>catalog.resolve(id)));
     for(const [id,row]of Object.entries(contexts.rows))if(row.personalPlace&&!hasPersonalPlaceWork(container,id)){delete contexts.rows[id];resolved.delete(id);expanded.delete(id);revision++;}
     const before = revision, library = container.materialLibrary || {};
     const edits = container.placeEdits || {};
