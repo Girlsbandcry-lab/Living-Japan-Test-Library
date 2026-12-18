@@ -14,7 +14,7 @@ export { sheetId, boardCoordinateLabel, positionOnSheet, coordinatesInSheet } fr
 const maximumZoom = 4096;
 const limitZoom = (value,minimum=.6) => Math.max(minimum, Math.min(maximumZoom, value));
 
-export function createBoardMap(surface, {board, baseUrl, catalog, interactionViewport, getPickObstacles, getSearchObstacles = getPickObstacles, getLivingAreaFrame, getCastFrame, onSelect, onSearchHover, onAppend, onEmptyClick, isCastRosterOpen, onPickPosition, onViewChange,onCameraFrame}) {
+export function createBoardMap(surface, {board, baseUrl, catalog, interactionViewport, getPickObstacles, getSearchObstacles = getPickObstacles, getLivingAreaFrame, getCastFrame, onSelect, onSearchHover, onAppend, onEmptyClick, onPickPosition, onViewChange,onCameraFrame}) {
   const doc = surface.ownerDocument, win = doc.defaultView;
   const layer = doc.createElement('div'), artwork = doc.createElement('div'), marks = doc.createElement('div');
   const source = doc.createElement('a'), error = doc.createElement('p');
@@ -317,13 +317,13 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     if (e.button!==0 || gesture || e.target.closest('button,a')) return;
     castFlights.cancel();
     const f=frame(), [x,y]=pointer(e);
-    settleCenter(f); gesture={id:e.pointerId,x,y,clientX:e.clientX,clientY:e.clientY,rosterTap:isCastRosterOpen?.(),center:[...center],drag:false};
+    settleCenter(f); gesture={id:e.pointerId,x,y,center:[...center],drag:false};
     layer.setPointerCapture(e.pointerId);
   };
   layer.onpointermove = e => {
     if (gesture?.id!==e.pointerId) return;
     const [x,y]=pointer(e), mx=x-gesture.x, my=y-gesture.y;
-    if (gesture.rosterTap ? Math.hypot(e.clientX-gesture.clientX,e.clientY-gesture.clientY)>6 : Math.hypot(mx,my)>4) gesture.drag=true;
+    if (Math.hypot(mx,my)>4) gesture.drag=true;
     if (gesture.drag) {
       const f=frame(); center=[gesture.center[0]-mx/f.sheetWidth,gesture.center[1]-my/f.sheetHeight];
       schedule();
@@ -333,7 +333,7 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     if (gesture?.id!==e.pointerId) return;
     const start=gesture; gesture=null;
     const [x,y]=pointer(e);
-    const moved=start.rosterTap ? Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)>6 : Math.hypot(x-start.x,y-start.y)>4;
+    const moved=Math.hypot(x-start.x,y-start.y)>4;
     if (start.drag || moved) { changed(true); return; }
     if (!picking) {
       // Pointer capture retargets the release to the layer even over a marker or source link.

@@ -13,15 +13,7 @@ const storyScenes = [
   ['daily','日常街景','日常'], ['shopping','逛街与美食','逛吃'], ['band','乐队与二次元','乐队'],
   ['night','深夜横丁与酒馆','夜饮'], ['walk','古街社寺与散步','古街'], ['school','校园与放学路','放学'],
 ];
-export const peerScenes = [...storyScenes, ['minimal','极简省字数'], ['uniform','全部统一'], ['auto','自动随剧情切换（轻语义辅助）']];
-export function automaticPeerScenes(settings = {}) {
-  const available = new Map(storyScenes.map(row=>[row[0],row]));
-  for (const profile of settings.peerQuotaProfiles || []) {
-    if (profile?.id && profile.name?.trim() && !sceneIndex.has(profile.id)) available.set(profile.id,[profile.id,profile.name]);
-  }
-  return [...available.values()];
-}
-
+export const peerScenes = [...storyScenes, ['minimal','极简省字数'], ['uniform','全部统一']];
 // LJ-QUEUE-2.5: folder totals are shared by their descendants; leaf allowances still cap each individual subtype.
 // Columns follow the six story scenes above, then minimal.
 const folderTotals = {
@@ -120,7 +112,7 @@ export function peerQuotaOwner(settings,id,index,ignoreOwn=false) {
   for (let i=row.pathIds.length-1;i>=0;i--) {
     const key=row.pathIds[i];
     if (key===baseline || i===0) return key;
-    if ((!ignoreOwn || key!==id) && (typeof settings?.peerPlaceQuotas?.[key]==='number' || settings?.peerQuotaScene === 'auto' && typeof settings.peerSceneOverrides?.daily?.[key]==='number' || typeof profile?.quotas[key]==='number')) return key;
+    if ((!ignoreOwn || key!==id) && (typeof settings?.peerPlaceQuotas?.[key]==='number' || typeof profile?.quotas[key]==='number')) return key;
   }
   return id;
 }
@@ -134,7 +126,6 @@ function folderTotal(scene,id) {
 }
 function sourceScene(settings) {
   const id = settings.peerQuotaScene || 'daily';
-  if (id === 'auto') return 'daily';
   return sceneIndex.has(id) ? id : settings.peerQuotaProfiles?.find(row=>row.id===id)?.baseScene || 'uniform';
 }
 function builtinQuota(scene, id) {
@@ -152,12 +143,19 @@ const tables = Object.fromEntries(peerScenes.slice(0,7).map(([scene]) => [scene,
 export function normalizePeerScenes(settings) {
   const profiles = (Array.isArray(settings.peerQuotaProfiles) ? settings.peerQuotaProfiles : []).filter(p => p && typeof p.id==='string' && typeof p.name==='string' && p.quotas && typeof p.quotas==='object');
   const id = settings.peerQuotaScene;
+  const overrides = Object.fromEntries(Object.entries(settings.peerSceneOverrides || {}).map(([key,values])=>[key,normalizeQuotaValues(values)]));
+  let quotas = normalizeQuotaValues(settings.peerPlaceQuotas);
+  // HM-OFFLINE-QUOTA · 旧自动档回到日常，手动改过的细类优先。
+  if (id === 'auto') {
+    quotas = {...overrides.daily, ...quotas};
+    delete overrides.daily;
+  }
   return {
     peerQuotaScene: sceneIndex.has(id) || profiles.some(p=>p.id===id) ? id : 'daily',
     peerUniformQuota: clampPlaceCount(settings.peerUniformQuota, 20, 5),
     adultPlacesMode: ['preset','night_open'].includes(settings.adultPlacesMode) ? settings.adultPlacesMode : 'hidden',
     peerQuotaProfiles: profiles.map(p => ({ ...p, quotas: normalizeQuotaValues(p.quotas) })),
-    peerSceneOverrides: Object.fromEntries(Object.entries(settings.peerSceneOverrides || {}).map(([id, values]) => [id, normalizeQuotaValues(values)])),
+    peerSceneOverrides: overrides, peerPlaceQuotas: quotas,
   };
 }
 export function sceneQuota(settings,id,index) {
@@ -165,7 +163,6 @@ export function sceneQuota(settings,id,index) {
   const scene = settings.peerQuotaScene || 'daily';
   const custom = !sceneIndex.has(scene) && settings.peerQuotaProfiles?.find(p=>p.id===scene);
   if (custom && typeof custom.quotas[id] === 'number') return clampPlaceCount(custom.quotas[id], 20);
-  if (scene === 'auto' && typeof settings.peerSceneOverrides?.daily?.[id] === 'number') return settings.peerSceneOverrides.daily[id];
   const parent=peerQuotaOwner(settings,id,index,true);
   if (parent!==id) return configuredQuota(settings,parent,index);
   if (scene === 'uniform') return clampPlaceCount(settings.peerUniformQuota, 20, 5);
@@ -189,7 +186,7 @@ export function defaultAdultModeQuota(settings, id,index) {
   if (!type || base <= 0) return base;
   const scene = settings?.peerQuotaScene || 'daily';
   const custom = !sceneIndex.has(scene) && settings?.peerQuotaProfiles?.find(p => p.id === scene);
-  if (typeof custom?.quotas?.[id] === 'number' || scene === 'auto' && typeof settings.peerSceneOverrides?.daily?.[id] === 'number') return base;
+  if (typeof custom?.quotas?.[id] === 'number') return base;
   const parent = peerQuotaOwner(settings,id,index,true);
   if (parent !== id) return configuredAdultQuota(settings,parent,index);
   if (settings?.adultPlacesMode === 'night_open') return Math.max(base, canonicalPlaceTypePath(type).some(key=>raisedNightGroups.has(key)) ? 2 : 1);
@@ -224,8 +221,7 @@ export function peerSceneSampling(settings,index,{internalLimit,ignoreCategoryQu
   if (!favored) return null;
   const own = settings.peerPlaceQuotas || {};
   const profile = settings.peerQuotaProfiles?.find(p=>p.id===settings.peerQuotaScene);
-  const daily = settings.peerQuotaScene === 'auto' ? settings.peerSceneOverrides?.daily : null;
-  const edited = id => Object.hasOwn(own,id) || Object.hasOwn(daily || {},id) ||
+  const edited = id => Object.hasOwn(own,id) ||
     Object.hasOwn(profile?.quotas || {},id) && profile.quotas[id] !== tables[scene]?.[id];
   const paths = new Map(), spent = new Map(), raised = new Map();
   function poolPath(id) {
@@ -260,7 +256,7 @@ export function quotaDifferences(settings, edits,index) {
   for (const [id,raw] of rows) {
     if (isPeerQuotaLocked(id,index)) continue;
     const value = clampPlaceCount(raw, 20);
-    if (settings.peerQuotaScene !== 'auto' && value === defaultAdultModeQuota(updated, id,index)) delete deltas[id];
+    if (value === defaultAdultModeQuota(updated, id,index)) delete deltas[id];
     else deltas[id] = value;
   }
   return deltas;

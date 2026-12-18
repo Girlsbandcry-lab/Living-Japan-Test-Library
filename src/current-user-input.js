@@ -1,4 +1,4 @@
-import {stripEjsTemplates} from './sub-api-text.js';
+import {stripEjsTemplates} from './text-utils.js';
 
 export function escapeRegExp(value) {
   return String(value).replace(/[.*+?^$(){}|[\]\\]/g, '\\$&');
@@ -87,11 +87,11 @@ export const mvuWorkTags = ['UpdateVariable','Analysis','JSONPatch','StatusPlace
 export const storyWorkTags = [...mvuWorkTags,'think','thinking','reasoning','thought','thoughts','redacted_thinking','reasoning_content'];
 export const castTags = ['ljworld_cast','ljworld_cast_rule'];
 
-export function semanticExcludedTags(settings) {
+export function excludedChannelTags(settings) {
   return [...new Set(Object.values(settings?.channelTags || {}).flatMap(channel => normalizeTagList(channel?.excluded)))];
 }
 
-// LJ-QUEUE-1.1: local channels and pre-send semantics share the last visible complete player boundary.
+// LJ-QUEUE-1.1: keep the complete player boundary without old role tags.
 export function readCurrentUserInput(value, boundary, excluded) {
   const text = stripExcludedTags(stripEjsTemplates(value), [...storyWorkTags,...castTags]);
   const hiddenSpans = [];

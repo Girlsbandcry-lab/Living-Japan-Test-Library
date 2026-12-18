@@ -48,6 +48,7 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
       return response.json();
     }));
     return { work, favoriteIds:stars.targetIds, previousReleaseHashes:[
+      '81d6d08d27a3ed605ad77afdf256f67471e42b36a8dcfa06f898e9faa952650d', // HM-BRIDGE-BASE · 05YG1 人行桥归类前的官方 v4。
       '4b69c0ca72b40ce03f51eaa47990d45a0caaa1c9f9bcefc10a8a93cf991d1e73', // LJ-WEATHER-PACK-CHOICES · same v4 before the visible weather selections.
       '36fd7b8e22ac7dfae952a99a9ae737338ea92f393f7041a941904e6661295f86', // LJ-WEATHER-PACK · v4 before storing the five rainstorm conditions.
       '2b87d613b9b847eb9cee7de8dfbd3aba2d7801266e5d93003782d2266b29c957', // Official v4 before the 04ME1 surface and campus alias edits.

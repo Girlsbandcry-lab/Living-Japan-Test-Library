@@ -3,30 +3,23 @@ import {MATERIAL_REGIONS} from './material-catalog.js';
 import {pointTypeIndex} from './metro-point-categories.js';
 import {migrateFlattenedEventState} from './flattened-event-migration.js';
 import {effectivePeerQuota} from './peer-quota-profiles.js';
-import {createSubApiDiagnostics} from './sub-api-task-diagnostics.js';
-import { applyScopeSelection } from '../ui/scope-selection.js';
+import {createMobileQuickBar} from './mobile-quick-bar.js';
 import {
   cleanInjectedEntriesFromBoundCharacterBook,
   companionSetupKey,
   inspectCompanionSetup,
   unselectLegacyCompanionBooks,
   injectCompanionEntriesIntoBoundCharacterBook,
-  inspectCastEnvironmentReadiness,
+  inspectCompanionReadiness,
 } from './companion-worldbook.js';
 import { createCharacterBookOnboarding } from './character-book-onboarding.js';
-import { activateWorkCalendar, workCalendarState } from './work-calendar.js';
+import { workCalendarState } from './work-calendar.js';
 import {boardCalendarContext} from './world-calendar.js';
-import { semanticWorkDirectory } from './pre-send-world-trees.js';
 import { showCharacterBookWizard } from '../ui/character-book-wizard.js';
 import { createFloatingEntry } from './floating-entry.js';
 import { createFloatingAmbient } from './floating-ambient.js';
-import { createCastFloorTracker, installCastMessageFormatter } from './cast-tag-parser.js';
-import { CAST_REFRESH_DELAY_MS, INLINE_CAST_IDLE_MS, createCastRefreshScheduler } from './cast-refresh-scheduler.js';
-import { createCastInteractionUI, ensureCastStyles, upgradeRenderedChatCastBlocks } from './cast-interaction-ui.js';
-import { createCastAnchorPlannerModal } from './cast-anchor-modal.js';
-import { createPreSendFastSemanticController, createSubApiCastExtractor } from './cast-sub-api-runtime.js';
 import { loadBaseline, addUserDataToData, createBaselineEngine } from './baseline.js';
-import { rememberReserveAppend, readMapAppend } from './reserve-chat.js';
+import { rememberReserveAppend } from './reserve-chat.js';
 import { createSession } from './session.js';
 import { createUserStore, createSillyTavernTransport } from './storage.js';
 import { createUpdateManager } from './updates.js';
@@ -41,7 +34,6 @@ import { readThemePreference } from './ui-preferences.js';
 import { createPlaceReadingLookup } from './place-reading.js';
 import {effectiveFavoritePlaceIds} from './place-favorites.js';
 import { createAuthorWorkshop } from './author-workshop.js';
-import { watchSubApiBindings } from './sub-api-binding-sync.js';
 import { primaryPlacePackage } from './personal-place-data.js';
 import { placeIntroduction } from './place-metadata.js';
 
@@ -105,11 +97,6 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   const readContext = () => (typeof suppliedContext === 'function' ? suppliedContext() : suppliedContext) || globalThis.SillyTavern?.getContext?.();
   const context = readContext();
   if (!context) throw new Error('请在 SillyTavern 中启用扩展，或打开独立预览入口');
-  let sessionRef = null, storeRef = suppliedStore || null;
-  const isCastUiEnabled = () => sessionRef?.engine
-    ? sessionRef.engine.normalizeSettings(storeRef?.read?.()?.livingJapanSettings).castTrackingEnabled !== false
-    : (storeRef?.read?.()?.livingJapanSettings?.castTrackingEnabled !== false);
-  installCastMessageFormatter(context, { isEnabled: isCastUiEnabled });
   const started = performance.now();
   const externalBoard = board?.id && board.id !== 'japan';
   const publicBoard = board;
@@ -143,15 +130,13 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     officialJapan && usesOfficialJapanVenues ? readOfficial('japan-outdoor-gemini-v2.json','街区与户外') : null,
   ]);
   const otherBundledReleases = [venues,outdoors].filter(Boolean);
-  const directory = semanticWorkDirectory(board, composed);
-  if (directory) baseline.data.semanticWorkDirectory = directory;
   if (bundledRelease) baseline.data.usesOfficialJapanEvents = true;
   if (otherBundledReleases.length) baseline.data.usesOfficialJapanVenues = true;
   const terms = sharedMaterialTransportFor && createSharedMaterials({
     mapId: board?.mapId || board?.id || 'japan', transportFor: sharedMaterialTransportFor,
     includeMetro:!externalBoard && !baseline.data.disableBuiltinMaterials,
     readScopeBook:()=>store.read().materialLibrary?.numberBook,
-    bundledRelease, otherBundledReleases, freeMaterialWorkKeys:directory?.works.flatMap(work => work.keys),
+    bundledRelease, otherBundledReleases,
   });
   if (terms) await terms.load();
   const regionRows = () => [
@@ -169,12 +154,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   if (bundledRelease?.precompiled) store.setEventImportMigration?.(source=>migrateFlattenedEventState(source,terms.eventImportTargets()));
   if (!suppliedStore) await store.load();
   if (terms) baseline.data.sharedMaterials = terms.registration(undefined, regionRows());
-  if (!workflowDemo) {
-    const calendar = workCalendarState(board);
-    baseline.data.workCalendarBase = calendar.calendarBase;
-    await activateWorkCalendar(store, calendar.freeSources);
-  }
-  storeRef = store;
+  if (!workflowDemo) baseline.data.workCalendarBase = workCalendarState(board).calendarBase;
   const entry = suppliedEntry || createFloatingEntry({store, mapPreferences:interfacePreferences, onGuardAction:runGuardAction, open: () => open(), closeIfEditingExclusive});
   entry.setWrapperChoices?.(baseline.data.wrappers, baseline.data.defaultSettings?.wrapperMode);
   const button = entry.button;
@@ -228,45 +208,27 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   const listeners = new Set();
   let viewRevision = 0, layoutWrite, splitHeightWrite;
   const emit = change => {
-    if (change !== 'cast') ++viewRevision;
+    ++viewRevision;
     listeners.forEach(fn => fn(change));
   };
   const unsubscribeInterface = interfacePreferences?.subscribe?.(key => { if (key !== 'keepBirdWithPanel' && key !== 'birdScale') emit(); });
   // Compiled once, after the pack mode, shared materials and the save's place contexts are all in the data.
   baseline.engine = createBaselineEngine(baseline.data);
-  let ambient, castTracker, castUi, anchorModal, subApiCastExtractor, fastSemanticController;
+  let ambient, mobileBar;
   let characterBookSetup, disposed = false;
   function checkCharacterBook() {
     return characterBookSetup?.check().catch(error => console.error('[活点地图] 读取角色主世界书失败', error));
   }
-  let castReadsInline = () => false;
-  const castRefreshScheduler = createCastRefreshScheduler(options => castTracker?.refresh(options));
-  const castViewScheduler = createCastRefreshScheduler(() => {
-    upgradeRenderedChatCastBlocks(document, { isEnabled: isCastUiEnabled, context: readContext, subApiExtractor: subApiCastExtractor });
-    emit();
-  });
   const bookEventListeners = [];
-  const onBookChange = name => {
-    if (castTracker?.invalidateWorldbooks(name)) void castRefreshScheduler.queue(CAST_REFRESH_DELAY_MS);
-  };
-  const bookWriteCompleted = result => {
-    if (result?.bookName) onBookChange(result.bookName);
-    return result;
-  };
-  const onComposerInput = event => {
-    if (event.target?.id === 'send_textarea') castRefreshScheduler.onComposerInput();
-  };
   function inspectWorldbook(opts = {}) {
     const s = session.engine.normalizeSettings(store.read().livingJapanSettings);
-    return inspectCastEnvironmentReadiness(readContext, {
-      doc: document, castSourceMode: s.castSourceMode, masterEnabled: s.masterEnabled,
-      castTrackingEnabled: s.castTrackingEnabled, includeTimeLocTargets: false, ...opts,
+    return inspectCompanionReadiness(readContext, {
+      doc:document, masterEnabled:s.masterEnabled, includeTimeLocTargets:false, ...opts,
     });
   }
   async function repairWorldbook(repair, opts) {
     const ctx = readContext();
-    const res = await repair(readContext, {depth: session.engine.normalizeSettings(store.read().livingJapanSettings).castRuleDepth, doc: document, ...opts});
-    bookWriteCompleted(res);
+    const res = await repair(readContext, {doc:document, ...opts});
     const sameChat = () => {
       const live = readContext();
       return live.chatId === ctx.chatId && live.groupId === ctx.groupId && live.characterId === ctx.characterId;
@@ -278,27 +240,15 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     }
     return res;
   }
-  const subApiDiagnostics = createSubApiDiagnostics(readContext,{
-    notify: text => globalThis.toastr?.info?.(text), refresh: () => emit('sub-api-diagnostic'),
-  });
-  const onDiagnostic = subApiDiagnostics.record;
+  // HM-OFFLINE-SESSION · 启动时只接本地读取、正文宏和实际发送提醒。
   const session = createSession({
-    onDiagnostic,
     engine: baseline.engine,
     store,
     context: readContext,
     inspectWorldbook,
-    timelineKey: index=>castTracker?.timelineKey?.(index),
-    getCastMainContext: turn => castTracker?.mainContext(turn),
     canCapturePersonalPlaces: !packages?.required,
     workshop,
-    preSendHook: opts => fastSemanticController?.runPreSend?.(opts),
-    onAbortPreSend: reason => {
-      fastSemanticController?.skipCurrent?.();
-      if (reason === 'stopped') subApiCastExtractor?.cancelForGeneration?.();
-      else subApiCastExtractor?.cancelActive?.();
-    },
-    onChange: ({type, guardKind, guardFloor, hasDate, generationMeta, requestType, mutation, index}) => {
+    onChange: ({type, guardKind, guardFloor, hasDate}) => {
       if (type === 'generation-guard') {
         entry.setGuardSummary?.({kind:guardKind, floor:guardFloor, hasDate});
         return;
@@ -306,42 +256,15 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       if (type === 'chat-changed') {
         void checkCharacterBook();
         entry.setGuardSummary?.({kind:'none', chatChanged:true});
-        subApiCastExtractor?.cancelActive?.();
-        castRefreshScheduler.cancel();
-        castTracker?.invalidateWorldbooks?.();
-      } else if (type === 'generation' && !['quiet', 'impersonate'].includes(requestType)) {
-        castRefreshScheduler.cancel();
-        subApiCastExtractor?.cancelForGeneration?.();
-      } else if (type === 'user-message-sent') {
-        void subApiCastExtractor?.onNextUserSend?.();
-      } else if (type === 'chat-mutated') {
-        castTracker?.syncTimeline?.({mutation,index});
-        fastSemanticController?.cancelIfTargetChanged?.();
-        subApiCastExtractor?.cancelIfTargetChanged?.();
       }
       ambient?.sessionChanged(type);
-      if (castTracker && ['ready', 'chat-changed', 'chat-mutated', 'reply-received', 'generation-ended'].includes(type) &&
-          !generationMeta?.dryRun && !['quiet', 'impersonate'].includes(generationMeta?.requestType ?? requestType)) {
-        const replyChanged = ['chat-mutated', 'reply-received', 'generation-ended'].includes(type);
-        const waitForInline = castReadsInline() && replyChanged;
-        const reuseGeneration = !waitForInline && (type === 'reply-received' || type === 'generation-ended');
-        const changedBranch = type === 'chat-mutated' && ['swipe','swipe-delete','delete'].includes(mutation);
-        void castRefreshScheduler.queue(changedBranch ? 0 : waitForInline ? INLINE_CAST_IDLE_MS : CAST_REFRESH_DELAY_MS,
-          changedBranch || reuseGeneration);
-        if (type === 'generation-ended' && subApiCastExtractor) {
-          void subApiCastExtractor.onGenerationEnded(generationMeta,{interactive:true});
-        }
-        // The host's message formatter folds the bubble synchronously. Reconcile visible history once per event burst.
-        void castViewScheduler.queue();
-        return;
-      }
+      mobileBar?.sessionChanged(type);
       emit();
     },
     prepareUserData,
     textResources: baseline.textResources,
     ensureSharedBodies: terms ? (ids,sync) => terms.ensureBodies(ids, baseline.data,sync) : undefined,
   });
-  sessionRef = session;
   const readPlaceIndex=createPlaceReadingLookup(session,store,()=>viewRevision);
   catalog.setPlaceRankSource?.({version:()=>viewRevision,read:()=>{
     const settings=session.engine.normalizeSettings(store.read().livingJapanSettings);
@@ -353,128 +276,9 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       bodies:[...readPlaceIndex().bodyIds],bindings:[...new Set(Object.values(session.engine.data.materialLibrary?.bindings || {}).filter(b=>b.enabled!==false).map(b=>b.entityId))]};
   }});
   await session.start();
-  installCastMessageFormatter(readContext(), { isEnabled: isCastUiEnabled });
-  if (!workflowDemo) {
-    let castSettings, castSettingsEngine, castSettingsRevision;
-    const readCastSettings = () => {
-      const saved = store.read();
-      if (castSettingsEngine !== session.engine || castSettingsRevision !== saved.revision) {
-        castSettings = session.engine.normalizeSettings(saved.livingJapanSettings);
-        castSettingsEngine = session.engine;
-        castSettingsRevision = saved.revision;
-      }
-      return castSettings;
-    };
-    castReadsInline = () => {
-      const settings = readCastSettings();
-      return settings.masterEnabled !== false && settings.castTrackingEnabled !== false && settings.castSourceMode !== 'sub_api';
-    };
-    document.addEventListener('input', onComposerInput);
-    castTracker = createCastFloorTracker({
-      getContext: readContext,
-      getCatalog: () => catalog,
-      getEngine: () => session.engine,
-      getStore: () => store,
-      getSettings: readCastSettings,
-      getPrepareRequest: () => prepareUserData?.prepareRequest || null,
-      onChange: () => { castUi?.render(); if (shell && !shell.hidden) emit('cast'); },
-    });
-    castUi = createCastInteractionUI({
-      document,
-      window,
-      store,
-      readPlaceData: () => session.runtime.readPlaceData(),
-      entry,
-      tracker: castTracker,
-      getSettings: readCastSettings,
-      getContext: readContext,
-      getEngine: () => session.engine,
-      getCatalog: () => catalog,
-      getBaseline: () => publicBaseline,
-      getBoard: () => board,
-      baseUrl,
-      fetcher,
-      openMainPanel: () => open(),
-      refreshSession: () => session.refresh(),
-      getSelectedMapPlace: () => state.selected || (state.selectedId && catalog.get?.(state.selectedId)) || null,
-      beginMapPlacePickForChar: ({ charId, charName, surface }) => bridge.beginCastMapPick({ mode: 'character', charId, charName, surface }),
-      onOpenAnchorPlanner: () => bridge.openCastAnchorPlanner?.(),
-      onOpenCastPanel: () => bridge.openCastPanel?.(),
-      onTriggerSubApiCastRefresh: () => subApiCastExtractor?.extractForLatestFloor?.({ force: true, allowBeforeUser: true }),
-    });
-    ensureCastStyles(document);
-    for (const key of ['WORLDINFO_UPDATED', 'WORLDINFO_SETTINGS_UPDATED', 'CHARACTER_EDITED', 'GROUP_UPDATED', 'PERSONA_CHANGED', 'PERSONA_UPDATED']) {
-      const event = context?.eventTypes?.[key];
-      if (!event || !context.eventSource?.on) continue;
-      const listener = key === 'WORLDINFO_UPDATED' ? onBookChange : () => onBookChange();
-      context.eventSource.on(event, listener);
-      bookEventListeners.push([event, listener]);
-    }
-    subApiCastExtractor = createSubApiCastExtractor({
-      onDiagnostic,
-      waitForPostReply: session.runtime.waitForPostReply,
-      pendingPostReplyWorld: session.runtime.pendingPostReplyWorld,
-      getCatalog: () => catalog,
-      getContext: readContext,
-      getStore: () => store,
-      getEngine: () => session.engine,
-      tracker: castTracker,
-      fetcher,
-      onSwipeStateChange: () => {
-        upgradeRenderedChatCastBlocks(document, {
-          isEnabled: isCastUiEnabled,
-          context: readContext,
-          subApiExtractor: subApiCastExtractor,
-        });
-      },
-    });
-    fastSemanticController = createPreSendFastSemanticController({
-      timelineKey: index=>castTracker?.timelineKey?.(index),
-      onDiagnostic,
-      document,
-      getBoard: () => board,
-      getContext: readContext,
-      getStore: () => store,
-      getEngine: () => session.engine,
-      getCatalog: () => sessionPlaceCatalog,
-      readMapAppend: (chat,userIdx,visibleFloor) => readMapAppend(sessionPlaceCatalog,chat,userIdx,visibleFloor),
-      getPrepareRequest: () => prepareUserData?.prepareRequest,
-      tracker: castTracker,
-      fetcher,
-    });
-    anchorModal = createCastAnchorPlannerModal({
-      onDiagnostic,
-      document,
-      window,
-      store,
-      getContext: readContext,
-      getCatalog: () => catalog,
-      getEngine: () => session.engine,
-      getSelectedMapPlace: () => state.selected || (state.selectedId && catalog.get?.(state.selectedId)) || null,
-      getActiveStagePlace: () => castTracker?.getState?.()?.mainPlace || state.selected || (state.selectedId && catalog.get?.(state.selectedId)) || null,
-      hasAnchorEntry: () => Boolean(castTracker?.getState?.()?.hasAnchorWorldbookEntry),
-      saveSettingsPatch: async patch => {
-        const next = session.engine.normalizeSettings({ ...store.read().livingJapanSettings, ...patch });
-        await session.runtime.saveSettings(next);
-      },
-      openCharacterBookSetup: () => bridge.openCharacterBookSetup(),
-      cleanInjectedCharacterWorldbook: opts => bridge.cleanInjectedCharacterWorldbook(opts),
-      inspectEnvironmentReadiness: opts => bridge.inspectEnvironmentReadiness(opts),
-      beginMapPick: req => bridge.beginCastMapPick(req),
-      beginScopePick: req => bridge.beginCastScopePick(req),
-      fetcher,
-      onSaved: async bookName => {
-        castTracker?.invalidateWorldbooks(bookName);
-        await castRefreshScheduler.queue(CAST_REFRESH_DELAY_MS);
-        await session.refresh();
-        emit();
-      },
-    });
-    void castTracker.refresh();
-  }
   let shownComposition = composed;
   let previewRequest = 0;
-  // Workbench live map preview updates ONLY the UI map/browse catalog overlay — never session.replaceContent() or metroNames.
+  // Draft preview overlays the map and directory only. It does not change the live chat.
   async function activateDraftPreviews(drafts = []) {
     const request = ++previewRequest;
     const layers = (drafts || []).filter(file => file?.places?.length || file?.withdrawnPlaceIds?.length || file?.defaultSettings);
@@ -505,10 +309,10 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   }
   const updates = suppliedUpdates || createUpdateManager({ context, channel:testChannel, extensionName: String(baseUrl).split('/').filter(Boolean).at(-1) });
   let shell = null, shellViewport = null, shellScroll = null, frame = null, activeLayout = null, sizeDrag = null;
+  // HM-QUICK-LEAVE · 快捷切换借用当前面板的离开编辑确认。
+  entry.setModeChanger?.(id => shell && !shell.hidden ? frame?.contentWindow?.LivingJapanView?.changeMode?.(id) : undefined);
   entry.setQuotaDraftReader?.(scene => frame?.contentWindow?.LivingJapanView?.modules.settings?.quotaEditsForScene(scene),
     () => pointTypeIndex(session.engine.data));
-  entry.setAnchorPlannerOpener?.(() => bridge.openCastAnchorPlanner?.());
-  entry.setCastPanelOpener?.(() => bridge.openCastPanel?.());
   let guardDestination, readyGuardFrame;
   let layoutFrames, warmTimer, layoutSaveTimer, layoutChange;
   const initialPreferences = store.read();
@@ -516,6 +320,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     ambient = createFloatingAmbient({doc:document, entry, getEngine:() => session.engine, getChat:() => readContext().chat || []});
     ambient.settingsChanged(initialPreferences[session.engine.data.settingsKey]);
   }
+  if (!workflowDemo) mobileBar = createMobileQuickBar({document, window, store, entry, session, getContext:readContext, open:()=>open()});
   let themePreference = readThemePreference(initialPreferences);
   const resizeHandles = [];
   let inputObserver = null;
@@ -790,16 +595,6 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     clearTimeout(warmTimer);
     view?.suspendLayout();
     readyGuardFrame = guardDestination = null;
-    if (state.castPlacePick) {
-      const canceled = state.castPlacePick;
-      state.castPlacePick = null;
-      if (canceled.mode === 'anchor') canceled.onCancel?.();
-    }
-    if (state.castScopePick) {
-      const canceledScope = state.castScopePick;
-      state.castScopePick = null;
-      canceledScope.onCancel?.();
-    }
     if (shell) shell.hidden = shellViewport.hidden = true;
     entry.setOpen?.(false);
   }
@@ -911,8 +706,6 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     emit();
   };
   const bridge = {
-    reportSubApiDiagnostic:onDiagnostic, readSubApiDiagnostic:subApiDiagnostics.read,
-    reconcileSubApiBindings: () => bindingSync.refresh(),
     baseline, session, store, catalog, board, updates, updateNotices, get context() { return readContext(); }, baseUrl, state, fetcher, packages, interfacePreferences, localWorks, workshop, sharedMaterialTransportFor,
     activateDraftPreviews,
     clearDraftPreviews: () => activateDraftPreviews([]),
@@ -963,100 +756,12 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     workflowDemo, workflowTour:workflowTour && { ...workflowTour, async start(...args) {
       await beforeTour();
       return !disposed && workflowTour.start(...args);
-    } }, castTracker, castUi, subApiCastExtractor, fastSemanticController,
-    openCastPanel: (opts = {}) => anchorModal?.open({ initialView: 'overview', ...opts }),
-    openCastAnchorPlanner: (opts = {}) => anchorModal?.open({ initialView: 'overview', ...opts }),
-    async beginCastScopePick(request = {}) {
-      if (packages?.required) return enterWorkspace();
-      const wasPanelOpen = Boolean(shell && !shell.hidden);
-      state.castScopePick = {
-        ...request,
-        selectedIds: new Set(Array.isArray(request.selectedIds) ? request.selectedIds : []),
-        wasPanelOpen,
-      };
-      if (readyGuardFrame && shell && !shell.hidden) {
-        await readyGuardFrame.LivingJapanView.openGuardDestination('region');
-        emit();
-        return true;
-      }
-      guardDestination = 'region';
-      showWorkspace();
-      emit();
-      return true;
-    },
-    toggleCastScopePickIds(ids = [], mode = 'toggle') {
-      const pick = state.castScopePick;
-      if (!pick) return false;
-      const list = (Array.isArray(ids) ? ids : [ids]).filter(Boolean);
-      if (!list.length) return false;
-      applyScopeSelection(pick.selectedIds, list, mode);
-      emit();
-      return true;
-    },
-    async completeCastScopePick() {
-      const pick = state.castScopePick;
-      if (!pick) return false;
-      const finalIds = [...pick.selectedIds];
-      state.castScopePick = null;
-      if (!pick.wasPanelOpen) await close();
-      else emit();
-      await pick.onPicked?.(finalIds);
-      return true;
-    },
-    async cancelCastScopePick() {
-      const pick = state.castScopePick;
-      if (!pick) return false;
-      state.castScopePick = null;
-      if (!pick.wasPanelOpen) await close();
-      else emit();
-      pick.onCancel?.();
-      return true;
-    },
-    async beginCastMapPick(request = {}) {
-      if (packages?.required) return enterWorkspace();
-      const wasPanelOpen = Boolean(shell && !shell.hidden);
-      state.castPlacePick = { ...request, wasPanelOpen };
-      if (readyGuardFrame && shell && !shell.hidden) {
-        await readyGuardFrame.LivingJapanView.openGuardDestination('map');
-        emit();
-        return true;
-      }
-      guardDestination = 'map';
-      showWorkspace();
-      emit();
-      return true;
-    },
-    async completeCastMapPick(entity) {
-      const pick = state.castPlacePick;
-      if (!pick || !entity) return false;
-      state.castPlacePick = null;
-      if (pick.mode === 'anchor' && typeof pick.onPicked === 'function') {
-        if (!pick.wasPanelOpen) await close();
-        else emit();
-        await pick.onPicked(entity);
-        return true;
-      }
-      await castTracker?.bindCharacterPlace?.(pick.charId, { placeEntity: entity });
-      if (!pick.wasPanelOpen) await close();
-      else emit();
-      castUi?.focusCharacterAfterMapPick?.(pick.charId, pick.surface);
-      return true;
-    },
-    async cancelCastMapPick() {
-      const pick = state.castPlacePick;
-      if (!pick) return false;
-      state.castPlacePick = null;
-      if (!pick.wasPanelOpen) await close();
-      else emit();
-      if (pick.mode === 'anchor') pick.onCancel?.();
-      else castUi?.focusCharacterAfterMapPick?.(pick.charId, pick.surface);
-      return true;
-    },
+    } },
     injectBoundCharacterWorldbook: (opts = {}) => repairWorldbook(injectCompanionEntriesIntoBoundCharacterBook, opts),
     cleanInjectedCharacterWorldbook: (opts = {}) => cleanInjectedEntriesFromBoundCharacterBook(readContext, {
       doc: document,
       ...opts,
-    }).then(bookWriteCompleted),
+    }),
     openCharacterBookSetup: () => characterBookSetup?.check(true),
     inspectEnvironmentReadiness: (opts = {}) => inspectWorldbook({includeTimeLocTargets: true, ...opts}),
     openPackages: (...args) => packages?.open(...args),
@@ -1116,25 +821,24 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     destroy() {
       disposed = true;
       characterBookSetup?.destroy();
-      bindingSync.destroy();
-      castViewScheduler.destroy();
-      castRefreshScheduler.destroy();
+      mobileBar?.destroy();
+      entry.setModeChanger?.(null);
       for (const [event, listener] of bookEventListeners) (context.eventSource.off || context.eventSource.removeListener)?.call(context.eventSource, event, listener);
-      document.removeEventListener('input', onComposerInput);
-      bridge.closeWorkbench?.({force:true}); entry.setGuardSummary?.({kind:'none', chatChanged:true}); clearTimeout(warmTimer); workflowTour?.destroy(); fastSemanticController?.destroy(); subApiCastExtractor?.destroy(); anchorModal?.destroy(); castUi?.destroy(); layoutFrames?.destroy(); ambient?.destroy(); session.stop(); sessionBoardCatalog?.destroy?.(); catalog.destroy?.(); document.removeEventListener('click',outsideClick); unsubscribeStore(); unsubscribeInterface?.(); inputObserver?.disconnect(); window.removeEventListener('resize',sizeFrame); window.visualViewport?.removeEventListener('resize',sizeFrame); window.visualViewport?.removeEventListener('scroll',sizeFrame); shellViewport?.remove(); if(!suppliedEntry)entry.destroy(); listeners.clear(); },
+      entry.setGuardSummary?.({kind:'none', chatChanged:true}); clearTimeout(warmTimer); workflowTour?.destroy(); layoutFrames?.destroy(); ambient?.destroy(); session.stop(); sessionBoardCatalog?.destroy?.(); catalog.destroy?.(); document.removeEventListener('click',outsideClick); unsubscribeStore(); unsubscribeInterface?.(); inputObserver?.disconnect(); window.removeEventListener('resize',sizeFrame); window.visualViewport?.removeEventListener('resize',sizeFrame); window.visualViewport?.removeEventListener('scroll',sizeFrame); shellViewport?.remove(); if(!suppliedEntry)entry.destroy(); listeners.clear(); },
   };
   globalThis.LivingJapanBridge = bridge;
   const outsideClick = event => {
     if (!shell || shell.hidden || pinned || workflowTour?.isOpen() || hasOpenFrameModal(frame)) return;
-    if (document.querySelector?.('dialog[data-lj-exclusive-modal][open],dialog[data-lj-cast-anchor-modal][open],dialog.lj-character-book-wizard[open]')) return;
+    if (document.querySelector?.('dialog[data-lj-exclusive-modal][open],dialog.lj-character-book-wizard[open]')) return;
     const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
-    const hitProtected = path.some(node => node?.matches?.('[data-lj-region-panel],[data-lj-guide],[data-lj-exclusive-modal],[data-lj-cast-anchor-modal],[data-lj-workbench],[data-lj-workbench-dialog],#living-japan-workflow-tour,.lj-program-update-dialog,#living-japan-cast-pc,#living-japan-mobile-cast-bar,#living-japan-fast-semantic-bar'));
+    const hitProtected = path.some(node => node?.matches?.('[data-lj-region-panel],[data-lj-guide],[data-lj-exclusive-modal],#living-japan-workflow-tour,.lj-program-update-dialog,#living-japan-mobile-bar'));
     if (hitProtected) return;
     if (shellViewport.contains(event.target) || entry.control?.contains(event.target) || button.contains(event.target)) return;
-    if (!event.target.closest?.('[data-lj-region-panel],[data-lj-guide],[data-lj-exclusive-modal],[data-lj-cast-anchor-modal],[data-lj-workbench],[data-lj-workbench-dialog],#living-japan-workflow-tour,.lj-program-update-dialog,#living-japan-cast-pc,#living-japan-mobile-cast-bar,#living-japan-fast-semantic-bar')) void close();
+    if (!event.target.closest?.('[data-lj-region-panel],[data-lj-guide],[data-lj-exclusive-modal],#living-japan-workflow-tour,.lj-program-update-dialog,#living-japan-mobile-bar')) void close();
   };
   document.addEventListener('click',outsideClick);
   const unsubscribeStore=store.subscribe((data, change) => {
+    session.runtime.syncGuardState(data[session.engine.data.settingsKey]);
     if (change === 'birdScale' || change === 'textareaHeights') return;
     ambient?.settingsChanged(data[session.engine.data.settingsKey]);
     pinned=isPinned(data); syncShellTheme(data);
@@ -1142,14 +846,6 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     if (splitHeightWrite === data.revision) return;
     emit();
   });
-  const bindingSync = watchSubApiBindings({ store, workshop, getContext:readContext,
-    refreshSelectors() {
-      const instance = bridge.workbenchInstance;
-      if (instance?.shell?.isConnected) instance.reconcileSubApiBindings?.();
-      anchorModal?.refreshSubApiBindings?.();
-    },
-  });
-  await bindingSync.refresh().catch(error => console.error('[活点地图] 副接口引用清理未完成', error));
   void checkCharacterBook();
   return bridge;
 }

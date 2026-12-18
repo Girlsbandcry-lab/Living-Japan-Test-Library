@@ -3,7 +3,6 @@ import {availableRegionPacks} from '../src/region-pack-labels.js';
 import { canonicalPlaceTypePath } from '../src/place-taxonomy-v3.js';
 import {readRegionBranch,treeDisclosure} from './region-tree.js';
 import {jumpLabel} from './jump-label.js';
-import { scopeBulkControls, categoryScopeIds } from './scope-selection.js';
 import {classifiedPlaces, linkedPlaces, linkedPlacePage, relationLabel} from './material-place-links.js';
 import { administrativePlaceGroupId } from '../src/living-area-expansion.js';
 import { positionOnSheet } from '../src/board-coordinates.js';
@@ -41,7 +40,6 @@ import {placeProsePill,placeProseDrawer,handleProseEdition} from './place-prose-
 import { createBulkPlaceMaterial } from './bulk-place-material.js';
 import { interfaceMode } from './interface-mode.js';
 import { canDeletePersonalPlace, confirmPersonalPlaceDeletion } from './place-editor.js';
-import { comparePhoneticHeadNames } from '../src/cast-character-reader.js';
 
 const CHANNEL_SHORT = { TN: '时', EX: '街', IN: '场', EV: '事' };
 // LJ-R51-CRUMB-FOLLOW: layout changes and manual scrolling have separate effects.
@@ -140,7 +138,6 @@ export function mountBrowser(ui) {
       $('#loc10DetailName').textContent = '选择点位或地区';
       $('#loc10DetailKind').textContent = '';
       $('#loc10DetailHead .lj-detail-path').replaceChildren();
-      $('#loc10DetailHead [data-browse-scope-toggle]')?.remove();
       setDesktopLedger('');
       setDesktopDetailContent('<div class="lj-empty">'+(ui.state.regionGroupView?'选择组合成员，查看地区或地点详情。':'点中栏名称看详情，点行末的数量进入下辖。')+'</div>');
     }
@@ -170,7 +167,6 @@ export function mountBrowser(ui) {
       return;
     }
     ui.state.browser = { ...snapshot(), expanded:[...expanded], foldedCards:[...foldedCards], searchHistory:history.read() };
-    if (ui.state.castScopePick || ui.state.castPlacePick) ui.renderContextReturn?.();
   };
   const rememberScroll = () => {
     if (activeLayout && ui.state.page === 'region' && ui.state.browser && !ui.state.regionGroupView) ui.state.browser.scrollTop = scroll.scrollTop;
@@ -408,10 +404,7 @@ export function mountBrowser(ui) {
     const weather = isAdmin && areaWeather(ui.engine.data,subject);
     const badges = rowBadgesHTML(subject, stats, isPersonalPlace(subject))+(weather?.local ? '<span class="lj-row-badge is-bound" title="本地设有天气与环境词条">环境</span>' : '');
     const name = e.name || e.label;
-    const focusPickBtn = (!isAdmin && !subject.browseOnly && ui.state.castPlacePick)
-      ? `<button type="button" class="lj-button is-accent lj-mini-act lj-focus-row-pick" data-action="browse-cast-pick-place" data-id="${esc(e.id)}">${e.id === selectedId ? '✓ 已选' : '＋ 选入'}</button>`
-      : '';
-    const favCell = scopeToggleMarkup(subject) || focusPickBtn || rowFav || '<span class="lj-fav-slot-spacer" aria-hidden="true"></span>';
+    const favCell = rowFav || '<span class="lj-fav-slot-spacer" aria-hidden="true"></span>';
     const member=ui.state.regionGroupView?.only && regionMember(ui.engine.data,e.id);
     // LJ-PILOT-ROW · 勾选、行首操作与副行方印分槽，隐印独立可点。
     const tools=member ? `<button type="button" class="lj-button lj-rg-jump" data-rg="member" data-rg-id="${esc(e.id)}" aria-label="去地区 · ${esc(member.path)}">去地区 →</button>`
@@ -658,150 +651,6 @@ export function mountBrowser(ui) {
       (catalog.searchCategories?.(query) || []).filter(choice => visibility.acceptsPlace({typeId:choice.id}));
     renderPlaceCategoryStrip(categoryStrip, choices, categoryId, (item,label) => `<button type="button" class="lj-button" data-browse-category="${esc(item.id)}" data-category-name="${esc(item.name)}">${esc(label)}</button>`);
   }
-  let castFocusKindFilter = 'all';
-  const CAST_FOCUS_FILTER_CHIPS = [
-    ['all', '全部'],
-    ['large_area', '大生活带'],
-    ['small_home', '小生活带·住宅'],
-    ['school_work', '学校·办公'],
-    ['leisure_shop', '餐饮·商业·休闲'],
-    ['station', '车站'],
-  ];
-  function matchesCastFocusKind(item, isSearchResult = false) {
-    if (!ui.state.castPlacePick || castFocusKindFilter === 'all') return true;
-    const s = item?.entity || item;
-    if (!s) return false;
-    if (!isSearchResult && admin(s) && (item.hasChildren ?? s.hasChildren)) return true;
-    const typeStr = `${s.displayType || ''} ${s.type || ''}`;
-    const path = canonicalPlaceTypePath(s.materialTypeId);
-    const nameStr = String(s.name || s.label || '');
-    if (castFocusKindFilter === 'large_area') {
-      return s.livingAreaRole === 'large' || (s.kind === 'life_area' && s.livingAreaRole !== 'small' && Boolean(s.hasChildren || item.hasChildren));
-    }
-    if (castFocusKindFilter === 'small_home') {
-      return s.livingAreaRole === 'small' || (s.kind === 'life_area' && s.livingAreaRole !== 'large') || /住宅|公寓|团地|街区|一带|周边|生活带/u.test(`${typeStr} ${nameStr}`);
-    }
-    if (castFocusKindFilter === 'school_work') {
-      return path.includes('IN_C000505') || ['IN_C000330', 'IN_C000462', 'IN_C000473', 'IN_C000499', 'IN_C000550', 'IN_C000598', 'IN_C000756', 'IN_C000822', 'IN_C000851', 'IN_C000854', 'IN_C000855', 'IN_C000856', 'IN_C000870', 'EX_C000037'].some(key => path.includes(key)) || /学|校|办公|写字楼|商务|医院|役所|公署|图书馆/u.test(`${typeStr} ${nameStr}`);
-    }
-    if (castFocusKindFilter === 'station') {
-      return s.kind === 'station' || String(s.id || '').includes(':station:') || /车站|电车站|地铁站|换乘站/u.test(typeStr) || /[站駅]$/u.test(nameStr);
-    }
-    if (castFocusKindFilter === 'leisure_shop') {
-      if (admin(s) || s.kind === 'life_area' || s.kind === 'station') return false;
-      return ['IN_C000001','IN_C000164','IN_C000653','IN_C000274'].includes(path[0]) || path[0]?.startsWith('EX_C') || /餐饮|食|咖啡|茶|酒|书店|百货|商|店|公园|美术|博物|剧场|影|游|神社|寺|休闲|娱乐/u.test(typeStr);
-    }
-    return true;
-  }
-  function renderCastFocusFilterStripMarkup() {
-    if (!ui.state.castPlacePick) return '';
-    return (
-      `<div class="lj-focus-hybrid-filter-strip" role="group" aria-label="选点功能快筛">` +
-        CAST_FOCUS_FILTER_CHIPS.map(([fid, flbl]) =>
-          `<button type="button" class="lj-focus-filter-chip${castFocusKindFilter === fid ? ' is-on' : ''}" data-action="browse-cast-focus-filter" data-focus-kind="${fid}" aria-pressed="${castFocusKindFilter === fid}">${esc(flbl)}</button>`
-        ).join('') +
-      `</div>`
-    );
-  }
-
-  let browseScopePinnedSet = null;
-  let browseScopeContextKey = '';
-  let browseScopePickRef = null;
-  let browseScopeSortMode = 'default';
-
-  // LJ-R57-SCOPE-IN-PLACE: the directory and open detail share the picker's selection.
-  function scopeToggleMarkup(entity) {
-    const pick = ui.state.castScopePick;
-    if (!pick?.scopeIndex?.scopeById?.has(entity.id)) return '';
-    const on = pick.selectedIds.has(entity.id);
-    return `<button type="button" class="lj-button lj-mini-act lj-scope-toggle" data-browse-scope-toggle="${esc(entity.id)}" aria-label="勾选${esc(entity.name || entity.label)}" aria-pressed="${on}">${on ? '✓ 已勾选' : '＋ 勾选此区'}</button>`;
-  }
-
-  function syncCastScopeControls() {
-    const pick = ui.state.castScopePick;
-    if (!root || !pick) return;
-    const selectedSet = pick.selectedIds;
-    for (const box of root.querySelectorAll('input[data-cast-scope-checkbox]')) {
-      const sid = box.dataset.castScopeCheckbox;
-      const on = Boolean(sid && selectedSet.has(sid));
-      if (box.checked !== on) box.checked = on;
-      box.closest('.lj-browse-scope-item')?.classList.toggle('is-on', on);
-    }
-    for (const toggle of root.querySelectorAll('[data-browse-scope-toggle]')) {
-      const on = selectedSet.has(toggle.dataset.browseScopeToggle);
-      if (toggle.getAttribute('aria-pressed') === String(on)) continue;
-      toggle.setAttribute('aria-pressed', String(on));
-      toggle.textContent = on ? '✓ 已勾选' : '＋ 勾选此区';
-    }
-    const clear = root.querySelector('[data-scope-batch="remove"]');
-    if (clear) clear.dataset.clearReady = String(Boolean(root.querySelector('[data-cast-scope-checkbox]:checked')));
-    const cntEl = root.querySelector('[data-browse-scope-count]');
-    if (cntEl) cntEl.textContent = `已选 ${selectedSet.size} 区`;
-  }
-
-  function renderCastScopeQuickChecklistMarkup() {
-    const pick = ui.state.castScopePick;
-    const groups = pick?.scopeIndex?.groups;
-    if (!groups?.length) {
-      browseScopePinnedSet = null;
-      browseScopeContextKey = '';
-      browseScopePickRef = null;
-      return '';
-    }
-    const selectedSet = pick.selectedIds instanceof Set ? pick.selectedIds : new Set(pick.selectedIds || []);
-    const curNode = current && current !== top ? known(current) : null;
-    const curGroup = curNode ? groups.find(g => g.id === current || pathIds.includes(g.id)) : null;
-    const visibleGroups = curGroup ? [curGroup] : curNode && groups.some(g => g.regionName === (curNode?.name || curNode?.label))
-      ? groups.filter(g => g.regionName === (curNode.name || curNode.label)) : groups;
-    const ctxKey = `${curGroup?.id || 'all'}::${groups.length}`;
-    if (!(browseScopePinnedSet instanceof Set) || browseScopeContextKey !== ctxKey || browseScopePickRef !== pick) {
-      browseScopeContextKey = ctxKey;
-      browseScopePickRef = pick;
-      browseScopePinnedSet = new Set(selectedSet);
-    }
-    const activeScopes = visibleGroups
-      .flatMap(g => g.scopes.map(s => ({ ...s, groupName: g.name })));
-    const q = String(query || '').trim().toLowerCase();
-    const childScopes = activeScopes.filter(s => s.id === current || (s.cityName && s.cityName === (curNode?.name || curNode?.label)));
-    const filtered = (childScopes.length ? childScopes : activeScopes)
-      .filter(s => !q || `${s.name} ${s.groupName} ${s.summary || ''}`.toLowerCase().includes(q))
-      .sort((a, b) => {
-        const pinDiff = Number(browseScopePinnedSet.has(b.id)) - Number(browseScopePinnedSet.has(a.id));
-        if (pinDiff !== 0) return pinDiff;
-        if (browseScopeSortMode === 'phonetic_asc') return comparePhoneticHeadNames(a.name, b.name, 'asc');
-        if (browseScopeSortMode === 'phonetic_desc') return comparePhoneticHeadNames(a.name, b.name, 'desc');
-        return 0;
-      });
-    if (!filtered.length) return '';
-    const rowsHtml = filtered.map(s => {
-      const on = selectedSet.has(s.id);
-      const dispName = curGroup ? s.name : `${s.groupName} · ${s.name}`;
-      const sum = String(s.summary || known(s.id)?.summary || '').trim();
-      return (
-        `<label class="lj-browse-scope-item${on ? ' is-on' : ''}" title="${esc(sum ? `${dispName} — ${sum}` : dispName)}">` +
-          `<input type="checkbox" data-cast-scope-checkbox="${esc(s.id)}" ${on ? 'checked' : ''} />` +
-          `<span class="lj-browse-scope-copy"><strong>${esc(dispName)}</strong>${sum ? `<small>${esc(sum)}</small>` : ''}</span>` +
-        `</label>`
-      );
-    }).join('');
-    return (
-      `<div class="lj-browse-scope-checklist" data-browse-scope-checklist>` +
-        `<div class="lj-browse-scope-head">` +
-          `<strong>${esc(curGroup ? `${curGroup.name} · 紧凑单行勾选列表` : '全部行政区 · 紧凑单行勾选列表')}</strong>` +
-          `<div class="lj-browse-scope-tools">` + scopeBulkControls(visibleGroups, filtered.some(s=>selectedSet.has(s.id))) +
-            `<span data-browse-scope-count>已选 ${selectedSet.size} 区</span>` +
-            `<select class="lj-scope-sort-select" data-browse-scope-sort aria-label="行政区列表排序">` +
-              `<option value="default"${browseScopeSortMode === 'default' ? ' selected' : ''}>默认顺序</option>` +
-              `<option value="phonetic_asc"${browseScopeSortMode === 'phonetic_asc' ? ' selected' : ''}>音序正序</option>` +
-              `<option value="phonetic_desc"${browseScopeSortMode === 'phonetic_desc' ? ' selected' : ''}>音序倒序</option>` +
-            `</select>` +
-            `<button type="button" class="lj-button lj-mini-act" data-action="browse-repin-cast-scopes" title="将刚勾选的行政区统一移到列表顶部">↑ 已勾置顶</button>` +
-          `</div>` +
-        `</div>` +
-        `<div class="lj-browse-scope-grid">${rowsHtml}</div>` +
-      `</div>`
-    );
-  }
 
   function mapSelectionBridgeMarkup() {
     if (query || bulk.active) return '';
@@ -839,9 +688,6 @@ export function mountBrowser(ui) {
       await ui.bridge.session.ensureSummaries?.(concreteSubjects);
       if (ticket !== request) return;
     }
-    if (ui.state.castPlacePick && castFocusKindFilter !== 'all') {
-      found = found.filter(item => matchesCastFocusKind(item, Boolean(result)));
-    }
     pageSubjects=found.map(item=>item.entity || item);
     for (const e of found) nodes.set(e.id, e.entity ? { ...e.entity, hasChildren: e.hasChildren ?? e.entity.hasChildren } : e);
     if (page) offset = page.offset;
@@ -858,7 +704,6 @@ export function mountBrowser(ui) {
       const emptyText = result ? (categoryId ? '这个地区没有该分类的点位。' : '没有匹配的地点。') : board && current === top && proseFilter !== 'modified' ? '本板块尚未添加地区或点位。' : '本层没有符合筛选的点位。';
       emptyMarkup = `<div class="lj-empty">${emptyText}</div>`;
     }
-    const prevScopeGridScroll = list.querySelector('[data-browse-scope-checklist] .lj-browse-scope-grid')?.scrollTop ?? null;
     keepPlacePosition();
     list.toggleAttribute('data-search-results',Boolean(result));
     list.innerHTML = found.map(row).join('') || emptyMarkup;
@@ -890,16 +735,6 @@ export function mountBrowser(ui) {
     if (bulkBar) list.insertAdjacentHTML('afterbegin', bulkBar);
     const mapBridge = mapSelectionBridgeMarkup();
     if (mapBridge) list.insertAdjacentHTML('afterbegin', mapBridge);
-    const scopeChecklist = renderCastScopeQuickChecklistMarkup();
-    if (scopeChecklist) {
-      list.insertAdjacentHTML('afterbegin', scopeChecklist);
-      if (prevScopeGridScroll !== null) {
-        const nextScopeGrid = list.querySelector('[data-browse-scope-checklist] .lj-browse-scope-grid');
-        if (nextScopeGrid) nextScopeGrid.scrollTop = prevScopeGridScroll;
-      }
-    }
-    const focusFilterStrip = renderCastFocusFilterStripMarkup();
-    if (focusFilterStrip) list.insertAdjacentHTML('afterbegin', focusFilterStrip);
     if (selectedId && (!bulk.active || desktop)) await showSelectedDetail(ticket); else emptyDetail();
     if (ticket !== request) return;
     if (restoreScroll !== null && scroll) { scroll.scrollTop = restoreScroll; restoreScroll = null; }
@@ -1037,7 +872,7 @@ export function mountBrowser(ui) {
     const compareBtn = hasDiffOrig
       ? `<button type="button" class="lj-button lj-mini-act${detailCompareOriginal ? ' lj-nav-back-accent' : ''}" data-action="browse-compare-orig" aria-pressed="${detailCompareOriginal}">${detailCompareOriginal ? '返回当前稿' : '对照原文'}</button>`
       : '';
-    const restoreOrigBtn = hasDiffOrig && activeVar && !ui.state.castPlacePick && !ui.state.castScopePick
+    const restoreOrigBtn = hasDiffOrig && activeVar
       ? `<button type="button" class="lj-button lj-mini-act" data-action="browse-restore-prose" data-id="${esc(e.id)}" data-slot-key="${esc(activeVar.slotKey)}" title="移除本地修改稿，一键恢复地区包原厂正文">恢复原厂</button>`
       : '';
     const editProseBtn = !simple && !e.browseOnly
@@ -1052,13 +887,9 @@ export function mountBrowser(ui) {
       draft: Boolean(overrideRec), original: detailCompareOriginal && hasDiffOrig, localBody,
     }) + placeProseDrawer(ui.engine.data,activeVar?.packageId,localBody,e.id);
 
-    const readonlyBanner = (ui.state.castPlacePick || ui.state.castScopePick) && charLen
-      ? `<div class="lj-focus-readonly-prose-banner">📌 只读独立长正文：仅供你挑点参考，不会发给选址 AI；日常聊天走到此处时才会激活</div>`
-      : '';
-
     // LJ-R75-PLACE-READING: 保留零项卡头与操作，优先给已有资料留空间。
     const bodyHTML = charLen
-      ? `${readonlyBanner}<div class="lj-inline-prose-body" tabindex="0">${esc(shownBody)}</div>`
+      ? `<div class="lj-inline-prose-body" tabindex="0">${esc(shownBody)}</div>`
       : '';
 
     return `<section class="lj-detail-card lj-inline-prose-card${foldedCards.has('body') ? ' is-browse-folded' : ''}${proseEnabled ? '' : ' is-paused'}"><header class="lj-detail-card-head"><div class="lj-detail-card-title">${cardTitle('body',isAdminNode ? '地区备注（仅供自查，不发给 AI）' : '常驻正文')}${statusPill}${variantSelect}</div><div class="lj-detail-card-tools">${toggle}${compareBtn}${restoreOrigBtn}${editProseBtn}${newSlotBtn}</div></header>${bodyHTML}</section>`;
@@ -1089,7 +920,7 @@ export function mountBrowser(ui) {
     if (desktop) $('#loc10DetailHead .lj-detail-path').innerHTML = links;
     const location = !desktop && links ? `<nav class="lj-detail-path" aria-label="上级路径">${links}</nav>` : '';
     const placeLabel = esc(e.name || e.label || e.id);
-    const heading = (jumps = '') => desktop ? '' : `<header class="lj-mobile-detail-head"><h3 title="${placeLabel}">${placeLabel}</h3>${scopeToggleMarkup(e)}<nav class="lj-detail-quick-nav" aria-label="跳到详情分区">${jumps}</nav><button type="button" class="lj-detail-close-top" data-action="browse-collapse-detail">收起 ▴</button></header>`;
+    const heading = (jumps = '') => desktop ? '' : `<header class="lj-mobile-detail-head"><h3 title="${placeLabel}">${placeLabel}</h3><nav class="lj-detail-quick-nav" aria-label="跳到详情分区">${jumps}</nav><button type="button" class="lj-detail-close-top" data-action="browse-collapse-detail">收起 ▴</button></header>`;
     const closeBottom = desktop ? '' : `<button type="button" class="lj-detail-close-bottom" data-action="browse-collapse-detail">▴ 收起详情</button>`;
 
     const relatedCard = inGroup?'':`<details class="lj-detail-card lj-browse-related" data-browse-related ${relatedOpen ? 'open' : ''}><summary>相关地点</summary><div class="lj-related-panel"></div></details>`;
@@ -1140,11 +971,8 @@ export function mountBrowser(ui) {
           `</section>`
         : (summaryText ? `<p class="lj-detail-summary">${esc(summaryText)}</p>` : ''));
 
-    const focusConfirmBtn = (!isAdminNode && !e.browseOnly && ui.state.castPlacePick)
-      ? `<button type="button" class="lj-button primary" data-action="browse-cast-confirm-place" data-id="${esc(e.id)}">✓ 选定此地点并带回原步骤</button>`
-      : '';
     const actionsBar = inGroup ? (!selecting && isAdminNode && editBtn?'<div class="lj-inline lj-detail-actions">'+editBtn+'</div>':'') :
-      `<div class="lj-inline lj-detail-actions">${focusConfirmBtn}${button('＋追加名称', 'browse-append', `data-id="${esc(e.id)}" class="lj-button is-accent"`)}${mapJumpBtn}${areaDrawButton(e)}${isAdminNode ? editBtn+favoriteButton(e)+(desktop?'':master) : ''}${deleteBtn}</div>`;
+      `<div class="lj-inline lj-detail-actions">${button('＋追加名称', 'browse-append', `data-id="${esc(e.id)}" class="lj-button is-accent"`)}${mapJumpBtn}${areaDrawButton(e)}${isAdminNode ? editBtn+favoriteButton(e)+(desktop?'':master) : ''}${deleteBtn}</div>`;
     const bindingsCard = !isAdminNode ? bindingsCardMarkup(e, simple, hasIndependent,{regionIds:previewRegionIds(e,ui.engine.data),reading},plan) : '';
     const weatherInfo=(isAdminNode ? weatherSummary(areaWeather(ui.engine.data,e)) : '')+(inGroup?'':regionGroupLinks(ui.engine.data,e));
     const adminKey = adminPauseKey(e);
@@ -1213,8 +1041,6 @@ export function mountBrowser(ui) {
     if (ticket !== request || id !== selectedId) return;
     if (desktop) {
       $('#loc10DetailName').textContent = e.name || e.label;
-      $('#loc10DetailHead [data-browse-scope-toggle]')?.remove();
-      $('#loc10DetailName').insertAdjacentHTML('afterend', scopeToggleMarkup(e));
       const numBadge = interfaceMode(ui) !== 'simple' && !e.browseOnly && isPlaceNumber(e.id) ? `#${e.id}` : '';
       $('#loc10DetailKind').textContent = numBadge;
       setDesktopDetailContent(detail(e, trails, deletable, canMap));
@@ -1490,27 +1316,6 @@ export function mountBrowser(ui) {
     }
   };
   root?.addEventListener('change', async event => {
-    if (event.target.matches('[data-scope-category]')) {
-      const wrap = event.target.closest('[data-browse-scope-checklist]');
-      const visible = new Set([...wrap.querySelectorAll('[data-cast-scope-checkbox]')].map(box => box.dataset.castScopeCheckbox));
-      const ids = categoryScopeIds(ui.state.castScopePick?.scopeIndex?.groups || [], visible, event.target.value);
-      event.target.value = '';
-      ui.bridge?.toggleCastScopePickIds?.(ids, 'add');
-      return;
-    }
-    const scopeBox = event.target.closest('input[data-cast-scope-checkbox]');
-    if (scopeBox) {
-      const sid = scopeBox.dataset.castScopeCheckbox;
-      if (sid) ui.bridge?.toggleCastScopePickIds?.([sid], scopeBox.checked ? 'add' : 'remove');
-      return;
-    }
-    const scopeSortSel = event.target.closest('select[data-browse-scope-sort]');
-    if (scopeSortSel) {
-      browseScopeSortMode = scopeSortSel.value || 'default';
-      const wrap = list?.querySelector('[data-browse-scope-checklist]');
-      if (wrap) wrap.outerHTML = renderCastScopeQuickChecklistMarkup();
-      return;
-    }
     const sel = event.target.closest('select[data-browse-variant]');
     if (!sel) return;
     detailVariantKey = sel.value;
@@ -1556,15 +1361,6 @@ export function mountBrowser(ui) {
     const n = event.target.closest('button'); if (!n || n.closest('.lj-rg-edit,[data-rg]')) return;
     try {
       if (n.disabled) return;
-      if (n.dataset.scopeBatch) {
-        const wrap = n.closest('[data-browse-scope-checklist]');
-        ui.bridge?.toggleCastScopePickIds?.([...wrap.querySelectorAll('[data-cast-scope-checkbox]')].map(box => box.dataset.castScopeCheckbox), n.dataset.scopeBatch);
-        return;
-      }
-      if (n.dataset.browseScopeToggle) {
-        ui.bridge?.toggleCastScopePickIds?.([n.dataset.browseScopeToggle], 'toggle');
-        return;
-      }
       if (n.dataset.browseFold) {
         const folded = n.closest('section').classList.toggle('is-browse-folded');
         if (folded) foldedCards.add(n.dataset.browseFold); else foldedCards.delete(n.dataset.browseFold);
@@ -1676,33 +1472,6 @@ export function mountBrowser(ui) {
       }
       else if (n.dataset.action?.startsWith('browse-')) {
         const action = n.dataset.action, e = n.dataset.id ? await resolveNode(n.dataset.id) : null;
-        if (action === 'browse-repin-cast-scopes') {
-          const rawSel = ui.state.castScopePick?.selectedIds;
-          browseScopePinnedSet = rawSel instanceof Set ? new Set(rawSel) : new Set(rawSel || []);
-          const wrap = list?.querySelector('[data-browse-scope-checklist]');
-          if (wrap) wrap.outerHTML = renderCastScopeQuickChecklistMarkup();
-          return;
-        }
-        if (action === 'browse-cast-focus-filter') {
-          castFocusKindFilter = n.dataset.focusKind || 'all';
-          offset = 0;
-          restoreScroll = 0;
-          await render({ cachedSearch: Boolean(query) });
-          return;
-        }
-        if (action === 'browse-cast-pick-place' && e) {
-          if (selectedId === e.id && !e.browseOnly && !admin(e)) {
-            await ui.bridge?.completeCastMapPick?.(e);
-          } else {
-            await select(e.id, context);
-            ui.renderContextReturn?.();
-          }
-          return;
-        }
-        if (action === 'browse-cast-confirm-place' && e && !e.browseOnly && !admin(e)) {
-          await ui.bridge?.completeCastMapPick?.(e);
-          return;
-        }
         if (action === 'browse-own-body-switch' && e) {
           const settings = ui.engine.normalizeSettings(readPlaceState(ui.bridge).livingJapanSettings);
           settings.placeSwitches[e.id] = settings.placeSwitches[e.id] === false;
@@ -1728,7 +1497,7 @@ export function mountBrowser(ui) {
         if (action === 'browse-sync-map' && ui.state.selected) { await locate(ui.state.selected); return; }
         if (action === 'browse-clear-modified') { proseFilter = 'all'; offset = 0; restoreScroll = 0; treeOffsets.clear(); await render(); return; }
         if (action === 'browse-reset-filters') { proseFilter = 'all'; packFilter = ''; offset = 0; restoreScroll = 0; await render(); return; }
-        if (action === 'browse-restore-prose' && e && !ui.state.castPlacePick && !ui.state.castScopePick) {
+        if (action === 'browse-restore-prose' && e) {
           const variants = ui.reader.variantsFor(e);
           const targetVar = variants.find(v => v.slotKey === n.dataset.slotKey) || variants[0];
           if (!targetVar?.packageId) return;
@@ -2003,7 +1772,7 @@ export function mountBrowser(ui) {
     foldedCards.clear(); for (const id of saved.foldedCards || []) foldedCards.add(id);
     lastDetailEntityId = selectedId;
   }
-  return { render, locate, refreshBreadcrumbs, syncCastScopeControls, activateLayout, suspendLayout, destroy() {
+  return { render, locate, refreshBreadcrumbs, activateLayout, suspendLayout, destroy() {
     groups.destroy();
     scroll?.removeEventListener('scroll', rememberScroll);
     for (const {scroll,tools,filters} of crumbBars.values()) {

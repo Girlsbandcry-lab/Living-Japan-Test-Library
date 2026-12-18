@@ -94,7 +94,7 @@ function leafScopeLinks(data,file) {
   }
   return links;
 }
-export function createSharedMaterials({ mapId, transportFor, readScopeBook, bundledRelease, otherBundledReleases = [], freeMaterialWorkKeys = [], includeMetro=mapId==='japan' }) {
+export function createSharedMaterials({ mapId, transportFor, readScopeBook, bundledRelease, otherBundledReleases = [], includeMetro=mapId==='japan' }) {
   const catalogName = 'living-japan-material-receipts-' + mapId + '.json';
   const catalog = transportFor(catalogName);
   const bodyFile = hash => transportFor('living-japan-material-body-' + hash + '.json');
@@ -122,7 +122,6 @@ export function createSharedMaterials({ mapId, transportFor, readScopeBook, bund
     if (source===index) { lastSource=source;lastPlan=plan; }
     return plan;
   }
-  const semanticWorks = new Set(freeMaterialWorkKeys);
 
   // LJ-R44-BUNDLED-ADOPTION: an installed edition is the minimum active version until the user turns that work off.
   function currentVersion(active, bundled) {
@@ -477,7 +476,6 @@ export function createSharedMaterials({ mapId, transportFor, readScopeBook, bund
       const officialEvent = bundledRelease && sourceKey(work) === sourceKey(bundledRelease) && version.version === bundledRelease.version;
       const japanEvents=officialEvent && work.authorId==='living-japan' && work.workId==='jp-events-1005' && version.version===1;
       const v=japanEvents?japanEventDefaults(version):version;
-      const origin = semanticWorks.has(sourceKey(work)) ? {semanticWorkKey:sourceKey(work)} : {};
       const local=links.get(edition.key)?.[edition.version];
       const calendar=local?null:workCalendarSpec(v,v.worldCalendar,v.realmId || v.worldCalendar?.realmId);
       const realmId=calendar?.realmId || (!local && v.realmId && workRealm(v,v.realmId));
@@ -528,7 +526,7 @@ export function createSharedMaterials({ mapId, transportFor, readScopeBook, bund
         const id = idFor(c.id);
         if (!plan.allows(edition,id) || library.categories[id] && !edition.targets.has(id)) continue;
         const wakeModes = c.regionWakeModes && Object.fromEntries(Object.entries(c.regionWakeModes).map(([region, mode])=>[regionFor(region),mode]));
-        library.categories[id] = { ...c, ...(c.realmId ? {realmId:workRealm(v,c.realmId)} : realmId && {realmId}), ...(c.authorRegionId && {authorRegionId:regionFor(c.authorRegionId)}), ...(wakeModes && {regionWakeModes:wakeModes}), ...origin, id,
+        library.categories[id] = { ...c, ...(c.realmId ? {realmId:workRealm(v,c.realmId)} : realmId && {realmId}), ...(c.authorRegionId && {authorRegionId:regionFor(c.authorRegionId)}), ...(wakeModes && {regionWakeModes:wakeModes}), id,
           ...(c.keywordSliceIds && {keywordSliceIds:keywordSlices(c,c.id)}),
           materialSource:edition.source(c),materialTargetId:id,canOwnBody:edition.spatial(c.id), parentId:c.parentId ? idFor(c.parentId) : null };
       }
@@ -561,7 +559,7 @@ export function createSharedMaterials({ mapId, transportFor, readScopeBook, bund
         }
         const categoryRealm = regionRealms.get(regionId) || library.categories[target.categoryId]?.realmId;
         const standing=isEnvironmentLayer(target.layer) && isStandingBody(f);
-        library.fragments[id] = { ...(categoryRealm && {realmId:categoryRealm}), ...fragment, ...(standing && {standingBody:true}), ...origin, bundledSource, ...(officialEvent ? { officialJapanEvent: true, officialEventSourceId:f.id } : {}),
+        library.fragments[id] = { ...(categoryRealm && {realmId:categoryRealm}), ...fragment, ...(standing && {standingBody:true}), bundledSource, ...(officialEvent ? { officialJapanEvent: true, officialEventSourceId:f.id } : {}),
           id,categoryId:target.categoryId,regionId,sharedBodyRef,materialSource,materialTargetId:targetId };
         const article=library.fragments[id];
         if(japanEvents && article.subjectId && (article.subjectConditions || article.subjectCalendar)){

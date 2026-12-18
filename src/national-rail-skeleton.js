@@ -22,10 +22,11 @@ let previousEdits, retained;
 function corridorsFor(personalRailways = []) {
   if (!personalRailways.length) return data.corridors;
   if (previousEdits === personalRailways) return retained;
-  const replaced = new Map();
+  const replaced = new Map(), covered = new Map();
   for (const line of personalRailways) {
     // An edit may cover only the capital part of a national line. Native line identity alone is insufficient.
-    if (!line.operator || !line.originalName) continue;
+    if (!line.operator || !line.originalName || line.keepBase) continue;
+    if (line.networkId && line.sourcePoints?.size) covered.set(line.networkId,line.sourcePoints);
     const key = JSON.stringify([line.operator,line.originalName]);
     if (!replaced.has(key)) replaced.set(key, new Set());
     for (const path of line.paths || []) {
@@ -37,8 +38,10 @@ function corridorsFor(personalRailways = []) {
   previousEdits = personalRailways;
   retained = data.corridors.flatMap(line => {
     const identical = replaced.get(JSON.stringify([line.operator,line.sourceLine]));
-    if (!identical?.size) return [line];
-    const paths = line.paths.filter(path => !identical.has(JSON.stringify(path)));
+    if (!identical) return [line];
+    const points=covered.get(line.id.split('-').at(-1));
+    const paths = line.paths.filter(path => !identical.has(JSON.stringify(path)) &&
+      !(points && path.every(p=>points.has(p.join(',')))));
     if (!paths.length) return [];
     return [paths.length === line.paths.length ? line : {...line,paths}];
   });

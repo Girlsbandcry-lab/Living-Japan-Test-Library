@@ -7,7 +7,7 @@ export function quotaSceneControls(value,esc) {
     items.map(([key,title])=>'<option value="' + esc(key) + '"' + (value[field]===key?' selected':'') + '>' + esc(title) + '</option>').join('') + '</select></label>';
   const uniform = value.peerQuotaScene === 'uniform' ? '<label>每类<input type="number" min="0" max="20" step="1" data-quota-field="peerUniformQuota" value="'+value.peerUniformQuota+'"></label>' : '';
   const chips=options.map(([key,title],i)=> (i===peerScenes.length?'<small>自建</small>':'') +
-    `<button type="button" data-quota-scene="${esc(key)}" aria-pressed="${value.peerQuotaScene===key}" title="${esc(title)}">${esc(key==='auto'?'自动随剧情':title)}</button>`).join('');
+    `<button type="button" data-quota-scene="${esc(key)}" aria-pressed="${value.peerQuotaScene===key}" title="${esc(title)}">${esc(title)}</button>`).join('');
   return `<div class="lj-quota-tools"><div class="lj-quota-scenes" role="group" aria-label="场景倾向">${chips}</div>${select('peerQuotaScene',options,'场景倾向')}${uniform}<button type="button" class="lj-button" data-quota-manager>另存与管理方案</button></div>`;
 }
 export function editableGroupCategoryIds(categoryIds, value,index) {
@@ -17,7 +17,7 @@ export function editableGroupCategoryIds(categoryIds, value,index) {
 export function quotaGroupControls(group,value,esc,index) {
   const editableIds = editableGroupCategoryIds(group.categoryIds,value,index);
   if (!editableIds.length) return '';
-  const changed = editableIds.some(id => value.peerPlaceQuotas[id] !== undefined && (value.peerQuotaScene === 'auto' || value.peerPlaceQuotas[id] !== defaultAdultModeQuota(value,id,index)));
+  const changed = editableIds.some(id => value.peerPlaceQuotas[id] !== undefined && value.peerPlaceQuotas[id] !== defaultAdultModeQuota(value,id,index));
   const gid=esc(group.id);
   return '<div class="lj-quota-batch">'+(changed?'<button type="button" class="lj-quota-quiet" data-quota-restore="'+gid+'">恢复默认</button>':'')+
     '<label>本组设为<input type="number" min="0" max="20" step="1" data-quota-group="'+gid+'" aria-label="本组名额"></label><button type="button" class="lj-button" data-quota-apply="'+gid+'">应用</button></div>';

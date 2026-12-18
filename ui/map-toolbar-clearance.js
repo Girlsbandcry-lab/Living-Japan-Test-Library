@@ -1,6 +1,6 @@
-// LJ-R62D-TOOLBAR-CLEARANCE: keep the map tools clickable beside the host bird and its compact roster.
+// LJ-R62D-TOOLBAR-CLEARANCE: keep the map tools clickable beside the host bird.
 const frameObstacles = new WeakMap();
-const hostControls = '#living-japan-floating-control:not([data-edge-hidden]), #living-japan-floating-control[data-edge-hidden] #living-japan-open, #living-japan-cast-pc .lj-cast-micro';
+const hostControls = '#living-japan-floating-control:not([data-edge-hidden]), #living-japan-floating-control[data-edge-hidden] #living-japan-open';
 
 export function mapHostControlRects(doc) {
   return frameObstacles.get(doc) || [];
@@ -65,8 +65,6 @@ export function mountToolbarClearance(bars, onMove) {
   }
   const bird = host.getElementById('living-japan-floating-control');
   if (bird) { sizes.observe(bird); changes.observe(bird,{attributes:true,attributeFilter:['style','data-dock-edge','data-edge-hidden','hidden']}); }
-  const pc = host.getElementById('living-japan-cast-pc');
-  if (pc) changes.observe(pc,{childList:true,subtree:true,attributes:true,attributeFilter:['style','hidden','data-crowded']});
   const panel = host.getElementById('living-japan-viewport');
   if (panel) changes.observe(panel,{attributes:true,attributeFilter:['style','hidden','data-layout']});
   queue();

@@ -1,6 +1,6 @@
 import { jumpLabel } from './jump-label.js';
 import {guardDateState} from '../src/guard-diagnostics.js';
-import {redactCredentialText} from '../src/sub-api-text.js';
+import {redactCredentialText} from '../src/text-utils.js';
 import {storyClockPeriod} from '../src/story-time-nodes.js';
 import {calendarSeasonLabel} from '../src/calendar-seasons.js';
 import {daylightLabel} from '../src/realm-daylight.js';
@@ -24,7 +24,6 @@ function boundaryName(pair) {
 function trace(source,kind,diagnostic) {
   if (kind==='calendar' || source?.source==='calendar_focus') return {who:'日历试算',scope:'沙盘条件'};
   if (!source) return {who:'未记录',scope:''};
-  if (source.semanticScene || source.source==='focus') return {who:'副 AI',scope:'场景识别'};
   const input=source.source==='current_user', history=source.source==='assistant_history';
   const who=input ? (kind==='actual' ? '上轮用户输入' : diagnostic.previewInput==='draft' ? '输入框草稿' : '本轮用户输入')
     : history ? (source.historyIndex ? '向上第 '+source.historyIndex+' 层 AI' : 'AI 历史回复') : '未记录';

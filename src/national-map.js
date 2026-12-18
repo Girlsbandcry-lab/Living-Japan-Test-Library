@@ -268,7 +268,7 @@ export function paintEntityCircleIcon(canvas,entity,theme='day',index) {
 }
 
 // LJ-NATIONAL-MAP-01: canvas viewport; selection and name append are separate actions.
-export function createNationalMap(container, { catalog, interactionViewport, viewportScope = 'map-viewport', preparationSize, getLivingAreaFrame = () => null, getCastFrame, getFocusFrame, onSelect = () => {}, onSearchHover, onAppend = () => {}, onEmptyClick = () => {}, isCastRosterOpen, onError = () => {}, onViewChange = () => {}, onCameraFrame, onPickPosition = () => {}, onPickListChange, revealFacilityChildren, onEndpoint, getRouteEndpoints, onOpenDetail, onDeselect = null, getPickObstacles = () => [], getSearchObstacles } = {}) {
+export function createNationalMap(container, { catalog, interactionViewport, viewportScope = 'map-viewport', preparationSize, getLivingAreaFrame = () => null, getCastFrame, getFocusFrame, onSelect = () => {}, onSearchHover, onAppend = () => {}, onEmptyClick = () => {}, onError = () => {}, onViewChange = () => {}, onCameraFrame, onPickPosition = () => {}, onPickListChange, revealFacilityChildren, onEndpoint, getRouteEndpoints, onOpenDetail, onDeselect = null, getPickObstacles = () => [], getSearchObstacles } = {}) {
   if (!container || !catalog) throw new Error('地图缺少容器或资料目录');
   const canvas = container.ownerDocument.createElement('canvas');
   canvas.setAttribute('aria-label', '活点地图 地图，可拖动、缩放和选择地点');
@@ -316,7 +316,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   let viewportHeight = height;
   let originalRails=[],personalRailways=[];
   function applyRailways(){
-    if(!map?.capitalRailVersion)return;
+    if(!map)return;
     const railways=personalMapRailways(originalRails,personalRailways,([longitude,latitude])=>projectCoordinates({longitude,latitude},catalog.projection()));
     map={...map,railways};
   }
@@ -2655,7 +2655,8 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     const usePbf = map.pbfRailways;
     const level = capitalRailLevel(mode,scale);
     const rails = map.capitalRailVersion === 1 ? map.railways.filter(rail => capitalRailVisible(rail,level,scale,mode))
-      : usePbf ? [] : mode === 'map' ? (map.railways || []).filter(r => /山手|中央|東海道|东海道|東北|东北|総武|总武|京浜|京滨/.test(r.n)) : map.railways || [];
+      : (map.railways || []).filter(r => r.id?.startsWith?.('personal-map:') ||
+        (!usePbf && (mode !== 'map' || /山手|中央|東海道|东海道|東北|东北|総武|总武|京浜|京滨/.test(r.n))));
     ctx.save();
     if (overlays?.terrain?.railways?.length) {
       ctx.globalAlpha = scale >= 18 ? 0.24 : 0.32;
@@ -3773,8 +3774,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     cancelWheel();
     wheelActive=Boolean(awaitingWheel);
     const p = localPoint(event); touches.set(event.pointerId, p); canvas.setPointerCapture?.(event.pointerId);
-    drag = { id: event.pointerId, start: p, point: p, moved: false, rosterTap:isCastRosterOpen?.(), inheritedPreview:Boolean(dragPreview), pickOpen: Boolean(pickLayer) }; canvas.style.cursor = 'grabbing';
-    if (drag.rosterTap && touches.size>1) drag.moved=true;
+    drag = { id: event.pointerId, start: p, point: p, moved: false, inheritedPreview:Boolean(dragPreview), pickOpen: Boolean(pickLayer) }; canvas.style.cursor = 'grabbing';
     if (touches.size === 2) { beginDragPreview(); const [a, b] = [...touches.values()]; pinch = { distance: Math.hypot(a[0] - b[0], a[1] - b[1]), center: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; }
   });
   listen('pointermove', event => {
@@ -3799,10 +3799,9 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     }
     if (drag?.id !== event.pointerId) return;
     if (p[0] === drag.point[0] && p[1] === drag.point[1]) return;
-    if (!drag.moved && Math.hypot(p[0] - drag.start[0], p[1] - drag.start[1]) > (drag.rosterTap ? 6 : 4)) {
+    if (!drag.moved && Math.hypot(p[0] - drag.start[0], p[1] - drag.start[1]) > 4) {
       drag.moved = true;
     }
-    if (drag.rosterTap && !drag.moved) return;
     beginDragPreview();
     center[0] -= (p[0] - drag.point[0]) / scale; center[1] -= (p[1] - drag.point[1]) / scale; drag.point = p; changed(true, 100, event.timeStamp, drag.moved);
   });
@@ -3822,10 +3821,6 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   const pointerEnd = event => {
     if (livingAreaDrawing) { finishRangePointer(event); return; }
     const was = drag; touches.delete(event.pointerId); canvas.releasePointerCapture?.(event.pointerId); if (touches.size < 2) pinch = null;
-    if (was?.rosterTap && was.id===event.pointerId) {
-      const end=localPoint(event);
-      if (Math.hypot(end[0]-was.start[0],end[1]-was.start[1])>6) was.moved=true;
-    }
     const committed = !touches.size && Boolean(dragPreview) && (was?.moved || !was?.inheritedPreview);
     // Chrome can send a native double-click after two short touch drags.
     if (was?.moved || event.type === 'pointercancel') {

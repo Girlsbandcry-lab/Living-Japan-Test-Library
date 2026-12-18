@@ -392,19 +392,6 @@ export function createAuthorWorkshop({ transportFor, library, mapId, store, onPr
         await finishRemoval();
       });
     },
-    reconcileCopilotProfiles(validate) {
-      return serialized(async () => {
-        for (const row of catalog.drafts) {
-          const file = await readRaw(row.key);
-          const copilot = file.workbenchCopilot;
-          if (!own(copilot, 'selectedProfileId')) continue;
-          const next = validate(copilot.selectedProfileId);
-          if (next === copilot.selectedProfileId) continue;
-          copilot.selectedProfileId = next;
-          await writeCheckedDraft(file);
-        }
-      });
-    },
     getPreviews, getPreviewError: () => previewError,
     async restorePreviews() { try { await refreshPreview(); return true; } catch { return false; } },
     getTarget() {

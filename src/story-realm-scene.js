@@ -124,7 +124,7 @@ export function createRealmSceneReader(data) {
     const cards = [...entry.text.matchAll(/<time_loc>([\s\S]*?)<\/time_loc>/giu)];
     return cards.length < 2 ? [entry] : cards.reverse().map((match,index) => ({...entry,text:match[1],
       ...cardReading(entry,match.index,match.index+match[0].length),
-      ...(index ? {ljPreSendScene:undefined,earlierCardOnFloor:true} : {})}));
+      ...(index ? {earlierCardOnFloor:true} : {})}));
   }
   return function resolveRealmScene(entries, focus, placeMatch) {
     if (!hasWorldCalendar(data)) return {entries,realm:null};
@@ -140,15 +140,13 @@ export function createRealmSceneReader(data) {
         return owner ? resolveWorldCalendar(data,owner) : null;
       }
       const place = placeIn(entry);
-      return (place && resolveWorldCalendar(data,place)) || entry.ljPreSendScene?.realm;
+      return place ? resolveWorldCalendar(data,place) : null;
     };
     // LJ-PILOT-ONE-LOCATION · 本轮地点已判定时，空结果也有效。旧楼仍须按各自在场的历法读时间。
     const resolved=Array.isArray(placeMatch?.directPlaceIds);
     focus ||= placeMatch?.directPlaceIds?.[0] || placeMatch?.activeAdministrativeContext;
     const known = entries.map((entry,index)=>index===0 && resolved ? null : read(entry));
-    const hint = entries[0]?.ljPreSendScene?.realm;
-    const focusRealm = resolved ? (focus ? resolveWorldCalendar(data,focus) : base) :
-      hint && !placeIn(entries[0]) ? hint : focus ? resolveWorldCalendar(data,focus) : null;
+    const focusRealm = focus ? resolveWorldCalendar(data,focus) : resolved ? base : null;
     const latestRealm = focusRealm || known.find(Boolean);
     const freshDate = latestRealm && realmDateCandidates(timeText(entries[0] || {text:''}),latestRealm,false,true)
       .some(dateAnchorMark);

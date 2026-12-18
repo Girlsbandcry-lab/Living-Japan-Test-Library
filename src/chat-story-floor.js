@@ -1,5 +1,5 @@
-import {castTags, mvuWorkTags, semanticExcludedTags, storyWorkTags, stripExcludedTags} from './current-user-input.js';
-import {stripEjsTemplates} from './sub-api-text.js';
+import {castTags, mvuWorkTags, excludedChannelTags, storyWorkTags, stripExcludedTags} from './current-user-input.js';
+import {stripEjsTemplates} from './text-utils.js';
 
 // LJ-BASE11-STORY-FLOOR: keep the host's real floor indices while reading only the selected story.
 const toolTags = ['tool_call','tool_calls','tool_response','tool_result','function_call','function_response','function_result'];
@@ -42,33 +42,9 @@ export function assistantStoryText(value) {
   return stripExcludedTags(stripEjsTemplates(floorText(value)),assistantWorkTags).replace(toolDetails,'');
 }
 
-// A ledger has a dedicated parser. Only that reader retains the ledger's own wrapper.
-export function semanticFloorText(value, settings, {keepCast = false} = {}) {
-  const excluded = semanticExcludedTags(settings);
-  const tags = keepCast ? excluded.filter(tag => !castTags.includes(tag.toLowerCase())) : [...excluded,...castTags];
-  return stripExcludedTags(assistantStoryText(value),tags);
-}
-
-// When replacing an existing cast note, preserve tool arguments and the host's structured content.
-export function editAssistantStoryText(value, edit, settings) {
-  function editText(text) {
-    const spans = [];
-    const excluded = semanticExcludedTags(settings).filter(tag => !castTags.includes(tag.toLowerCase()));
-    const masked = maskTemplateTags(text,spans);
-    stripExcludedTags(masked,[...assistantWorkTags,...excluded],spans);
-    for (const match of masked.matchAll(toolDetails)) spans.push([match.index,match.index + match[0].length]);
-    spans.sort((a,b)=>a[0]-b[0]);
-    let result = '', offset = 0;
-    for (const [start,end] of spans) {
-      if (start > offset) result += edit(text.slice(offset,start));
-      if (end > offset) result += text.slice(Math.max(offset,start),end);
-      offset = Math.max(offset,end);
-    }
-    return result + edit(text.slice(offset));
-  }
-  if (!Array.isArray(value)) return editText(String(value ?? ''));
-  return value.map(part => typeof part === 'string' ? editText(part) :
-    !isWorkPart(part) && typeof part?.text === 'string' ? {...part,text:editText(part.text)} : part);
+// HM-OFFLINE-FLOOR · 手机场记也只读可见正文，不改写聊天楼层。
+export function storyFloorText(value, settings) {
+  return stripExcludedTags(assistantStoryText(value),[...excludedChannelTags(settings),...castTags]);
 }
 
 export function readStoryFloor(row) {

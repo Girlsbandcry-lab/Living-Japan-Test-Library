@@ -1,3 +1,4 @@
+import { isRailStation } from './station-presentation.js';
 import { spatialCategoryId, shortPlaceTypeReferences } from './legacy-spatial-ids.js';
 import { placeTypeDirectory, canonicalPlaceTypeNode, withCurrentDisplayType } from './place-taxonomy-v3.js';
 import { createSmartTextScanner, foldSmartKey } from './smart-name-folding.js';
@@ -1260,6 +1261,7 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
     const exactIds = new Set();
     const directHit = await resolveShortIdHit(query, options);
     if (directHit) {
+      if (options.stationsOnly && !isRailStation(directHit)) return found;
       found.push({ ...directHit, canonicalPlace: true, canonicalIndexOnly: true });
       exactIds.add(directHit.id);
       if (options.manual || found.length >= limit) return found;
@@ -1270,13 +1272,14 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
     const scope = partsFor(options,lightParts);
     let candidates = preview ? await searchCandidates(tokens,options,scope,preview) : null;
     if (options.exactFirst) for (const row of regional ? await previewRows(preview.ids,q,options,query) : await exactPreview(query, options)) {
+      if (options.stationsOnly && !isRailStation(row)) continue;
       found.push({...row,canonicalPlace:true,canonicalIndexOnly:true}); exactIds.add(row.id);
       if (found.length >= limit) return found;
     }
     const couldMatch = !options.manual && canMatchOwn(tokens), requiredOwn=!options.manual && requiredOwnTerms(query,tokens);
     candidates ||= await searchCandidates(tokens,options,scope);
     for await (const original of rows(options, true, candidates)) {
-      if (exactIds.has(original.id)) continue;
+      if (exactIds.has(original.id) || (options.stationsOnly && !isRailStation(original))) continue;
       const match = await searchMatch(original, tokens, options, couldMatch,requiredOwn);
       if (match) found.push(hydrate(match.row, Boolean(lightweight)));
       if (found.length >= limit) break;

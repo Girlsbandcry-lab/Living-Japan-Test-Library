@@ -10,7 +10,7 @@ import {materialNumber,nextPersonalNumber} from '../src/material-numbers.js';
 import {bindSpatialBadgeField} from './place-type-icon.js';
 import {openRealmCalendarEditor} from './realm-calendar-editor.js';
 import {environmentConditionForm,fragmentConditionText,readEventLead} from './environment-condition-editor.js';
-import {applyEventChanges,emissionOptions, eventWakeSummary, lines, draftCalendars, readMaterialDraft, same, saveEnvironmentDraft, valuesOf, wakeOptions} from './material-editor-data.js';
+import {applyEventChanges, eventWakeSummary, lines, draftCalendars, readMaterialDraft, same, saveEnvironmentDraft, valuesOf, wakeOptions} from './material-editor-data.js';
 import {regionGroups,regionSelection,directRegion,regionMemberIncludesChildren} from '../src/region-groups.js';
 import {directoryBranch,folderScope,folderLead} from '../src/environment-directory.js';
 import {ownRegionSource,scopeCounts} from './material-detail.js';
@@ -759,7 +759,7 @@ function formMarkup(draft,lib,canRestore) {
           ${kindField}
           ${fieldName}
           ${parentField(lib,draft)}
-          ${spatial ? input('badgeText','图标缩略字（1～3 字）',s.badgeText) : select('semanticEmission','AI 识别目录',emissionOptions,s.semanticEmission)}
+          ${spatial ? input('badgeText','图标缩略字（1～3 字）',s.badgeText) : ''}
           ${tagAllowed ? input('expansionTag','<span>归纳签 <small data-tag-source></small><small data-tag-example> · 如「'+(layer==='EX'?'有树荫和长椅':'有咖啡和面包甜点')+'」</small></span>',s.expansionTag) : ''}
           ${layer==='TN'?input('transitionMinutes','切片时段衔接（分钟）',s.transitionMinutes ?? '','type="number" min="0" step="1"'):''}
           ${layer==='EV' && (draft.creating || s.kind==='folder') ? leadField('folderLeadDays',s.eventLeadDays) : ''}
@@ -1004,7 +1004,6 @@ function attachForm(host,ui,node,draft,opts,actions) {
       fields.transitionMinutes.placeholder=inherited?'留空继承 '+inherited+' 分钟':'留空继承 · 0 分钟准时';
     }
     if (!spatial) {
-      fields.semanticEmission.closest('label').hidden=!folder;
       for (const element of form.querySelectorAll('[data-subject]:not(section)')) element.hidden=folder;
       if (folder) showPage('settings',false);
     }
@@ -1919,7 +1918,6 @@ function attachForm(host,ui,node,draft,opts,actions) {
       if (fields.expansionTag) edit.expansionTag=fields.expansionTag.value.trim();
       if (priority) edit.priorityKeywords=priority.read();
     } else {
-      edit.semanticEmission=fields.semanticEmission.value;
       edit.regionId=fields.regionId.value;
       edit.inheritRegion=region.follows;
       if (!edit.regionId) {

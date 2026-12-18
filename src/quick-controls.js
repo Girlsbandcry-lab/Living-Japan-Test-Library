@@ -1,21 +1,18 @@
-import { setWorkSemanticMode } from './work-calendar.js';
 import { MATERIAL_LAYER_LABELS } from './material-catalog.js';
-import { normalizePeerScenes, normalizeQuotaValues, peerScenes, quotaDifferences, switchQuotaScene } from './peer-quota-profiles.js';
+import { normalizePeerScenes, peerScenes, quotaDifferences, switchQuotaScene } from './peer-quota-profiles.js';
 import { WRAPPER_MODES, normalizeWrapperSettings, resolveWrapperChoices } from './wrapper-modes.js';
 
-// LJ-R31-QUICK-CONTROLS: both menus edit the current map's store through the same controls.
+// HM-OFFLINE-QUICK · 山雀与面板共用当前地图的离线开关。
 const switches = [
   ['masterEnabled', '提示注入', '自动读取聊天中的资料'],
-  ['preSendFastSemanticEnabled', '发信前时空校准'],
-  ['castPrependUserMacro', '句首带 {{user}}', '快捷行动句首自动拼入 {{user}}'],
-  ['skipUserLocationInput', '跳过用户输入', '脚本略过玩家原话，已开启的轻语义照常读'],
+  ['skipUserLocationInput', '跳过用户输入', '本地脚本略过本轮玩家原话'],
   ['namedPlaceBodiesEnabled', '具名地点正文', '具体描写与周边展开'],
   ...Object.entries(MATERIAL_LAYER_LABELS).map(([id, label]) => ['layer:' + id, label]),
 ];
 const builtinIds = new Set(peerScenes.map(([id]) => id));
 
 function readQuickSettings(raw = {}) {
-  return { ...raw, ...normalizePeerScenes(raw), ...normalizeWrapperSettings(raw), peerPlaceQuotas: normalizeQuotaValues(raw.peerPlaceQuotas) };
+  return { ...raw, ...normalizePeerScenes(raw), ...normalizeWrapperSettings(raw) };
 }
 
 export function quickScenePatch(raw, nextId, getQuotaDrafts, normalizeSettings = readQuickSettings, typeIndex) {
@@ -29,14 +26,8 @@ export function quickScenePatch(raw, nextId, getQuotaDrafts, normalizeSettings =
 }
 
 function isEnabled(settings, key) {
-  if (key === 'preSendFastSemanticEnabled' && settings.preSendSemanticMode) return settings.preSendSemanticMode !== 'off';
-  if (key === 'skipUserLocationInput' || key === 'castPrependUserMacro' || key === 'preSendFastSemanticEnabled') return settings[key] === true;
+  if (key === 'skipUserLocationInput') return settings[key] === true;
   return (key.startsWith('layer:') ? settings.layers?.[key.slice(6)] : settings[key]) !== false;
-}
-
-function resolveQuickCastMode(settings) {
-  if (settings.castTrackingEnabled === false) return 'off';
-  return settings.castSourceMode === 'sub_api' ? 'sub_api' : 'inline';
 }
 
 export function mountQuickControls(menu, {
@@ -75,7 +66,6 @@ export function mountQuickControls(menu, {
     switches: new Map(),
     wrappers: new Map(),
     modes: new Map(),
-    castModes: new Map(),
   };
   let subtitle, openPanel, notice, noticeText, noticeAction;
   if (host) {
@@ -160,28 +150,10 @@ export function mountQuickControls(menu, {
   for (const [key, row] of buttons.switches) {
     if (key.startsWith('layer:')) channels.append(row);
   }
-  const castSectionTitle = make('div', 'lj-entry-section-title lj-entry-channel-title', '角色定位方式');
-  const castModeChoices = group('lj-entry-cast-modes', '角色定位方式');
-  for (const [id, label] of [['off', '关'], ['inline', '正文顺带'], ['sub_api', '副接口']]) {
-    const row = makeButton('lj-entry-cast-mode', 'menuitemradio', label);
-    row.dataset.castMode = id;
-    buttons.castModes.set(id, row);
-    castModeChoices.append(row);
-  }
-  const macroSwitchRow = buttons.switches.get('castPrependUserMacro');
-  macroSwitchRow?.querySelector('small')?.remove();
-  let openCastBtn = null;
-  if (host) {
-    openCastBtn = makeButton('lj-entry-sub-action', 'menuitem', '角色常驻据点面板 ↗');
-    openCastBtn.dataset.quickOpenCastPanel = 'true';
-  }
   menu.append(buttons.switches.get('masterEnabled'),
     wrappers,
     buttons.switches.get('skipUserLocationInput'), buttons.switches.get('namedPlaceBodiesEnabled'), sceneRow,
-    make('div', 'lj-entry-section-title lj-entry-channel-title', '四类附加资料'), channels,
-    buttons.switches.get('preSendFastSemanticEnabled'),
-    castSectionTitle, castModeChoices, macroSwitchRow);
-  if (openCastBtn) menu.append(openCastBtn);
+    make('div', 'lj-entry-section-title lj-entry-channel-title', '四类附加资料'), channels);
   if (host) {
     openPanel = makeButton('lj-entry-open-panel', 'menuitem', '打开活点地图 面板');
     menu.append(openPanel);
@@ -233,15 +205,9 @@ export function mountQuickControls(menu, {
     }
     const mode = displayed('wrapperMode', buttons.wrappers.has(settings.wrapperMode) ? settings.wrapperMode : defaultWrapper);
     for (const [id, row] of buttons.wrappers) row.setAttribute('aria-checked', String(id === mode));
-    const castMode = displayed('castMode', resolveQuickCastMode(settings));
-    for (const [id, row] of buttons.castModes) row.setAttribute('aria-checked', String(id === castMode));
-    const castActive = castMode !== 'off';
-    const userInStory = settings.castNarrativeIdentity === 'user_in_story';
-    if (macroSwitchRow) macroSwitchRow.hidden = !(castActive && userInStory);
-    if (openCastBtn) openCastBtn.hidden = !castActive;
     if (host) {
       subtitle.textContent = displayed('masterEnabled', isEnabled(settings, 'masterEnabled')) ? '快捷开关 · 即时保存' : '总开关已暂停，各通道保留';
-      const interfaceMode = displayed('interfaceMode', host.getMode(snapshot));
+      const interfaceMode = host.getMode(snapshot);
       for (const [id, row] of buttons.modes) row.setAttribute('aria-checked', String(id === interfaceMode));
     }
     const profiles = settings.peerQuotaProfiles.map(({id, name}) => [id, name]);
@@ -273,8 +239,10 @@ export function mountQuickControls(menu, {
     try {
       await change();
     } catch (error) {
-      setError(error);
-      onError?.(error);
+      if (pending.get(field) === intent) {
+        setError(error);
+        onError?.(error);
+      }
     } finally {
       if (pending.get(field) === intent) {
         pending.delete(field);
@@ -295,22 +263,9 @@ export function mountQuickControls(menu, {
     if (!row || !menu.contains(row)) return;
     if (row === noticeAction) { host.update(); return; }
     if (row === openPanel) { host.openPanel(); return; }
-    if (openCastBtn && row === openCastBtn) { (host.openCastPanel || host.openAnchorPlanner)?.(); return; }
     if (row.dataset.interfaceMode) {
       const id = row.dataset.interfaceMode;
-      if (row.getAttribute('aria-checked') !== 'true') void save('interfaceMode', id, () => host.setMode(id));
-    } else if (row.dataset.castMode) {
-      const id = row.dataset.castMode;
-      if (row.getAttribute('aria-checked') !== 'true') {
-        void save('castMode', id, () => update(settings => {
-          if (id === 'off') {
-            settings.castTrackingEnabled = false;
-          } else {
-            settings.castTrackingEnabled = true;
-            settings.castSourceMode = id === 'sub_api' ? 'sub_api' : 'main_tag';
-          }
-        }));
-      }
+      if (!pending.has('interfaceMode') && row.getAttribute('aria-checked') !== 'true') void save('interfaceMode', id, () => host.setMode(id));
     } else if (row.dataset.wrapperMode) {
       const id = row.dataset.wrapperMode;
       if (row.getAttribute('aria-checked') !== 'true')
@@ -318,10 +273,6 @@ export function mountQuickControls(menu, {
     } else if (row.dataset.setting) {
       const key = row.dataset.setting;
       const value = row.getAttribute('aria-checked') !== 'true';
-      if (key === 'preSendFastSemanticEnabled') {
-        void save(key, value, () => setWorkSemanticMode(store, value ? 'light' : 'off', doc.defaultView));
-        return;
-      }
       void save(key, value, () => update(settings => {
         if (key.startsWith('layer:')) (settings.layers ||= {})[key.slice(6)] = value;
         else settings[key] = value;
@@ -344,9 +295,9 @@ export function mountQuickControls(menu, {
     if (event.target === select) return;
     let choices = menuItems().filter(item => !item.disabled && !item.closest('[hidden]'));
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      const keyed = event.target.closest?.('[data-wrapper-mode],[data-interface-mode],[data-cast-mode]');
+      const keyed = event.target.closest?.('[data-wrapper-mode],[data-interface-mode]');
       if (!keyed) return;
-      choices = [...(keyed.dataset.wrapperMode ? buttons.wrappers : keyed.dataset.castMode ? buttons.castModes : buttons.modes).values()];
+      choices = [...(keyed.dataset.wrapperMode ? buttons.wrappers : buttons.modes).values()];
     } else if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
     event.stopPropagation();

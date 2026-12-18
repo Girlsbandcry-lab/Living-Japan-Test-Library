@@ -10,7 +10,7 @@ import {diagnosticResults} from './diagnostic-results.js';
 import {diagnosticDateLabel,diagnosticScene,diagnosticSourcesHtml} from './diagnostic-sources.js';
 import {createDiagnosticTarget} from './diagnostic-target.js';
 import { MATERIAL_LAYER_LABELS as LABELS } from '../src/material-catalog.js';
-import {publicDiagnosticValue,redactCredentialText} from '../src/sub-api-text.js';
+import {publicDiagnosticValue,redactCredentialText} from '../src/text-utils.js';
 import {birdGuards} from '../src/bird-guard-copy.js';
 import {guardDateState} from '../src/guard-diagnostics.js';
 import { administrativePlaceReasons, ambiguousAreaMessage } from './diagnostic-reasons.js';
@@ -154,11 +154,13 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
   let indexedData, packages;
   const packageById = id => { if (indexedData !== ui.engine.data) { indexedData = ui.engine.data; packages = new Map(indexedData.packages.map(item => [item.id, item])); } return packages.get(id); };
 
+  // HM-OFFLINE-ACTUAL · 保留未进入待发文本的匹配线索，不计入实际结果。
+  const hasResults = record => record?.status==='expanded' || record?.status==='preview';
   let previousRecord, previousData, previousRows, resultCounts;
   function rowData(record) {
     const data = ui.engine.data;
     if (record !== previousRecord || data !== previousData) {
-      previousRows = !record || !['expanded','preview','macro_dropped'].includes(record.status) || record.diagnostics?.detailLevel==='basic' ? [] :
+      previousRows = !hasResults(record) || record.diagnostics?.detailLevel==='basic' ? [] :
         diagnosticResults(record,{data,packageById,placeById:id=>catalog.get?.(id)});
       resultCounts={injected:0,closed:0,empty:0,all:previousRows.length};
       for (const row of previousRows) resultCounts[row.status]++;
@@ -172,6 +174,7 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
     if (recordKind==='calendar') return '按故事小日历沙盘试算';
     if (!record) return recordKind === 'preview' ? '尚未试算当前聊天' : '暂无上轮记录';
     if (recordKind==='preview') return record.diagnostics?.previewInput === 'draft' ? '输入框草稿与聊天' : '当前聊天';
+    if (record.diagnostics?.reason === 'master_off') return '上轮提示注入已关闭';
     if (record.diagnostics?.reason === 'generation_interrupted') return '上轮生成中断';
     if (record.diagnostics?.detailLevel==='basic' && record.status==='expanded') return '仅留场景摘要';
     return ({expanded: record.prompt || record.hasPrompt ? '背景已展开' : '上轮没有展开资料',pending:'正在准备资料',
@@ -189,18 +192,12 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
 
   function placeReading(record) {
     const diagnostic = record?.diagnostics || {}, match = diagnostic.placeMatch;
-    if (!['expanded', 'preview','macro_dropped'].includes(record?.status)) return { entries: [] };
     if (match?.stopReason === 'master_disabled' || diagnostic.reason === 'master_off') return { entries: [], message: '自动扫描已关闭', stopCode: 'master_off' };
+    if (!hasResults(record) && record?.status!=='macro_dropped') return { entries: [] };
     if (match?.stopReason === 'ex_disabled') return { entries: [], message: '本记录未读取地点通道', stopCode: 'ex_disabled' };
     const matchesIds = match?.directPlaceIds ?? diagnostic.livingAreaExpansion?.directPlaceIds;
     if (!Array.isArray(matchesIds)) return { entries: [], message: '这轮没有记录所在地点' };
     const ids = [...new Set(matchesIds)];
-    const fallback = diagnostic.fastSemantic;
-    if (fallback?.parentFallback && (ids.includes(fallback.resolvedPlaceId) ||
-        !ids.length && match?.activeAdministrativeContext?.id === fallback.resolvedPlaceId)) {
-      return {entries:[{id:fallback.resolvedPlaceId,name:fallback.verifiedParentPath,
-        detail:'已确认上级。玩家写下的具体地点是「'+fallback.resolvedPlacePath.slice(fallback.verifiedParentPath.length+1)+'」。'}]};
-    }
     if (!ids.length && match?.activeAdministrativeContext?.name) return { entries: [], message: `已读到${match.activeAdministrativeContext.name}，未匹配到具体地点` };
     if (!ids.length) return { entries: [], message: match?.boardFolders ? '同名地点待辨，请补充地域名或上级名' : ambiguousAreaMessage(match) || administrativePlaceReasons[match?.stopReason] || '该次没有读到具体地点' };
     const contexts = ui.engine.data.canonicalPlaceContexts || {};
@@ -386,13 +383,11 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
       main.querySelector('[data-lj-diag-visible]').textContent='显示 '+rows.length+' / '+matched+' 项';
       return;
     }
-    const notice=recordKind==='preview'?ui.bridge.readSubApiDiagnostic?.():null;
-    const advisory=notice?`<p class="lj-diag-note">${notice.code==='slow_pace'?'场外生活':'最近一次副接口提醒'} · ${esc(notice.message)}</p>`:'';
     const guard=birdGuards[record?.diagnostics?.worldbookGuard]?.help;
     const empty=query?'没有符合检索条件的资料':!record || !['expanded','preview'].includes(record.status)?statusText(record):
       guard || ({closed:'没有符合条件却被关闭的资料',empty:'没有缺少的正文',injected:recordKind==='actual'?'上轮没有展开资料':'当前条件下没有可带出的资料',all:'没有符合条件的资料'})[filter];
     const activeSettings=filter==='closed' && !query?'<details class="lj-other-scopes"><summary>查看当前所有已关闭的设置</summary></details>':'';
-    const body=advisory+(rows.length?resultRowsHtml(record,rows):`<p class="lj-diag-empty">${esc(empty)}</p>`)+`<div class="lj-diag-list-tail">${more}</div>`+activeSettings;
+    const body=(rows.length?resultRowsHtml(record,rows):`<p class="lj-diag-empty">${esc(empty)}</p>`)+`<div class="lj-diag-list-tail">${more}</div>`+activeSettings;
     if (typing && list){
       list.innerHTML=body;
       list.scrollTop=0;
@@ -427,7 +422,7 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
     const unusual=recordKind==='actual' && record && (record.status!=='expanded'||record.diagnostics?.reason==='generation_interrupted');
     const rows=rowData(record);
     const where=place.entries.map(item=>item.name).filter(Boolean).join('、');
-    const totals=!basic && ['expanded','preview','macro_dropped'].includes(record?.status)
+    const totals=!basic && hasResults(record)
       ? FILTER_KEYS.filter(key=>key!=='all').map(key=>`<span data-status="${key}">${statusLabel(key)} ${resultCounts[key]}</span>`).join('') : '';
     summary.innerHTML=`<span data-lj-diag-place-match class="${unusual?'is-warning':totals?'is-ready':''}"><span title="${esc(status)}">${esc(status)}</span>`+
       (where?`<span class="lj-diag-location" title="${esc(where)}">· ${esc(where)}</span>`:'')+

@@ -2,6 +2,7 @@
 import {foldSmartKey} from './smart-name-folding.js';
 import {isRailStation} from './station-presentation.js';
 import {cleanTrainServiceName} from './traffic-comment.js';
+import {stationGroupIds} from '../data/rail-identity-links.js';
 import {throughShinkansenServices} from '../data/shinkansen-through-services.js';
 
 const kinds = new Set(['groups','platforms','lines','tracks','arcs','services','transferLinks','airports','flights']);
@@ -97,7 +98,10 @@ export function createGeo2Transit(parts, resolvePublishedStation) {
   for (const [kind,rows] of parts) for (const row of rows) {
     // Two packages may carry different legs of the same named service.
     if (kind === 'services') services.push(row);
-    else data[kind].set(row.id,row);
+    else if (kind==='lines' && data.lines.has(row.id)) {
+      const prior=data.lines.get(row.id);
+      data.lines.set(row.id,{...prior,...row,tracks:[...new Set([...(prior.tracks || []),...(row.tracks || [])])]});
+    } else data[kind].set(row.id,row);
   }
   const {groups,platforms,airports,tracks,arcs} = data;
   const graph = new Map(), directory = new Map(), grid = new Map();
@@ -145,12 +149,13 @@ export function createGeo2Transit(parts, resolvePublishedStation) {
   for (const group of groups.values()) if (grouped.has(group.id)) indexStop(group.id,group,grouped.get(group.id));
   for (const airport of airports.values()) indexStop(airport.id,airport,[airport.id]);
 
-  function stopFor(entity,point) {
+  function stopFor(entity,point,requireStationMatch=false) {
     // LJ-R61D-STATION-IDENTITY: a published place/station pair outranks a neighbouring operator's platform.
     const station = isRailStation(entity) || entity.mapRole === 'station' || ['铁路车站','station'].includes(entity.type);
-    const published = station ? resolvePublishedStation?.(entity.id) : null;
+    const official = station && !entity.userCreated && !entity.personalPlace;
+    const published = official ? resolvePublishedStation?.(entity.id) : null;
     const ids = [entity.airportId,entity.mapStationId,entity.railStationId,entity.stationId,...(entity.officialRail?.sourceGroupCodes || []),
-      ...(published?.officialRail?.sourceGroupCodes || []),entity.id,...(entity.sourceIds || []),...(entity.allSourceIds || [])];
+      ...(published?.officialRail?.sourceGroupCodes || []),official && stationGroupIds.get(entity.id),entity.id,...(entity.sourceIds || []),...(entity.allSourceIds || [])];
     for (const raw of ids) {
       if (!raw) continue;
       const id = String(raw).replace(/^(?:place:rail_station:)?n02_station_|^rail:mlit-station-/,'');
@@ -160,7 +165,7 @@ export function createGeo2Transit(parts, resolvePublishedStation) {
       if (stop && (!/^\d+$/.test(id) || raw !== entity.id || entity.kind === 'station' || entity.officialRail ||
           ['station','车站','铁路车站'].includes(entity.type))) return stop;
     }
-    if (!point) return null;
+    if (!point || (station && (entity.userCreated || entity.personalPlace))) return null;
     const x = Math.floor(point.longitude*100), y = Math.floor(point.latitude*100);
     let closest = null, best = stationToleranceMetres;
     const surface = station ? stationSurfaceKey(entity.name || entity.label) : '';
@@ -175,27 +180,28 @@ export function createGeo2Transit(parts, resolvePublishedStation) {
         if (metres < best) { closest = stop; best = metres; }
       }
     }
-    return named || closest;
+    return named || (requireStationMatch ? null : closest);
   }
 
-  function formatPath(path) {
+  function formatPath(path,personal) {
     const segments = [], geometryPaths = [], routeSteps = [];
     let transfers = 0, containsFlight = false, edgeCount = 0, seconds = 0, boarded = false;
-    const xy = id => platforms.get(id)?.xy || airports.get(id)?.xy;
+    const xy = id => platforms.get(id)?.xy || airports.get(id)?.xy || personal?.nodes.get(id)?.xy;
     function stop(id) {
-      const platform = platforms.get(id);
+      const platform = platforms.get(id), own = personal?.nodes.get(id);
+      if (own) return {point:own.xy,stationId:own.id,placeId:own.placeId,label:own.name,airport:false};
       return {point:xy(id), stationId:platform?.group || id, airport:airports.has(id),
-        label:groups.get(platform?.group)?.name || airports.get(id)?.name || platform?.name || id};
+        label:personal?.stationLabels.get(platform?.group) || groups.get(platform?.group)?.name || airports.get(id)?.name || platform?.name || id};
     }
     for (const {edge,wait:searchWait,dwell} of path) {
       const {a,b,kind,row,service,reverse} = edge;
       const lineId = service?.id || row.id;
-      // Search uses frequency to rank boarding options. Travel time begins with the first ride.
-      const wait = boarded ? searchWait : 0;
+      // Published times begin on board. A self-built line keeps its initial local waiting time.
+      const wait = boarded || service?.selfBuilt ? searchWait : 0;
       const travelSeconds = row.seconds + dwell;
       seconds += travelSeconds + wait;
       if (kind !== 'transfer') boarded = true;
-      const lineLabel = (service && cleanTrainServiceName(service.name)) || row.name || (kind === 'transfer' ? '换乘接驳' : '航班 '+row.id);
+      const lineLabel = service?.personalName || (service && cleanTrainServiceName(service.name)) || row.name || (kind === 'transfer' ? '换乘接驳' : '航班 '+row.id);
       const step = {kind,lineId,label:lineLabel,from:stop(a),to:stop(b),seconds:travelSeconds,waitSeconds:wait,paths:[]};
       routeSteps.push(step);
       if (kind !== 'rail') {
@@ -211,14 +217,29 @@ export function createGeo2Transit(parts, resolvePublishedStation) {
       if (segment && segment.lineId !== lineId && routeSteps.at(-2)?.kind !== 'transfer') transfers++;
       if (!segment || segment.lineId !== lineId || kind === 'flight') {
         segment = {lineId,lineLabel,kind,edgeIds:[],edgeCount:0,referenceTravelSeconds:0};
+        if (service?.personalName) segment.personalName = true;
         segments.push(segment);
       }
       segment.edgeCount++; edgeCount++;
       segment.referenceTravelSeconds += travelSeconds+wait;
+      if (row.personalPath) {
+        const {points,schematic}=row.personalPath;
+        const geometry={kind:'rail',schematic,points:reverse ? points.toReversed() : points};
+        segment.edgeIds.push(row.id);
+        geometryPaths.push(geometry);
+        step.paths.push(geometry);
+      }
       const refs = row.arcs || [];
       for (const ref of reverse ? refs.slice().reverse() : refs) {
         const arc = arcs.get(bare(ref)), back = ref.startsWith('-') !== reverse;
         segment.edgeIds.push(arc.id);
+        const drawn=personal?.shapes?.get(arc.id);
+        if (drawn) {
+          const geometry={kind:'rail',schematic:false,points:back ? drawn.toReversed() : drawn};
+          geometryPaths.push(geometry);
+          step.paths.push(geometry);
+          continue;
+        }
         for (const signed of back ? arc.tracks.slice().reverse() : arc.tracks) {
           const track = tracks.get(bare(signed));
           if (!track) continue;
@@ -231,11 +252,12 @@ export function createGeo2Transit(parts, resolvePublishedStation) {
     }
     const modeLabel = containsFlight ? (segments.some(s=>s.kind === 'rail') ? '铁路＋航班' : '航班') : '电车';
     return {ok:true,mode:'public_transit',minutes:Math.round(seconds/60),referenceSeconds:seconds,methodLabel:'离线交通参考',
+      ...(path.some(item=>item.edge.row.rough) ? {roughRailTime:true} : {}),
       modeLabel,routeSummary:segments.map(s=>s.lineLabel).join(' → '),
       railPath:{lineSegments:segments,edgeCount,transferCount:transfers,geometryPaths,routeSteps}};
   }
 
-  function route(from,to,places={}) {
+  function route(from,to,places={},personal) {
     if (!from || !to) return null;
     const goals = new Set(to.nodes), heap = new MinHeap(), dist = new Map(), prev = new Map();
     for (const id of from.nodes) {
@@ -249,7 +271,7 @@ export function createGeo2Transit(parts, resolvePublishedStation) {
         const path = [];
         for (let step=prev.get(here.key);step;step=prev.get(step.parent)) path.push(step);
         if (!path.length) return null;
-        const result = formatPath(path.reverse()), steps = result.railPath.routeSteps;
+        const result = formatPath(path.reverse(),personal), steps = result.railPath.routeSteps;
         const first = terminalAccess(places.origin,from,steps[0].from,false);
         const last = terminalAccess(places.destination,to,steps.at(-1).to,true);
         if (first) steps.unshift(first);
@@ -258,7 +280,7 @@ export function createGeo2Transit(parts, resolvePublishedStation) {
         if (places.origin || places.destination) result.hasUntimedAccess = true;
         return result;
       }
-      for (const edge of graph.get(here.id) || []) {
+      for (const edge of personal?.outgoing.get(here.id) || graph.get(here.id) || []) {
         const vehicle = edge.service?.id || '';
         const wait = !vehicle || vehicle === here.vehicle ? 0 :
           (['express','shinkansen'].includes(edge.service.kind) ? 480 : 180) + (here.vehicle ? 180 : 0);
@@ -271,5 +293,5 @@ export function createGeo2Transit(parts, resolvePublishedStation) {
     }
     return null;
   }
-  return {stopFor,route};
+  return {stopFor,route,network:{groups,platforms,lines:data.lines,arcs,tracks,directory,graph,resolvePublishedStation}};
 }

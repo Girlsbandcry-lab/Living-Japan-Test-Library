@@ -18,12 +18,11 @@ export function priorityReading(blocks,parts,current) {
     hasPriorityTags:true,...(tags.length || boundary ? {[origin]:{tags,boundary}} : {})};
 }
 
-export function readChannelText(entry,layer,semantic=false) {
+export function readChannelText(entry,layer) {
   const changes=entry.text.includes('<!--') ? [] : null;
   const text=inputChannelPlaceText(entry.text,layer,entry.source==='current_user',changes);
-  if (!changes?.length && !semantic) return text;
+  if (!changes?.length) return text;
   const info=entry[origin] ||= {};
-  if (semantic) info.semantic=true;
   let shifted=0;
   for (const {kind,start,length,size} of changes || []) {
     const at=start+shifted;
@@ -58,7 +57,6 @@ export function readingDetails(entry,position,end,literal=false) {
   const info=entry[origin];
   const result={};
   if (info?.boundary) result.inputBoundary=info.boundary;
-  if (info?.semantic) result.semanticScene=true;
   if (!Number.isInteger(position) || position<0 || !entry.text) return result;
   const text=entry.text;
   const offset=literal ? i=>i : i=>normalize(text.slice(0,i)).length;
@@ -79,7 +77,7 @@ export function readingDetails(entry,position,end,literal=false) {
 // LJ-PILOT-EXPLICIT-PICK · 只在有效地点文字确实打平时使用本次手选，路线只认原注释终点。
 const selections=Symbol('map selections');
 export function bindMapSelection(catalog,messages,entry) {
-  if (entry?.source!=='current_user' || entry[origin]?.semantic) return;
+  if (entry?.source!=='current_user') return;
   const destination=entry[origin]?.locations?.at(-1);
   const picks=readMapAppend(catalog,messages,entry.messageIndex,entry.text,destination);
   if (!picks.length) return;
@@ -95,11 +93,11 @@ export function selectedMapId(entry,start,end) {
 }
 
 export function markAppendedPlace(entry,matches) {
-  if (entry?.source!=='current_user' || !matches?.some(m=>m.source?.source==='current_user' && !m.source.locationSource && !m.source.semanticScene)) return;
+  if (entry?.source!=='current_user' || !matches?.some(m=>m.source?.source==='current_user' && !m.source.locationSource)) return;
   const picks=entry[selections] || [];
   for (const match of matches) {
     const s=match.source;
-    if (s?.source!=='current_user' || s.locationSource || s.semanticScene) continue;
+    if (s?.source!=='current_user' || s.locationSource) continue;
     const confirmed=picks.some(p=>p.id===match.id && Number.isInteger(match.position) && Number.isInteger(match.triggerEnd) &&
       p.start<=match.position && match.triggerEnd<=p.end);
     if (confirmed) s.locationSource='append';

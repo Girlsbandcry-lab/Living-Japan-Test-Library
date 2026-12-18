@@ -21,7 +21,7 @@ import { spatialPlaceTypeIndex,spatialMaterialCategory } from '../src/spatial-pl
 import { canonicalPlaceContext, placeParentContexts } from '../src/place-identities.js';
 import { normalizeSearchText, tokenizeSearchQuery, prepareSearchFields, matchesPreparedSearchFields } from '../src/search-text.js';
 import { unassignedPlaceLabel } from './place-heading.js';
-import {overviewFor,sliceMatcher,materialWakeText,materialEmissionText} from './material-overview.js';
+import {overviewFor,sliceMatcher,materialWakeText} from './material-overview.js';
 import {createMaterialCounts,filterMaterialSubjects,materialCountButtons} from './material-counts.js';
 import {createBreadcrumbScroll} from './browse.js';
 import {drillSlotKindForCounts,renderDrillSlot} from './drill-button.js';
@@ -841,7 +841,7 @@ export function mountMaterials(ui) {
       tag && (s.tagOrigin==='自定' || folder && s.tagProviderId===node.categoryId) && '归纳签 · '+tag,
       !manualOnly && info.scoped && '仅手挂'+info.scoped+'片',info.keywordSlices && '场内词'+info.keywordSlices+'片',
       info.words.length && (spatial || node.layer==='TN' && wake.endsWith('自动')) && (info.keywordGate?'条件词':'独立激活词')+info.words.length,
-      info.emission && s.cat.semanticEmission && s.cat.semanticEmission!=='auto' && materialEmissionText(s.cat),info.badge && '图标 '+info.badge].filter(Boolean);
+      info.badge && '图标 '+info.badge].filter(Boolean);
     const parts=[base,...s.slices].filter(Boolean);
     const source=proseSource(parts,personalFragments);
     const key=esc(node.id);

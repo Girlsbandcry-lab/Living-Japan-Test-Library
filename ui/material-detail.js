@@ -2,7 +2,7 @@ import { jumpLabel } from './jump-label.js';
 import {isManualSlice, materialScopedSwitchId, materialCategoryControls, materialFragmentPath, materialRegionPath, fragmentConditionReview} from '../src/material-library.js';
 import {draftCalendars} from './material-editor-data.js';
 import {spatialMaterialCategory} from '../src/spatial-place-types.js';
-import {materialBodyName,overviewFor,cardConditions,sliceClockSummary,eventAreaNames,eventVenueGroups,eventReferenceMatches,materialWakeText,eventWakeText,materialEmissionText,eventLeadText,eventLeadSummary} from './material-overview.js';
+import {materialBodyName,overviewFor,cardConditions,sliceClockSummary,eventAreaNames,eventVenueGroups,eventReferenceMatches,materialWakeText,eventWakeText,eventLeadText,eventLeadSummary} from './material-overview.js';
 import {conditionBadge,sliceShortName} from './material-labels.js';
 import {materialCountButtons} from './material-counts.js';
 import {renderDrillButton} from './drill-button.js';
@@ -377,7 +377,6 @@ export function detailMarkup({node,model,summary:s,ui,author,desktop,esc,switchH
     showTransition && field('切片时段衔接',esc((settings?.transitionMinutes==null?'继承 · ':'')+(transition?transition+' 分钟':'准时切换'))),
     !event && wholeArea,
     eventRules.length && field('附加条件',esc(eventRules.join(' ／ ')),'wide'),
-    info.emission && cat.semanticEmission && cat.semanticEmission!=='auto' && field('AI 识别目录',esc(materialEmissionText(cat))),
     info.badge && field('图标缩略字',esc(info.badge)),
   ].filter(Boolean).join('');
   const sameReference=preview && eventReferenceMatches(preview,conditions);

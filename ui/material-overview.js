@@ -6,7 +6,6 @@ import {canonicalPlaceTypeNode} from '../src/place-taxonomy-v3.js';
 import {spatialMaterialCategory} from '../src/spatial-place-types.js';
 import {badgeLetters} from '../src/spatial-category-badge.js';
 import {describeDate, fragmentConditionText} from './environment-condition-editor.js';
-import {emissionOptions} from './material-editor-data.js';
 import {normalizeSearchText} from '../src/search-text.js';
 import {eventPhaseParagraphs} from '../src/material-leaf-import.js';
 import {isEventAreaRule} from '../src/event-venues.js';
@@ -102,10 +101,6 @@ export function eventWakeText(s,{modes,words,keywordGate}) {
   return text.join(' · ');
 }
 
-export function materialEmissionText(cat) {
-  return ({auto:'自动判断',skip:'不发送给 AI',flatten:'跳过本层目录名',subject_only:'发送词条名称供 AI 识别'})[cat?.semanticEmission || 'auto'];
-}
-
 function eventOverview(f,cat,lib,data,result) {
   const {calendar,conditions:c={}}=f, preview=f.eventPreview || {};
   const spec=data ? materialCalendarFor(data,f,cat) : lib.calendarByRealm?.[f.realmId || cat.realmId];
@@ -151,14 +146,11 @@ function eventOverview(f,cat,lib,data,result) {
 }
 
 export function overviewFor(node,s,lib,data) {
-  const result={modes:[],schedule:'',venues:[],references:[],scoped:0,keywordSlices:0,words:[],headings:[],emission:'',badge:''};
+  const result={modes:[],schedule:'',venues:[],references:[],scoped:0,keywordSlices:0,words:[],headings:[],badge:''};
   const cat=s.cat || lib?.categories?.[node.categoryId];
   if (!cat || node.kind==='layer') return result;
   const layer=node.layer || cat.layer, spatial=layer==='IN' || layer==='EX';
-  if (!spatial && s.folder) {
-    result.emission=emissionOptions.find(option=>option.value===(cat.semanticEmission || 'auto'))?.label || '';
-    return result;
-  }
+  if (!spatial && s.folder) return result;
   const slices=s.slices || [];
   const parts=[s.base,...slices].filter(Boolean), fragments=parts.map(p=>p.fragment);
   const ownWords=!spatial && fragments.some(f=>Object.hasOwn(f,'activationKeywords'));

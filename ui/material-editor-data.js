@@ -13,9 +13,6 @@ import {calendarReference,usesCalendar,fitsLocalCalendar} from '../src/world-cal
 import {availableCalendarViews,materialCalendarChoices,calendarPresetTitle,calendarLabel} from '../src/calendar-scopes.js';
 import {regionGroups,regionSelection} from '../src/region-groups.js';
 
-export const emissionOptions=[
-  ['auto','自动判断'],['skip','不发送给 AI'],['flatten','跳过本层目录名'],['subject_only','发送词条名称供 AI 识别'],
-].map(([value,label])=>({value,label}));
 export const wakeOptions=[{value:'auto_regional',label:'按地区自动带出'},{value:'keyword_or_bound',label:'提到激活词或手动挂接'}];
 export const valuesOf=fields=>Object.fromEntries(fields.map(field=>[field.id,field.value ?? '']));
 export const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -188,7 +185,7 @@ export async function readMaterialDraft(ui,node,creating,canModify) {
   const subject={
     id:independent ? sample.subjectId : category.id,layer,kind:folder?'folder':'leaf',name:entry?.name || category.name || '',
     parentId:owner,inheritRegion,
-    semanticEmission:category.semanticEmission || 'auto',regionId,
+    regionId,
     subjectConditions:sample.subjectConditions || {},subjectCalendar:sample.subjectCalendar || {},
     transitionMinutes:(folder?category:sample).transitionMinutes ?? null,venueTypeIds:sample.venueTypeIds || [],
     ...(layer==='EV' && {eventLeadDays:(folder?category:sample).eventLeadDays ?? null}),
@@ -274,7 +271,6 @@ export async function saveEnvironmentDraft(ui,draft,edit,eventChanges={}) {
   if (!creating && !sharedDirectory && !independent && initial.name!==name) fields.name=name;
   if (entry && !sharedDirectory && !independent && (moved || fields.name)) fields.environmentKind='subject';
   if (edit.kind==='folder') {
-    if (creating || edit.semanticEmission!==initial.semanticEmission) fields.semanticEmission=edit.semanticEmission;
     if (layer==='TN' && edit.transitionMinutes!==initial.transitionMinutes) fields.transitionMinutes=edit.transitionMinutes;
     if (layer==='EV' && edit.eventLeadDays!==initial.eventLeadDays) fields.eventLeadDays=edit.eventLeadDays;
     // LJ-PILOT-SCOPE-MOVE · 还原未单设的根目录时，不能把默认空值写成主动「不限」。

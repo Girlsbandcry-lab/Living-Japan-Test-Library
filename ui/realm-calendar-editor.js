@@ -282,7 +282,7 @@ function calendarBindings(data,original,views) {
   return rows;
 }
 
-const sections=[['date','月份或大时期'],['week','循环日'],['clock','时刻'],['weather','天象物候'],['note','给副 AI 的注释'],['daylight','昼夜与日照']];
+const sections=[['date','月份或大时期'],['week','循环日'],['clock','时刻'],['weather','天象物候'],['note','历法备注'],['daylight','昼夜与日照']];
 const periodNames={2:['日间','夜间'],8:gregorianPreset.periods.map(p=>p.name)};
 function periodLabels(readOnly){
   if(!readOnly)return '<div class="lj-realm-heading" data-period-labels>'+button('lay-periods="2"','铺 2 签 · 日间、夜间')+
@@ -340,7 +340,7 @@ function calendarPanel(doc,mode,spec={},guide=false) {
       '<div data-clock-table hidden></div><div data-period-key></div>'+
       rowBlock('period','作品时段签','加一个')+'<small data-period-overlap role="status" hidden></small>',
     weather:rowBlock('weather','作品天象与物候','加一个'),
-    note:'<textarea name="timekeepingNote" aria-label="给副 AI 的注释" rows="3" placeholder="写给识别副 AI 的话，如花瓣变蓝时进入燃灯">'+esc(spec.timekeepingNote || gregorianPreset.timekeepingNote)+'</textarea>'+
+    note:'<textarea name="timekeepingNote" aria-label="历法备注" rows="3" placeholder="例如：花瓣变蓝时进入燃灯">'+esc(spec.timekeepingNote || gregorianPreset.timekeepingNote)+'</textarea>'+
       '<div class="lj-realm-heading">'+button('insert-note','＋插入「此处无时间」')+button('clear-note','清空')+'</div>'
   };
   panel.innerHTML=sections.map(([key,title],index)=>{
@@ -479,7 +479,7 @@ function nameWarning(panel,seasons) {
   return '';
 }
 
-export const canEditRegionCalendar=ui=>!ui.state?.castPlacePick && !ui.state?.castScopePick && (!ui.bridge.workflowDemo || ui.bridge.workflowDemo.calendarPractice) && interfaceMode(ui)==='author';
+export const canEditRegionCalendar=ui=>(!ui.bridge.workflowDemo || ui.bridge.workflowDemo.calendarPractice) && interfaceMode(ui)==='author';
 
 export async function openRealmCalendarEditor(ui, regionId, direct, source) {
   if(!canEditRegionCalendar(ui))return false;
@@ -517,7 +517,7 @@ export async function openRealmCalendarDialog({doc,data:getData,raw,readPlaceEnt
     '<button type="button" data-realm-group="edit" aria-haspopup="dialog" hidden>编辑组合</button>':'';
   const dialog=doc.createElement('dialog');dialog.dataset.realmEditor='';
   // LJ-R62-REALM-PAPER: a host-mounted dialog cannot inherit the panel iframe's theme.
-  const activeTheme=theme!=='auto' ? theme : doc.querySelector('.wb-host-shell:not([hidden]),#living-japan-viewport')?.dataset.theme ||
+  const activeTheme=theme!=='auto' ? theme : doc.querySelector('#living-japan-viewport')?.dataset.theme ||
     doc.documentElement.dataset.ljHostTheme || doc.body.dataset.theme || doc.documentElement.dataset.theme ||
     (doc.defaultView?.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'night' : 'day');
   dialog.dataset.theme=['night','dark'].includes(activeTheme) ? 'night' : 'day';
@@ -1758,7 +1758,7 @@ export async function openRealmCalendarDialog({doc,data:getData,raw,readPlaceEnt
       return;
     }
     if(event.target.closest('[data-insert-note],[data-clear-note]')){
-      const note=valueOf(form,'timekeepingNote'),empty='此处无时间流逝概念，请勿输出任何时间、月份、循环日或阶段信号。';
+      const note=valueOf(form,'timekeepingNote'),empty='此处没有时间流逝。';
       setValue('timekeepingNote',event.target.closest('[data-clear-note]')?'':note.includes(empty)?note:[note,empty].filter(Boolean).join('\n'));
       form.elements.timekeepingNote.focus();return;
     }

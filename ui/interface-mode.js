@@ -1,5 +1,5 @@
 import { componentKey, publicationVersionKey } from '../src/portable-components.js';
-import { readWorkZipBundle } from '../src/workbench-zip.js';
+import { readWorkZipBundle } from '../src/work-bundle-reader.js';
 import { createSharedMaterials } from '../src/shared-materials.js';
 import { confirmAddonChange,workChangeNotices } from './local-work-list.js';
 

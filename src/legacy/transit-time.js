@@ -834,7 +834,9 @@ const isolatedRoot = {};
     var geometryPaths = [];
     function routeStop(id) {
       var station = indexes.canonicalStationById.get(id);
-      return { stationId:id, point: [station.longitude, station.latitude], label: station.label || station.nameJa || id };
+      var stop = { stationId:id, point: [station.longitude, station.latitude], label: station.label || station.nameJa || id };
+      if (station.personal && station.placeId) stop.placeId = station.placeId;
+      return stop;
     }
     var routeSteps = traversals.map(function (step) {
       var points = step.stationInternalTransfer ? [] : array(step.edge.trackPointPath).map(function (point) {

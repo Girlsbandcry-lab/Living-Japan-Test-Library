@@ -188,8 +188,9 @@ export function paintRailPaper(args) {
     circle(ctx,...p,1.6,colors.route,colors.route,.5);
     const box=label(p,t.label || '换乘',true);
     if (t.stationId) {
-      const portal=network?.stationById?.(t.stationId);
-      const entity=portal || {id:t.airport ? t.stationId : 'place:rail_station:n02_station_'+String(t.stationId).replace(/^n02_station_/,''),
+      const portal=t.placeId ? null : network?.stationById?.(t.stationId);
+      const entity=portal || {id:t.placeId || (t.airport ? t.stationId : 'place:rail_station:n02_station_'+String(t.stationId).replace(/^n02_station_/,'')),
+        ...(t.placeId ? {canonicalIndexOnly:true} : {}),
         stationId:t.stationId,kind:t.airport?'facility':'station',type:t.airport?'机场':'车站',
         name:t.stationName || t.label,coordinates:{longitude:t.point[0],latitude:t.point[1]}};
       named.add(entity.id);

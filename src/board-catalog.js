@@ -490,7 +490,6 @@ export function createBoardCatalog(board, {data} = {}) {
   }
 
   const boardCatalog = {
-    castPathRevision: () => revision + '/' + hiddenSignature,
     prepare, setPersonalPlaces:syncPersonal, setPlaceRankSource(source){rankSource=source;rankStamp=null;},rankingRevision:()=>rankingContext().version,
     setAuthorPlaces(places, withdrawn = []) {
       builtins.clear();

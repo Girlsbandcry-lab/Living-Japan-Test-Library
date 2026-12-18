@@ -18,11 +18,10 @@ import { mountMapBottomSheet } from './map-bottom-sheet.js';
 import { mountMapSplitter } from './map-splitter.js';
 import {mapPagerMarkup,bindMapPager,closeMapPager} from './map-pager.js';
 import { compactTravelLabel, mountNarrowRouteDetails } from './narrow-route-details.js';
-import { geo2TransitVersion, isAdministrativeEndpoint, loadTransitService, physicalRouteCoordinates } from '../src/transit-service.js';
+import { effectiveRailPlaces, geo2TransitVersion, isAdministrativeEndpoint, loadTransitService, physicalRouteCoordinates, railInputsFor } from '../src/transit-service.js';
 import { canAppendRoute, isSameStationWalk } from '../src/traffic-comment.js';
 import { createSearchResultItem } from '../src/search-result.js';
 import { mountToolbarClearance } from './map-toolbar-clearance.js';
-import { createCastRoutePlan, selectCastRouteActor, reconcileCastRouteActors, getCastDepartureView, departMapCastRoute } from '../src/map-cast-departure.js';
 import { prepareInjectionEndpoints } from '../src/injection-names.js';
 import { directSpaceParentIds, resolveSpatialParentChain } from '../src/place-surface-names.js';
 import { isLivingArea, navigationCoordinates } from '../src/living-area-map.js';
@@ -34,8 +33,6 @@ import { openRailLineEditor } from './rail-line-editor.js';
 import { isRailStation } from '../src/station-presentation.js';
 import { interfaceMode } from './interface-mode.js';
 import { flashActionFeedback, pulseCue } from './dom.js';
-import { resolveCastPlacePath } from '../src/cast-tag-parser.js';
-import { createMapCastTracking } from './map-cast-tracking.js';
 
 // LJ-EXT-MAP: frozen layout controls share real selection, map layers and v3.6 trip estimates.
 const MODES = [['schem', '示意'], ['map', '地图'], ['detail', '精细'], ['ultra', '超精细']];
@@ -236,7 +233,7 @@ function unobstructedFrame(blocks, spanX, spanY, width, height) {
 // LJ-MAP-PIN-OCCLUSION: snapshot for the query, live rectangles for drawing the current page.
 function searchControlBlocks(surface,width,height) {
   return mapControlBlocks(surface,width,height,null,
-    ',.lj-map-breadcrumb,.lj-area-breadcrumb,.lj-map-pick-list,.lj-map-cast-drawer:not([hidden]),.lj-cast-map-pick-bar,.lj-position-picker');
+    ',.lj-map-breadcrumb,.lj-area-breadcrumb,.lj-map-pick-list,.lj-position-picker');
 }
 
 // LJ-MAP-VIEW-SEARCH: freeze the interactive viewport with the submitted query, independently of the loaded basemap.
@@ -279,7 +276,7 @@ export function mountMap(ui, initialState = ui.state) {
   let desktopPointFocus = null, areaDrawing = null;
   let livingOutlineKey = '', livingOutlineTicket = 0, livingOutlineTimer;
   let firstHistoryPress = null, delayedHistory = null;
-  let layoutActive = true, mapReady = false, castTracking;
+  let layoutActive = true, mapReady = false;
   const endpointRequests = { origin:0, destination:0 };
   let searchState = { query: '', queryId: null, result: null, progress: null, busy: false, paging: false, counts: {} };
   const entities = new Map(), renderedSearchRows = new WeakMap(), hosts = desktop ? [$('.map7')] : [$('#mapCanvas'), $('#fullMapCanvas')];
@@ -466,9 +463,7 @@ export function mountMap(ui, initialState = ui.state) {
         <div class="lj-full-detail"><div class="lj-full-path"></div><p class="lj-place-summary lj-selected-summary" hidden></p>
         <div class="map-compact-actions">${action('read', '阅读正文')}${action('locate-region', regionLabel)}${action('append', '＋追加')}</div>
         <div class="lj-full-route-row" aria-label="当前地点路线操作">${action('origin', '设为起点', null, 'data-map-endpoint="origin"')}<button type="button" class="lj-ep-swap" data-lj-map="swap-route" title="互换起点与终点" aria-label="互换起点与终点" hidden>⇄</button>${action('destination', '设为终点', null, 'data-map-endpoint="destination"')}</div>
-        <div class="lj-map-cast-strip" data-map-cast-strip hidden></div>
         </div>`;
-      $('.side7 .route-set7')?.insertAdjacentHTML('afterend', '<div class="lj-map-cast-strip lj-side7-cast-strip" data-map-cast-strip hidden></div>');
       $$('.tools7 [title="进入全地图"]').forEach(node => node.dataset.ljMap = 'full');
       $('#ljMapRouteTools .lj-route-summary button:not([data-lj-map])').dataset.ljMap = 'clear-route';
       $('#ljMapRouteTools .lj-route-names')?.insertAdjacentHTML('afterend', '<span class="lj-route-detail-inline" data-route-detail-inline hidden></span>');
@@ -575,9 +570,6 @@ export function mountMap(ui, initialState = ui.state) {
           const viewportHeight=interactionViewport && !local.full ? local.splitHeights?.[ui.layout] || Math.min(319,height*.45) : height;
           return {width,height,viewportHeight};
         },
-        isCastRosterOpen: () => Boolean(castTracking?.isOpen()),
-        onCameraFrame: frame => { if (layoutActive) castTracking?.frame(frame); },
-        getCastFrame: (...args) => livingAreaFitFrame(interactionViewport && !local.full ? interactionViewport : surface, ...args, ',.lj-map-cast-drawer:not([hidden])'),
         getLivingAreaFrame: (...args) => livingAreaFitFrame(interactionViewport && !local.full ? interactionViewport : surface, ...args),
         getFocusFrame:(width,height)=>capitalFocusFrame(surface, desktop && !local.full ? $('#work7 .side7') : null, width, height),
         onSearchHover(ids) {
@@ -627,7 +619,7 @@ export function mountMap(ui, initialState = ui.state) {
           if (open) setFullMapOverlay('pick');
           else if (local.fullPickOpen) setFullMapOverlay('none');
         },
-        onEmptyClick() { if (castTracking?.onEmptyTap()) return true; focusIntent(); dismissContextLivingOutline(); return closeMapPanel(); },
+        onEmptyClick() { focusIntent(); dismissContextLivingOutline(); return closeMapPanel(); },
         onDeselect: () => run(clearSelection),
         getPickObstacles: (width, height, reference=surface, watch) => mapControlBlocks(reference, width, height, watch) || [],
         getSearchObstacles: (width,height) => searchControlBlocks(searchViewport(),width,height) || [],
@@ -667,7 +659,6 @@ export function mountMap(ui, initialState = ui.state) {
       else { map.setMode(savedMode, true); await map.setRegion(local.regionCode); }
       map.setRoute(state.routeOrigin, state.routeDestination);
       mapReady = true;
-      if (layoutActive) castTracking?.refresh(true);
       const availability=catalog.availability?.(savedView?.regionCode || local.regionCode);
       if(availability?.available===false) { const note=document.createElement('aside'); note.className='lj-package-map-empty';note.innerHTML='<strong>此地区资料尚未载入</strong><p>载入地区资料后，可显示地图、搜索地点与阅读内置正文。</p><button class="lj-button primary">下载／载入地区资料</button>'; note.querySelector('button').onclick=()=>bridge.openPackages({focusId:availability.packageId||'metro',required:bridge.packages?.required});packageNotice = note; (interactionViewport && !local.full ? interactionViewport : surface).append(note); }
     })().catch(error => { map?.destroy(); map = null; mounting = null; throw error; });
@@ -675,20 +666,15 @@ export function mountMap(ui, initialState = ui.state) {
   }
   let railKey='',railInputs=null,hadPersonalRails=false;
   function syncRailInputs(){
-    const saved=readPlaceState(bridge);
-    const lineEdits=saved.railLineEdits||{},placeEdits={...saved.placeEdits?.created,...saved.placeEdits?.overrides};
-    const stationFields=Object.entries(placeEdits).filter(([,p])=>p.coordinates||p.name||p.mapStationId||isRailStation(p))
-      .map(([id,p])=>[id,p.name,p.coordinates,p.mapStationId,p.type]);
-    const key=JSON.stringify([geo2TransitVersion(bridge.fetcher),lineEdits,stationFields]);
-    if(key!==railKey){railKey=key;railInputs={lineEdits,stationFields};transitPromise=null;}
+    const inputs=railInputsFor(readPlaceState(bridge));
+    const key=geo2TransitVersion(bridge.fetcher)+'|'+inputs.key;
+    if(key!==railKey){railKey=key;railInputs=inputs;transitPromise=null;}
     return railInputs;
   }
   async function transitService() {
     const {lineEdits,stationFields}=syncRailInputs(),version=railKey;
     if(!transitPromise)transitPromise=(async()=>{
-      const ids=new Set(stationFields.map(([id])=>id));
-      for(const line of Object.values(lineEdits))for(const stop of Object.values(line.stations||{}))if(stop.placeId)ids.add(stop.placeId);
-      const effectivePlaces=(await Promise.all([...ids].map(async id=>await catalog.resolve(id)||catalog.get(id)))).filter(isRailStation);
+      const effectivePlaces=await effectiveRailPlaces({lineEdits,stationFields},catalog);
       return loadTransitService({ baseline:bridge.baseline,baseData:ui.engine.data,baseUrl:bridge.baseUrl,fetcher:bridge.fetcher,railLineEdits:lineEdits,effectivePlaces });
     })().catch(error=>{if(railKey===version)transitPromise=null;throw error;});
     return transitPromise;
@@ -906,7 +892,6 @@ export function mountMap(ui, initialState = ui.state) {
     }
     for(const host of $$('.lj-map-unified'))relatedSelection.refreshEndpoints(host);
     narrowRouteDetails?.sync();
-    castTracking?.syncRoute();
   }
   const relatedSelection = createRelatedPanel({
     getRegionFilter:()=>visibility.regionFilter, mapUnifiedRows:!board, paintRowIcon:(canvas,entity,theme)=>paintEntityCircleIcon(canvas,entity,theme,pointTypeIndex(ui.engine.data)),
@@ -1066,98 +1051,10 @@ export function mountMap(ui, initialState = ui.state) {
 
     syncProseButtons(entity);
     for (const card of $$('[data-map-search-focus]')) syncSearchFocus(card, entity);
-    if (typeof renderCastMapPickBar === 'function') renderCastMapPickBar(entity);
-    renderCastPositions(entity);
     ui.renderContextReturn?.();
     renderRelated(); renderRoute(); splitter?.refresh();
   }
 
-  function isBindableCastPlace(entity) {
-    return Boolean(
-      entity &&
-      entity.id &&
-      entity.id !== 'admin:jp' &&
-      !entity.isNavigation &&
-      !entity.browseOnly &&
-      !entity.isAdministrative &&
-      entity.type !== '行政区'
-    );
-  }
-
-  function ensureNarrowCastStrips() {
-    if (desktop) return;
-    const normalEndpoint = $('#mapFeed .endpoint');
-    if (normalEndpoint && !$('#mapFeed [data-map-cast-strip]')) {
-      normalEndpoint.insertAdjacentHTML('afterend', '<div class="lj-map-cast-strip lj-narrow-cast-strip" data-map-cast-strip hidden></div>');
-    }
-    const dockActions = $('#dockScroll #dockActions');
-    if (dockActions && !$('#dockScroll [data-map-cast-strip]')) {
-      dockActions.insertAdjacentHTML('afterend', '<div class="lj-map-cast-strip lj-dock-cast-strip" data-map-cast-strip hidden></div>');
-    }
-  }
-
-  function renderCastMapPickBar(entity = current()) {
-    surface.querySelector('[data-cast-map-picker]')?.remove();
-    interactionViewport?.querySelector?.('[data-cast-map-picker]')?.remove();
-    const pick = state.castPlacePick;
-    if (!pick || state.placeEditor?.picker) return;
-    // When the unified top .lj-context-return-bar is active in Focus Pick Mode, avoid covering the map canvas with a duplicate floating bar
-    if (document.body?.dataset?.castFocusPick === 'place') return;
-    const canBind = isBindableCastPlace(entity);
-    const targetDesc = pick.slotLabel ? `「${pick.charName}」的${pick.slotLabel}` : `「${pick.charName}」`;
-    const bar = document.createElement('div');
-    bar.className = 'lj-cast-map-pick-bar';
-    bar.dataset.castMapPicker = '';
-    bar.innerHTML =
-      `<div class="lj-cast-pick-copy" role="status">` +
-        `<strong>正在为${esc(targetDesc)}选定位置</strong>` +
-        `<span>${canBind ? `当前已选：<b>${esc(entity.name)}</b>` : '请在地图点选、从目录展开或搜索目标地点'}</span>` +
-      `</div>` +
-      `<div class="lj-cast-pick-btns">` +
-        `<button type="button" class="lj-button" data-lj-map="cast-pick-cancel">取消</button>` +
-        `<button type="button" class="lj-button primary" data-lj-map="cast-pick-confirm" ${canBind ? '' : 'disabled'}>${canBind ? `✓ 绑定「${esc(entity.name)}」` : '请先选地点'}</button>` +
-      `</div>`;
-    const host = !desktop && !local.full && interactionViewport ? interactionViewport : surface;
-    host.append(bar);
-  }
-
-  function renderFocusCardCastStrip(entity = current()) {
-    ensureNarrowCastStrips();
-    const strips = $$('[data-map-cast-strip]');
-    if (!strips.length) return;
-    const pick = state.castPlacePick;
-    const canBind = isBindableCastPlace(entity);
-    if (state.placeEditor?.picker || !canBind || !pick) {
-      for (const s of strips) { s.hidden = true; s.replaceChildren(); }
-      return;
-    }
-    const targetLabel = pick.slotLabel ? `${pick.charName}（${pick.slotLabel}）` : pick.charName;
-    const html =
-      `<div class="lj-map-cast-pick-row">` +
-        `<button type="button" class="lj-button primary lj-cast-card-bind-btn" data-lj-map="cast-pick-confirm">✓ 选定此地点给 ${esc(targetLabel)}</button>` +
-        `<button type="button" class="lj-button" data-go="region">${jumpLabel('map','region','查看地区目录')}</button>` +
-      `</div>`;
-    for (const s of strips) { s.hidden = false; s.innerHTML = html; }
-  }
-
-  function renderCastPositions(entity = current()) {
-    renderFocusCardCastStrip(entity);
-    if (layoutActive) castTracking?.refresh();
-  }
-
-  async function jumpCastAnchor({ entityId, path, query }) {
-    const ticket = focusIntent(entityId || null);
-    const chat = bridge.castTracker?.getState?.()?.chatId;
-    let found = entityId && (catalog.get?.(entityId) || await catalog.resolve?.(entityId));
-    if (!found && (path || query)) {
-      const match = await resolveCastPlacePath(path || query, { catalog, engine: ui.engine,
-        mainScenePlace: bridge.castTracker?.getState?.()?.mainPlace || null });
-      found = match?.placeEntity;
-    }
-    if (!focusCurrent(ticket) || chat !== bridge.castTracker?.getState?.()?.chatId) return;
-    if (found) await choose(found, false, ticket, [], false, true);
-    else ui.notify('当前已加载的地图资料中暂未找到该角色据点。');
-  }
   function syncModeButtons() {
     const capital=!board && ['metro','11','12','13','14'].includes(String(local.regionCode));
     for (const button of $$('[data-map-mode]')) {
@@ -1717,75 +1614,13 @@ export function mountMap(ui, initialState = ui.state) {
     if (result === 'no-area-location') ui.notify(showAreaOutline ? '此生活带暂无轮廓或可用定位点' : '此生活带尚无可用定位点');
     state.regionCode = map.getView().regionCode; state.mapView = map.getView(); local.mode = state.mapView.mode; renderControls();
   }
-  const routeChat = () => String(bridge.castTracker?.getState?.()?.chatId || bridge.context?.chatId || '');
-  function rosterPlan() {
-    const chat = routeChat();
-    if (state.castDeparture?.chat !== chat) state.castDeparture = createCastRoutePlan(chat);
-    return state.castDeparture;
-  }
-  const castMapId = board?.id || 'japan';
-  const castRouteRefresh = createRouteRefresh({
-    getState:rosterPlan, getLatest:entity=>entity, loadService:transitService, prepareEndpoint:entity=>resolveRouteEntity(entity,catalog),
-    networkVersion:()=>{
-      const plan=rosterPlan();
-      return [plan.chat,plan.originActor?.boardId,plan.destinationActor?.boardId,geo2TransitVersion(bridge.fetcher),railKey,
-        [plan.routeOrigin,plan.routeDestination].some(entity=>entity && !physicalRouteCoordinates(entity)) ? bridge.viewRevision : null];
-    },
-    canEstimate:(origin,destination)=>{
-      const plan=rosterPlan();
-      return !board && origin.id!==destination.id && plan.originActor?.boardId==='japan' && plan.destinationActor?.boardId==='japan';
-    },
-    onChange:()=>castTracking?.syncRoute(),
-  });
-  function syncCastRoute() {
-    const pending=castRouteRefresh.refresh();
-    castTracking?.syncRoute();
-    return pending;
-  }
-  function updateCastRows(rows, chat) {
-    if (String(chat || '') !== routeChat()) return;
-    reconcileCastRouteActors(rosterPlan(),rows,castMapId);
-    return syncCastRoute();
-  }
-  function castEndpoint(kind,row) {
-    selectCastRouteActor(rosterPlan(),kind,row,castMapId);
-    return syncCastRoute();
-  }
-  function rosterRoute() {
-    const plan=rosterPlan(), result=castRouteRefresh.snapshot();
-    return getCastDepartureView({
-      origin:plan.routeOrigin, destination:plan.routeDestination, originActor:plan.originActor, destinationActor:plan.destinationActor,
-      estimates:result.estimates, mode:plan.mode,
-      pending:result.pending, independentBoard:Boolean(board) || [plan.originActor,plan.destinationActor].some(actor=>actor && actor.boardId!=='japan'),
-    });
-  }
-  function chooseCastTravel(mode) {
-    const plan=rosterPlan();
-    if (!rosterRoute().modes.some(item=>item.id===mode) || plan.mode===mode) return;
-    plan.mode=mode;
-    ++plan.revision;
-    castTracking?.syncRoute();
-  }
-  function clearCastEndpoints() {
-    state.castDeparture=createCastRoutePlan(routeChat());
-    return syncCastRoute();
-  }
+// HM-OFFLINE-MAP · Keep the selected route tied to the current conversation.
+  const routeChat = () => String(chatDocument?.defaultView?.SillyTavern?.getContext?.()?.chatId || bridge.context?.chatId || '');
   async function clearEndpoints() {
     ++endpointRequests.origin;
     ++endpointRequests.destination;
     state.routeOrigin = state.routeDestination = null;
     await refreshRoute();
-  }
-  async function departFromRoster() {
-    const plan=rosterPlan(), revision=plan.revision, view=rosterRoute(), result=castRouteRefresh.snapshot();
-    if (!view.ready) return {ok:false};
-    const selection = {origin:view.origin, destination:view.destination};
-    const endpoints = await prepareInjectionEndpoints(result.selectedEndpoints || selection, selection, ui.engine.data, catalog);
-    if (dead || !layoutActive || plan!==rosterPlan() || revision!==plan.revision || result!==castRouteRefresh.snapshot()) return {ok:false};
-    const textarea = (bridge.guideHost?.document || chatDocument || document).querySelector('#send_textarea');
-    const action=departMapCastRoute({view, endpoints, textarea});
-    if (action.ok) bridge.rememberRoute?.(view.destination,action.geoComment);
-    return action;
   }
   async function endpoint(kind, entity) {
     if (!entity || isAdministrativeEndpoint(entity) || board) return;
@@ -1887,7 +1722,6 @@ export function mountMap(ui, initialState = ui.state) {
     map?.setHoveredSearchEntity?.(null);
     if (!(await ui.reader.close())) return;
     if (state.page !== 'map') { await ui.showPage('map'); if (state.page !== 'map') return; }
-    if (Boolean(value) !== !!local.full) map?.cancelCastFlight?.();
     const entering = Boolean(value) && !local.full;
     const leaving = !value && local.full;
     const point = desktop && (entering || leaving) && desktopPointFocus;
@@ -1903,7 +1737,7 @@ export function mountMap(ui, initialState = ui.state) {
     }
     local.full = Boolean(value);
     const finish = saved ? restoreNormalMap(saved) : null;
-    applyFullMap(false);
+    applyFullMap();
     renderSelection();
     renderSearch();
     if (!desktop && !local.full) {
@@ -2237,7 +2071,7 @@ export function mountMap(ui, initialState = ui.state) {
       if (routeSet && routeSet.nextElementSibling !== tools) routeSet.after(tools);
     }
   }
-  function applyFullMap(updateCast = true) {
+  function applyFullMap() {
     if (!board) {
       const host = hosts[Number(!desktop && local.full)];
       if (!host.contains(recenterButton)) host.append(recenterButton);
@@ -2270,8 +2104,6 @@ export function mountMap(ui, initialState = ui.state) {
     if (!desktop && local.full) bottomSheet?.refresh();
     if (packageNotice && interactionViewport) (local.full ? surface : interactionViewport).append(packageNotice);
     toolbarClearance.refresh();
-    renderCastMapPickBar();
-    if (updateCast && layoutActive) castTracking?.refresh();
     renderBrandControl();
     renderRoute();
   }
@@ -2376,7 +2208,7 @@ export function mountMap(ui, initialState = ui.state) {
     const node = target.closest('[data-lj-map]'); if (!node) return;
     const cmd = node.dataset.ljMap;
     if (local.areaDrawingActive && !['zoom-in','zoom-out'].includes(cmd)) return;
-    if(cmd==='edit-rail-lines'){if(interfaceMode(ui)==='simple')return;await openRailLineEditor({ui,service:await transitService(),afterSave:render});return;}
+    if(cmd==='edit-rail-lines'){if(interfaceMode(ui)==='simple')return;await ensureMap();await openRailLineEditor({ui,getService:transitService,afterSave:render,getView:()=>map.getView(),regionOptions});return;}
     if(cmd==='reading-filter'){local.readingFilter=!local.readingFilter;map?.setReadingFilter?.(local.readingFilter);renderControls();return;}
     if (cmd === 'search-recenter' && !recenterButton.hidden) {
       const bounds = map.getSearchBounds();
@@ -2408,16 +2240,6 @@ export function mountMap(ui, initialState = ui.state) {
       id ? searchItem?.entity || await resolve(id) : current();
     if (changeTarget && !focusCurrent(ticket)) return;
     if(cmd==='pick-confirm'||cmd==='pick-cancel'){await finishPositionPick(cmd==='pick-confirm');return;}
-    if(cmd==='cast-pick-cancel'){await bridge.cancelCastMapPick?.();renderCastMapPickBar();renderFocusCardCastStrip();return;}
-    if(cmd==='cast-pick-confirm'){
-      const pickedEntity = entity || current();
-      if (isBindableCastPlace(pickedEntity)) {
-        await bridge.completeCastMapPick?.(pickedEntity);
-        renderCastMapPickBar();
-        renderFocusCardCastStrip();
-      }
-      return;
-    }
     if(state.placeEditor?.picker){if(['read','locate-region','append','origin','destination','depart','clear-route','swap-route'].includes(cmd))return;if(['full','normal'].includes(cmd)){await finishPositionPick(false);return;}if(cmd==='mode'&&node.dataset.mapMode==='schem')return;if(['choose','history','search-choose'].includes(cmd)){await locate(entity,ticket,false);return;}}
     if (cmd === 'search-choose') {
       if (entity?.unassigned && !map?.hasAnchor(entity)) {
@@ -2601,9 +2423,6 @@ export function mountMap(ui, initialState = ui.state) {
     if (areaDrawing && event.key==='Escape' && !event.defaultPrevented) {
       event.preventDefault(); event.stopPropagation(); run(()=>cancelLivingAreaDraw()); return;
     }
-    if (state.castPlacePick && event.key==='Escape' && !event.defaultPrevented) {
-      event.preventDefault(); event.stopPropagation(); run(async()=>{ await bridge.cancelCastMapPick?.(); renderCastMapPickBar(); renderFocusCardCastStrip(); }); return;
-    }
     if (event.key === ' ' && event.target.matches?.('a.lj-ancestor-link')) {
       event.preventDefault();event.target.click();return;
     }
@@ -2631,22 +2450,7 @@ export function mountMap(ui, initialState = ui.state) {
     }
   };
   prepare();
-  castTracking = createMapCastTracking({
-    bridge, board, controls: $$(desktop ? '.zoom7' : '.zoom'),
-    getSelectedPlace: () => isBindableCastPlace(current()) ? current() : null,
-    getMap: () => mapReady ? map : null, isFull: () => !!local.full,
-    getPinObstacles: (surface,width,height,watch) => mapControlBlocks(surface,width,height,watch,
-      ',.lj-map-cast-drawer,#mapFeed,.lj-map-breadcrumb,.lj-map-pick-list') || [],
-    isActive: () => layoutActive && !dead && state.page === 'map',
-    allowTracking: () => !state.placeEditor?.picker && !local.areaDrawingActive &&
-      (bridge.store.read()?.livingJapanSettings?.castTrackingEnabled !== false || !!state.castPlacePick),
-    focusIntent, focusCurrent, jumpAnchor:jumpCastAnchor,
-    onFocusPlace:(entity,ticket)=>choose(entity,false,ticket),
-    getRouteView:rosterRoute, onEndpoint:castEndpoint, onRowsChange:updateCastRows, onCapacityChange:()=>splitter?.refresh(),
-    onMode:chooseCastTravel, onClear:clearCastEndpoints, onDepart:departFromRoster,
-    notify: message => ui.notify(message),
-  });
-  const toolbarClearance = mountToolbarClearance($$(desktop ? '.zoom7' : '.zoom'), () => castTracking.reposition());
+  const toolbarClearance = mountToolbarClearance($$(desktop ? '.zoom7' : '.zoom'));
   syncModeButtons();
   if (desktop) $('.density7').hidden = false;
   const categoryResize=new ResizeObserver(entries=>{
@@ -2677,7 +2481,7 @@ export function mountMap(ui, initialState = ui.state) {
     local.splitHeights ||= {};
     const saved = bridge.store.read().livingJapanUIPreferences?.mapSplitHeights || {};
     for (const mode of ['portrait', 'mobile']) if (!Number.isFinite(local.splitHeights[mode]) && Number.isFinite(saved[mode]) && saved[mode] >= 104 && saved[mode] <= 700) local.splitHeights[mode] = saved[mode];
-    splitter = mountMapSplitter({ page: $('[data-page-root="map"]'), map: $('#mapCanvas'), feed: $('#mapFeed'), related: $('#mapRelated'), route: $('#mapFeed>.routebar') || $('[data-page-root="map"]>.routebar'), state: local.splitHeights, layout: ui.layout, getMinMapHeight:()=>castTracking.minMapHeight(),
+    splitter = mountMapSplitter({ page: $('[data-page-root="map"]'), map: $('#mapCanvas'), feed: $('#mapFeed'), related: $('#mapRelated'), route: $('#mapFeed>.routebar') || $('[data-page-root="map"]>.routebar'), state: local.splitHeights, layout: ui.layout,
       // LJ-R28-BOARD-SPLIT: only the capital renderer needs a frozen preview while the divider moves.
       onResizeGesture: (active, commitView) => map?.setSplitResizing?.(active, commitView),
       onCommit: height => bridge.saveMapSplitHeight(ui.layout, height).catch(error => ui.notify(error.message, 'error')),
@@ -2698,7 +2502,7 @@ export function mountMap(ui, initialState = ui.state) {
       if (local.query) invalidateSearch();
     }
     if (local.normalMapReturn && !local.full && !desktop && state.page === 'map') await setFullMap(false);
-    renderControls(); applyFullMap(false); renderSelection(); await ensureMap();
+    renderControls(); applyFullMap(); renderSelection(); await ensureMap();
     const refs=new Set([...favorites().map(item=>item.entityId),...local.history.map(row=>row.id)].filter(id=>id && !catalog.get(id)));
     if(refs.size) void Promise.allSettled([...refs].map(id=>catalog.resolve(id))).then(()=>{
       if(!dead && layoutActive)renderControls();
@@ -2721,8 +2525,7 @@ export function mountMap(ui, initialState = ui.state) {
     else if (!local.areaDrawingActive) {map.setPositionPick(false);surface.querySelector('[data-position-picker]')?.remove();document.body.classList.remove('lj-position-picking');}
     map.onLivingAreaSelection?.();
     await reconcileSearch();
-    const activePair=state.castDeparture?.originActor && state.castDeparture?.destinationActor;
-    await Promise.all([refreshRoute(),activePair && castRouteRefresh.refresh()]);
+    await refreshRoute();
   }
   function suspendLayout() {
     splitter?.finishDrag?.();
@@ -2749,7 +2552,6 @@ export function mountMap(ui, initialState = ui.state) {
     const saved = state.mapView;
     map.setGeographyVisible?.(state.page === 'map');
     await map.activateLayout?.();
-    if (layoutActive && mapReady && !dead) castTracking?.refresh(true);
     if (layoutActive && saved && JSON.stringify(saved) !== JSON.stringify(map.getView())) {
       map.syncSelection(current());
       await map.setView(saved);
@@ -2769,5 +2571,5 @@ export function mountMap(ui, initialState = ui.state) {
     if (desktop && local.fullMapDock.desktop) local.details = !local.fullMapDock.desktop.collapsed;
     if (splitter && !desktop) splitter.useState(local.splitHeights ||= preparedHeights || {});
   }
-  return { setPageVisible: visible => map?.setGeographyVisible?.(visible && layoutActive), render, renderCastPositions, select, locate, clearSearch, focusIntent, focusCurrent, setRegion, setFullMap, renderBrandControl, beginPositionPick, previewPosition, beginLivingAreaDraw, cancelLivingAreaDraw, isLivingAreaDrawing:()=>Boolean(areaDrawing), prewarm, useLiveState, suspendLayout, activateLayout, destroy() { toolbarClearance.destroy(); castTracking?.destroy(); areaDrawing?.control?.destroy(); clearTimeout(livingOutlineTimer); touchEvents.abort(); readResize?.disconnect(); ++focusRequest; dead = true; if (layoutActive) invalidateSearch(); composingInput = null; splitter?.destroy(); bottomSheet?.destroy(); parentSelection.destroy(); relatedSelection.destroy(); routeRefresh.destroy(); castRouteRefresh.destroy(); if (map && layoutActive) state.mapView = map.getView(); map?.destroy(); document.defaultView?.removeEventListener('blur', leaveMapWindow); document.removeEventListener('click', handleClick); document.removeEventListener('dblclick', doubleClick); document.removeEventListener('change', pageChange); document.removeEventListener('keydown', pageKeyDown); } };
+  return { setPageVisible: visible => map?.setGeographyVisible?.(visible && layoutActive), render, select, locate, clearSearch, focusIntent, focusCurrent, setRegion, setFullMap, renderBrandControl, beginPositionPick, previewPosition, beginLivingAreaDraw, cancelLivingAreaDraw, isLivingAreaDrawing:()=>Boolean(areaDrawing), prewarm, useLiveState, suspendLayout, activateLayout, destroy() { toolbarClearance.destroy(); areaDrawing?.control?.destroy(); clearTimeout(livingOutlineTimer); touchEvents.abort(); readResize?.disconnect(); ++focusRequest; dead = true; if (layoutActive) invalidateSearch(); composingInput = null; splitter?.destroy(); bottomSheet?.destroy(); parentSelection.destroy(); relatedSelection.destroy(); routeRefresh.destroy(); if (map && layoutActive) state.mapView = map.getView(); map?.destroy(); document.defaultView?.removeEventListener('blur', leaveMapWindow); document.removeEventListener('click', handleClick); document.removeEventListener('dblclick', doubleClick); document.removeEventListener('change', pageChange); document.removeEventListener('keydown', pageKeyDown); } };
 }

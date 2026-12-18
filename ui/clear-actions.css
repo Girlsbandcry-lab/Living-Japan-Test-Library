@@ -29,26 +29,22 @@
       [data-bulk-action="exit"], [data-bp-action="cancel"], [data-pm-action="cancel-choice"],
       [data-material-action="clear-modified"],
       [data-action="browse-clear-modified"], [data-action="browse-reset-filters"],
-      [data-lj-map="cast-pick-cancel"], [data-lj-map="pick-cancel"], [data-lj-map="resume-search"],
+      [data-lj-map="pick-cancel"], [data-lj-map="resume-search"],
       [data-lj-map="exit-search"], [data-lj-map="clear-route"], .lj-map-pick-back,
       [data-settings-action="discard-all"], [data-settings-action="wrapper-discard"],
       [data-map-point-clear-search], [data-lj-diag-clear], [data-clear-search], [data-clear-slice-dates],
       [data-type-clear], [data-bp-action="clear-search"], [data-pm-action="clear-search"],
-      [data-material-action="clear"], [data-material-action="none"], [data-scope-batch="remove"],
+      [data-material-action="clear"], [data-material-action="none"],
       [data-place-edit="parent-clear"], [data-place-edit="parent-query-clear"], [data-place-edit="station-clear"],
       [data-place-edit="station-query-clear"], [data-place-edit="clear-coordinate"],
-      [data-settings-action="favorite-clear"], [data-cast-route-action="clear"],
+      [data-settings-action="favorite-clear"],
       [data-month-preset=""], [data-weekday-preset=""], [data-ex-time="清空"], [data-ex-preset="清空"]
     ),
     body[data-layout] option[data-clears-fields][data-clear-ready="true"],
     .lj-reader-intro-drawer button[data-reader="toggle-intro"],
     .lj-frame-dialog footer button[data-close], [data-rail-editor] footer button[data-rail-action="cancel"],
     .lj-program-update-dialog button.lj-nav-back-accent,
-    #living-japan-region-pack-panel button[data-pack-action^="cancel:"],
-    #living-japan-anchor-dialog button:is(.lj-cmodal-btn.is-back,[data-anchor-action="cancel-book-cleanup"],
-      [data-anchor-action="clear-extra-books"],[data-anchor-action="clear-manual-slot"]:not([data-slot^="hangout-"])),
-    button[data-wbp-act="clear"], button[data-cast-action="close-add-char"], button.lj-roster-back,
-    button[data-cast-action="set-mobile-step"][data-step="roster"]
+    #living-japan-region-pack-panel button[data-pack-action^="cancel:"]
   ):not(:disabled,[aria-disabled="true"],[hidden],[data-clear-ready="false"]) {
     color:var(--lj-return-ink,#983c30)!important;
     background:var(--lj-return-fill,#fff1e9)!important;

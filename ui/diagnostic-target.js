@@ -161,9 +161,10 @@ export function diagnosticTargetReasons(target,record,recordKind,rows){
   const result=[];
   const add=(key,value)=>result.push([key,value]);
   const switches=d.switchSnapshot;
-  if(!record || d.detailLevel==='basic')return [['记录不足',unknown]];
-  if(record.status==='macro_not_expanded')return [['未展开','上轮未展开背景资料。']];
   if(switches?.masterEnabled===false || d.reason==='master_off' || d.placeMatch?.stopReason==='master_disabled')return [['被关闭','提示注入总开关已关闭。']];
+  if(record?.status==='macro_not_expanded')return [['未展开','上轮未展开背景资料。']];
+  if(record?.status==='macro_dropped')return [['未确认送出','背景已展开，但在待发内容里没找到这段原文。']];
+  if(!record || d.detailLevel==='basic')return [['记录不足',unknown]];
   if(place && !exclusive){
     for(const ev of pipe.evaluated || [])if(ev.entityId===place.id && ev.attached && ev.base && ['IN','EX'].includes(ev.layer) && ev.conditionsMatched)
       ids.add(ev.packageId);

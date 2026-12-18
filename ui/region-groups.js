@@ -86,7 +86,6 @@ async function writeGroup(ui,panel,current,payload,ask=ui.ask) {
   finally {panel.inert=false;}
 }
 
-const pickingForCast=ui=>Boolean(ui.state?.castPlacePick || ui.state?.castScopePick);
 function groupRows(rows,view,data) {
   const query=normalizeSearchText(view.query);
   const number=scopeNumberQuery(view.query);
@@ -110,7 +109,7 @@ function bindSearch(panel,view,draw) {
 // LJ-PILOT-GROUP · 现成组合在调用处选，增改复用当前地区页。
 function chooseGroup(ui,id,source) {
   const doc=ui.doc || document;
-  if (pickingForCast(ui) || doc.querySelector('dialog[data-rg-editor]')) return null;
+  if (doc.querySelector('dialog[data-rg-editor]')) return null;
   const data=ui.engine.data,rows=regionGroups(data);
   const view={id,query:''};
   const dialog=doc.createElement('dialog');
@@ -200,7 +199,7 @@ export function mountRegionGroups(ui,root,{beforeOpen,returnToTree,locateMember,
   const detail=desktop && root.querySelector('#loc10DetailBody');
   let draft=null,busy=false,rows=[],cachedData,view,editing=false,countsFor,lastGroup,partial=new Set(),marked=new Set();
   const data=()=>ui.engine.data;
-  const author=()=>interfaceMode(ui)==='author' && !pickingForCast(ui);
+  const author=()=>interfaceMode(ui)==='author';
   const group=()=>rows.find(g=>g.id===view?.id);
   const current=()=>draft || group();
   const get=s=>panel.querySelector(s);
@@ -481,7 +480,7 @@ export function mountRegionGroups(ui,root,{beforeOpen,returnToTree,locateMember,
       countsFor=data();
       if(desktop)tab.querySelector('em').textContent=regionGroups(countsFor).length;
     }
-    view=pickingForCast(ui)?null:ui.state.regionGroupView;
+    view=ui.state.regionGroupView;
     home.hidden=Boolean(trip) || !canEditRegionCalendar(ui) || !ui.openRegionCalendar || Boolean(ui.state.linkedMaterial);
     panel.parentElement.classList.toggle('lj-region-groups',Boolean(view));
     if(!desktop)scroll.classList.toggle('lj-region-groups',Boolean(view));
@@ -571,7 +570,6 @@ export function mountRegionGroups(ui,root,{beforeOpen,returnToTree,locateMember,
     return true;
   }
   async function open(id,member) {
-    if (pickingForCast(ui)) return false;
     if (id && ui.state.regionGroupReturn?.id===id) return ui.triggerContextReturn();
     if (view && await leaveMember?.()===false) return false;
     if (!await leave() || (!view && !await beforeOpen())) return false;
@@ -621,7 +619,7 @@ export function mountRegionGroups(ui,root,{beforeOpen,returnToTree,locateMember,
   }
   async function act(button) {
     const {rg:action,rgId:id,rgChannel:layer}=button.dataset;
-    if (busy || button.disabled || pickingForCast(ui)) return;
+    if (busy || button.disabled) return;
     if(trip && ['back','discard','done','save','tree','open'].includes(action))return endVisit(action==='tree'||action==='open'?'back':action);
     if(trip && action==='member'){
       if(view.only)await only(false);

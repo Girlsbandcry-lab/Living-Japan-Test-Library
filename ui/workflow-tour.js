@@ -458,6 +458,8 @@ async function go(next, { restart = false } = {}) {
     if (step.practice) {
       practice=await driver.preparePractice(step);
       if (exited || ticket!==runNumber) return false;
+      // HM-OFFLINE-TOUR · 换步先收起上一张卡，避免旧按钮挡住新目标的命中点。
+      note.hidden = true;
       pendingAction=true;
       $('workflowStatus').textContent=practice.hint;
       return true;

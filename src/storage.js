@@ -10,8 +10,7 @@ import { normalizePlaceExclusiveOrderMap, normalizePlaceExclusiveOverlayMap } fr
 import { mergePlaceNumberCursor, isPlaceEntityId, isShortPlaceNumber } from './place-numbers.js';
 import { withFileWriteLock } from './file-write-lock.js';
 import { migrateLegacyTextFile, migratePersonalMaterialIds } from './personal-material-ids.js';
-import { portableSubApiSettings } from './sub-api-options-backup.js';
-import { bindKnownSubApiDestinations, migrateSubApiSettings, needsSubApiMigration, subApiDeviceStorage } from './sub-api-options-migration.js';
+import {isSecretField, publicDiagnosticValue} from './text-utils.js';
 
 const PRODUCT_ID = 'living-japan';
 const BACKUP_FORMAT = 'living-japan-user-backup';
@@ -20,6 +19,19 @@ const clone = value => JSON.parse(JSON.stringify(value));
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const MATERIAL_MAPS = ['categories', 'regions', 'fragments', 'places', 'bindings'];
 const validPlaceTextOwner = record => record?.placeId == null || record.placeId === '' || isPlaceEntityId(record.placeId);
+
+// HM-OFFLINE-BACKUP · 仅在导入导出副本排除旧连接，不迁移或写回用户原档。
+function portableUserData(data) {
+  const copy = publicDiagnosticValue(data);
+  for (const record of [copy, copy.livingJapanSettings]) {
+    if (!isObject(record)) continue;
+    for (const key of Object.keys(record)) {
+      if (isSecretField(key) || /^(?:livingjapan|huodianmap)?subapi/i.test(key.replace(/[-_]/g,'')) ||
+          /^(?:cast[A-Z]|preSend[A-Z]|taskSystemPrompts$)/.test(key)) delete record[key];
+    }
+  }
+  return copy;
+}
 
 function storageError(code, message) {
   const error = new Error(message);
@@ -100,7 +112,7 @@ function keepNumberedPlaces(source) {
 }
 
 // LJ-USER-STORAGE: 用户文件写后读回才提交；旧正文槽保持独立身份。
-export function createUserStore({ transport, initialData = {}, knownSlots = null, normalize = null, boardId, mapId, boardName = id => id, credentialStorage=subApiDeviceStorage() } = {}) {
+export function createUserStore({ transport, initialData = {}, knownSlots = null, normalize = null, boardId, mapId, boardName = id => id } = {}) {
   if (!transport?.read || !transport?.write) throw new TypeError('缺少用户文件读写接口');
   let normalizer = normalize;
   let slotSource = knownSlots;
@@ -111,7 +123,6 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
   let queue = Promise.resolve();
   const listeners = new Set();
   const previews = new WeakMap();
-  const importedConnections = new WeakMap();
   const fileLock = transport.filename || `living-japan-user-${mapId || boardId || 'data'}.json`;
   const isMetroProfile = file => (mapId || boardId || file?.mapId || file?.boardId || 'japan') === 'japan';
 
@@ -156,6 +167,7 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
       materialLibrary: normalizeMaterialLibrary(source.materialLibrary),
       placeEdits: normalizePlaceEdits(source.placeEdits),
       railLineEdits: normalizeRailLineEdits(source.railLineEdits),
+      ...(source.railLineDrafts ? { railLineDrafts: normalizeRailLineEdits(source.railLineDrafts,{draft:true}) } : {}),
       personalPlaces: normalizePersonalPlaceSnapshots(source.personalPlaces),
       placeBodyOverrides: normalizePlaceBodyOverrides(source.placeBodyOverrides),
       ...(source.placeExclusiveEntries ? { placeExclusiveEntries: normalizePlaceExclusiveOverlayMap(source.placeExclusiveEntries) } : {}),
@@ -192,19 +204,7 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
   }
   async function load() {
     return serial(async () => {
-      let raw = await transport.read();
-      if (credentialStorage && needsSubApiMigration(raw?.livingJapanSettings,credentialStorage)) {
-        raw=await withFileWriteLock(fileLock,async()=>{
-          const current=await transport.read();
-          if (!needsSubApiMigration(current?.livingJapanSettings,credentialStorage)) return current;
-          const settings=migrateSubApiSettings(current.livingJapanSettings,credentialStorage);
-          const next={...current,livingJapanSettings:settings,revision:normalizeContainer(current).revision+1};
-          await transport.write(next);
-          if (!equal(await transport.read(),next)) throw storageError('READBACK_MISMATCH','副接口私有设置转存后读回不一致，请重新打开后重试。');
-          return next;
-        });
-      }
-      if (credentialStorage) bindKnownSubApiDestinations(raw?.livingJapanSettings,credentialStorage);
+      const raw = await transport.read();
       const next = normalizeContainer(raw);
       serverSnapshot = raw == null ? null : clone(raw);
       confirmed = next;
@@ -223,12 +223,6 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
       const draft = clone(confirmed);
       const replacement = await mutator(draft);
       const pending = replacement === undefined ? draft : replacement;
-      const previousSettings=confirmed.livingJapanSettings,currentSettings=pending.livingJapanSettings;
-      const connectionsChanged=credentialStorage && (!equal(previousSettings?.subApi,currentSettings?.subApi) ||
-        !equal(previousSettings?.subApiPresets,currentSettings?.subApiPresets));
-      if (connectionsChanged && needsSubApiMigration(currentSettings,credentialStorage)) {
-        pending.livingJapanSettings=migrateSubApiSettings(pending.livingJapanSettings,credentialStorage);
-      }
       const next = normalizeContainer(pending);
       next.revision = confirmed.revision + 1;
       await transport.write(next);
@@ -251,7 +245,7 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
     return read();
   }
   function exportBackup(preferences) {
-    const data = portableSubApiSettings(read());
+    const data = portableUserData(read());
     if (preferences?.getBirdScale) (data.extensionUi ||= {}).birdScale = preferences.getBirdScale(data.extensionUi?.birdScale);
     return JSON.stringify({ format: BACKUP_FORMAT, formatVersion: 1, ...(boardId ? { boardId } : {}), ...(mapId ? { mapId } : {}), productId: PRODUCT_ID, exportedAt: new Date().toISOString(), data }, null, 2);
   }
@@ -287,7 +281,7 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
     let records, orphans;
     if (parsed.format === BACKUP_FORMAT) {
       if (!isObject(parsed.data)) throw storageError('INVALID_BACKUP', '用户备份缺少内容');
-      parsed.data = portableSubApiSettings(parsed.data);
+      parsed.data = portableUserData(parsed.data);
       const incoming = normalizeContainer(parsed.data, { resolveTextSlots: false, importing: true });
       const renumbered=mergeMaterialNumbers(next.materialLibrary,incoming);
       if (renumbered.length) changes.materialNumbers=renumbered;
@@ -459,17 +453,12 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
       preview.birdScale = next.extensionUi.birdScale;
     }
     previews.set(preview, next);
-    if (parsed.format===BACKUP_FORMAT && parsed.data.livingJapanSettings) importedConnections.set(preview,parsed.data.livingJapanSettings);
     return preview;
   }
   function applyImport(preview, preferences) {
     const next = previews.get(preview);
     if (!next) return Promise.reject(storageError('INVALID_BACKUP', '请先预览此备份，再确认导入'));
-    return update(() => {
-      bindKnownSubApiDestinations(importedConnections.get(preview),credentialStorage,true);
-      return clone(next);
-    }, { expectedRevision: preview.baseRevision }).then(async result => {
-      importedConnections.delete(preview);
+    return update(() => clone(next), { expectedRevision: preview.baseRevision }).then(async result => {
       previews.delete(preview);
       if (Object.hasOwn(preview, 'birdScale')) await preferences?.setBirdScale?.(next.extensionUi.birdScale);
       return result;

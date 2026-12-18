@@ -4,7 +4,6 @@ import {calendarPresetTitle} from './realm-calendar-name.js';
 import {calendarPlaceLabel} from '../src/calendar-scopes.js';
 import {daylightLabel} from '../src/realm-daylight.js';
 import {calendarSeasonLabel} from '../src/calendar-seasons.js';
-import {semanticCalendarRule} from '../src/pre-send-semantic.js';
 import {fitsLocalCalendar} from '../src/world-calendar.js';
 import {calendarWeatherLabels,gregorianPreset,calendarWeather,builtinWeather,weatherCalendar} from '../src/gregorian-preset.js';
 import {storyTimePeriod} from '../src/peer-time-weights.js';
@@ -238,18 +237,19 @@ export function mountCalendarTrial({form,readScene,readRealm,focusCondition,runT
     label();
     pane.scrollTop=0;
   }
+  // HM-OFFLINE-TRIAL · 日历试读显示实际识别和取用结果。
   function paint(scope,steps){
     const same=previousScope===scope,compare=same && previousSentence===sample.value;
     const top=pane.scrollTop;
     if(!same){
-      result.innerHTML=['扫','识','给'].map(mark=>'<section class="lj-scene-step"><span>'+mark+'</span><div><h4></h4><div data-scene-body></div></div></section>').join('');
+      result.innerHTML=['识','给'].map(mark=>'<section class="lj-scene-step"><span>'+mark+'</span><div><h4></h4><div data-scene-body></div></div></section>').join('');
     }
     const parts=result.querySelectorAll('.lj-scene-step');
     steps.forEach(({title,body,expand},i)=>{
       const heading=parts[i].querySelector('h4'),content=parts[i].querySelector('[data-scene-body]');
       const changed=heading.textContent!==title;
       if(changed)heading.textContent=title;
-      if(content.lastPaint===body && !expand && (i!==2 || compare))return;
+      if(content.lastPaint===body && !expand && (i!==1 || compare))return;
       const oldTags=new Map([...content.querySelectorAll('[data-tag]')].map(el=>[el.dataset.tag,el.textContent]));
       const oldHits=new Set([...content.querySelectorAll('[data-hit]')].map(el=>el.dataset.hit));
       const recent=new Set([...content.querySelectorAll('[data-just-missed]')].map(el=>el.dataset.miss));
@@ -266,7 +266,7 @@ export function mountCalendarTrial({form,readScene,readRealm,focusCondition,runT
         for(const tag of content.querySelectorAll('[data-tag]')){
           if(oldTags.get(tag.dataset.tag)!==tag.textContent)showChange(tag);
         }
-      }else if(i===2 && compare){
+      }else if(i===1 && compare){
         const hits=[...content.querySelectorAll('[data-hit]')];
         const added=hits.find(el=>!oldHits.has(el.dataset.hit));
         const missing=[...content.querySelectorAll('[data-miss]')];
@@ -287,7 +287,7 @@ export function mountCalendarTrial({form,readScene,readRealm,focusCondition,runT
       }
     });
     const oldCount=count;
-    count=steps[2].tally || '';
+    count=steps[1].tally || '';
     label();
     if(small.matches && oldCount!==count && toggle.getAttribute('aria-expanded')==='false')showChange(toggle);
     pane.scrollTop=same?top:0;
@@ -309,7 +309,6 @@ export function mountCalendarTrial({form,readScene,readRealm,focusCondition,runT
         markPreset();
         paint('skipped',[
           {title:'已跳过用户输入',body:'<small>当前读取设置下，这句不参与本地取用。</small>'},
-          {title:'副 AI · 未调用',body:''},
           {title:'未试算',body:''}
         ]);
         return;
@@ -336,13 +335,10 @@ export function mountCalendarTrial({form,readScene,readRealm,focusCondition,runT
         ['时刻',time],['时段',period?.name || (!time && point?.period)],
         ['天气',weatherIds.length===1?named(state.weather?.trigger===rawWeather?null:state.weather?.trigger,weatherLabel):weatherLabel],['提及',outcome.mentions]].filter(([,v])=>v);
       const light=daylightLabel(state);
-      const rule=semanticCalendarRule(realm,realm.calendarBase==='free');
-      const instruction=rule?'<details class="lj-scene-rule"><summary>预览历法指示</summary><p>'+esc(rule)+'</p></details>':'<small>没有额外的历法指示。</small>';
       paint((preview.example?'example:':'author:')+preview.scopeId,[
         {title:'本地识别 · '+calendarPresetTitle(realm),
           body:(found.length?'<div class="lj-scene-tags">'+found.map(([key,val])=>'<span data-tag="'+key+'">'+key+' '+esc(val)+'</span>').join('')+'</div>':
             '<small>这句没读到日期、时刻或天气。</small>')+(light?'<small>当地日照 · '+esc(light)+'</small>':'')},
-        {title:'副 AI · 未调用',body:instruction},
         outcome
       ]);
     }catch(error){

@@ -109,7 +109,7 @@ export function canAppendRoute(origin, destination, mode, estimate, resolved) {
 
 function travelModePhrase(mode, railPath, estimate) {
   if (mode === 'public_transit' && railPath && Array.isArray(railPath.lineSegments) && railPath.lineSegments.length) {
-    var names = railPath.lineSegments.map(function (item) { return compactRailLineLabel(item.lineLabel); }).filter(Boolean);
+    var names = railPath.lineSegments.map(function (item) { return item.personalName ? item.lineLabel : compactRailLineLabel(item.lineLabel); }).filter(Boolean);
     return names.length ? '乘坐（' + names.join('→') + '）' : '';
   }
   if (mode === 'public_transit') return isSameStationWalk(mode,estimate,railPath) ? '步行' : '';

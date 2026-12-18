@@ -1,4 +1,5 @@
 @import url("./update-colors.css");
+@import url("./mobile-quick-bar.css");
 @import url("./shima-enaga-animations.css");
 @font-face{font-family:"LJ Sans";src:url("../ui/fonts/lj-sans-400.woff2") format("woff2");font-weight:300 560;font-style:normal;font-display:swap}
 @font-face{font-family:"LJ Sans";src:url("../ui/fonts/lj-sans-700.woff2") format("woff2");font-weight:561 900;font-style:normal;font-display:swap}

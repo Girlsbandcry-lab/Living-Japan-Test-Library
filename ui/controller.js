@@ -128,15 +128,6 @@ function mountHeaderControls() {
       '<button type="button" data-mode-switch="author" title="作者模式：完整显示新建、编辑与挂接入口">作者</button>';
     if (anchor) anchor.after(seg);
     else tools.prepend(seg);
-
-    const wbBtn = document.createElement('button');
-    wbBtn.type = 'button';
-    wbBtn.className = 'lj-workbench-entry-btn';
-    wbBtn.dataset.workbenchOpen = 'true';
-    wbBtn.title = '打开独立作者制作台（全屏/同屏建库与一键打包作品）';
-    wbBtn.setAttribute('aria-label', '打开独立作者制作台');
-    wbBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg><span>制作台</span>';
-    seg.after(wbBtn);
   }
 }
 
@@ -170,7 +161,6 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify,
   async showPage(page,{ keepPlaceDraft = false, fromTopNav = false, locating = false, settingsTab, calendarTrial, chatPreview = false, actualRecord = false, diagnosticLayer } = {}){
     page=({locations:'region',packages:'package',check:'diagnostic'})[page]||page;
     if(!pageIds[page])return false;
-    if((ui.state.castPlacePick || ui.state.castScopePick) && !['map','region'].includes(page))return false;
     const syncRegionSelection = fromTopNav && page === 'region' && ui.state.page !== 'region' && !keepPlaceDraft && !ui.state.placeEditor && ui.state.selected?.id && !ui.state.selected.browseOnly && ui.state.browser?.selectedId !== ui.state.selected.id;
     // A top-nav return from a borrowed material page uses the same draft-preserving path as its back bar.
     if(fromTopNav && page==='region' && ui.state.page==='package' && ui.canReturnToPlace?.()) return ui.returnToPlace();
@@ -673,6 +663,15 @@ async function toggleStoryPeek(triggerBtn = null) {
   await readStoryPeekContext();
 }
 
+// HM-OFFLINE-MODE · 山雀和顶栏切模式时都先询问仍在编辑的内容。
+async function changeMode(next) {
+  if (next === interfaceMode(ui)) return true;
+  if (!await requestLeavePlaceExclusiveModal(document, ui.ask) || await ui.regionGroups?.leave() === false) return false;
+  if (!await changeInterfaceMode(ui,next,()=>modules.settings.requestLeave ? modules.settings.requestLeave() : true)) return false;
+  ui.notify(next==='simple'?'已切换为用户模式（隐藏工程编辑项）':'已切换为作者模式（显示全部编辑项）');
+  return true;
+}
+
 function renderTools(){
   showInterfaceMode(ui);
   const data=bridge.store.read(),settings=ui.engine.normalizeSettings(data.livingJapanSettings),prefs=data.extensionUi||{};
@@ -764,16 +763,9 @@ document.addEventListener('click',async event=>{
       if(entity)await ui.selectEntity(entity,{showMap:true,locate:true});
       return;
     }
-    if(n.dataset.workbenchOpen!==undefined){
-      const {openAuthorWorkbench}=await import('./workbench.js');
-      await openAuthorWorkbench({bridge,ui});
-      return;
-    }
     if(n.dataset.modeSwitch||n.dataset.modeCycle){
       const next=n.dataset.modeSwitch||(interfaceMode(ui)==='author'?'simple':'author');
-      if(next!==interfaceMode(ui)&&await ui.regionGroups?.leave()!==false&&await changeInterfaceMode(ui,next,()=>modules.settings.requestLeave?modules.settings.requestLeave():true)){
-        ui.notify(next==='simple'?'已切换为用户模式（隐藏工程编辑项）':'已切换为作者模式（显示全部编辑项）');
-      }
+      await changeMode(next);
       return;
     }
     if(n.dataset.regionPackage!==undefined){await bridge.openPackages({focusId:n.dataset.regionPackage || undefined,manageRegions:true});return;}
@@ -791,13 +783,12 @@ document.addEventListener('click',async event=>{
 });
 document.addEventListener('living-japan-settings-tab',event=>{ui.openSettings(event.detail?.tab||event.detail||'reading',event.detail?.channel).catch(error=>ui.notify(error.message,'error'));});
 let unsubscribe, disposed=false, activation=0, retainedMap, revisionTimer, seenRevision;
-let textBinding, detachTextareaHeights, lastFocusModeKey='false:false';
+let textBinding, detachTextareaHeights;
 function mapSignature(){
   const s=ui.state;
   if(s.page!=='map'||s.placeEditor||$('#ljLoading'))return null;
   return JSON.stringify([bridge.viewRevision,hostFrame?.parentElement?.dataset.theme,s.mapView,s.mapUi,
-    s.regionCode,s.selectedId,s.routeOrigin?.id,s.routeDestination?.id,s.travelMode,
-    Boolean(s.castPlacePick),Boolean(s.castScopePick)]);
+    s.regionCode,s.selectedId,s.routeOrigin?.id,s.routeDestination?.id,s.travelMode]);
 }
 function suspendLayout(){
   if(!unsubscribe)return;
@@ -823,29 +814,10 @@ async function activateLayout(resume){
   seenRevision=saved.revision;
   textBinding=bridge.session.engine.bindTextRoot?.(document.body,saved.livingJapanSettings?.textScript);
   detachTextareaHeights=mountTextareaHeights(document,bridge.store,saved.livingJapanUIPreferences,ui.notify);
-  lastFocusModeKey = `${Boolean(ui.state.castPlacePick)}:${Boolean(ui.state.castScopePick)}`;
-  unsubscribe=bridge.subscribe(change=>{
-    if (change === 'cast') {
-      if (ui.state.page === 'map') modules.map?.renderCastPositions();
-      return;
-    }
-    const focusModeKey = `${Boolean(ui.state.castPlacePick)}:${Boolean(ui.state.castScopePick)}`;
-    const focusModeChanged = focusModeKey !== lastFocusModeKey;
-    const nowFocusPicking = Boolean(ui.state.castPlacePick || ui.state.castScopePick);
-    lastFocusModeKey = focusModeKey;
+  unsubscribe=bridge.subscribe(()=>{
     renderTools();
-    if(ui.state.castPlacePick && !['map', 'region'].includes(ui.state.page)) {
-      void ui.showPage('map');
-    } else if(ui.state.castScopePick && !['map', 'region'].includes(ui.state.page)) {
-      void ui.showPage('region');
-    } else if(['diagnostic','map'].includes(ui.state.page)) {
+    if(['diagnostic','map'].includes(ui.state.page)) {
       modules[ui.state.page]?.render?.();
-    } else if(ui.state.page === 'region') {
-      if (focusModeChanged) {
-        modules.region?.render?.({ preserveList: nowFocusPicking });
-      } else if (ui.state.castScopePick) {
-        modules.region?.syncCastScopeControls?.();
-      }
     }
     const revision=bridge.store.read().revision;
     if(revision===seenRevision)return;
@@ -873,7 +845,6 @@ async function activateLayout(resume){
     const targetPage = ui.state.page || ui.state.sessionViewMemory?.page || 'map';
     const rememberedSettingsTab = resume?.settingsTab || (targetPage === 'settings' ? ui.state.sessionViewMemory?.settingsTab : null);
     if(!reuse)await ui.displayPage(targetPage, rememberedSettingsTab);
-    else if(targetPage==='map')modules.map?.renderCastPositions();
     else if(ui.state.page==='region')modules.region?.refreshBreadcrumbs?.();
     if(ticket!==activation)return;
     if(targetPage === 'diagnostic' && ui.state.sessionViewMemory?.diagnosticTab) {
@@ -906,7 +877,7 @@ function dispose(){
 }
 
 globalThis.LivingJapanView={
-  ui,modules,dispose,suspendLayout,activateLayout,
+  ui,modules,dispose,suspendLayout,activateLayout,changeMode,
   async openGuardDestination(action) {
     if (action === 'diagnostics') return ui.showPage('diagnostic', {actualRecord:true});
     if (action === 'map') return ui.showPage('map');

@@ -916,7 +916,7 @@ export function selectedEventText(body,selected) {
   return selected.map(n=>paragraphs[n]).filter(Boolean).join('\n\n');
 }
 
-export function selectMaterialFragments({ data, settings, activeRealm, semanticEventIds, semanticEnvironmentIds, semanticRegionId, semanticRegionIds, eventVenueIds, eventStoryState, explicitText, explicitPlaceIds, spatialMessages, recognizedPackages = [], placeContexts = [], keywordMatches = [], storyState = {}, resolveBody, blockReason, bodyPlan, phaseBodyIds, replacedEventIds }) {
+export function selectMaterialFragments({ data, settings, activeRealm, eventVenueIds, eventStoryState, explicitText, explicitPlaceIds, spatialMessages, recognizedPackages = [], placeContexts = [], keywordMatches = [], storyState = {}, resolveBody, blockReason, bodyPlan, phaseBodyIds, replacedEventIds }) {
   const library = data.materialLibrary;
   // LJ-MATERIAL-STATUS-20261103: permission and applicability are recorded independently of selection.
   const diagnostics = { contexts: [], keywordMatches, pausedBindings: [], evaluated: [], selected: [], skipped: [], legacyClimateSkipped: [] };
@@ -1047,22 +1047,8 @@ export function selectMaterialFragments({ data, settings, activeRealm, semanticE
   }
   const directContexts = diagnostics.contexts.filter(context => !context.attachedOnly && !context.climateOnly);
   const fallbackRegionContexts = diagnostics.contexts.filter(context => !context.attachedOnly);
-  const semanticFragments = [];
-  for (const [layer,ids] of [['EV',semanticEventIds],['TN',semanticEnvironmentIds]]) {
-    for (const id of ids || []) {
-      const fragment = library.fragments[id];
-      if (library.categories[fragment?.categoryId]?.layer === layer) semanticFragments.push(fragment);
-    }
-  }
   const fallbackContexts = fallbackRegionContexts.length ? fallbackRegionContexts : [{entityId:null,climateRegionId:null}];
   const keywordContexts = keywordMatches.length ? fallbackContexts.map(context=>({...context,keywordOnly:true})) : [];
-  const semanticContexts = [];
-  if (semanticFragments.length) {
-    const local = fallbackRegionContexts.filter(context=>library.regions[context.climateRegionId]);
-    const targets=local.length ? local : fallbackRegionContexts.length ? fallbackRegionContexts :
-      [{entityId:null,regionIds:semanticRegionIds,climateRegionId:semanticRegionId}];
-    for (const context of targets) semanticContexts.push({...context,keywordOnly:true,semanticOnly:true});
-  }
   const packagesByFragment = index.packages, resolvedBodies = new Map();
   function bodyFor(fragment,item) {
     if (!resolvedBodies.has(fragment.id)) resolvedBodies.set(fragment.id,resolveBody(item));
@@ -1137,7 +1123,7 @@ export function selectMaterialFragments({ data, settings, activeRealm, semanticE
   }
   const regionalContexts=!fallbackRegionContexts.length && hasStorySignal ?
     [...diagnostics.contexts,{entityId:null,climateRegionId:null,climateOnly:true,globalOnly:true}] : diagnostics.contexts;
-  for (const context of [...regionalContexts, ...keywordContexts, ...semanticContexts, ...dateContexts]) {
+  for (const context of [...regionalContexts, ...keywordContexts, ...dateContexts]) {
     if (!closestTn.has(context.entityId)) closestTn.set(context.entityId,new Map());
     const closest = closestTn.get(context.entityId);
     if (context.climateOnly && !context.keywordOnly && !context.dateOnly && !hasStorySignal) continue;
@@ -1209,8 +1195,7 @@ export function selectMaterialFragments({ data, settings, activeRealm, semanticE
     }
     const candidates = [];
     let fragments = index.dated;
-    if (context.semanticOnly) fragments = semanticFragments;
-    else if (!context.dateOnly) {
+    if (!context.dateOnly) {
       const regional = !context.keywordOnly && !context.attachedOnly ? index.regional : emptyRows;
       if (context.keywordOnly || bindings?.size) {
         const ids = context.keywordOnly ? keywordsByCategory.keys() : bindings.keys();
@@ -1235,19 +1220,17 @@ export function selectMaterialFragments({ data, settings, activeRealm, semanticE
       const gated = !spatial && (fragment.keywordGate ?? category.keywordGate);
       const wakesByRegion = category.layer==='TN' && tnWakeMode(category,fragment.regionId,regionalWakePath(library,fragment.regionId,focusRegions))==='auto_regional';
       const needsMention = gated && category.layer==='TN' && !wakesByRegion;
-      if (needsMention && (!context.keywordOnly || context.semanticOnly)) continue;
-      let keywordMatch = context.semanticOnly
-        ? {trigger:category.name,source:category.layer==='TN' ? 'pre_send_environment' : 'pre_send_event'}
-        : context.keywordOnly && subjectKeyword(category,fragment);
-      if (gated && category.layer==='TN' && keywordMatch && !context.semanticOnly) {
+      if (needsMention && !context.keywordOnly) continue;
+      let keywordMatch = context.keywordOnly && subjectKeyword(category,fragment);
+      if (gated && category.layer==='TN' && keywordMatch) {
         const trigger=(keywordMatch.natureKeywords || [keywordMatch.trigger]).find(word=>tnWordTargetsSlice(category,fragment,word));
         if (!trigger) continue;
         keywordMatch={...keywordMatch,trigger};
       }
       if (needsMention && !keywordMatch) continue;
       const keyword = Boolean(keywordMatch);
-      const direct = !gated && !context.semanticOnly && !fragment.eventPreview?.leadOnly && directHit(keywordMatch);
-      const regionUnspecified = !gated && !context.semanticOnly && keyword && !keywordMatch.natureKeywords &&
+      const direct = !gated && !fragment.eventPreview?.leadOnly && directHit(keywordMatch);
+      const regionUnspecified = !gated && keyword && !keywordMatch.natureKeywords &&
         !fragment.eventPreview?.localScope && !regionIds.length && fragment.regionId !== MATERIAL_ANY_REGION_ID;
       const regionMatchNote = regionUnspecified ? '未指定地域·按活动词匹配' : null;
       const atVenue=venueHere(fragment,context.entityId);
@@ -1287,7 +1270,7 @@ export function selectMaterialFragments({ data, settings, activeRealm, semanticE
       if (emptyOwn && ((!attached && !keyword) || !regionMatches)) continue;
       if (emptyOwn && hasCategoryText(category.id)) continue;
       const independent=direct && standalone(category,fragment);
-      const event = !direct && category.layer==='EV' && eventOccurrence(fragment,state || {},data.calendarSegments,{venue:atVenue || attached || pausedHand,keyword:context.semanticOnly || Boolean(subjectKeyword(category,fragment))});
+      const event = !direct && category.layer==='EV' && eventOccurrence(fragment,state || {},data.calendarSegments,{venue:atVenue || attached || pausedHand,keyword:Boolean(subjectKeyword(category,fragment))});
       if(event?.reason==='floating_session')continue;
       const timeRule=fragment.calendar;
       const phase = independent ? null : event ? event.phase : timeRule && materialCalendarPhase(timeRule,calendarWindowState(fragment.conditions,state),data.calendarSegments,fragment.title);

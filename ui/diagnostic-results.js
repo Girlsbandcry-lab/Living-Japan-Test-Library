@@ -8,7 +8,7 @@ const spatial = row => row.layer==='IN' || row.layer==='EX';
 
 // LJ-R68-RESULTS: count only actual output, matched switches and missing bodies. Keep candidate explanations separate.
 export function diagnosticResults(record, options={}) {
-  if (!record || ['error','aborted_by_user','macro_not_expanded'].includes(record.status)) return [];
+  if (!record || ['error','aborted_by_user','macro_not_expanded','macro_dropped'].includes(record.status)) return [];
   const d=record.diagnostics || {}, expansion=d.livingAreaExpansion || {}, pipeline=d.materialPipeline || {};
   if (d.detailLevel==='basic' || d.switchSnapshot?.masterEnabled===false || d.reason==='master_off' || d.placeMatch?.stopReason==='master_disabled') return [];
   const raw=diagnosticEntries(record,options);

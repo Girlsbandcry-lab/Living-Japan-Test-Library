@@ -185,17 +185,17 @@ export function removeCreatedPlaceData(data, container, targetId, packageIdForSl
     for (const packageId of removedPackages) delete settings.packages?.[packageId];
   }
   clearPersonalPlaceShortcuts(container, slot => slot?.entityId === targetId || slot?.endpoint?.id === targetId);
-  for (const line of Object.values(container.railLineEdits || {})) {
+  for (const line of [...Object.values(container.railLineEdits || {}), ...Object.values(container.railLineDrafts || {})]) {
     delete line.stations?.[targetId];
     for (const station of Object.values(line.stations || {})) {
       if (station.placeId === targetId) delete station.placeId;
       if (station.aliases?.includes(targetId)) station.aliases = station.aliases.filter(alias => alias !== targetId);
     }
     for (const section of line.sections) {
-      for (const pair of Object.keys(section.minutes || {})) {
-        // Rail intervals store a JSON pair of station IDs, including intervals removed in earlier edits.
-        if (pair.includes(JSON.stringify(targetId))) delete section.minutes[pair];
+      for (const table of [section.minutes,section.bends]) {
+        for (const pair of Object.keys(table || {})) if (pair.includes(JSON.stringify(targetId))) delete table[pair];
       }
+      if (section.bends && !Object.keys(section.bends).length) delete section.bends;
       if (section.stops.includes(targetId)) {
         section.stops = section.stops.filter(stop => stop !== targetId);
         if (section.stops.length < 3) section.closed = false;

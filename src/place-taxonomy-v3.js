@@ -42,9 +42,10 @@ export function placeTypeDirectory(rows=[]) {
 export function withCurrentDisplayType(row,categories=v3ById) {
   if (row?.nameSurfaceVersion!==1) return row;
   const name=categories.get(row.typePathIds?.at(-1))?.name;
-  if(!name || name===row.displayType)return row;
-  // 独立角色如「车站」留在 type，只有同一份旧类名才同步。
-  return {...row,displayType:name,...(row.type && row.type===row.displayType && {type:name})};
+  if (!name || (name===row.displayType && row.type)) return row;
+  // HD-PLACE-TYPE · 省略的分类文字从短号取，独立角色如「车站」原样保留。
+  const type = row.type && row.type!==row.displayType ? row.type : name;
+  return {...row,displayType:name,type};
 }
 
 const LEGACY_CODE_TO_V3 = Object.freeze({

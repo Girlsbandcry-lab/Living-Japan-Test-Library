@@ -26,7 +26,7 @@ import { deduplicateMapPoints } from './map-point-dedup.js';
 import { presentCatalogEntity } from './place-metadata.js';
 import { createCanonicalPlaces, placeDistanceMeters } from './canonical-places.js';
 import { searchPresentationKey } from './search-candidate-index.js';
-import { buildStationNameRules, createStationPresenter } from './station-presentation.js';
+import { buildStationNameRules, createStationPresenter, isRailStation } from './station-presentation.js';
 import { normalizeCapitalZoom } from './map-levels.js';
 import { createRegionalMapResources } from './regional-map-resources.js';
 import { chooseRelatedPlaces, chooseRelatedIntroductions } from './related-place-selection.js';
@@ -555,14 +555,14 @@ export function createRegionService({ index, baseUrl, fetcher = globalThis.fetch
     const fields = [shown.name, e.name, ...(e.aliases || []), ...(shown.searchAliases || []), e.type, shown.displayType, e.subtype, ...browseTypes(e.type, e.subtype)];
     return Array.isArray(query) ? matchesPlaceFragments(prepareSearchFields(fields),query) : normalize(fields.join(' ')).includes(query);
   };
-  async function search(query, { regionCode = '00', limit = 100, entityIds, excludedIds, requestScope, requestVersion, exactFirst=false, manual=false } = {}) {
+  async function search(query, { regionCode = '00', limit = 100, entityIds, excludedIds, requestScope, requestVersion, exactFirst=false, manual=false, stationsOnly=false } = {}) {
     if (canonical) {
       let controller;
       if (requestScope) {
         if (Number.isFinite(requestVersion) && requestVersion < (searchVersions.get(requestScope) || 0)) return [];
         cancelSearch(requestScope, requestVersion); controller = new AbortController(); searchJobs.set(requestScope, controller);
       }
-      try { return await canonical.search(query, { regionCode, limit, entityIds, excludedIds, exactFirst, manual, signal: controller?.signal }); }
+      try { return await canonical.search(query, { regionCode, limit, entityIds, excludedIds, exactFirst, manual, stationsOnly, signal: controller?.signal }); }
       catch (error) { if (error.name === 'AbortError') return []; throw error; }
       finally { if (controller && searchJobs.get(requestScope) === controller) searchJobs.delete(requestScope); }
     }
@@ -571,19 +571,19 @@ export function createRegionService({ index, baseUrl, fetcher = globalThis.fetch
     const region = await ensure(regionCode), q = manual ? tokenizeSearchQuery(query) : normalize(query).trim(), found = [], start = at();
     if (!q.length) return found;
     const max = Math.min(Math.max(limit, 1), 500), cats = region.raw.poi?.cats || '';
-    for (const e of [...region.stores, ...region.stations]) if ((!allowed || allowed.has(e.id)) && entityMatches(e, q)) { found.push(e); if (found.length >= max) return found; }
+    for (const e of [...region.stores, ...region.stations]) if ((!stationsOnly || isRailStation(e)) && (!allowed || allowed.has(e.id)) && entityMatches(e, q)) { found.push(e); if (found.length >= max) return found; }
     for await (const rows of pointRows(region)) {
-      for (const row of rows) if ((!allowed || allowed.has(mapPointId(row))) && rowMatches(row, cats, q)) { found.push(makeEntity(row, region.code, cats)); if (found.length >= max) break; }
+      for (const row of rows) if ((!stationsOnly || isRailType(TYPE_NAMES[cats[row[2]]],row[7])) && (!allowed || allowed.has(mapPointId(row))) && rowMatches(row, cats, q)) { found.push(makeEntity(row, region.code, cats)); if (found.length >= max) break; }
       if (found.length >= max) break;
     }
     if (found.length < max) for await (const rows of pbfRows(region)) {
-      for (const row of rows) if ((!allowed || allowed.has(row.id)) && entityMatches(row, q)) { found.push(pbfEntity(row, region.code)); if (found.length >= max) break; }
+      for (const row of rows) if ((!stationsOnly || isRailStation(row)) && (!allowed || allowed.has(row.id)) && entityMatches(row, q)) { found.push(pbfEntity(row, region.code)); if (found.length >= max) break; }
       if (found.length >= max) break;
     }
     if (region.code === 'metro' && found.length < max) {
       const seen = new Set(found.map(e => e.id));
       for (const code of specs.get('metro')?.regionCodes || []) {
-        for (const e of await search(query, { regionCode: code, limit: max - found.length, entityIds, manual })) if (!seen.has(e.id)) { found.push(e); seen.add(e.id); }
+        for (const e of await search(query, { regionCode: code, limit: max - found.length, entityIds, manual, stationsOnly })) if (!seen.has(e.id)) { found.push(e); seen.add(e.id); }
         if (found.length >= max) break;
       }
     }
@@ -1894,13 +1894,14 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     const id=parseShortPlaceIdQuery(query);
     return id ? (await api.resolvePlaceAliases([id]))[id] || query : query;
   }
-  async function search(query, { regionCode = activeCode, limit = 100, entityIds, requestScope, exactFirst=false, manual=false } = {}) {
+  async function search(query, { regionCode = activeCode, limit = 100, entityIds, requestScope, exactFirst=false, manual=false, stationsOnly=false } = {}) {
     const requestVersion = requestScope ? nextSearchVersion(requestScope) : undefined;
     await loadIndex(); const q = await currentPlaceQuery(String(query || '').trim());
     if (!q) { if (requestScope) await run('cancelSearch', requestScope, requestVersion); return []; }
     const max = Math.min(500, Math.max(1, limit)), allowed = Array.isArray(entityIds) ? new Set(entityIds) : null;
     if (allowed?.size === 0) { if (requestScope) await run('cancelSearch', requestScope, requestVersion); return []; }
-    const baseline = (await searchSupplements(q, { regionCode, entityIds, limit: exactFirst ? Infinity : max, manual })).map(item => item.entity);
+    const extra = (await searchSupplements(q, { regionCode, entityIds, limit: exactFirst || stationsOnly ? Infinity : max, manual })).map(item => item.entity);
+    const baseline = stationsOnly ? extra.filter(isRailStation) : extra;
     const directId = manual && (parseShortPlaceIdQuery(q) || isWorkPlaceId(q) && q);
     const direct = directId && baseline.find(row=>row.id===directId);
     if (direct) {
@@ -1913,20 +1914,15 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
       if (requestScope) await run('cancelSearch', requestScope, requestVersion);
       return ordered(baseline);
     }
-    const found = await run('search', q, { regionCode, limit: key ? max : max - baseline.length, entityIds, requestScope, requestVersion, exactFirst, manual, excludedIds: excludedPublicPlaces() });
+    const found = await run('search', q, { regionCode, limit: key ? max : max - baseline.length, entityIds, requestScope, requestVersion, exactFirst, manual, stationsOnly, excludedIds: excludedPublicPlaces() });
     return ordered([...new Map([...baseline, ...found.map(remember).filter(Boolean)].map(row => [row.id, row])).values()]);
   }
   let stationMap;
   const mapStationChoices = () => stationMap ||= run('mapStationChoices').catch(error=>{stationMap=null;throw error;});
   async function searchMapStations(query) {
     if (!String(query || '').trim()) return [];
-    // LJ-STATION-ID-SEARCH · 地图只指定哪些站可选，名字和别名随当前生效的地点资料。
-    const ids=new Set((await mapStationChoices()).map(row=>row.id));
-    for (const [id, patch] of Object.entries(personalState.placeEdits.created)) {
-      if (isEditableRailStationType(patch.typeId)) ids.add(id);
-    }
-    const entityIds=[...ids].filter(id=>!withdrawnPlaces.has(id) && !searchHiddenIds.has(id));
-    const rows=await search(query,{regionCode:'00',entityIds,manual:true,exactFirst:true,limit:30});
+    // LJ-STATION-ID-SEARCH · Apply the station filter before limiting the current place results.
+    const rows=await search(query,{regionCode:'00',stationsOnly:true,manual:true,exactFirst:true,limit:30,requestScope:'rail-stations'});
     const regions=new Map((index.regions || []).map(r=>[r.code,r.name]));
     return rows.map(({id,name,regionCode})=>({id,name,regionCode,regionName:regions.get(regionCode)||''}));
   }
@@ -2524,11 +2520,6 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     return {...result, items:items.filter(Boolean), excludedIds, nextOffset:result.offset+result.items.length};
   }
   async function browseChildren(id, options = {}) { return (await browsePage(id, options)).items; }
-  async function semanticChildren(id, limit) {
-    const graph = await getDirectory();
-    return graph.directMembers(id, {limit, include:row => !row.isNavigation && !row.browseOnly &&
-      !searchHiddenIds.has(row.id) && row.kind !== 'floor' && row.kind !== 'facility_section'});
-  }
   async function livingAreaDirectory(districtId, targetId = null) {
     const graph = await getDirectory(), district = await browseNode(districtId);
     if (!isLivingAreaDistrict(district)) return null;
@@ -2878,8 +2869,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     cancelSearch: scope => { searchListeners.delete(scope); return run('cancelSearch', scope, nextSearchVersion(scope)); }, children, browsePage, browseChildren, browseNode, browseParent, browseLocation, browseEntryId, normalizeBrowseState, adminChildren, get navigationRoot() { return navigationRoot; }, navigationChildren, navigationPath, ancestorPaths, district,
     availability: code => { const spec=[...(index?.views || []),...(index?.regions || [])].find(row=>row.code===String(code)); return {available:spec?.available !== false,packageId:spec?.packageId || index?.regionPackageIds?.[String(code)]}; },
     get unassignedId() { return unassignedId; }, unassignedFor,
-    castPathRevision: () => [activeCode, supplementVersion, favoriteRevision, hiddenSignature].join('/'),
-    get: getEntity, isPlaceHidden:id=>searchHiddenIds.has(id), related, relatedDisplay, relatedPage, relatedDisplayRevision:rankingRevision, semanticChildren, rankingRevision, setPlaceRankSource(source){rankSource=source;rankSourceVersion=null;}, setPersonalPlaces, personalIds,
+    get: getEntity, isPlaceHidden:id=>searchHiddenIds.has(id), related, relatedDisplay, relatedPage, relatedDisplayRevision:rankingRevision, rankingRevision, setPlaceRankSource(source){rankSource=source;rankSourceVersion=null;}, setPersonalPlaces, personalIds,
     setAuthorPlaces(rows, withdrawnIds = [], aliases = {}, { previewOnly = false } = {}) {
       activeWorkAliases = aliases;
       const previousWithdrawals = new Set(withdrawnPlaces);

@@ -1,11 +1,6 @@
 import {escapeRegExp, normalizeTagList, castTags, extractCurrentUserSelection, stripExcludedTags, readCurrentUserInput} from '../current-user-input.js';
 import { readStoryFloor as normalizeMessage } from '../chat-story-floor.js';
 import { materialKeywordTargets } from '../material-subject-targets.js';
-import { normalizeTaskSystemPrompts } from '../task-system-prompts.js';
-import { normalizedPreSendMode } from '../work-calendar.js';
-import { cadenceFloorsOf, sliceModeOf } from '../cast-story-period.js';
-import { hasSharedSubApiPool, normalizeSubApiBindings, SUB_API_FUNCTION_SLOTS } from '../sub-api-bindings.js';
-import { normalizeSubApiConfig, normalizeSubApiPresets } from '../sub-api-config.js';
 import { createSmartTextScanner, foldSmartKey } from '../smart-name-folding.js';
 import { normalizeSearchText, registeredNameTier } from '../search-text.js';
 import { createEventVenueIndex, matchSceneEventVenues } from '../event-venues.js';
@@ -36,7 +31,6 @@ import { canonicalPlaceContext, placeDistrictContexts, placeIdentityIds, placePa
 import { chooseRelatedIntroductions } from '../related-place-selection.js';
 import { ADULT_BOOST_CATEGORIES, normalizePeerScenes, isNightAdultWindow } from '../peer-quota-profiles.js';
 import { channelVenueIntents, boostedCategorySetFromIntents } from '../generic-venue-intents.js';
-import { normalizePeerPlaceQuotas } from '../peer-place-selection.js';
 import { effectiveFavoritePlaceIds, normalizeFavoritePlaceIds } from '../place-favorites.js';
 import { matchPlaceExclusiveEntry, mergePlaceExclusiveMaps, normalizePlaceExclusiveEntry, normalizePlaceExclusiveMap, PLACE_EXCLUSIVE_STORAGE_KEY, PLACE_EXCLUSIVE_ORDER_KEY } from '../place-exclusive-entries.js';
 import { normalizeHiddenPlaceIds, isHiddenPlace } from '../place-hidden.js';
@@ -1027,22 +1021,20 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     const lastPlace = text => structuredSceneFields(text).findLast(f => f.value && (f.kind === 'location' || f.kind === 'destination'))?.value;
     let atCurrent = true, foundPriority = false, historyIndex = 0;
     for (let messageIndex = lastPlayer < 0 ? messages.length-1 : lastPlayer; messageIndex >= 0; --messageIndex) {
-      const raw = messages[messageIndex], floor = normalizeMessage(raw);
+      const floor = normalizeMessage(messages[messageIndex]);
       if (!floor) continue;
       if (atCurrent) {
         atCurrent = false;
         if (floor.role === 'user') {
-          if (!settings.skipUserLocationInput || raw.ljPreSendScene) {
+          if (!settings.skipUserLocationInput) {
             const current = selectChannelText(floor.text, layer, true, settings, natureReading);
-            entries.push({...current, source:'current_user', historyIndex:0, messageIndex,
-              ...(layer === 'TN' && raw.ljPreSendScene ? {ljPreSendScene:raw.ljPreSendScene} : {})});
+            entries.push({...current, source:'current_user', historyIndex:0, messageIndex});
           }
           continue;
         }
       }
       if (floor.role !== 'assistant') continue;
-      // A managed scene always retains its latest confirmed AI card, including at zero lookback.
-      if (!historyIndex && !(depth > 0) && !raw.ljManagedSceneCard) break;
+      if (!historyIndex && !(depth > 0)) break;
       historyIndex++;
       const selected = selectChannelText(floor.text, layer, false, settings, natureReading);
       if (selected.hasPriorityTags && foundPriority && !inheritTime) {
@@ -1063,7 +1055,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     entries.push(...history);
     for (const entry of entries) {
       // LJ-R69-SCENE: a route locates the stay, only the surrounding eligible prose supplies its words.
-      entry.text = sceneWords ? maskGeoComments(entry.text) : readChannelText(entry,layer,Boolean(messages[entry.messageIndex]?.ljPreSendScene));
+      entry.text = sceneWords ? maskGeoComments(entry.text) : readChannelText(entry,layer);
       const fields = structuredSceneFields(entry.text);
       if (layer !== 'EV') entry.text = maskSceneActivity(entry.text, fields);
       const location = fields.findLast(field => field.kind === 'location' || field.kind === 'destination');
@@ -1186,8 +1178,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
           }
         } else {
           const prefix = preferredMarks.length ? timeFields.filter(f => f.valueStart < mark.end).map(f => text.slice(f.valueStart,Math.min(mark.end,f.end))).join('\n') : text.slice(0,mark.end);
-          const semanticDate = j === marks.length - 1 && preferredMarks.length && Object.hasOwn(entry.ljPreSendScene || {},'dateYear');
-          next = dateStateFromCandidate(mark, semanticDate ? entry.ljPreSendScene.dateYear : (latestExplicitYear(prefix) ?? year),realm?.calendarSpec);
+          next = dateStateFromCandidate(mark,latestExplicitYear(prefix) ?? year,realm?.calendarSpec);
           if (!next) continue;
           if (differentCalendarDays(date,next)) ++dayGroup;
         }
@@ -1287,7 +1278,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         }
       }
       // 只在同一故事日内比较。用户明确推进优先，时地栏优先于其它标签和散文。
-      if (weatherRank<4 && !entry.ljPreSendScene?.keepWeather) {
+      if (weatherRank<4) {
         fieldOffset=start;
         const dayFields=fields.filter(f=>f.end>=start);
         const onlyScene=entry.path==='priority' && entry.tagNames?.length===1 && entry.tagNames[0].toLowerCase()==='time_loc';
@@ -1376,14 +1367,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
           (/[～~至到]\s*$/u.test(between) && parseTimeRangeState(between))) return null;
     }
     const anchor = resolveTimeStateDetailed(entries.slice(1),realm,placeMatch);
-    const decision = current.ljPreSendScene;
-    if (decision?.weather) {
-      anchor.state.weather = parseWeatherState(decision.weather,true);
-      anchor.sources.weather = current;
-      delete anchor.spans.weather;
-    }
-    const readPlannedWeather = decision?.keepWeather || decision?.weather ? () => null : parseWeatherState;
-    const nodes = storyTimeNodes(current.text,marks,anchor.state,parseTimeRangeState,readPlannedWeather,reading);
+    const nodes = storyTimeNodes(current.text,marks,anchor.state,parseTimeRangeState,parseWeatherState,reading);
     if (!nodes.length) return null;
     return {anchor,nodes};
   }
@@ -1411,7 +1395,6 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     defaults.placeExpansion = normalizePlaceExpansion(value.placeExpansion);
     defaults.peerSelectionMode = value.peerSelectionMode === "redraw" ? "redraw" : "fixed";
     Object.assign(defaults, normalizePeerScenes(value));
-    defaults.peerPlaceQuotas = normalizePeerPlaceQuotas(value.peerPlaceQuotas);
     defaults.unfavoritedPlaceIds = normalizeFavoritePlaceIds(value.unfavoritedPlaceIds);
     defaults.favoritePlaceIds = effectiveFavoritePlaceIds({
       favoritePlaceIds: value.favoritePlaceIds,
@@ -1423,57 +1406,6 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     defaults.namedPlaceBodiesEnabled = typeof value.namedPlaceBodiesEnabled === 'boolean'
       ? value.namedPlaceBodiesEnabled : defaults.namedPlaceBodiesEnabled;
     defaults.diagnostics = typeof value.diagnostics === 'boolean' ? value.diagnostics : defaults.diagnostics;
-    defaults.castTrackingEnabled = typeof value.castTrackingEnabled === 'boolean'
-      ? value.castTrackingEnabled
-      : (typeof defaults.castTrackingEnabled === 'boolean' ? defaults.castTrackingEnabled : true);
-    defaults.castIndependentLifeHint = typeof value.castIndependentLifeHint === 'boolean'
-      ? value.castIndependentLifeHint
-      : (typeof defaults.castIndependentLifeHint === 'boolean' ? defaults.castIndependentLifeHint : true);
-    defaults.castPrependUserMacro = value.castPrependUserMacro === true;
-    const rawKeep = Number(value.castHistoryKeepTurns ?? defaults.castHistoryKeepTurns);
-    defaults.castHistoryKeepTurns = Number.isFinite(rawKeep) ? Math.min(5, Math.max(3, Math.round(rawKeep))) : 4;
-    defaults.castRuleDepth = Number(value.castRuleDepth ?? defaults.castRuleDepth) === 2 ? 2 : 4;
-    defaults.castSourceMode = value.castSourceMode === 'sub_api' ? 'sub_api' : 'main_tag';
-    defaults.castNarrativeIdentity = value.castNarrativeIdentity === 'user_in_story'
-      ? 'user_in_story'
-      : (value.castNarrativeIdentity === 'no_user'
-          ? 'no_user'
-          : (value.castIncludePersonaInAnchors === true ? 'user_in_story' : 'no_user'));
-    defaults.castIncludePersonaInAnchors = typeof value.castIncludePersonaInAnchors === 'boolean'
-      ? value.castIncludePersonaInAnchors
-      : defaults.castNarrativeIdentity === 'user_in_story';
-    defaults.castFarFloorMode = value.castFarFloorMode === 'keep_recent' ? 'keep_recent' : 'follow_hide';
-    defaults.preSendSemanticMode = normalizedPreSendMode(value);
-    defaults.preSendFastSemanticEnabled = defaults.preSendSemanticMode !== 'off';
-    defaults.preSendSemanticTrigger = value.preSendSemanticTrigger === 'always' ? 'always' : 'smart';
-    const boundedSetting = (value, fallback, min, max) => Number.isInteger(value) ? Math.max(min, Math.min(max, value)) : fallback;
-    defaults.preSendRecentFloors = boundedSetting(value.preSendRecentFloors, 2, 0, 5);
-    defaults.castOffstageCadenceFloors = cadenceFloorsOf(value);
-    defaults.castOffstageSettlement = value.castOffstageSettlement === 'next_send' ? 'next_send' : 'confirm';
-    defaults.castTimeSliceMode = sliceModeOf(value);
-    const rawFastTimeout = Number(value.preSendFastSemanticTimeoutSec ?? defaults.preSendFastSemanticTimeoutSec);
-    defaults.preSendFastSemanticTimeoutSec = Number.isFinite(rawFastTimeout)
-      ? Math.min(20, Math.max(2, Math.round(rawFastTimeout)))
-      : 6;
-    defaults.subApiPersona = typeof value.subApiPersona === 'string' && value.subApiPersona.trim() ? value.subApiPersona : '';
-    defaults.subApiPersonaEnabled = value.subApiPersonaEnabled === true;
-    defaults.castLifePreference = typeof value.castLifePreference === 'string' ? value.castLifePreference : '';
-    defaults.taskSystemPrompts = normalizeTaskSystemPrompts(value.taskSystemPrompts);
-    const rawSub = value.subApi && typeof value.subApi === 'object' ? value.subApi : (defaults.subApi || {});
-    defaults.subApi = normalizeSubApiConfig(rawSub);
-    defaults.subApiTaskReasoning = Object.fromEntries(SUB_API_FUNCTION_SLOTS
-      .filter(slot => ['default','off','low'].includes(value.subApiTaskReasoning?.[slot]))
-      .map(slot => [slot,value.subApiTaskReasoning[slot]]));
-    const subPresets = normalizeSubApiPresets(value.subApiPresets, defaults.subApi);
-    defaults.subApiPresets = subPresets;
-    if (!hasSharedSubApiPool(value) &&
-        value.subApi?.mode === 'st_profile' && value.subApi.profileId === '__active__') {
-      delete defaults.subApiPresets;
-      if (value.subApiBindings) defaults.subApiBindings = { ...value.subApiBindings };
-      else delete defaults.subApiBindings;
-    } else {
-      defaults.subApiBindings = normalizeSubApiBindings(value.subApiBindings, subPresets, defaults.subApi);
-    }
     if (value.textScript === 'traditional' || value.textScript === 'simplified') defaults.textScript = value.textScript;
     // LJ-R30-BACKGROUND: an explicitly saved personal wrapper or derived profile takes precedence over the framework copy.
     for (const mode of Object.keys(DATA.wrappers)) {
@@ -4086,23 +4018,15 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       }
     }
 
-    let semanticEventIds, semanticEnvironmentIds, semanticRegionId, semanticRegionIds, explicitMaterialInput;
+    // HM-OFFLINE-SCRIPT · 地点、时间与提词只看当前允许读取的故事内容。
+    let explicitMaterialText;
     DATA.layerOrder.forEach(function (layer) {
       var entries = collectNormalizedChannelEntries(rawMessages, layer, settings.historyDepth, requestType, settings);
       if (layer === 'EV' && entries.length) {
-        const entry = entries[0], raw = rawMessages[entry.messageIndex];
-        if (entry.source === 'current_user') explicitMaterialInput = raw.ljExplicitMaterialInput || (!raw.ljPreSendScene && {text:entry.text});
+        const entry = entries[0];
+        if (entry.source === 'current_user') explicitMaterialText = entry.text;
         else if (entry.messageIndex === rawMessages.length - 1 && entry.hasPriorityTags) {
-          explicitMaterialInput = {text:structuredSceneFields(entry.text).filter(f=>['activity','location','destination'].includes(f.kind)).map(f=>f.value).join('\n')};
-        }
-      }
-      if (entries[0]?.source === 'current_user') {
-        const hint = rawMessages[entries[0].messageIndex]?.ljPreSendScene;
-        if (layer === 'EV') semanticEventIds = hint?.eventIds;
-        if (layer === 'TN') semanticEnvironmentIds = hint?.environmentIds;
-        if (hint?.materialRegionId) {
-          semanticRegionId = hint.materialRegionId;
-          semanticRegionIds = hint.materialRegionIds;
+          explicitMaterialText = structuredSceneFields(entry.text).filter(f=>['activity','location','destination'].includes(f.kind)).map(f=>f.value).join('\n');
         }
       }
       var inspected;
@@ -4564,7 +4488,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       return {phaseBodyIds:[...phaseBodyIds],packageIds,titles,hasPlaceStructure,diagnostics,
         ...(projection && {trialRealm:activeRealm})};
     }
-    if (!activeRealm?.missingCalendar && !activeRealm?.calendarSpec && (activeRealm?.calendarBase ?? DATA.workCalendarBase) === 'free' && settings.preSendSemanticMode === 'off') {
+    if (!activeRealm?.missingCalendar && !activeRealm?.calendarSpec && (activeRealm?.calendarBase ?? DATA.workCalendarBase) === 'free') {
       const resident = unique.filter(item => item.placeId && !item.materialFragmentId && !item.materialAnchor &&
         directActivePlaceIdSet.has(canonicalDirectId(item.placeId)) && !hiddenOwnPackage(item));
       if (bodyPlan && !calendarPlan) return {packageIds:resident.map(item => item.id)};
@@ -4607,7 +4531,6 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
 
     var introductions = livingExpansion ? { own: [], parents: [], districts: [], regions: [], parentIds: [] }
       : collectPlaceContextIntroductions(focusedUnique.concat(exclusiveEval.packages), diagnostics.matchedBeforeLinks, settings);
-    if (options?.semanticParentDestination && (settings.layers.EX || settings.layers.IN)) introductions.semanticDestination = options.semanticParentDestination;
     diagnostics.placeContextIntroductions = { own: introductions.own, parents: introductions.parents, districts: introductions.districts, regions: introductions.regions };
     var interestResult = livingExpansion ? { packages: focusedUnique, records: [], merged: [] }
       : applyNamedPlaceInterests(focusedUnique, diagnostics.matchedBeforeLinks.concat(parentStationAnchorIds), settings, directDetailsBeforeLinks, directNamedMatches);
@@ -4643,14 +4566,14 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     });
     var materialKeywordMatches = collectMaterialKeywordMatches(rawMessages, settings, requestType);
     const spatialEntriesByLayer = {};
-    var materialResult = selectMaterialFragments({ data: DATA, settings: settings, activeRealm, semanticEventIds, semanticEnvironmentIds, semanticRegionId, semanticRegionIds,
+    var materialResult = selectMaterialFragments({ data: DATA, settings: settings, activeRealm,
       spatialMessages(pid,layer) {
         const spatialEntries = spatialEntriesByLayer[layer] ||= collectNormalizedChannelEntries(rawMessages,layer,settings.historyDepth,requestType,settings,'place-scene');
         if (!pid) return spatialEntries.slice(0,1);
         const anchor = resolvePlaceAnchorMessageIndex(pid,{placeMatch:diagnostics.placeMatch,matchDetails});
         return slicePlaceStayChannelEntries(pid,spatialEntries,anchor,diagnostics.placeMatch?.stayDirectLocations,placeEntityForText(pid));
       },
-      eventStoryState: eventTimeState, explicitText:explicitMaterialInput?.text, explicitPlaceIds:explicitMaterialInput?.placeIds,
+      eventStoryState: eventTimeState, explicitText:explicitMaterialText,
       eventVenueIds: matchCurrentEventVenues(rawMessages, settings, requestType, diagnostics.placeMatch, livingExpansion?.materialContexts),
       keywordMatches: materialKeywordMatches.map(function (match) { var { entry, ...evidence } = match; return evidence; }),
       recognizedPackages: livingExpansion ? [] : Array.from(recognized.values()),
@@ -4870,7 +4793,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       }
     }
     const area = livingOutput?.prompt ?? livingOutput;
-    const main = [introductions.semanticDestination && prose('- 本轮目的地：')+introductions.semanticDestination, area?.directText ?? area?.text];
+    const main = [area?.directText ?? area?.text];
     for (const [id, items] of spaces) {
       const place = canonicalPlaceContext(id, DATA) || (DATA.places || []).find(row => row.placeId === id);
       const own = items.find(item => !item.placeExclusive);

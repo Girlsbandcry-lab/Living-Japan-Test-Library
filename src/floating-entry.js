@@ -66,7 +66,6 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
       if (destroyed) return;
       positionInViewport(); positionSpeech();
       scheduleIdle();
-      notifyCompanion();
     });
   }
   const make = (tag, className, text) => { const node = document.createElement(tag); node.className = className || ''; if (text) node.textContent = text; return node; };
@@ -106,11 +105,10 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   let destroyed = false, isOpen = false, hovered = false, focused = false, gesture = null, suppressUntil = 0, errorText = '';
   let saved = store.read(), mapId = getMapId(), savedPoint, savedEdge;
   let ambient = { season: 'none', daypart: 'none', weather: 'none' }, lastSvgSignature;
-  let castCrowded = false;
   let update = { kind: 'none', signature: '' }, pendingSpeech = false, dismissed = false;
   let updateText = '', guardKind = 'none', guardFloor = 0, returningFocus = false;
   const nextGuardFloor = new Map();
-  let birdScale, outer = 58, castCompanion = null, perchedMode = false, openAnchorPlanner = null, openCastPanel = null;
+  let birdScale, outer = 58, changeMode;
   const media = window.matchMedia?.('(prefers-color-scheme: dark)');
 
   // LJ-3.5.2: the bird only schedules animation during a visible interaction.
@@ -126,32 +124,6 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   }
   on(document, 'visibilitychange', () => { if (document.hidden) restBird(); });
 
-  function companionSnapshot() {
-    const theme = readThemePreference(saved);
-    const uiTheme = theme === 'night' || (theme === 'auto' && media?.matches) ? 'night' : 'day';
-    return {
-      isOpen,
-      edgeHidden: control.getAttribute('data-edge-hidden') || null,
-      dockEdge: savedEdge || nearestEdge(),
-      savedEdge: savedEdge || null,
-      hasSavedPoint: Boolean(savedPoint),
-      hovered,
-      focused,
-      menuOpen: !menu.hidden,
-      helpOpen: !helpCard.hidden,
-      speechOpen: !bubble.hidden,
-      dragging: Boolean(gesture?.dragging),
-      ambient: { ...ambient },
-      uiTheme,
-      enabled: saved.livingJapanSettings?.masterEnabled !== false,
-      birdScale: birdScale || 1,
-      outer,
-    };
-  }
-  function notifyCompanion() {
-    if (!destroyed && castCompanion?.onUpdate) castCompanion.onUpdate(companionSnapshot());
-  }
-
   const controls = mountQuickControls(menu, {
     store,
     getQuotaDrafts: scene => getQuotaDrafts?.(scene),
@@ -164,12 +136,12 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
         return mapPreferences?.getMode ? mapPreferences.getMode(legacy) : (legacy === 'simple' ? 'simple' : 'author');
       },
       setMode(id) {
+        const handled = changeMode?.(id);
+        if (handled !== undefined) return handled;
         if (mapPreferences?.setMode) return mapPreferences.setMode(id);
         return store.update(draft => { (draft.extensionUi ||= {}).interfaceMode = id; });
       },
       openPanel: requestOpen,
-      openCastPanel: () => { closeMenu(false); void (openCastPanel || openAnchorPlanner)?.(); },
-      openAnchorPlanner: () => { closeMenu(false); void openAnchorPlanner?.(); },
       update: activateNotice,
     },
   });
@@ -180,7 +152,8 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   }
   function mobileGuardAnchor() {
     if (document.body.dataset.ljMobileBar !== 'active' || document.querySelector('[data-lj-guide],#living-japan-workflow-tour')) return null;
-    return document.querySelector('#living-japan-mobile-cast-bar [data-cast-action="open-main-panel"]');
+    return document.querySelector('#lj-mob-controls:not([hidden])') ||
+      document.querySelector('#living-japan-mobile-bar [data-mobile-action="open-main-panel"]');
   }
   function openPanelRect() {
     if (!isOpen || !control.hasAttribute('data-keep-with-panel')) return null;
@@ -195,16 +168,14 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     const rawY = edge === 'top' ? view.top : edge === 'bottom' ? maxY : Math.max(view.top, Math.min(maxY, value.y));
     const applied = { x: Math.round(rawX), y: Math.round(rawY) };
     control.style.left = `${applied.x}px`; control.style.top = `${applied.y}px`; control.style.right = 'auto'; control.style.bottom = 'auto';
-    notifyCompanion();
     return applied;
   }
   function nearestEdge() {
     const rect = control.getBoundingClientRect(), view = box();
-    const snapGap = castCompanion?.getEdgeSnapGap?.() ?? EDGE_SNAP_GAP;
     if (!rect.width && !rect.height) return savedEdge || (!savedPoint ? 'right' : null);
     if (!savedPoint && !savedEdge && window.getComputedStyle?.(control)?.position !== 'fixed') return 'right';
     const hit = [['left', rect.left - view.left], ['right', view.left + view.width - rect.right], ['top', rect.top - view.top], ['bottom', view.top + view.height - rect.bottom]]
-      .filter(([, gap]) => gap >= -4 && gap <= snapGap).sort((a, b) => a[1] - b[1])[0]?.[0] || null;
+      .filter(([, gap]) => gap >= -4 && gap <= EDGE_SNAP_GAP).sort((a, b) => a[1] - b[1])[0]?.[0] || null;
     return hit;
   }
   // LJ-R28-FAB-VIEWPORT: SillyTavern's transformed root can have zero height on a fresh mobile screen.
@@ -220,7 +191,6 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     control.style.setProperty('--lj-entry-view-right', (view.left + view.width) + 'px');
     control.style.left = ''; control.style.top = '';
     control.style.right = ''; control.style.bottom = '';
-    notifyCompanion();
   }
   function positionSpeech() {
     if (bubble.hidden) return;
@@ -381,7 +351,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     const previous = guardKind;
     const previousFloor = guardFloor;
     guardFloor = chatChanged ? 0 : floor;
-    guardKind = Object.hasOwn(birdGuards, kind) ? kind : 'none';
+    guardKind = saved.livingJapanSettings?.masterEnabled !== false && Object.hasOwn(birdGuards, kind) ? kind : 'none';
     if (chatChanged || guardKind === 'none') nextGuardFloor.clear();
     if (guardKind === 'none' && previous === 'none') return;
     const needsCalendar = guardKind === 'ambiguous-place' && hasDate === false;
@@ -394,7 +364,8 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   }
   function focusBird() {
     returningFocus = true;
-    try { (mobileGuardAnchor() || button).focus({preventScroll:true}); } finally { returningFocus = false; }
+    const dock = mobileGuardAnchor();
+    try { (dock?.querySelector('[data-mobile-action="close-controls"]') || dock || button).focus({preventScroll:true}); } finally { returningFocus = false; }
   }
   function closeHelp(restoreFocus = false) {
     if (helpCard.hidden) return;
@@ -432,6 +403,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     if (!movedSpeech && Math.hypot(dx,dy) < 6) return;
     movedSpeech = true;
     clear('speech');
+    delete bubble.dataset.timed;
     bubble.dataset.moved = 'true';
     const clamp = (n,lo,hi)=>Math.max(lo,Math.min(hi,n));
     speechOffset = {
@@ -488,35 +460,37 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   }
   function reveal() {
     clear('idle');
-    castCompanion?.cancelSlowCollapse?.();
     if (control.hasAttribute('data-edge-hidden')) {
       control.removeAttribute('data-edge-hidden');
       render();
     }
   }
-  function commitEdgeHide(edge) {
+  function commitEdgeHide(edge, panelOpened = false) {
     const stillBlockedByOpen = isOpen && !control.hasAttribute('data-keep-with-panel');
-    if (edge && !gesture && !hovered && !focused && !castCompanion?.blocksIdle?.() && !stillBlockedByOpen && menu.hidden && helpCard.hidden && bubble.hidden) {
+    if (edge && !gesture && (panelOpened || !hovered && !focused) && !stillBlockedByOpen && menu.hidden && helpCard.hidden && bubble.hidden) {
       control.setAttribute('data-edge-hidden', edge);
       render();
     }
+  }
+  function syncPanelDock(panelOpened = false) {
+    const panel = openPanelRect(), edge = panel && (savedEdge || nearestEdge());
+    const bird = edge && control.getBoundingClientRect();
+    const overlap = bird && bird.right > panel.left && bird.left < panel.right && bird.bottom > panel.top && bird.top < panel.bottom;
+    if (!overlap || savedPoint || edge !== 'right') control.removeAttribute('data-keep-default-anchor');
+    else if (!control.hasAttribute('data-edge-hidden')) control.setAttribute('data-keep-default-anchor','');
+    if (overlap && panelOpened) commitEdgeHide(edge, true);
   }
   function scheduleIdle() {
     clear('idle');
     if (control.hasAttribute('data-edge-hidden')) return;
     const blockedByOpen = isOpen && !control.hasAttribute('data-keep-with-panel');
-    if (destroyed || gesture || hovered || focused || castCompanion?.blocksIdle?.() || blockedByOpen || !menu.hidden || !helpCard.hidden || !bubble.hidden) return;
+    if (destroyed || gesture || hovered || focused || blockedByOpen || !menu.hidden || !helpCard.hidden || !bubble.hidden) return;
     const initialEdge = savedEdge || nearestEdge();
     if (!initialEdge) return;
-    const idleMs = castCompanion?.getIdleHideMs?.() ?? IDLE_HIDE_MS;
     timers.idle = later(() => {
       timers.idle = null;
-      const edge = savedEdge || nearestEdge();
-      const stillBlockedByOpen = isOpen && !control.hasAttribute('data-keep-with-panel');
-      if (!edge || gesture || hovered || focused || castCompanion?.blocksIdle?.() || stillBlockedByOpen || !menu.hidden || !helpCard.hidden || !bubble.hidden) return;
-      if (castCompanion?.beginSlowAutoCollapse?.(edge, () => commitEdgeHide(savedEdge || nearestEdge()))) return;
-      commitEdgeHide(edge);
-    }, idleMs);
+      commitEdgeHide(savedEdge || nearestEdge());
+    }, IDLE_HIDE_MS);
   }
   function render() {
     const active = saved.livingJapanSettings?.masterEnabled !== false;
@@ -526,18 +500,16 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     const theme = readThemePreference(saved);
     const uiTheme = theme === 'night' || (theme === 'auto' && media?.matches) ? 'night' : 'day';
     const edge = control.getAttribute('data-edge-hidden') || 'none';
-    const perched = edge === 'none' ? perchedMode : false;
     const { season, daypart, weather } = ambient;
     control.setAttribute('data-theme', uiTheme);
     control.setAttribute('data-enabled', String(active));
     control.setAttribute('data-weather', weather);
-    const signature = [active, edge, perched, season, daypart, weather, uiTheme].join('|');
+    const signature = [active, edge, season, daypart, weather, uiTheme].join('|');
     if (lastSvgSignature !== signature) {
-      button.innerHTML = buildShimaEnagaSvg({ enabled: active, showBadge: true, edge, perched, season, daypart, weather, uiTheme });
+      button.innerHTML = buildShimaEnagaSvg({ enabled: active, showBadge: true, edge, season, daypart, weather, uiTheme });
       button.append(dot);
       lastSvgSignature = signature;
     }
-    notifyCompanion();
   }
   // LJ-ENTRY-WITH-PANEL: the host owns the floating bird while the workspace lives in an iframe.
   function syncPanelPreference() {
@@ -546,6 +518,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     control.toggleAttribute('data-keep-with-panel', keep);
     if (!keep && isOpen) { closeHelp(); hideSpeech(); if (!menu.hidden) closeMenu(); }
     else if (pendingSpeech) showSpeech(true);
+    syncPanelDock(keep);
   }
   function setError(error) {
     errorText = error ? String(error.message || error) : '';
@@ -571,7 +544,6 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     if (restoreFocus && (!isOpen || control.hasAttribute('data-keep-with-panel'))) button.focus();
     if (pendingSpeech) showSpeech(true);
     scheduleIdle();
-    notifyCompanion();
   }
   function openMenu({prepareMap = true} = {}) {
     clear('click'); clear('press'); reveal();
@@ -583,7 +555,6 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     positionCard(menu);
     controls.focusFirst();
     if (prepareMap && !isOpen) onMenuOpen?.();
-    notifyCompanion();
   }
   function requestOpen(fromBird = false) {
     closeHelp(); closeMenu();
@@ -599,6 +570,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
       settings.masterEnabled = settings.masterEnabled === false;
     }).then(() => {
       if (destroyed || mapId !== targetMap) return;
+      if (errorText) setError(null);
       animateBird();
       clear('pulse');
       const awake = store.read().livingJapanSettings?.masterEnabled !== false;
@@ -646,17 +618,14 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     if (gesture.long) { event.preventDefault(); return; }
     const dx = event.clientX - gesture.x, dy = event.clientY - gesture.y;
     if (!gesture.dragging && Math.hypot(dx, dy) < 8) return;
-    if (!gesture.dragging) { gesture.dragging = true; closeHelp(); hideSpeech(); clear('press'); clear('click'); closeMenu(); control.setAttribute('data-dragging', 'true'); notifyCompanion(); }
+    if (!gesture.dragging) { gesture.dragging = true; closeHelp(); hideSpeech(); clear('press'); clear('click'); closeMenu(); control.setAttribute('data-dragging', 'true'); }
     gesture.point = applyPosition({ x: gesture.left + dx, y: gesture.top + dy }); event.preventDefault();
   }
-  on(button, 'pointermove', event => { if (!gesture?.companion) moveGesture(event); });
-  on(document, 'pointermove', event => { if (gesture?.companion) moveGesture(event); });
+  on(button, 'pointermove', moveGesture);
   function finish(event) {
     if (!gesture || (event.pointerId !== undefined && event.pointerId !== gesture.id)) return;
     const done = gesture; gesture = null; clear('press'); control.removeAttribute('data-dragging');
-    if (!done.companion) {
-      try { button.releasePointerCapture?.(done.id); } catch { /* Capture may already have ended. */ }
-    }
+    try { button.releasePointerCapture?.(done.id); } catch { /* Capture may already have ended. */ }
     if (done.dragging) {
       suppressUntil = now() + 500;
       savedEdge = nearestEdge();
@@ -671,7 +640,6 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     }
     if (pendingSpeech) showSpeech(true);
     scheduleIdle();
-    notifyCompanion();
   }
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) on(button, type, finish);
   for (const type of ['pointerup', 'pointercancel']) on(document, type, finish);
@@ -694,10 +662,13 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   });
   on(window, 'blur', () => { if (isOpen && control.hasAttribute('data-keep-with-panel') && !menu.hidden) closeMenu(); });
   function viewportChanged() {
-    positionInViewport(); positionSpeech();
+    positionInViewport(); syncPanelDock(); refreshGuardPosition();
     if (!menu.hidden) positionCard(menu);
-    if (!helpCard.hidden) positionCard(helpCard);
     scheduleIdle();
+  }
+  function refreshGuardPosition() {
+    positionSpeech();
+    if (!helpCard.hidden) positionCard(helpCard);
   }
   on(window, 'resize', viewportChanged); on(window.visualViewport, 'resize', viewportChanged); on(window.visualViewport, 'scroll', viewportChanged);
   on(media, 'change', render);
@@ -708,6 +679,8 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   });
   const unsubscribe = store.subscribe?.((value, key) => {
     saved = value; syncBirdSize();
+    // HM-OFFLINE-BIRD · 暂停时收回本轮的救急提醒，更新提示独立保留。
+    if (saved.livingJapanSettings?.masterEnabled === false && guardKind !== 'none') setGuardSummary();
     if (key === 'birdScale') return;
     syncPanelPreference(); render();
     const nextMap = getMapId();
@@ -733,7 +706,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   }
   instances.set(document, destroy);
   return {
-    button, control, destroy, animateBird, setError, openMenu, setUpdateSummary, setGuardSummary, setWrapperChoices: controls.setWrapperChoices,
+    button, control, destroy, animateBird, setError, openMenu, setUpdateSummary, setGuardSummary, refreshGuardPosition, setWrapperChoices: controls.setWrapperChoices,
     setAmbientState(state) {
       const season = SEASONS.has(state?.season) ? state.season : 'none';
       const daypart = DAYPARTS.has(state?.daypart) ? state.daypart : 'none';
@@ -744,85 +717,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
       render();
     },
     setQuotaDraftReader(read, readIndex) { getQuotaDrafts = read; getPointTypeIndex = readIndex; },
-    setAnchorPlannerOpener(fn) { openAnchorPlanner = fn; },
-    setCastPanelOpener(fn) { openCastPanel = fn; },
-    attachCastCompanion(companion) {
-      castCompanion = companion || null;
-      if (!castCompanion) {
-        perchedMode = false;
-        control.removeAttribute('data-cast-perched');
-        delete control.dataset.castPerchKind;
-        render();
-        scheduleIdle();
-      } else {
-        scheduleIdle();
-        notifyCompanion();
-      }
-    },
-    setPerchedMode(mode) {
-      const next = (mode === 'top' || mode === 'bottom' || mode === 'side')
-        ? mode
-        : (mode ? 'side' : false);
-      if (perchedMode === next) return;
-      perchedMode = next;
-      control.toggleAttribute('data-cast-perched', Boolean(next));
-      if (next) control.dataset.castPerchKind = next;
-      else delete control.dataset.castPerchKind;
-      render();
-    },
-    revealFromCompanion() {
-      reveal();
-      scheduleIdle();
-      notifyCompanion();
-    },
-    scheduleCompanionIdle() {
-      scheduleIdle();
-    },
-    setCrowdedMode(value) {
-      castCrowded = value;
-      if (!value) {
-        control.removeAttribute('data-keep-default-anchor');
-        return;
-      }
-      const edge = savedEdge || nearestEdge();
-      if (!edge || control.hasAttribute('data-edge-hidden')) return;
-      control.toggleAttribute('data-keep-default-anchor', !savedPoint && edge === 'right');
-      if (!gesture && menu.hidden && helpCard.hidden && bubble.hidden) {
-        control.setAttribute('data-edge-hidden', edge);
-        render();
-      }
-    },
-    collapseToEdge() {
-      const edge = savedEdge || nearestEdge();
-      if (!edge) return false;
-      clear('idle');
-      castCompanion?.cancelSlowCollapse?.();
-      if (!menu.hidden) closeMenu(false);
-      closeHelp();
-      hideSpeech();
-      control.setAttribute('data-edge-hidden', edge);
-      render();
-      return true;
-    },
-    beginCompanionDrag(event) {
-      if (destroyed || gesture) return false;
-      if (event?.button !== undefined && event.button !== 0) return false;
-      suppressUntil = 0;
-      reveal();
-      const rect = control.getBoundingClientRect();
-      gesture = {
-        id: event.pointerId,
-        x: event.clientX,
-        y: event.clientY,
-        left: rect.left,
-        top: rect.top,
-        dragging: false,
-        long: false,
-        companion: true,
-      };
-      return true;
-    },
-    getCompanionSnapshot: companionSnapshot,
+    setModeChanger(fn) { changeMode = fn; },
     setOpen(value) {
       const leavingPanel = isOpen && !value;
       isOpen = Boolean(value);
@@ -831,13 +726,10 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
       positionInViewport();
       if (isOpen && !control.hasAttribute('data-keep-with-panel')) { closeHelp(); hideSpeech(); }
       else if (pendingSpeech) showSpeech(true);
-      if (leavingPanel && castCompanion && (savedEdge || nearestEdge())) {
-        clear('idle');
-        control.setAttribute('data-edge-hidden', savedEdge || nearestEdge());
-        render();
-      } else if (isOpen && !menu.hidden) closeMenu(false);
+      syncPanelDock(isOpen);
+      if (isOpen && !menu.hidden) closeMenu(false);
+      else if (leavingPanel) commitEdgeHide(savedEdge || nearestEdge());
       else scheduleIdle();
-      notifyCompanion();
     },
   };
 }

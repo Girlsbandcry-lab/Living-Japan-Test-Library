@@ -1,7 +1,7 @@
 .lj-type-sheet-backdrop {
-  --pt-bg:var(--wb-panel,var(--panel)); --pt-aside:var(--wb-surface-alt,var(--paper));
-  --pt-ink:var(--wb-ink,var(--ink)); --pt-muted:var(--wb-muted,var(--muted));
-  --pt-line:var(--wb-line,var(--line)); --pt-accent:var(--wb-accent,var(--accent)); --pt-soft:var(--wb-soft,var(--soft));
+  --pt-bg:var(--panel); --pt-aside:var(--paper);
+  --pt-ink:var(--ink); --pt-muted:var(--muted);
+  --pt-line:var(--line); --pt-accent:var(--accent); --pt-soft:var(--soft);
   position:absolute; inset:0; z-index:12; display:flex; justify-content:center; align-items:flex-end; background:rgb(12 23 32 / 35%);
 }
 .lj-type-sheet-backdrop .lj-type-sheet {
