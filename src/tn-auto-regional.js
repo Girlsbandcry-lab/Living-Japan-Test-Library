@@ -48,8 +48,11 @@ export function addPlaceMaterial(target,item,referenceCategoryId) {
 }
 
 export function renderPlaceMaterials(target,library) {
-  const lines=renderMaterialLines(target.attachments,library,{attached:true});
+  const lines=[];
   if (!target.own?.length) for (const [id,items] of target.types) lines.push(renderTypeReference(id,items,library));
+  const linked=[], exclusive=[];
+  for (const item of target.attachments) (item.placeExclusive ? exclusive : linked).push(item);
+  lines.push(...renderMaterialLines(linked,library,{attached:true}), ...renderMaterialLines(exclusive,library,{attached:true}));
   return lines;
 }
 
@@ -67,7 +70,7 @@ function renderTypeReference(id, items, library) {
     const label = (fragment.sliceLabel ?? '').trim();
     slices.push('  - ' + (label ? '[' + label + ']：' : '') + body.replace(/\n/g, '\n    '));
   }
-  return ['- [同类参考·' + name + ']：' + base.join('\n'), ...slices].join('\n');
+  return ['- [同类参考·' + name + ']：' + base.join('\n').replace(/\n/g, '\n  '), ...slices].join('\n');
 }
 
 // LJ-PILOT-TN-HEADING · 同一出处内，按独立词条编号归拢，短名不借用标题或条件。
@@ -97,7 +100,7 @@ export function renderMaterialLines(items,library,{regional=false,attached=false
     if (!body) continue;
     const heading=item.promptHeading || materialPromptHeading(fragment,category,library.categories);
     if (heading.mode==='none' || !heading.title) {
-      blocks.push('- '+(regional ? body.replace(/\n/g,' ') : body));
+      blocks.push('- '+(regional ? body.replace(/\n/g,' ') : body.replace(/\n/g,'\n  ')));
       continue;
     }
     // LJ-BOUND-HEADING · 手挂只在同一地点、同一层内按所选标题归拢，展示全名时各条仍独立。

@@ -1,0 +1,24 @@
+/* HD-LAB-NATIVE · 工作区使用原版地点编辑、地区和地图，日常管理留在模拟本体。 */
+body[data-layout] .top7 .tools7,
+body[data-layout] .nav7 :is([data-go="package"],[data-go="diagnostic"]),
+body[data-layout] .lj-place-editor>nav [data-tab="bindings"],
+body[data-layout] [data-action]:is([data-action="browse-restore-prose"],[data-action="browse-properties"],[data-action="browse-own-body-switch"],[data-action="browse-compare-orig"],[data-action="browse-favorite"],[data-action="browse-hidden"],[data-action="browse-jump-material"]),
+body[data-layout] .lj-rg-links,
+body[data-layout] :is(#ljMapPage,#ljLocationsPage) :is([data-lj-map="append"],[data-related-action="append"],[data-lj-map="add-chat"],[data-lj-map="append-region"]),
+body[data-layout] .lj-map-list-row .lj-map-row-actions>button:is(.lj-map-pick-append,[data-related-action="append"]),
+body[data-layout] .lj-map-pick-head-append{display:none!important}
+body[data-studio-amendment] :is([data-action="browse-add"],[data-place-edit="add-place"]),
+body[data-studio-amendment] [data-studio-reference] :is([data-action="browse-edit"],[data-action="browse-edit-prose"],[data-exclusive-action]){display:none!important}
+body[data-layout] .lj-place-editor>nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+body[data-layout] :is(.lj-place-master,[data-bulk-action],[data-rg="open"],[data-rg="calendar-home"],[data-rg="create"],[data-action="browse-append"],[data-action="browse-admin-switch"],[data-action="browse-new"],[data-action^="browse-toggle-"],[data-action="browse-delete"],[data-map-favorites],[data-lj-map="edit-rail-lines"],[data-lj-map="favorite"],[data-lj-map="toggle-favorite"],[data-lj-map="depart"],[data-lj-map="mode"]){display:none!important}
+body[data-layout] :is(.lj-reader-head-switch,.lj-reader-mode-seg,[data-reader="place-visibility"],[data-reader="toggle-intro"],[data-reader="place-materials"],[data-reader="restore-switch"],[data-reader="new"],[data-reader="toggle"],[data-reader="restore"],[data-reader="material"],[data-reader="edit"]){display:none!important}
+body[data-layout] .top7 .labTools{display:flex;gap:6px;align-items:center;align-self:center;flex:none;margin:0 9px 0 auto;white-space:nowrap}
+body[data-layout] .top7 .labTools button{font-weight:600;color:var(--accent);padding:4px 13px;font-size:14px;min-height:32px;border-radius:5px;background:var(--soft);white-space:nowrap}
+body[data-layout] .top7 [data-lab=directory]::after{content:' ' attr(data-count)}
+body[data-layout=desktop] .top7 .labTools button:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+body[data-layout=desktop] .top7 [data-window-drag]{cursor:default}
+
+body[data-layout] .lj-place-editor>.lj-place-head>[data-place-header-title]{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+[data-exclusive-section="editor"] [data-exclusive-entry]:focus{outline:2px solid #337bb8;outline-offset:-2px;scroll-margin-block:6px}

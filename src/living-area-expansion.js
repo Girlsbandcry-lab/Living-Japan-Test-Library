@@ -513,6 +513,46 @@ export function createLivingAreaExpansion(data, directPlaceIds, settings, option
 }
 
 // LJ-R23-P3: choose a single owner for each package before arranging subjects and their surroundings.
+// HD-FOCUS-PATH · 地区目录的大区和行政层接在真实空间归属之前。同名的不同层按编号分别保留。
+export function promptPlacePath(data, row, ancestors, hidden = []) {
+  if (!row) return '';
+  const {adminNodes={}, navigationRegions=[]} = data.canonicalPlaceContexts || {};
+  const visible = node => !isHiddenPlace(node, hidden, data);
+  const chain = (ancestors || placeListPolicy(data,{}).addressChain(row)).filter(visible).slice().reverse();
+  const owner = [row,...chain.slice().reverse()].find(r=>r.adminNodeId || r.adminPath?.length || r.adminNodes?.length) || row;
+  const local = new Map((owner.adminNodes || []).map(node=>[node.id,node]));
+  const lookup = id => adminNodes[id] || local.get(id);
+  const nodes = [], seen = new Set();
+  let node = lookup(row.id) || lookup(owner.adminNodeId || administrativeId(owner.adminPath?.at(-1))) || owner.adminNodes?.at(-1);
+  while (node && !seen.has(node.id)) {
+    seen.add(node.id);
+    if (node.kind==='country' && !boardContainerLevel(node.typeId)) break;
+    nodes.unshift(node);
+    node = lookup(node.parentId || administrativeId(node.adminPath?.at(-1)));
+  }
+  const group = nodes.length && !boardContainerLevel(nodes[0].typeId) &&
+    navigationRegions.find(group=>group.regionCodes?.includes(nodes[0].regionCode || owner.regionCode));
+  if (group) nodes.unshift(group);
+  const names = [];
+  seen.clear();
+  seen.add(row.id);
+  for (const area of nodes) {
+    if (seen.has(area.id) || !visible(area)) continue;
+    seen.add(area.id);
+    const name = area.name || area.label, type = boardContainerLabel(area);
+    if (name) names.push(type && type!==name ? name+'（'+type+'）' : name);
+  }
+  for (const [i,place] of chain.entries()) {
+    if (seen.has(place.id)) continue;
+    seen.add(place.id);
+    names.push(matchingFloorLevel(namedFloorParts(place),chain[i-1],chain[i-2]) || surfaceNameOf(place));
+  }
+  const floor=surfaceNameOf({name:String(row.floorLabel ?? row.floor ?? '')});
+  const folded=value=>String(value || '').normalize('NFKC').toLowerCase();
+  if (floor && ![...names,row.name].some(name=>folded(name).includes(folded(floor)))) names.push(floor);
+  return names.filter(Boolean).join(' › ');
+}
+
 export function renderLivingAreaExpansion(data, plan, packages, materialResult, convert) {
   const hidden = new Set(plan.hiddenPlaceIds || []);
   const visible = row => row && !isHiddenPlace(row, hidden, data);
@@ -544,7 +584,7 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult, 
       if (hit) { owner = blocks.get(hit.entityId); type = hit.typeReference; }
     } else if (item.placeId) {
       owner = blocks.get(canonicalPlaceContext(item.placeId, data)?.id || item.placeId);
-      if (owner && !item.placeExclusive && !plan.directIds.has(owner.row.id)) owner = null;
+      if (owner && !plan.directIds.has(owner.row.id)) owner = null;
     }
     if (!owner) {
       if (hits.some(hit => hit.regional || hit.keyword || hit.calendar) || (!item.placeId && !item.materialFragmentId)) emittedIds.add(item.id);
@@ -556,24 +596,6 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult, 
       if (item.materialFragmentId) placedMaterials.push({packageId:item.id, entityId:owner.row.id, referenceCategoryId});
       addPlaceMaterial(owner,item,referenceCategoryId);
     } else if (!item.materialAnchor) owner.own.push(item);
-  }
-  const adminNodes = data.canonicalPlaceContexts?.adminNodes || {};
-  const adminName = row => {
-    const custom=(row.adminNodes || []).filter(node=>boardContainerLevel(node.typeId));
-    if(custom.length)return custom.filter(node=>node.id!==row.id && visible(node))
-      .map(node=>node.name+'（'+boardContainerLabel(node)+'）').join(' › ');
-    const node = adminNodes[row.adminNodeId || row.adminPath?.at(-1)];
-    if (!node || !visible(node)) return '';
-    const parent = adminNodes[node.parentId];
-    return (parent && visible(parent) && /(?:city|municipality)/.test(parent.kind || '') ? parent.name || parent.label || '' : '') + (node.name || node.label || '');
-  };
-  function pathFor(row, ancestors) {
-    const chain=ancestors.filter(visible).slice().reverse();
-    const names=[adminName(row),...chain.map((place,i)=>matchingFloorLevel(namedFloorParts(place),chain[i-1],chain[i-2]) || surfaceNameOf(place))];
-    const floor=surfaceNameOf({name:String(row.floorLabel ?? row.floor ?? '')});
-    const folded=value=>String(value || '').normalize('NFKC').toLowerCase();
-    if (floor && ![...names,row.name].some(name=>folded(name).includes(folded(floor)))) names.push(floor);
-    return [...new Set(names)].filter(name=>name && name!==row.name).join(' › ');
   }
   const direct = new Set(), nearby = new Set(), listed = new Set();
   const outputSections = new Map((plan.sections || []).map(info => [info, {...info, outputIds:[], introductionIds:[]}]));
@@ -606,7 +628,7 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult, 
     if (directAncestorIds.has(entity.id)) nearby.add(target);
     else direct.add(target);
     if (!entry.showPlaceText || entry.administrativePlace) {
-      if(boardContainerLevel(entity.typeId))target.context=[adminName(entity),boardContainerLabel(entity)].filter(Boolean).join(' › ');
+      target.context=[promptPlacePath(data,entity,entry.addressParents,hidden),boardContainerLabel(entity)].filter(Boolean).join(' › ');
       target.show ||= Boolean(hasText(target));
       for (const parent of entry.materialParents) {
         const entryBlock = block(parent);
@@ -615,7 +637,7 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult, 
       continue;
     }
     target.show = true;
-    if (!directAncestorIds.has(entity.id)) target.context = pathFor(entity, entry.addressParents || []);
+    if (!directAncestorIds.has(entity.id)) target.context = promptPlacePath(data,entity,entry.addressParents,hidden);
     const summary = plan.expansion.currentSummary;
     target.intro = (summary === 'always' || summary === 'withoutBody' && !target.own.length) && textVisible(entity) ? placeIntroduction(entity, data).trim() : '';
     for (const parent of [...entry.displayParents, ...entry.materialParents]) {
@@ -653,11 +675,12 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult, 
     if (!rows.length) return '';
     const isAreaPeerList = label === '附近片区' || label === '附近区域' || label === '附近大圈';
     // LJ-AREA-NAMES · 同级街区按表面名列出，介绍名额不会让地名变成归纳签。
+    const bullet = isAreaPeerList ? '  - ' : '- ';
     const lines = [], byType = new Map(), unintroducedAreas = [];
     for (const {row, intro, name} of rows) {
-      if (intro) lines.push('  - ' + name + '：' + prose(flattenPromptProse(intro)).replace(/[。．]+$/u,''));
+      if (intro) lines.push(bullet + name + '：' + prose(flattenPromptProse(intro)).replace(/[。．]+$/u,'').replace(/\n/g,'\n'+' '.repeat(bullet.length)));
       else if (isAreaPeerList) unintroducedAreas.push(name);
-      else if (isAreaBoundary(row) || isLivingBeltReference(row,data)) lines.push('  - ' + name);
+      else if (isAreaBoundary(row) || isLivingBeltReference(row,data)) lines.push(bullet + name);
       else {
         const type = listType(row,data);
         if (!byType.has(type)) byType.set(type, new Set());
@@ -667,7 +690,7 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult, 
     const concrete = [];
     for (const [type,names] of byType) concrete.push(prose(type) + '：' + [...names].join('、'));
     if (concrete.length) {
-      const line = '  - ' + concrete.join('；');
+      const line = bullet + concrete.join('；');
       lines.push(line);
       if (previewGroups) previewGroups.set(label, {line, groups:[...byType].map(([tag,names]) => [tag,[...names]])});
     }
@@ -675,7 +698,8 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult, 
       if (!lines.length) return '- ' + prose(label) + '：' + unintroducedAreas.join('、');
       lines.push('  - ' + unintroducedAreas.join('、'));
     }
-    return '- ' + prose(label) + '：\n' + lines.join('\n');
+    const heading = isAreaPeerList ? '- ' + prose(label) + '：\n' : '#### ' + prose(label) + '\n\n';
+    return heading + lines.join('\n');
   }
   function render(target, requireContent = false) {
     if (!target.show && !hasText(target)) return '';
@@ -685,7 +709,7 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult, 
       const body = flattenPromptProse(item.body), heading = '【' + name + '】\n';
       parts.push(body.startsWith(heading) ? body.slice(heading.length) : body);
     }
-    parts.push(...renderPlaceMaterials(target,library));
+    parts.push(renderPlaceMaterials(target,library).join('\n'));
     if (target.own.length) {
       for (const items of target.types.values()) for (const item of items) {
         placedIds.delete(item.id);
@@ -709,12 +733,14 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult, 
       emittedPlaces.push({placeId:row.id,displayName:name,hasBody:Boolean(target.own.length),hasIntroduction:Boolean(target.intro),hasReferences:Boolean(lists.length)});
     }
     const title = visible(row) ? name : '';
-    const raw = promptObject(title, target.context, [...parts,...lists]);
+    const composePlace = (role, text, groups) => promptObject(title, role,
+      [[...text,...groups].filter(Boolean).join(requireContent ? '\n' : '\n\n')]);
+    const raw = composePlace(target.context, parts, lists);
     if (!convert) return {raw};
     // LJ-SURFACE-SCRIPT · 速览保留原文。送出时只转换说明、归纳签和正文，不拆写选定的地点名与定位链。
     const role = plan.directIds.has(row.id) ? target.context : convert(target.context);
     const printedLists = [...target.lists].map(([label,list])=>renderList(label,list.rows,null,convert));
-    return {raw, output:promptObject(title,role,[...parts.map(convert),...printedLists])};
+    return {raw, output:composePlace(role,parts.map(convert),printedLists)};
   }
   const directBlocks = [...direct].map(row => render(row)).filter(Boolean);
   const nearbyBlocks = [...nearby].filter(row => !direct.has(row)).map(row => render(row, true)).filter(Boolean);
@@ -730,7 +756,7 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult, 
       !section.linkedCount?'no_candidates':section.eligibleCount>0 && section.truncatedByLimit>0?'quota_exhausted':
       !section.totalCandidateCount && section.alreadyListed===section.linkedCount?'deduplicated':'all_filtered';
   }
-  return {text:[directText,nearbyText].filter(Boolean).join('\n\n'), directText, nearbyText, ...(convert ? {prompt:compose('output')} : {}), placedPackageIds:[...placedIds], emittedPackageIds:[...emittedIds],
+  return {text:[nearbyText,directText].filter(Boolean).join('\n\n'), directText, nearbyText, ...(convert ? {prompt:compose('output')} : {}), placedPackageIds:[...placedIds], emittedPackageIds:[...emittedIds],
     duplicatePackageIds:[...duplicateIds], placedMaterials:placedMaterials.filter(row => placedIds.has(row.packageId)), emittedPlaces,
     sections:[...outputSections.values()], outputContexts};
 }

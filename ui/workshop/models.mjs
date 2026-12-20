@@ -1,0 +1,55 @@
+// HD-STUDIO-MODELS · 作品不携带连接，各分工分别选择。
+import {termWriters} from './term-work.mjs';
+const key='huodian-studio:connections:2';
+const choices=()=>JSON.parse(localStorage.getItem(key)||localStorage.getItem('huodian-studio:connections:1')||'{}');
+export const host=parent.huodianStudio;
+export const roles={sort:'按标题分拣',lead:'问卷与统筹',write:'地点写手',...termWriters};
+export const names=()=>host.profiles();
+// 连接编号只留在本机。同名重建、旧版仅记名称的选择都等作者重新确认。
+export function configured(role){
+  const saved=choices()[role];
+  return typeof saved==='string'?saved:saved?.name||'';
+}
+export function selected(role){
+  const saved=choices()[role];
+  return saved?.id && host.profileId(saved.name)===saved.id?saved.name:'';
+}
+export function saveChoices(values){
+  const result=choices();
+  for(const role of Object.keys(roles)){
+    if(!Object.hasOwn(values,role))continue;
+    const name=values[role],id=host.profileId(name);
+    if(name&&id)result[role]={name,id};
+    else delete result[role];
+  }
+  localStorage.setItem(key,JSON.stringify(result));
+}
+export const defaultOutput=60000;
+const limitKey=(role,profile)=>'huodian-studio:limit:'+role+':'+profile;
+export const receivedAs=role=>role==='sort'?'whole':localStorage.getItem('huodian-studio:'+role+'-mode')||(role==='lead'?'whole':'stream');
+export function outputBudget(role,profile){
+  const value=Number(localStorage.getItem(limitKey(role,profile)));
+  if(Number.isSafeInteger(value)&&value>0)return value;
+  return defaultOutput;
+}
+export function storeModes(fields){
+  for(const role of Object.keys(roles)){
+    if(role!=='sort'&&['whole','stream'].includes(fields[role+'Mode']))localStorage.setItem('huodian-studio:'+role+'-mode',fields[role+'Mode']);
+    const profile=fields[role];
+    const value=fields[role+'Limit'],v=Number(value);
+    if(!profile||value==null)continue;
+    const key=limitKey(role,profile);
+    if(value===''||v===defaultOutput)localStorage.removeItem(key);
+    else if(Number.isSafeInteger(v)&&v>0)localStorage.setItem(key,String(v));
+  }
+}
+export const thinkingName=info=>info?.forced?'千帆固定开启':info?.quick?'请求关闭':'按渠道默认';
+export function sentAs(role,profile){
+  const info=host.route?.(profile);
+  return {...info,quick:role!=='lead'&&!!info?.flash};
+}
+export function model(role){
+  const value=selected(role);
+  if(!value)throw Error('请先在「模型连接」选择'+roles[role]+'要用的连接。');
+  return value;
+}

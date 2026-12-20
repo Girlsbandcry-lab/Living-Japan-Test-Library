@@ -884,7 +884,7 @@ export function mountBrowser(ui) {
 
     const localBody = ui.bridge.session.runtime.readPlaceData?.().placeBodyOverrides?.[e.id]?.main?.body;
     const statusPill = placeProsePill(ui.engine.data, activeVar?.packageId, shownBody, {
-      draft: Boolean(overrideRec), original: detailCompareOriginal && hasDiffOrig, localBody,
+      draft: Boolean(overrideRec), original: detailCompareOriginal && hasDiffOrig, localBody, studioDraft:ui.studio?.ownsBody?.(e.id,shownBody),
     }) + placeProseDrawer(ui.engine.data,activeVar?.packageId,localBody,e.id);
 
     // LJ-R75-PLACE-READING: 保留零项卡头与操作，优先给已有资料留空间。

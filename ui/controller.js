@@ -338,7 +338,7 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify,
 
 let warmedMap;
 const hostFrame = window.frameElement;
-const secondaryLayout = Boolean(hostFrame?.hidden || hostFrame?.dataset.warmPrepared);
+const secondaryLayout = Boolean(hostFrame?.hidden || hostFrame?.dataset.warmPrepared || bridge.editorOnly);
 const nextLayoutSignal = () => new Promise(resolve=>window.addEventListener('living-japan-layout-active',resolve,{once:true}));
 if (hostFrame?.hidden) {
   // A display:none document does not request its map labels' fonts until it first becomes visible.
@@ -861,6 +861,7 @@ async function activateLayout(resume){
   }catch(error){
     const loading=$('#ljLoading');
     if(loading)loading.textContent=`资料读取失败：${error.message}`;else ui.notify(error.message,'error');
+    bridge.layoutFailed?.(window,error);
     console.error(error);
   }
 }

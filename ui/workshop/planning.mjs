@@ -1,0 +1,574 @@
+// HD-WORKSHOP-LEAD · 讨论、工作建议和生效的拍板各自记录。
+import {pathOf,todo,visibleScope,sharedDiscussion,opLabels,isSlice,categoryName} from './ledger.mjs';
+import {sitesOf,directoryRows} from './sites.mjs';
+import {supportsTerms,projectMaterials,checkTerm} from './materials.mjs';
+import {termNames,termRole,termLocation,termTitle,termSummary,eventReading,termCalendar,isTerm} from './term-work.mjs';
+import {projectClocks} from './calendars.mjs';
+import {buildMessages,promptFor,block,indent,quoteLines,referenceLines} from './prompts.mjs';
+import {assemble} from './envelope.mjs';
+import {calendarWeekChoices,validateConditions} from '../../src/material-conditions.js';
+import {weatherCalendar,calendarWeatherLabels,builtinWeather} from '../../src/gregorian-preset.js';
+import {calendarSeasons} from '../../src/calendar-seasons.js';
+import {exclusiveEntryConditionText} from '../../src/place-exclusive-entries.js';
+
+const clean=v=>typeof v==='string'?v.trim():'';
+const values=v=>Array.isArray(v)?v:[];
+const line=path=>path.join(' / ');
+const distinct=rows=>[...new Set(rows)];
+const text=v=>Array.isArray(v)?v.map(clean).filter(Boolean).join('\n'):clean(v);
+const parentOf=(env,r)=>r.parentId||env.parentOf(r);
+export const selectedSources=p=>p.refs.filter(r=>r.selected);
+const labelFor=(env,p,id)=>line(pathOf(env,p,id));
+const pieces=row=>values(row?.exclusiveEntries).filter(s=>s.id&&!s.withdrawn&&!s.stateOnly);
+export function siteSummary(env,p){
+  if(p.boardName)return [{位置:'默认位置',直接上级:labelFor(env,p,p.parent),附近地标:'未选'}];
+  const describe=id=>id?labelFor(env,p,id):'未选';
+  return sitesOf(p).map(({parent,anchor},i)=>({位置:i?'位置 '+(i+1):'默认位置',直接上级:describe(parent),附近地标:describe(anchor)}));
+}
+
+// 只追加、从不回收。预览和实发按同一顺序取号，预览不改工程。
+function aliasTable(env,p,rows,area){
+  const old=p.leadAliases||{};
+  const parents=[...sitesOf(p).map(s=>s.parent),...rows.map(r=>r.id),...todo(p).map(j=>j.parentId)];
+  return {
+    places:distinct([...values(old.places),...(p.boardName?[null]:[]),...parents.filter(Boolean),...area.map(r=>r.id)]),
+    sources:distinct([...values(old.sources),...p.refs.map(r=>r.id)]),
+    ...(supportsTerms(p)?{
+      types:distinct([...values(old.types),...(p.materials?.types||[]).map(t=>t.id)]),
+      terms:distinct([...values(old.terms),...(p.materials?.terms||[]).map(t=>t.id)])
+    }:{}),
+    slices:distinct([...values(old.slices),...rows.flatMap(r=>pieces(r).map(s=>s.id))])
+  };
+}
+export function rememberAliases(env,p){
+  p.leadAliases=aliasTable(env,p,env.current(p),directoryRows(env,p));
+  return p.leadAliases;
+}
+const numbered=(ids,letter)=>new Map(ids.map((id,i)=>[id,letter+(i+1)]));
+const sourceOf=(r,alias,scope)=>({id:r.id,alias,title:r.title,text:r.text,book:r.origin?.book,uid:r.origin?.uid,scope,
+  modified:r.origin?.sourceText!==undefined&&(r.origin.sourceText!==r.text||r.origin.sourceTitle!==r.title)});
+
+function historyLines(p,sources,locations,question){
+  const rows=[],ref=id=>sources.find(r=>r.id===id),place=id=>locations.find(r=>r.id===id);
+  const decisions=new Map(p.notes.filter(n=>n.status==='decision').map(n=>[n.id,n]));
+  const discussion=sharedDiscussion(p),current=clean(question);
+  const repeated=new Set(discussion.filter(n=>current&&n.status==='question'&&n.receipt&&clean(n.text)===current).map(n=>n.receipt));
+  for(const n of discussion){
+    if(n.status==='memo'){rows.push('作者手记 · 供讨论\n'+indent(n.text));continue;}
+    if(n.status==='question'){rows.push(block('旧提问',quoteLines(n.text)));continue;}
+    // HD-STUDIO-REVIEWED · 已核对的回复保留原记录；提问时只取作者保留的待定，空串表示已清空。
+    const decision=decisions.get(n.confirmed);
+    const open=n.confirmed?(decision?decision.open??n.open:''):n.open;
+    // 同一句重问时不把原回答再当范文。历史、待定和具体建议仍在，换个问题可照旧回看。
+    const parts=n.confirmed||repeated.has(n.receipt)?[]:[block('旧答复引文',quoteLines(n.displayText??n.text))];
+    if(n.decision&&!n.confirmed)parts.push('尚未拍板的总结\n'+indent(n.decision));
+    if(open)parts.push((decision&&Object.hasOwn(decision,'open')?'作者保留的待定':'当时待定')+'\n'+indent(open));
+    if(n.instruction&&!n.confirmed)parts.push('当时建议的共同写法\n'+indent(n.instruction));
+    const prose=[...parts,...values(n.jobs).flatMap(j=>[j.brief,j.basis])].join('\n');
+    for(const [i,j] of values(n.jobs).entries()){
+      const where=!isTerm(j)&&place(j.targetId||j.parentId);
+      const status=n.queued||n.added?.includes(i)?'曾加入工作单':'仅建议';
+      const info=[status,termNames[j.op]||opLabels[j.op]||'旧单未区分地点和片',j.name,
+        where?where.alias+' '+where.path:j.parentLabel,
+        j.keywords?.length?'场内词 '+j.keywords.join('、'):'',j.conditionLabel,j.kind].filter(Boolean);
+      const refs=values(j.refs).map(id=>ref(id)?.alias).filter(Boolean);
+      const details=[j.basis&&'依据  '+j.basis,j.brief&&'要点  '+j.brief,j.lengthBrief&&'篇幅  '+j.lengthBrief,
+        refs.length?'本轮仍选用的参考  '+refs.join('、'):''].filter(Boolean);
+      parts.push(info.join('  ')+(details.length?'\n'+indent(details.join('\n')):''));
+    }
+    // 旧讨论的 R 号只认当时提交顺序。无可靠旧 P 对照时不猜，保留原话和当时的路径。
+    for(const code of distinct(prose.match(/\bR[1-9]\d*\b/g)||[])){
+      const old=n.aliases?n.aliases[code]:n.read?.[Number(code.slice(1))-1];
+      const now=ref(old);
+      if(!now||now.alias!==code)parts.push('当时的 '+code+'  '+(now?'本轮为 '+now.alias+' '+now.title:'本轮未选或无对照，勿套用同号资料'));
+    }
+    if(!n.aliases&&/\bP[1-9]\d*\b/.test(prose))parts.push('旧讨论中的 P 号无当次对照，不能按本轮同号理解。');
+    const label=n.confirmed?'核对后的记录'+(n.jobs?.length?' · 旧清单只供指代':''):'统筹当时的建议';
+    if(parts.some(Boolean))rows.push(label+'\n'+indent(parts.filter(Boolean).join('\n')));
+  }
+  return rows.join('\n\n');
+}
+
+function mentionedPlaces(env,p,question,rows){
+  const names=new Map(),paths=[],parents=[];
+  if(!question)return {paths,parents};
+  for(const r of rows){
+    const name=r.name?.trim();
+    if(!name||!question.includes(name))continue;
+    if(!names.has(name))names.set(name,new Set());
+    names.get(name).add(r.id);
+  }
+  const ordered=[...names.keys()].sort((a,b)=>b.length-a.length);
+  for(let at=0;at<question.length;at++){
+    const name=ordered.find(s=>question.startsWith(s,at));
+    if(!name)continue;
+    const ids=[...names.get(name)],before=question.slice(0,at),after=question.slice(at+name.length);
+    const upper=/(?:上级|所属(?:地区|地点)?)(?:为|是|选|设为|改成|改为|：|:)?[「『“\s]*$/.test(before)||
+      /^[」』”\s]*(?:的?下辖|下面|作为(?:直接上级|上级|所属地点))/.test(after);
+    if(upper)parents.push(...ids);
+    if(!paths.some(t=>t.查询===name))paths.push({查询:name,地点:ids.map(id=>({id,路径:labelFor(env,p,id),下辖:[]}))});
+    at+=name.length-1;
+  }
+  return {paths,parents};
+}
+
+function calendarLines(clock,book){
+  const spec=clock.active.calendarSpec,sky=weatherCalendar(clock.active);
+  const names=rows=>rows?.map(r=>r.name).join('、');
+  const items=[['季节',names(calendarSeasons(spec))],['作品时段',names(spec?.customPeriods)],
+    ['循环日',spec?.weekNames?.join('、')],['天气',[...calendarWeatherLabels(sky).values()].join('、')]];
+  return [book?termCalendar(clock,true):clock.clock,...items.filter(([,value])=>value).map(([label,value])=>'  '+label+'  '+value)].join('\n');
+}
+function sliceLines(s,clock,full){
+  const {entry,alias}=s;
+  const extras=[entry.enabled===false?'已停用':'',entry.activationKeywords?.length?'场内词 '+entry.activationKeywords.join('、'):''];
+  if(Object.keys(entry.conditions||{}).length)
+    extras.push(exclusiveEntryConditionText({conditions:entry.conditions},{calendarSpec:clock.active.calendarSpec}));
+  return ['片名  '+entry.title,'派单代号  '+alias,...extras].filter(Boolean).join('  ')+(full&&entry.body?'\n'+indent(entry.body):'');
+}
+function branchLines(row,full=false){
+  const lines=[];
+  if(!row.built)return lines;
+  lines.push('点位分类  '+row.kind);
+  lines.push('一句话介绍  '+(row.built.summary||'未写'));
+  lines.push('常驻正文'+(!row.built.body?'  未写':full?'\n'+indent(row.built.body):'  已有，可查目录展开'));
+  lines.push('专属切片  '+row.pieces.length+' 条');
+  for(const s of row.pieces)lines.push(indent(sliceLines(s,row.clock,full)));
+  return lines;
+}
+// 已在工程中的地点按真实归属缩进，重名的不同对象保留各自代号。
+function treeLines(rows){
+  const root={children:new Map()},nodes=new Map();
+  const byId=new Map(rows.map(r=>[r.id,r]));
+  function add(row){
+    if(nodes.has(row.id))return nodes.get(row.id);
+    let parent=root;
+    if(row.built?.parentId&&byId.has(row.built.parentId))parent=add(byId.get(row.built.parentId));
+    else if(row.built&&!row.built.parentId&&byId.has(null))parent=add(byId.get(null));
+    else for(const name of row.parts.slice(0,-1)){
+      if(!parent.children.has(name))parent.children.set(name,{name,children:new Map()});
+      parent=parent.children.get(name);
+    }
+    const name=row.parts.at(-1),key=row.built||parent.children.get(name)?.row?row.id:name;
+    const node=parent.children.get(key)||{name,children:new Map()};
+    node.row=row;parent.children.set(key,node);nodes.set(row.id,node);
+    return node;
+  }
+  rows.forEach(add);
+  function render(node){
+    const {name,row}=node;
+    const title=row?[row.alias,name,row.built?'工程已建':row.id?'地图原有 · 只作归属':'板块顶层',row.calendar].join('  '):name;
+    const detail=row?branchLines(row,row.full):[];
+    return [title,...detail.map(t=>indent(t)),...[...node.children.values()].map(n=>indent(render(n)))].join('\n');
+  }
+  return [...root.children.values()].map(render).join('\n');
+}
+function lookupLines(results,locations,expand=false){
+  return results.map(group=>{
+    const rows=group.地点.map(t=>{
+      const match=locations.find(r=>r.id===t.id);
+      const name=[match?.alias,t.路径,expand&&match?.clock.clock,t.下辖.length?'下辖  '+t.下辖.join('、'):''].filter(Boolean).join('  ');
+      return expand&&match?.built&&!match.full?name+'\n'+indent(branchLines(match,true).join('\n')):name;
+    });
+    if(group.点位分类候选?.length)rows.push('分类候选  '+group.点位分类候选.join('、'));
+    if(group.词条?.length)rows.push(group.词条.join('\n'));
+    return group.查询+'\n'+indent(rows.join('\n')||'未找到');
+  }).join('\n');
+}
+// HD-TERM-DIRECTORY · 工程自有分类、词条和每片按编号回指。只展开问题点到或已主动查过的正文。
+function termDirectory(p,aliases,locations,question,lookups){
+  if(!supportsTerms(p))return null;
+  const source=projectMaterials(p),c=numbered(aliases.types,'C'),t=numbered(aliases.terms,'T');
+  const types=source.types.map(row=>({...row,alias:c.get(row.id)}));
+  const terms=source.terms.map(row=>({...row,alias:t.get(row.id)}));
+  const regions=source.regions.map(row=>({...row,location:locations.find(x=>(x.id||'@any')===row.id)}));
+  const matches=title=>title&&(question.includes(title)||lookups.some(row=>title.includes(row.查询)));
+  const areaNames=regions.filter(r=>r.id!=='@any'&&r.location).map(r=>r.location.alias+' '+line(r.path));
+  const kindInfo=r=>[r.alias,r.layer==='EX'?'街区与户外':'场馆与店铺',line(r.pathNames),
+    terms.some(v=>v.typeId===r.id&&!v.baseId)?'已写常驻':'仅分类'].join('  ');
+  const typeList=types.filter(r=>matches(r.name)||/列出.*分类|所有分类|分类目录/.test(question)||
+    terms.some(v=>v.typeId===r.id&&matches(v.title)));
+  const termInfo=(r,full)=>{
+    const scope=r.regionId==='@any'?'不限地区':regions.find(a=>a.id===r.regionId)?.location?.alias;
+    const venue=r.venueId&&locations.find(a=>a.id===r.venueId);
+    const label=[r.alias,termNames[r.kind],r.title,r.baseId&&'所属词条 '+t.get(r.baseId),r.kind==='category'&&c.get(r.typeId),scope,venue&&'会场 '+venue.alias,
+      r.schedule,r.leadOnly?'仅预热':r.schedule&&(+r.leadDays>0?'预热 '+r.leadDays+' 天':'不预热'),
+      r.kind==='event'&&eventReading(r),r.keywords?.length&&(r.kind==='category'?'场内词 ':'激活词 ')+r.keywords.join('、'),
+      (r.startTime||r.endTime)&&[r.startTime,r.endTime].join(' 至 '),r.weatherTypes?.length&&
+      r.weatherTypes.map(k=>source.weatherFor(r.regionId).find(v=>v.id===k)?.name||'需核对').join('、')].filter(Boolean).join('  ');
+    return full&&r.body?label+'\n'+indent(r.body):label;
+  };
+  const lines=['适用地区  不限地区（当前板块默认历法）'+(areaNames.length?'、'+areaNames.join('、'):''),
+    '点位分类 '+types.length+' 项。按需查名称，未列出不等于不存在。',...typeList.map(r=>indent(kindInfo(r))),
+    '已收词条及切片 '+terms.length+' 项',...terms.map(r=>indent(termInfo(r,matches(r.title))))];
+  return {p,types,terms,regions,lines:lines.join('\n'),kindInfo,termInfo};
+}
+export function leadData(env,p,current,question=''){
+  const built=env.current(p),area=directoryRows(env,p),clocks=projectClocks(p);
+  const aliases=aliasTable(env,p,built,area);
+  const places=numbered(aliases.places,'P'),refs=numbered(aliases.sources,'R'),entries=numbered(aliases.slices,'E');
+  const {paths,parents}=mentionedPlaces(env,p,question,[...area,...built]);
+  const lookups=currentLookups(env,p);
+  const previous=sharedDiscussion(p).findLast(n=>n.status==='lead');
+  const focus=new Set([current,...paths.flatMap(t=>t.地点.map(r=>r.id)),...values(previous?.jobs).map(j=>j.targetId||j.parentId)]);
+  const looked=lookups.flatMap(t=>t.地点.map(r=>r.id));
+  const ids=distinct([...(p.boardName?[null]:[]),...sitesOf(p).map(s=>s.parent),...built.map(r=>r.id),
+    ...todo(p).map(j=>j.parentId),...parents,...looked].filter(id=>places.has(id)));
+  const calendars=new Map(),locations=[],project=new Map(built.map(r=>[r.id,r]));
+  function addLocation(id){
+    const parts=pathOf(env,p,id),alias=places.get(id);
+    if(!alias||!parts.length)return;
+    const row=project.get(id),clock=clocks(id);
+    if(!calendars.has(clock.id))calendars.set(clock.id,{title:'历法 '+(calendars.size+1),clock});
+    const calendar=calendars.get(clock.id).title;
+    const list=pieces(row).map(entry=>({entry,alias:entries.get(entry.id)}));
+    const full=built.length===1||focus.has(id)||looked.includes(id)||list.some(s=>question.includes(s.entry.title));
+    const kind=row?categoryName(env,p,row):'';
+    const location={id,alias,path:line(parts),parts,built:row,clock,calendar,kind,pieces:list,full};
+    locations.push(location);
+    return location;
+  }
+  ids.forEach(addLocation);
+  if(!calendars.size)calendars.set('board',{title:'板块历法',clock:clocks(null)});
+  const sources=selectedSources(p).map(r=>sourceOf(r,refs.get(r.id),visibleScope(env,p,r.scope)));
+  const data={
+    工程:p.title,创作意向:p.goal||'',增补:!!p.amends,板块:p.amends?(p.boardName||'日本'):p.existingBoard?p.boardName+'（已有板块）':p.boardName?p.boardName+'（独立架空板块，顶层可直接建地点）':'日本（原有地区资料）',
+    位置:siteSummary(env,p),默认直接上级:locations.find(x=>x.id===(p.parent||null))?.alias||'未选',
+    正在查看的地点:current&&(project.has(current)||env.basePlace(current))?labelFor(env,p,current):'',
+    有效决定:p.notes.filter(n=>n.status==='decision').map(n=>({适用:visibleScope(env,p,n.scope),决定:n.text})),
+    讨论记录:historyLines(p,sources,locations,question),查过的目录:lookups,
+    工作单:todo(p).map(j=>[j.held?'暂不派':'待完成',termNames[j.op]||opLabels[j.op||'place'],isTerm(j)?j.parentLabel:labelFor(env,p,j.parentId),j.name].filter(Boolean).join('  '))
+  };
+  const areas=area.filter(r=>env.districtById?.has(r.id)).map(r=>labelFor(env,p,r.id));
+  const book=termDirectory(p,aliases,locations,question,lookups);
+  return {data,locations,sources,paths,calendars,addLocation,areas,book,canLookup:!!(area.length||built.length||book?.types.length||book?.terms.length)};
+}
+function replyStyle(setup){
+  return (setup?.tone?'只有答复按本轮〈说话人格〉表达。':'以中性编辑口吻直接给结论，不用角色自称、称呼、口癖或拟声词。')+
+    '只回答所问。作者要求按对象分行时，答复数组每个对象一项，同一行写完它的结论和依据。不要把补充信息另列一行。';
+}
+function leadFinish(canLookup,canAssign,setup,book){
+  if(book&&canAssign)return [
+    '先看〈作者本次原话〉。已明确交办就按原顺序逐项填单，答复只概括待核对的建议，尚未派发。只讨论就直接答复。',
+    '地点看归属与 P 号。分类、环境、活动各用〈词条分工〉里的一个操作。目录已有资料直接使用，空目录不必补查。',
+    replyStyle(setup),'只做一次目标与字段核对。满足要求即输出一个 JSON 对象，结束。'
+  ].join('\n');
+  const check=canLookup?'只在所需资料缺失且位于〈可查范围〉时，合并查询词交一次查询，到此暂停。':'没有地点可补查。点位分类按需查一次。';
+  return [check,'讨论时先回答作者提出的问题，按作者要求的句数和举例数作答。问从哪开始时给能先做的一步。'+
+    (canAssign?'只有明确交办才按〈明确交办时〉列出本轮工作。':'本轮不列工作单。'),
+    replyStyle(setup),'对照〈交回格式〉一次，立即交出一个 JSON 对象并结束。'].join('\n');
+}
+export function leadMessages(snapshot,question,config=promptFor('lead'),unwrapped=false){
+  const {data:d,locations,sources,paths,calendars,canLookup=true,areas=[],book}=snapshot;
+  const canAssign=d.增补?locations.some(r=>r.built):canLookup||!!locations.length;
+  const codes=[(canLookup||locations.length)&&'P 对应地区、地点或板块顶层',locations.some(r=>r.pieces?.length)&&'E 对应已有专属切片',sources.length&&'R 对应参考资料',book?.types.length&&'C 对应工程分类',book?.terms.length&&'T 对应本条或其中一片'].filter(Boolean);
+  const keys=codes.length?'派单代号  '+codes.join('，')+'。仅在本工程内定位，不作栏目名或原始编号。':'';
+  const covered=[areas.length&&areas.join('、')+'的地图目录',locations.some(r=>r.built)&&'本工程已建地点'].filter(Boolean).join('和');
+  const range=[canLookup?'地点限于'+(covered||'当前工程目录')+'。':
+    '本轮没有可查的地区或已建地点。'+(d.增补?'':canAssign?'在板块顶层建地点时，目标直接用板块顶层的 P 号。':'地图位置尚未核实，可在「工程设置」选所属地区。'),
+    (book?'工程分类和词条':'点位分类')+'可以按名称查。范围外只说明未核实，不断言地点不存在。'].join('\n');
+  const siting=d.位置.map((s,i)=>s.位置+'  所属地区或地点  '+(!i&&d.默认直接上级!=='未选'?d.默认直接上级+'  ':'')+s.直接上级+
+    (s.附近地标==='未选'?'':'\n  附近地标 · 仅供定位  '+s.附近地标));
+  const clocks=[...calendars.values()].map(c=>c.title+'  '+calendarLines(c.clock,book));
+  const consulted=[d.正在查看的地点&&'正在浏览  '+d.正在查看的地点,
+    d.查过的目录.length?'已查目录\n'+indent(lookupLines(d.查过的目录,locations)):'',
+    paths.length?'问题提及的地点\n'+indent(lookupLines(paths,locations)):''].filter(Boolean);
+  const built=locations.filter(r=>r.built);
+  const totals='工程已建地点 '+built.length+' 处，专属切片 '+built.reduce((sum,r)=>sum+r.pieces.length,0)+' 条';
+  const directory=[consulted.length?block('查阅记录',consulted.join('\n')):'',
+    d.工作单.length?block('待做工作',d.工作单.join('\n')):'',
+    block('选址',siting.join('\n')),block('当前历法',clocks.join('\n')),
+    block('当前归属与已建内容',[totals,treeLines(locations)].filter(Boolean).join('\n')),book&&block('工程词条目录',book.lines)];
+  return buildMessages('lead',{
+    工程:d.工程+'  ·  '+d.板块+(d.增补?'\n本工程为原作增补。只能补写工程内已有地点、添加或修改其专属切片。新地点、整部作品的历法和通用词条仅讨论，不排入工作单。':'')+(d.创作意向?'\n创作意向\n'+indent(d.创作意向):''),
+    参考资料:sources.length?'共 '+sources.length+' 条\n'+referenceLines(sources):'',
+    目录:directory.filter(Boolean).join('\n\n'),
+    拍板:d.有效决定.length?d.有效决定.map(r=>r.适用+'\n'+indent(r.决定)).join('\n'):'',
+    讨论:d.讨论记录,本次提问:question
+  },config,{finish:leadFinish(canLookup,canAssign,config.setup,book),unwrapped,canAssign,range,keys,withTerms:!!book});
+}
+// HD-STUDIO-LOOKUP · 仅移除明确的查询类型。地点自身的括号和拆词保留。
+export function keyword(value){
+  const plain=typeof value==='string'?value:value?.关键词;
+  const q=clean(plain).replace(/^(?:点位分类|地点分类|分类|分类正文|环境词条|活动词条|词条|地点名称|地点|所属地区|所属地点|直接上级|下辖|上级)\s*[:：]\s*/,'')
+    .replace(/\s*[（(]\s*(?:点位分类|地点分类|分类|分类正文|环境词条|活动词条|词条|地点名称|地点|所属地区|所属地点|直接上级|下辖|上级)\s*[)）]\s*$/,'').trim();
+  return /^(?:「.*」|“.*”|『.*』|".*")$/.test(q)?q.slice(1,-1).trim():q;
+}
+export function currentLookups(env,p){
+  return lookupLocal(env,p,(p.lookups||[]).map(x=>x.result.查询),(p.lookups||[]).map(x=>x.result));
+}
+export function lookupLocal(env,p,queries,previous=[]){
+  if(!queries.length)return [];
+  const all=new Map([...directoryRows(env,p),...env.current(p)].map(x=>[x.id,x]));
+  const look=[];
+  const aliases=supportsTerms(p)&&aliasTable(env,p,env.current(p),directoryRows(env,p));
+  for(const q of distinct(queries.map(keyword).filter(Boolean))){
+    const ids=previous.findLast(x=>x.查询===q)?.地点?.map(r=>r.id).filter(Boolean);
+    const rows=ids?.length?ids.map(id=>all.get(id)).filter(Boolean):[...all.values()].filter(r=>r.name.includes(q));
+    const exact=rows.filter(r=>r.name===q);
+    const matches=ids?.length||!exact.length?rows:exact;
+    const result={查询:q,地点:matches.map(r=>({
+      id:r.id,路径:labelFor(env,p,r.id),下辖:[...all.values()].filter(n=>parentOf(env,n)===r.id).map(n=>n.name)
+    }))};
+    const types=env.searchTypes(q);
+    if(types.length)result.点位分类候选=types.map(t=>aliases?'C'+(aliases.types.indexOf(t.id)+1)+' '+(t.layer==='EX'?'街区与户外':'场馆与店铺')+' '+line(t.pathNames):t.name);
+    if(aliases){
+      const terms=(p.materials?.terms||[]).filter(r=>r.title.includes(q));
+      if(terms.length)result.词条=terms.map(r=>'T'+(aliases.terms.indexOf(r.id)+1)+' '+line(termLocation(p,r))+' '+r.title+'\n'+indent(r.body));
+    }
+    look.push(result);
+  }
+  return look;
+}
+// HD-STUDIO-LEAD-REPLY · 仅补正文字符串里的换行和结尾逗号，不猜缺失字段或拼合半张清单。
+function decodeReply(raw){
+  const start=raw.indexOf('{'),end=raw.lastIndexOf('}');
+  if(start<0||end<=start)return;
+  const source=raw.slice(start,end+1);
+  try{return JSON.parse(source);}catch{}
+  let quoted=false,escaped=false,cleaned='';
+  for(let i=0;i<source.length;i++){
+    const c=source[i];
+    if(quoted){
+      if(escaped)escaped=false;
+      else if(c==='\\')escaped=true;
+      else if(c==='"')quoted=false;
+      else if(c==='\n'||c==='\r'||c==='\t'){cleaned+=JSON.stringify(c).slice(1,-1);continue;}
+    }else if(c==='"')quoted=true;
+    else if(c===','&&/^\s*[\]}]/.test(source.slice(i+1)))continue;
+    cleaned+=c;
+  }
+  try{return JSON.parse(cleaned);}catch{}
+}
+const conditionNames={
+  月份:'months',上中下旬:'monthParts',每月日期:'daysOfMonth',星期:'weekdays',循环日:'weekdays',
+  开始月日:'startDate',结束月日:'endDate',开始时刻:'startTime',结束时刻:'endTime',
+  天气:'weatherTypes',排除天气:'excludedWeatherTypes',作品时段:'periodIds',季节:'seasons'
+};
+function nativeConditions(raw,clock,{term=false}={}){
+  if(raw==null||raw==='')return {};
+  if(typeof raw!=='object'||Array.isArray(raw))throw Error('请逐项确认切片条件');
+  const active=clock.active,spec=active.calendarSpec,sky=weatherCalendar(active);
+  const weather=[...calendarWeatherLabels(sky)].map(([id,name])=>{
+    const row=spec?.customWeathers?.find(w=>w.id===id)||builtinWeather(id,sky);
+    return {id,name,aliases:row?.aliases};
+  });
+  const options={
+    weatherTypes:weather,excludedWeatherTypes:weather,periodIds:spec?.customPeriods||[],
+    seasons:calendarSeasons(spec),monthParts:['上旬','中旬','下旬'].map((name,id)=>({id,name})),
+    weekdays:calendarWeekChoices(spec).map(([id,name])=>({id,name}))
+  };
+  const result={};
+  for(const [label,value] of Object.entries(raw)){
+    if(value===''||Array.isArray(value)&&!value.length)continue;
+    const key=Object.hasOwn(conditionNames,label)?conditionNames[label]:Object.values(conditionNames).includes(label)?label:'';
+    if(!key||Object.hasOwn(result,key))throw Error('请核对条件「'+label+'」');
+    if(active.missingCalendar||active.calendarConflicts||(!term&&active.calendarBase==='free'&&!spec))
+      throw Error('所属地点的历法还需确认');
+    if(spec?.cycleMode==='seasonal'&&['months','daysOfMonth','monthParts','startDate','endDate'].includes(key))
+      throw Error('季节历不能指定月日');
+    if(['startDate','endDate','startTime','endTime'].includes(key)){
+      if(!clean(value))throw Error('请核对「'+label+'」');
+      result[key]=clean(value);continue;
+    }
+    if(!Array.isArray(value))throw Error('请逐项列出「'+label+'」');
+    result[key]=distinct(value.map(v=>{
+      if(!options[key])return v;
+      const choices=options[key].filter(row=>row.name===v||row.id===v||row.aliases?.includes(v));
+      if(choices.length!==1)throw Error('本地历法中无法确定「'+v+'」');
+      return choices[0].id;
+    }));
+  }
+  if(result.weatherTypes?.some(id=>result.excludedWeatherTypes?.includes(id)))throw Error('同一天气同时列入和排除');
+  validateConditions(result,spec);
+  return result;
+}
+
+const operations=new Map([...Object.entries({...opLabels,...termNames}).flatMap(([id,name])=>[[id,id],[name,id]]),
+  ['分类词条','category'],['天气与环境','nature'],['节庆与活动','event'],['新增地点','place'],['补充地点','edit'],['新增专属切片','slice'],['专属切片','slice'],['改写专属切片','editSlice']]);
+const levels=new Map([['路过','pass'],['常去','regular'],['主舞台','main'],['pass','pass'],['regular','regular'],['main','main']]);
+function jobReferences(row,snapshot){
+  return distinct(values(row.参考).map(s=>{
+    const ref=snapshot.sources.find(r=>r.alias===clean(s).toUpperCase());
+    if(!ref)throw Error('有参考资料未在本轮选用，请核对出处');
+    return ref.id;
+  }));
+}
+function termJob(kind,row,snapshot){
+  const book=snapshot.book;
+  if(!book)throw Error('本工程暂不支持派发通用词条');
+  const get=(list,key)=>list.find(x=>x.alias===clean(key).toUpperCase());
+  const old=get(book.terms,row.原稿),base=get(book.terms,row.所属词条);
+  if(row.原稿&&(!old||old.kind!==kind)||row.所属词条&&(!base||base.kind!==kind||base.baseId)||old&&base)
+    throw Error('请核对原稿或所属词条的代号');
+  const title=clean(row.名称||row.标题)||old?.title;
+  if(old&&title!==old.title)throw Error('原稿名称与代号不同，请核对');
+  const code=clean(row.目标||row.适用地区);
+  const loc=(key,label)=>{
+    const r=get(snapshot.locations,key);
+    if(!r?.built)throw Error(label+'还没有对应的工程地点');
+    return r.id;
+  };
+  const region=code=>{
+    const r=book.regions.find(t=>t.location?.alias===code.toUpperCase());
+    if(!r&&code!=='不限地区')throw Error('请从适用地区中确认范围');
+    return r?.id||'@any';
+  };
+  let fields={kind,title,regionId:base?.regionId||'@any'};
+  if(old){
+    const {alias,...prior}=old;
+    fields=prior;
+  }else{
+    const keys=row.关键词??row.激活词??row.场内词;
+    if(keys!=null){
+      if(!Array.isArray(keys)||keys.some(k=>!clean(k)))throw Error('请按项列出关键词');
+      fields.keywords=distinct(keys.map(clean));
+    }
+    if(base)Object.assign(fields,{baseId:base.id,sliceLabel:title});
+    else if(kind==='category'){
+      if(row.适用地区)fields.regionId=region(clean(row.适用地区));
+      const type=get(book.types,code);
+      if(type)fields.typeId=type.id;
+      else if(code==='新建分类'){
+        const layer=clean(row.分类归属);
+        fields.typeName=clean(row.分类名称)||title;
+        fields.layer=layer==='场馆与店铺'?'IN':layer==='街区与户外'?'EX':'';
+      }else throw Error('请说明已有分类的代号，或明确新建分类');
+      if(row.归入地点!=null){
+        if(!Array.isArray(row.归入地点))throw Error('请逐一列出要归类的工程地点');
+        fields.placeIds=distinct(row.归入地点.map(id=>loc(id,'归入分类的地点')));
+      }
+    }else{
+      fields.regionId=region(code);
+      if(kind==='event'){
+        const venue=row.举办地点||row.举办场馆;
+        fields.venueId=venue?loc(venue,'举办地点'):'';
+        const mode=clean(row.取用方式);
+        if(mode&&!['到期自动','场馆或激活词'].includes(mode))throw Error('请核对活动是到期自动带出，还是按场馆或激活词带出');
+        fields.eventAccess=mode?(mode==='到期自动'?'automatic':'linked'):
+          fields.venueId||fields.keywords?.length?'linked':'automatic';
+        fields.schedule=text(row.会期);
+        fields.leadDays=row.预热天数??row.预热??'';
+        if(!['string','number'].includes(typeof fields.leadDays))throw Error('预热天数请填 0 至 15 的整数');
+      }
+    }
+    if(row.仅预热===true)fields.leadOnly=true;
+    if(row.天气||row.开始时刻||row.结束时刻)throw Error('天气和时刻请填入这一项的条件');
+    const clock=projectClocks(book.p)(fields.regionId==='@any'?null:fields.regionId);
+    const limits=nativeConditions(row.条件,clock,{term:true});
+    if(Object.keys(limits).some(k=>!['weatherTypes','startTime','endTime'].includes(k)))throw Error('词条条件只接收天气和起止时刻，活动日期请填会期');
+    Object.assign(fields,limits);
+  }
+  const term=checkTerm(book.p,fields);
+  return {op:kind,name:termTitle(term),term,parentLabel:line(termLocation(book.p,term)),conditionLabel:termSummary(book.p,term).conditionLabel,
+    brief:text(row.写作要点||row.本项要求),basis:text(row.依据),lengthBrief:text(row.篇幅),refs:jobReferences(row,snapshot)};
+}
+function readJob(row,snapshot){
+  const op=operations.get(clean(row.操作||row.类型));
+  if(!op)throw Error('尚无对应操作，先留待讨论');
+  if(snapshot.data.增补&&op==='place')throw Error('这份增补只改已有地点。新建地点需要整套改编');
+  if(row.待定||row.稍后||/待定|下轮|以后|建议|暂缓|暂不/.test(clean(row.状态)))throw Error('先留待讨论');
+  if(termRole(op))return termJob(op,row,snapshot);
+  const code=clean(row.目标||row.所属地点||row.所属地区||row.直接上级).toUpperCase();
+  const target=snapshot.locations.find(r=>r.alias===code);
+  if(!target)throw Error('请核对所属地区或地点');
+  if(op!=='place'&&!target.built)throw Error('要改的地点不在本工程里');
+  const piece=isSlice({op});
+  if(!piece&&(row.场内词?.length||Object.keys(row.条件||{}).length||/切片/.test(clean(row.点位分类))))
+    throw Error('请先确认要写地点还是专属切片');
+  const entry=op==='editSlice'?target.pieces.find(s=>s.alias===clean(row.片号).toUpperCase())?.entry:null;
+  if(op==='editSlice'&&!entry||op!=='editSlice'&&clean(row.片号))throw Error('原切片与所属地点需要核对');
+  const known=entry?.title||(op==='edit'?target.built.name:'');
+  const name=clean(row.名称||row.表面名)||known;
+  if(known&&name!==known)throw Error('名称与要修改的对象不一致');
+  if(!name)throw Error('还缺名称');
+  const level=levels.get(clean(row.档次).replace(/档$/,''))||'regular';
+  if(op==='edit'&&clean(target.built.summary)&&(level==='pass'||clean(target.built.body)))
+    throw Error('要补的栏位已有内容');
+  const parentId=op==='edit'?target.built.parentId||null:target.id;
+  const parentLabel=op==='edit'?line(target.parts.slice(0,-1)):target.path;
+  const job={op,name,parentId,parentLabel,targetId:op==='place'?'':target.id,sliceId:entry?.id||'',
+    kind:op==='place'?clean(row.点位分类):'',level:piece?'regular':level,keywords:[],conditions:{},
+    brief:text(row.写作要点||row.本项要求),basis:text(row.依据),lengthBrief:text(row.篇幅)};
+  if(piece){
+    if(row.场内词!=null&&(!Array.isArray(row.场内词)||row.场内词.some(v=>!clean(v))))throw Error('请逐个核对场内词');
+    job.keywords=entry?values(entry.activationKeywords):distinct(values(row.场内词).map(clean));
+    job.conditions=entry?entry.conditions||{}:nativeConditions(row.条件,target.clock);
+    if(!entry&&!job.keywords.length&&!Object.keys(job.conditions).length)
+      throw Error('还需确认场内词或适用条件');
+    if(Object.keys(job.conditions).length)
+      job.conditionLabel=exclusiveEntryConditionText({conditions:job.conditions},{calendarSpec:target.clock.active.calendarSpec});
+  }
+  job.refs=jobReferences(row,snapshot);
+  return job;
+}
+function parseLead(raw,snapshot){
+  const o=decodeReply(raw);
+  if(!o||typeof o!=='object'||Array.isArray(o)){
+    if(!/^\s*(?:\x60{3}|\{|\[)/.test(raw))return {text:raw.trim(),jobs:[],queries:[]};
+    throw Error('收到统筹回复，没能读出格式。原清单未变，可在「资料速览 → 转交记录」查看这次回复。');
+  }
+  const jobs=[],pending=[text(o.待定)];
+  for(const [index,row] of values(o.本轮工作??o.拟建).entries()){
+    try{jobs.push(readJob(row||{},snapshot));}
+    catch(e){pending.push((clean(row?.名称||row?.表面名)||'第 '+(index+1)+' 项')+' · '+e.message);}
+  }
+  const reply={text:text(o.答复),decision:text(o.总结),open:pending.filter(Boolean).join('\n'),jobs,
+    instruction:text(o.工作要求),queries:values(o.查目录).map(keyword).filter(Boolean)};
+  if(!reply.text&&!reply.decision&&!reply.open&&!jobs.length&&!reply.queries.length)throw Error('没有读到答复，请让统筹直接回答当前问题。');
+  if(!reply.text&&(reply.decision||jobs.length||reply.open))reply.text=reply.decision||(jobs.length?'有一份工作建议等你核对。':'还有待确认的项目。');
+  return reply;
+}
+// HD-STUDIO-LEAD-DISPLAY · 只隐藏这次答复里名称紧跟的同对象编号，原回复和工作单不改。
+function answerForDisplay(reply,snapshot){
+  const names=new Map(snapshot.sources.map(r=>[r.alias,r.title]));
+  for(const row of snapshot.locations){
+    names.set(row.alias,row.parts.at(-1));
+    for(const piece of row.pieces)names.set(piece.alias,piece.entry.title);
+  }
+  if(snapshot.book)for(const r of [...snapshot.book.types,...snapshot.book.terms])names.set(r.alias,r.name||r.title);
+  const fullNames=new Set([...names.values(),...reply.jobs.map(j=>j.name)]);
+  return reply.text.replace(/（([PERCT][1-9]\d*)）|\(([PERCT][1-9]\d*)\)/g,(tag,wide,half,index,source)=>{
+    const name=names.get(wide||half);
+    return name&&source.endsWith(name,index)&&!fullNames.has(name+tag)?'':tag;
+  });
+}
+export async function consult({env,p,current,question,ask,onStage,onReply}){
+  const snapshot=leadData(env,p,current,question);
+  const config=promptFor('lead');
+  const core=leadMessages(snapshot,question,config,true);
+  async function turn(lookup=false){
+    const raw=await ask(assemble('lead',core,config.setup),lookup);
+    let reply;
+    try{reply=parseLead(raw,snapshot);}
+    catch(e){await onReply?.(null,raw);throw e;}
+    await onReply?.(reply,raw);
+    return {raw,reply};
+  }
+  let {raw,reply}=await turn();
+  const readings=[];
+  if(reply.queries.length){
+    const done=new Set(snapshot.data.查过的目录.filter(r=>r.地点?.length||r.点位分类候选?.length||r.词条?.length).map(r=>r.查询));
+    const extra=lookupLocal(env,p,reply.queries.filter(t=>!done.has(t)));
+    if(extra.length||!reply.text){
+      readings.push(...extra);
+      onStage?.('已查目录，正在整理');
+      for(const id of distinct(extra.flatMap(g=>g.地点.map(t=>t.id)))){
+        if(!snapshot.locations.some(r=>r.id===id))snapshot.addLocation(id);
+      }
+      const result=extra.length?lookupLines(extra,snapshot.locations,true):'请用已查过的目录回答。';
+      const finish=['补查已经结束。把本次结果并入〈工程现状〉，无匹配时指出缺口。回看〈作者本次原话〉，只交要求的数量和内容，不照抄下辖名单，不再查目录。',
+        replyStyle(config.setup),'按原话区分讨论和交办，按〈交回格式〉交一个 JSON 对象。'].join('\n');
+      const content=block('补查目录',result)+'\n\n'+block('本次交付',finish);
+      core.push({role:'assistant',label:'统筹的查询',content:raw},{role:'user',label:'补查结果与交付',content});
+      ({reply}=await turn(true));
+      if(!reply.text)throw Error('统筹只交回了查阅要求，没有给出答复。可指定一个地点再问。');
+    }
+  }
+  const ids=snapshot.sources.map(r=>r.id);
+  const aliases=Object.fromEntries([...snapshot.sources,...snapshot.locations].map(r=>[r.alias,r.id]));
+  for(const r of snapshot.locations)for(const s of r.pieces)aliases[s.alias]=s.entry.id;
+  if(snapshot.book)for(const r of [...snapshot.book.types,...snapshot.book.terms])aliases[r.alias]=r.id;
+  const displayText=answerForDisplay(reply,snapshot);
+  return {...reply,...(displayText!==reply.text?{displayText}:{}),aliases,readings,paths:snapshot.paths,read:ids,titles:snapshot.sources.map(r=>r.title+(r.book?'　·　'+r.book:''))};
+}

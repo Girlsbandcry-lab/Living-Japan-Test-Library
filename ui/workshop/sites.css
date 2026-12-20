@@ -1,0 +1,95 @@
+/* 选址和工程设置复用同一张表。 */
+dialog[data-realm-editor] :is([data-new-calendar],[data-copy-calendar],[data-marker-title]){display:none}
+dialog[data-realm-editor] [data-calendar-choice]>[data-marker]:not([hidden]){margin:8px 0 12px}
+dialog[data-realm-editor] [data-marker] label{display:flex;align-items:center;white-space:nowrap;gap:10px}
+dialog[data-realm-editor] [data-marker] input{flex:1;min-width:0}
+
+.sitePanel{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--alt);border-right:1px solid var(--line);padding:clamp(24px,4vh,48px) clamp(20px,3.2vw,48px);gap:16px}
+.siteHeading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.siteHeading h2{display:flex;align-items:center;gap:9px;font-size:21px}
+.siteHeading .ico{color:var(--blue)}
+.siteHeading>span,.sitePanel .meta{font-size:13px;color:var(--muted)}
+.siteHeading [data-do=downloads]{color:var(--blue);white-space:nowrap;padding-inline:5px}
+.boardChoice{grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.boardChoice select{font-weight:400;min-height:38px;padding-block:6px}
+.sitePanel .regionSummary{font-size:13px;line-height:1.65;color:var(--muted);margin:-6px 0 0;overflow-wrap:anywhere}
+.sitePanel .needsPacks{font-size:14px;color:var(--ink)}
+.lobby .sitePanel:has(.boardChoice){gap:13px}
+.lobby .siteList{flex:1 1 0;min-height:178px}
+.boardStart{border-top:1px solid var(--line);padding-block:18px;line-height:1.75}
+.boardStart b{color:var(--blue);font-size:15px;font-weight:500}
+.boardStart p{color:var(--muted);font-size:14px;margin:8px 0}
+.siteList{overflow:auto;overscroll-behavior:contain;min-height:0;max-height:clamp(270px,42vh,395px);padding-right:4px;flex:1}
+.siteRow{padding:9px 0 16px;border-bottom:1px solid var(--line)}
+.siteRow>.labelLine{min-height:32px;font-size:14px;color:var(--blue)}
+.siteField{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line)}
+.siteField:last-child{border:0}
+.locationButton{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 12px;align-items:center;min-height:62px;flex:1;text-align:left;padding:10px 6px;font-size:14px;font-weight:400}
+.locationButton span,.locationButton small{color:var(--muted)}
+.locationButton span small{display:block;font-size:13px}
+.locationButton b{text-align:right;overflow-wrap:anywhere;font-weight:400;color:var(--blue)}
+.locationButton.filled b{color:var(--ink);font-size:16px}
+.locationButton>small{grid-column:1/-1;text-align:right;padding-right:25px;line-height:1.55}
+.locationButton .ico{color:var(--blue)}
+.moreSites{margin-top:8px}
+dialog.settingsSheet{max-width:min(950px,96vw)}
+.settingsSheet .sheetBody{padding:0}
+.projectFields{display:grid;grid-template-columns:1fr 1fr}
+.projectFields .sitePanel,#projectSettings{padding:24px 28px}
+#projectSettings{display:flex;flex-direction:column;gap:15px}
+#projectSettings textarea{min-height:116px}
+.projectFields .siteList{max-height:min(380px,45vh)}
+.projectFields .siteHeading h2{font-size:18px}
+.top .projectName :is([data-do=settings],[data-do=materials]){flex:none;color:var(--blue);font-size:14px;font-weight:400;white-space:nowrap}
+.blankPanel label{display:grid;gap:8px;min-width:0}
+.blankPanel :is(select,input){min-width:0;width:100%}
+.blankPanel .meta{line-height:1.7;margin:0}
+.question .segmented button{white-space:nowrap;padding-inline:4px}
+.top .projectName [data-do=projects]{min-width:0}
+.top .projectName [data-do=materials]:disabled,#projectSettings [data-do=calendar]:disabled{color:var(--muted);cursor:wait;opacity:.72}
+#clockLabel{display:block;font-size:13px;white-space:normal}
+#projectSettings [data-do=calendar]{white-space:nowrap;flex:none}
+.treeRow .calendarLink{flex:none;font-size:13px;font-weight:400;color:var(--muted);max-width:38%;overflow-wrap:anywhere;white-space:normal}
+.treeRow button.calendarLink:hover{color:var(--blue)}
+.treeRow .addUnder{flex:none;white-space:nowrap;color:var(--blue);font-size:14px;font-weight:400;padding:4px 8px}
+.question [data-do=skip]{padding-inline:4px;white-space:nowrap}
+dialog.sitePicker{width:min(1260px,calc(100% - 24px));height:min(828px,calc(100dvh - 24px));max-width:none;max-height:none;border-radius:6px}
+.sitePicker .sheetHead{gap:12px;padding:7px 14px}
+.sitePicker .sheetHead>[data-back],.sitePicker h2{flex:none;white-space:nowrap}
+.sitePicker h2{font-size:18px;font-weight:400}
+.sitePicker [role=status]{flex:1;min-width:0;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.sitePicker [data-apply]{display:block;min-width:7em;max-width:44%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:500}
+.sitePicker [data-apply]:disabled{background:var(--alt);color:var(--muted);border-color:var(--line);opacity:1}
+.sitePicker iframe{width:100%;border:0;flex:1;min-height:0}
+
+/* 借用本体地区页的三栏和工具，只保留这次浏览、筛选及查阅所需的操作。 */
+body.siteBrowser #loc10Window>.loc10-body{inset:0!important}
+body.siteBrowser #loc10Window :is(.top7,.lj-browse-add,.lj-region-calendar-entry,.lj-rg-entry,.lj-heading-tools,.lj-detail-actions,
+  [data-exclusive-action],[data-prose-use],[data-map-sync-bar],[data-action^="browse-edit"],
+  [data-action="browse-area-draw"],[data-action="browse-map"]){display:none!important}
+body.siteBrowser #ljLocationsPage .loc10-pagehead .loc10-search{flex:1 1 auto;max-width:none}
+body.siteBrowser:not(.canManagePacks) [data-region-package]{display:none!important}
+body.siteBrowser #ljLocationsPage .loc10-listpane>.lj-browse-pages{flex:none;border-top:1px solid var(--lj-edge);background:var(--surface-alt)}
+@media (max-height:740px),(max-width:980px) {
+  .sitePanel,.projectFields .sitePanel,#projectSettings{padding:18px 20px;gap:12px}
+  .siteHeading h2{font-size:17px}
+  .lobby .sitePanel:has(.boardChoice){gap:10px}
+  .lobby .siteList{min-height:155px}
+  .boardChoice{gap:10px}
+  .boardChoice select{min-height:34px;padding-block:4px}
+  .siteRow{padding:4px 0 8px}
+  .siteList,.projectFields .siteList{max-height:44vh}
+  .locationButton{min-height:48px;font-size:14px;padding:6px 4px}
+  .locationButton.filled b{font-size:15px}
+  #projectSettings textarea{min-height:80px}
+  dialog.sitePicker{width:calc(100% - 8px);height:calc(100dvh - 8px)}
+  .sitePicker .sheetHead{padding:4px 9px;gap:8px}
+}
+@media(max-width:810px){
+  .siteHeading>span{max-width:9em}
+  .top .projectName :is([data-do=settings],[data-do=materials]){font-size:13px;padding:3px}
+  .top .identity strong,.top .identity .emblem{display:none}
+  .projectFields{grid-template-columns:1fr}
+  .projectFields .sitePanel{border:0}
+  .projectFields .siteList{max-height:210px}
+}

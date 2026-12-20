@@ -45,7 +45,7 @@ function composePlaceEditions(builtin, overlays) {
   const official = builtin && workProseSource(builtin.work,row);
   let body = official ? builtin.source : undefined;
   if (official) sources.set(official.key,official);
-  for (const {row:patch,work,source} of overlays) {
+  for (const {row:patch,work,source,dependency} of overlays) {
     const edition = workProseSource(work,patch);
     if (edition) {
       body = source;
@@ -55,7 +55,7 @@ function composePlaceEditions(builtin, overlays) {
     for (const key of Object.keys(placeFieldLabels))
       if (Object.hasOwn(patch,key)) fields[key] = source;
     const own = patch.exclusiveEntries || [];
-    if (edition && own.length) {
+    if (edition && own.length && !dependency) {
       const inherited = new Set((patch.exclusiveEntryOrder || []).map(ref => typeof ref === 'object' ? legacyOfficialExclusiveId(ref) : ref));
       const entries = (row?.exclusiveEntries || []).filter(entry => inherited.has(exclusiveId(entry)) || inherited.has(entry.id));
       row = {...row,exclusiveEntries:entries};
@@ -75,9 +75,39 @@ function composePlaceEditions(builtin, overlays) {
   return {row,parentSource,metadata:{body,fields,exclusive}};
 }
 
-async function mergeWorkRows(layers, mapWithdrawals, geography, base, carried, adminIds) {
+// HD-PLACE-DEPENDENCY · 只合入能找到指定原版和目标片的增补，先用原稿再叠改稿。
+function activePlaceEditions(editions,official,removedAt,pending) {
+  const list=[...editions.values()];
+  if (!list.some(layer=>layer.dependency)) return list;
+  const sources=new Map([...list,official].filter(Boolean).map(layer=>[layer.work.authorId+'/'+layer.work.workId,layer]));
+  const ordered=[],ready=new Map();
+  function add(layer) {
+    if (layer===official) return true;
+    if (ready.has(layer)) return ready.get(layer);
+    ready.set(layer,false);
+    const ref=layer.dependency;
+    if (ref) {
+      const base=sources.get(ref.authorId+'/'+ref.workId);
+      const matches=base && base.work.version===ref.version && base.rank>removedAt && add(base);
+      const complete=matches && (ref.exclusiveEntryIds || []).every(id=>
+        base.row.exclusiveEntries?.some(entry=>entry.id===id || exclusiveId(entry)===id));
+      if (!complete) {
+        pending.push({work:layer.work.title,...ref,title:ref.title || base?.work.title || ref.workId,
+          reason:!base?'source':base.work.version!==ref.version?'version':matches?'entry':'place'});
+        return false;
+      }
+    }
+    ready.set(layer,true);
+    ordered.push(layer);
+    return true;
+  }
+  for (const layer of list) add(layer);
+  return ordered;
+}
+
+async function mergeWorkRows(layers, mapWithdrawals, geography, base, carried, adminIds,aliases) {
   const foundation = new Map(), winners = new Map(), removals = new Map(), overlays = new Map();
-  const placeEditionSources = {};
+  const placeEditionSources = {}, pendingPlaceDependencies=[];
   const withdrawn = new Map([...mapWithdrawals].map(id => [id,Infinity]));
   for (const [rank,work] of layers.entries()) {
     const workRows = new Map();
@@ -90,9 +120,10 @@ async function mergeWorkRows(layers, mapWithdrawals, geography, base, carried, a
       removals.set(id,rank);
     }
     const source = workEdition(work);
+    const dependencies=new Map((work.placeDependencies || []).map(ref=>[aliases[ref.placeId] || ref.placeId,ref]));
     for (const [id,row] of workRows) {
-      const layer = {row,rank,work,source};
-      (work.bundled ? foundation : winners).set(id,layer);
+      const layer = {row,rank,work,source,dependency:dependencies.get(id)};
+      if (work.bundled) foundation.set(id,layer);
       if (!work.bundled) {
         // Versions of the same work replace one another at this canonical place, including old-number aliases.
         if (!overlays.has(id)) overlays.set(id,new Map());
@@ -101,6 +132,12 @@ async function mergeWorkRows(layers, mapWithdrawals, geography, base, carried, a
         editions.set(source.key,layer);
       }
     }
+  }
+  for (const [id,editions] of overlays) {
+    const removedAt=mapWithdrawals.has(id) ? Infinity : removals.get(id) ?? -1;
+    const ordered=activePlaceEditions(editions,foundation.get(id),removedAt,pendingPlaceDependencies);
+    overlays.set(id,ordered);
+    if (ordered.length) winners.set(id,ordered.at(-1));
   }
   for (const [id,rank] of removals) {
     const positive = (winners.get(id) || foundation.get(id))?.rank ?? -1;
@@ -112,14 +149,14 @@ async function mergeWorkRows(layers, mapWithdrawals, geography, base, carried, a
     const chosen = winner || foundation.get(id);
     let row = chosen.row, parentSource = chosen.work;
     if (winner) {
-      const composed = composePlaceEditions(foundation.get(id),overlays.get(id).values());
+      const composed = composePlaceEditions(foundation.get(id),overlays.get(id));
       row = composed.row;
       parentSource = composed.parentSource;
       placeEditionSources[id] = composed.metadata;
     } else if (row.exclusiveEntryOrder) {
       row = {...row,exclusiveEntries:orderPlaceExclusiveEntries(row.exclusiveEntries || [],row.exclusiveEntryOrder)};
     }
-    owners.set(id, chosen);
+    owners.set(id,chosen.dependency ? overlays.get(id).findLast(layer=>!layer.dependency) || foundation.get(id) : chosen);
     rows.set(id,row);
     if (Object.hasOwn(row,'parentId')) {
       parentOwners.set(id,'@work:' + parentSource.authorId + '/' + parentSource.workId + '/');
@@ -168,7 +205,7 @@ async function mergeWorkRows(layers, mapWithdrawals, geography, base, carried, a
     }
   }
   for (const id of withdrawn.keys()) { rows.delete(id); parentOwners.delete(id); delete placeEditionSources[id]; }
-  return { rows, owners, parentOwners, withdrawn:new Set(withdrawn.keys()), placeEditionSources };
+  return { rows, owners, parentOwners, withdrawn:new Set(withdrawn.keys()), placeEditionSources,pendingPlaceDependencies };
 }
 
 function missingAreaPackage(id,row,work,scope) {
@@ -287,7 +324,8 @@ export async function composeMapPlaces({
   };
   const adminIds = new Set((regionScope?.japan?.adminNodes || []).map(row=>row.id));
   const carried = new Map([...anchors].map(([id,anchor])=>[id,placeFromWorkAnchor(anchor)]));
-  const { rows:author, owners, parentOwners, withdrawn, placeEditionSources } = await mergeWorkRows(works,new Set(withdrawnIds),geography,rawBase,carried,adminIds);
+  const { rows:author, owners, parentOwners, withdrawn, placeEditionSources,pendingPlaceDependencies } =
+    await mergeWorkRows(works,new Set(withdrawnIds),geography,rawBase,carried,adminIds,effectiveLayers.aliases);
   const selected = new Set([...geography.keys(), ...author.keys()].filter(id=>!withdrawn.has(id)));
   const official = id => withdrawn.has(id) ? null : rawBase(id);
   function missingArea(id,row,owner) {
@@ -408,6 +446,7 @@ export async function composeMapPlaces({
   else if (regionScope?.boardId) for (const row of places) row.regionCode = regionScope.boardId;
   const fictionalStages = collectFictionalStages(places,works,mapFile,owners,geography);
   return { places, withdrawnIds:[...withdrawn], defaultSettings: workSettings(works),
+    ...(pendingPlaceDependencies.length ? {pendingPlaceDependencies} : {}),
     ...(Object.keys(placeEditionSources).length ? {placeEditionSources} : {}),
     ...(fictionalStages.length ? {fictionalStages} : {}),
     authoredCoordinateIds:[...authoredCoordinates],

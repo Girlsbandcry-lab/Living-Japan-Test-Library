@@ -1,0 +1,139 @@
+/* HD-STUDIO-PROMPTS · 规则和回件格式并排对照，各自滚动。 */
+dialog.promptDesk{
+  max-width:min(1050px,calc(100vw - 36px));height:min(710px,calc(100dvh - 36px));max-height:calc(100dvh - 36px)
+}
+.promptDesk .sheetHead,.promptDesk .sheetFoot{padding:8px 19px;gap:12px}
+.promptDesk .sheetBody{flex:1;padding:0 20px 16px}
+#promptEditor{height:100%;display:grid;grid-template-rows:auto auto minmax(165px,1fr);gap:11px}
+.promptHead,.promptOrder,#promptSlots,.promptLabel{display:flex;align-items:center;gap:8px;min-width:0}
+.promptHead{flex:1;gap:16px}
+.promptHead .subtabs{flex:none}
+.promptHead .subtabs button{position:relative;font-size:15px;font-weight:500;min-height:43px}
+.promptHead .subtabs .unsaved:after,.promptViews .unsaved:after{
+  content:"";position:absolute;right:-6px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--warn)
+}
+#promptProfile{margin-left:auto;color:var(--muted);font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#promptStyle{width:auto;max-width:16em;padding:4px 10px;font-size:14px;min-height:32px;flex-shrink:0}
+#promptLength{display:flex;align-items:center;flex:1 1 400px;gap:8px;white-space:nowrap;margin-left:12px;font-size:14px;color:var(--ink)}
+#promptLength input{flex:1;min-height:33px;padding:4px 9px;font-size:14px}
+.promptOrder,#promptSlots{flex-wrap:wrap;gap:5px}
+.promptOrder{font-size:13px;color:var(--muted)}
+.promptOrder>span:first-child{margin-right:6px;font-size:14px;color:var(--ink)}
+#promptSlots button{
+  padding:3px 8px;min-height:31px;font-size:14px;font-weight:400;border-radius:4px;
+  color:var(--blue);border:1px solid var(--line);background:var(--field)
+}
+#promptSlots .missing{color:var(--warn);border-style:dashed;border-color:currentColor}
+#promptSlots button:hover,#promptSlots button:focus-visible{border-color:currentColor;background:var(--soft)}
+.promptColumns{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;min-height:0}
+.promptColumns>div{display:grid;grid-template-rows:auto 1fr;gap:6px;min-height:0;min-width:0}
+.promptLabel{align-items:baseline;font-size:15px;line-height:1.55}
+.promptLabel label{color:var(--ink);font-size:15px;font-weight:500}
+.promptLabel small{font-size:13px}
+.promptColumns textarea{
+  height:100%;max-height:none;min-height:0;resize:none;padding:10px 13px;
+  font-size:15px;line-height:1.7;scrollbar-gutter:stable;overscroll-behavior:contain;overflow-wrap:anywhere
+}
+#promptFormat{font-size:14px;background:var(--alt);border-color:var(--line)}
+.promptDesk .sheetFoot{flex-wrap:nowrap}
+.promptDesk .sheetFoot button{font-size:14px;min-height:36px;white-space:nowrap;flex:none;font-weight:500}
+.promptDesk .sheetFoot button:disabled{color:var(--muted);cursor:default}
+#promptStatus{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px;color:var(--green)}
+#promptStatus.unsaved{color:var(--warn)}
+.promptNav,.promptViews,.pickHeader,.pickModes,.pickTools,.pickTools .moves,.pieceRow,.pickTools label{display:flex;align-items:center;gap:7px;min-width:0}
+.promptDesk .sheetHead h2{white-space:nowrap;margin-right:10px}
+.promptDesk .sheetHead{padding-block:4px}
+.promptNav{gap:14px;padding-top:10px}
+.promptViews,.pickModes{background:var(--alt);padding:3px;border-radius:6px;gap:1px;flex:none}
+.promptViews button,.pickModes button,.pickTools button,.pickHeader button{font-size:14px;font-weight:400;min-height:31px;white-space:nowrap;padding:3px 10px;position:relative;gap:4px}
+.promptViews button[aria-pressed=true],.pickModes button[aria-pressed=true]{color:var(--blue);font-weight:500;background:var(--field);border-color:var(--line);border-radius:4px}
+.promptViews .unsaved:after{right:2px;top:3px}
+#promptSummary,.followName{color:var(--muted);font-size:14px;margin-left:auto;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#promptExtras{grid-row:2/-1;display:flex;flex-direction:column;min-height:0;min-width:0;gap:8px}
+#promptExtras>.pickProblem,.pickProblem{color:var(--warn);margin-block:12px}
+.pickHeader{gap:12px}
+#presetFile{margin-left:auto;padding-block:4px;min-height:34px;width:min(42%,350px);min-width:100px;font-size:14px}
+.pickNote{font-size:13px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
+.pickUnsaved{font-size:13px;color:var(--warn);margin-bottom:4px}
+dialog.promptDesk:has(#promptExtras:not([hidden]) .voicePlain){height:min(432px,calc(100dvh - 36px))}
+.pickColumns,.voicePanel{flex:1;display:grid;min-height:0;gap:17px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pickSide{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;min-width:0}
+.pickSide+.pickSide{border-left:1px solid var(--line);padding-left:17px}
+.pickTools{min-height:39px;border-block:1px solid var(--line);font-size:14px;gap:4px;flex-wrap:wrap}
+.pickTools button{padding-inline:6px;font-size:14px}
+.pickTools label{font-size:13px;color:var(--muted);margin-left:auto;gap:6px;cursor:pointer}
+.pickTools button[aria-pressed]{color:var(--muted);border:0;border-radius:0;border-bottom:2px solid transparent;min-height:37px}
+.pickTools button[aria-pressed=true]{border-bottom-color:var(--blue);color:var(--blue);font-weight:500}
+.pickTools .moves{margin-left:auto}
+.pickTools button:disabled{opacity:.55;cursor:default}
+#pickCount{margin-right:6px;white-space:nowrap;color:var(--muted)}
+#pieceRows,#pieceDetails{overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;min-height:0}
+#pieceDetails{padding:10px 8px 6px 1px;overflow-wrap:anywhere}
+#pieceRows{padding-right:4px}
+.pieceRow{gap:3px;padding-left:7px;border-bottom:1px solid var(--line);min-height:40px}
+.pieceRow>span{display:inline-flex;width:17px;align-items:center;justify-content:center;color:var(--blue)}
+.pieceRow button{justify-content:space-between;padding:5px 6px;text-align:left;gap:6px;font-size:14px;font-weight:400;min-height:38px;flex:1;min-width:0;line-height:1.5}
+.pieceRow[data-movable] button{cursor:grab;user-select:none;touch-action:none}
+.pieceRow.moving button{cursor:grabbing}
+.pieceRow.moving{opacity:.65}
+.pieceRow button>span{overflow-wrap:anywhere}
+.pieceRow small{font-size:13px;white-space:nowrap}
+.pieceRow.fixed button{color:var(--blue);font-weight:500}
+.pieceRow.muted button{color:var(--muted)}
+.pieceRow:has([aria-pressed=true]){background:var(--soft);box-shadow:inset 2px 0 var(--blue)}
+.pieceRow.dropTop{box-shadow:inset 0 2px var(--blue)}
+.pieceRow.dropBottom{box-shadow:inset 0 -2px var(--blue)}
+.pieceRow input,.pickTools input{width:17px;height:17px;margin:0;accent-color:var(--blue);flex:none}
+.pieceTitle{font-size:16px;color:var(--blue);overflow-wrap:anywhere}
+.pieceText{white-space:pre-wrap;margin-top:9px;line-height:1.75;user-select:text}
+#pieceDetails .dl-message>.dl-text{font-size:14px;max-height:none}
+#pieceDetails .dl-name{font-size:14px}
+.voicePanel{grid-template-columns:minmax(185px,.43fr) minmax(0,1fr);gap:20px;padding-top:4px;border-top:1px solid var(--line)}
+.voiceList{overflow:auto}
+.voiceList button{display:flex;width:100%;align-items:start;flex-direction:column;font-weight:400;text-align:left;gap:2px;padding:11px 13px;border-radius:0;border-bottom:1px solid var(--line)}
+.voiceList button[aria-pressed=true]{color:var(--blue);background:var(--soft);box-shadow:inset 3px 0 var(--blue)}
+.voiceField{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;gap:8px;padding-top:8px}
+.voiceField textarea{min-height:0;resize:none;font-size:15px;line-height:1.8;padding:12px 14px;overscroll-behavior:contain}
+.voicePlain{color:var(--muted);max-width:29em;align-self:start;line-height:1.8}
+@media(max-width:940px),(max-height:660px){
+  .promptNav{padding-top:6px;gap:8px}
+  .promptViews button,.pickModes button,.pickTools button{font-size:13px;padding-inline:6px}
+  .pickHeader,.pickColumns,.voicePanel{gap:9px}
+  .pickSide+.pickSide{padding-left:10px}
+  .pickTools label,.pieceRow small{font-size:13px}
+  .pickTools label{gap:4px}
+  .pieceRow{min-height:35px}
+  .pieceRow button{min-height:34px}
+  .pickTools{min-height:35px}
+  #promptExtras{gap:5px}
+  .promptDesk .sheetHead h2{margin:0}
+  .pickTools{gap:2px}
+  #pickCount{margin-right:0;font-size:13px}
+}
+@media(max-height:660px),(max-width:760px){
+  dialog.promptDesk{height:calc(100dvh - 22px);max-height:calc(100dvh - 22px);max-width:calc(100vw - 22px)}
+  .promptDesk .sheetHead,.promptDesk .sheetFoot{padding:5px 13px}
+  .promptDesk .sheetBody{padding:0 14px 11px}
+  #promptEditor{gap:8px}
+  .promptHead .subtabs button{min-height:36px}
+  .promptColumns{gap:11px}
+  .promptColumns textarea{padding:8px 10px;line-height:1.6}
+}
+@media(max-width:690px){
+  .promptHead{flex-wrap:wrap;gap:6px}
+  #promptLength{margin-left:0}
+  .promptOrder>span:nth-child(2){margin-right:auto}
+  .promptHead .subtabs{gap:13px}
+  .promptHead .subtabs button,#promptSlots button{font-size:13px}
+  #promptSlots{gap:4px}
+  #promptSlots button{padding-inline:5px}
+  .promptColumns{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+  .promptLabel label{white-space:nowrap}
+  .promptDesk .sheetFoot{gap:6px}
+}
+@media(max-width:540px){
+  .promptHead{align-items:start;flex-direction:column;gap:0;padding-bottom:4px}
+  #promptProfile{max-width:100%;font-size:13px}
+  .promptColumns{grid-template-columns:100%;grid-template-rows:minmax(200px,1fr) minmax(130px,.6fr)}
+  #promptEditor{grid-template-rows:auto auto minmax(350px,1fr)}
+}

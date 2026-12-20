@@ -1,9 +1,9 @@
 import {esc} from './dom.js';
 import {createPlaceTypeIcon,bindSpatialBadgeField} from './place-type-icon.js';
-import {searchPlaceTypes, typeSections} from '../src/place-type-choices.js';
+import {searchPlaceTypes, typeSections as defaultSections} from '../src/place-type-choices.js';
 import {boardContainerChoices, createContainerPicker} from './board-container-picker.js';
 
-export function openPlaceTypePicker({host, trigger, choices, currentId, currentLabel, onPick, onCreate, contentFor, editExpansionTag=false}) {
+export function openPlaceTypePicker({host, trigger, studio, choices, currentId, currentLabel, onPick, onCreate, contentFor, editExpansionTag=false}) {
   if (!host?.isConnected || !trigger || trigger.disabled || host.querySelector('.lj-type-sheet-backdrop')) return;
   const doc = host.ownerDocument;
   if (!doc.getElementById('lj-place-type-picker-style')) {
@@ -13,12 +13,14 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
     link.href = new URL('./place-type-picker.css',import.meta.url);
     doc.head.append(link);
   }
+  const typeSections=studio?{...defaultSections,...studio.sections}:defaultSections;
   const current = choices.find(row=>row.id===currentId);
   const roots = choices.filter(row=>row.level===1);
   const isBoard = row => row.section==='board';
   const boarding = choices.filter(isBoard);
   const local = host.classList.contains('lj-place-editor');
   const containers = boarding.length ? createContainerPicker(isBoard(current || {}) ? currentId : '',currentLabel,local) : null;
+  if(studio&&containers&&!current&&studio.containerGroup!=null)containers.state.group=studio.containerGroup;
   const byId = new Map(choices.map(row=>[row.id,row]));
   const sections = roots.some(row=>row.section==='private') ? ['IN','EX','private'] : ['IN','EX'];
   let section = current?.section || 'IN';
@@ -71,7 +73,7 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
     nav.hidden=Boolean(term);
     backdrop.querySelector('.lj-type-sheet').classList.toggle('lj-type-board-open', !term && section==='board');
     if (term) {
-      const hits=searchPlaceTypes(choices,term);
+      const hits=searchPlaceTypes(choices,studio?term.replaceAll('场馆与店铺',defaultSections.IN).replaceAll('街区与户外',defaultSections.EX):term);
       const boardHits=containers ? searchPlaceTypes(boardContainerChoices,term) : [];
       leaves.innerHTML=hits.map(row=>option(row,[typeSections[row.section],...(row.pathNames || []).slice(0,-1)].filter(Boolean).join(' › '))).join('') +
         boardHits.map(row=>containers.option(row,`${row.groupLabel} › ${row.middleLabel}`)).join('') || '<p>没有匹配的分类</p>';
@@ -167,6 +169,7 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
     if(btn.hasAttribute('data-type-clear')){query.value='';refresh();query.focus();return;}
     if(btn.hasAttribute('data-container-group')){
       containers.state.group=Number(btn.dataset.containerGroup);
+      if(studio)studio.containerGroup=containers.state.group;
       leaves.innerHTML=containers.markup();
       leaves.querySelector('[data-container-group][aria-pressed="true"]').focus({preventScroll:true});
     }else if(btn.hasAttribute('data-container-use')){

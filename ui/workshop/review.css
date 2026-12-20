@@ -1,0 +1,65 @@
+/* HD-STUDIO-REVIEW · 工作单的去向与发送动作同屏。 */
+#sheet.workReview{max-width:min(950px,96vw);max-height:min(930px,94dvh)}
+.workReview .sheetBody{padding:12px 20px 16px}
+.workReview .sheetFoot{gap:10px;padding:9px 20px}
+.workReview .sheetFoot :is(select,button),#adoptJobs :is(input:not([type=checkbox]),select){min-height:34px;width:auto;padding:5px 9px;font-size:14px}
+.workReview .rvProfile{margin-right:auto;flex:1 1 130px;min-width:0;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px;white-space:nowrap}
+.rvProfile button{min-width:0;max-width:26vw;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;display:block}
+.workReview .sheetFoot>:is(select,button){flex:none;white-space:nowrap}
+#adoptJobs{gap:0;font-size:14px;line-height:1.55}
+#adoptJobs>label{margin-bottom:8px}
+#adoptJobs textarea{font-size:14px;min-height:unset;line-height:1.55;padding:7px 9px}
+#adoptJobs>label,#order>label{grid-template-columns:minmax(0,1fr)}
+#adoptJobs textarea[name=instruction],#order textarea[name=instruction]{
+  field-sizing:content;height:auto;line-height:1.55;min-height:calc(4.65em + 18px);max-height:min(36dvh,20em);
+  overflow-y:auto;overflow-wrap:anywhere;resize:vertical
+}
+@supports not (field-sizing:content){
+  #adoptJobs textarea[name=instruction],#order textarea[name=instruction]{height:min(24dvh,10.5em)}
+}
+#adoptJobs>section{padding:10px 0 9px;border-bottom:1px solid var(--line);min-width:0}
+.rvTools,.rvTools>div,.rvLine,.rvTrigger,.rvDestination,.rvDoc,.rvOriginal,#adoptJobs .rvTo,.rvTrigger label{display:flex;align-items:center;gap:9px;min-width:0}
+.rvTools{justify-content:space-between;flex-wrap:wrap;position:sticky;top:-12px;z-index:1;gap:0 6px;border-block:1px solid var(--line);min-height:38px;background:var(--alt);padding:2px 6px}
+.rvTools strong{font-weight:500;color:var(--dark)}
+.rvTools button{font-size:13px;min-height:28px;padding:4px}
+#adoptJobs .rvLine input[name=name]{width:16%;flex:1.15 1 140px;min-width:105px}
+#adoptJobs .rvLine .rvTo{flex:2.7 1 245px}
+.rvLine :is(strong,span),.rvTrigger label,.rvOriginal{white-space:nowrap}
+#adoptJobs .rvLine .rvTo select,#adoptJobs .rvOriginal select,#adoptJobs .rvTrigger input[name=keywords]{min-width:0;flex:auto;width:0}
+#adoptJobs .rvOriginal{margin-block:6px}
+.rvLine input[readonly]{background:var(--alt);border-color:transparent}
+.rvDestination{flex-wrap:wrap;font-size:13px;color:var(--muted);gap:2px 14px;margin:6px 0}
+.rvDestination>span:first-child{color:var(--green)}
+.rvDestination .rvWarn{color:var(--warn)}
+.rvTrigger{margin-block:8px}
+.rvTrigger label:first-child{flex:auto}
+#adoptJobs .rvSpec{margin:3px 0;padding:0;background:transparent;border:0}
+#adoptJobs .rvScope{margin:2px 0;border:0;background:transparent;padding:0}
+.rvLine [data-term-heading],.rvDestination>span{min-width:0;overflow-wrap:anywhere}
+.rvLine [data-term-heading]{color:var(--blue);font-weight:500}
+.rvScope>summary,.rvSpec summary,#reviewPreview>summary{color:var(--blue);cursor:pointer;padding:5px 0}
+.rvSpec label{margin:6px 0;display:grid;grid-template-columns:90px 1fr;align-items:baseline}
+.rvAttachments{margin-top:2px}
+.rvDoc{align-items:baseline;padding:0;gap:8px}
+.rvDoc details{flex:1;min-width:0}
+.rvDocTitle{font-size:13px;color:var(--dark)}
+.omitted .rvDestination,.omitted .rvSpec,.omitted .rvLine input[name=name]{color:var(--muted)}
+#reviewPreview{padding:6px 0}
+#rvPaper{overflow-wrap:anywhere}
+.leadReply .rvAdvice{border-left:2px solid var(--stroke);padding-left:9px;margin:8px 0;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.rvAdvice b{font-weight:500;color:var(--blue)}
+@media(max-width:880px){
+ .rvLine,.rvTrigger{flex-wrap:wrap}
+ #adoptJobs .rvLine .rvTo{flex:1 1 60%}
+ .workReview .sheetBody{padding-inline:12px}
+ .workReview .sheetFoot{padding:7px 10px;gap:5px}
+}
+@media(max-height:540px){
+  .workReview .sheetFoot,.orderCheck .sheetFoot,.workReview .sheetHead,.orderCheck .sheetHead{padding-block:5px;gap:5px}
+  .workReview .sheetBody,.orderCheck .sheetBody{padding-block:7px}
+  .rvTools{top:-7px}
+}
+.rvTrigger [hidden]{display:none!important}
+#adoptJobs .rvSpec textarea{field-sizing:content;min-height:4.2em;max-height:min(38dvh,15em);resize:vertical}
+@supports not (field-sizing:content){#adoptJobs .rvSpec textarea{height:min(26dvh,9em)}}
+#reviewPreview .dl-text{max-height:38dvh}

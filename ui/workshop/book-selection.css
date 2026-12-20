@@ -1,0 +1,59 @@
+/* 世界书的工程用量、筛选范围与这次改动分开显示，工具始终跟着列表。 */
+.bookPicker .bookHints{flex-wrap:wrap;gap:4px 12px;min-height:27px;margin:0 0 3px}
+#bookUse{display:flex;align-items:center;gap:3px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+#bookUse:empty{display:none}
+#bookUse button{font-size:14px;font-weight:400;min-height:29px;padding:3px 7px}
+#bookUse [aria-pressed=true]{background:var(--soft);color:var(--blue);box-shadow:inset 0 -2px var(--blue)}
+#bookUse [data-key=paused]:not([aria-pressed=true]){color:var(--muted)}
+#bookUse small,.bookMark{font-size:13px}
+.bookPicker .bookHints #flashState{flex:1 1 15em;text-align:right}
+#bookUse:empty+#flashState{text-align:left}
+.bookPicker .bookFilters button{font-weight:400}
+.bookPicker #bookBulk{padding:3px 0;background:var(--panel)}
+#bookBulk .bulkTools{gap:4px;font-variant-numeric:tabular-nums}
+#bookBulk .bulkTools .tools{gap:3px}
+#bookBulk .bulkTools [data-do=bookBulk],#bookBulk .chosenTab{
+  min-height:31px;padding:3px 10px;white-space:nowrap;font-weight:400;
+  color:var(--blue);background:var(--field);border-color:var(--line)
+}
+#bookBulk .bulkTools [data-do=bookBulk]:hover:not(:disabled),#bookBulk .chosenTab:hover{background:var(--soft);border-color:var(--stroke)}
+#bookBulk .bulkTools [data-do=bookBulk]:disabled{background:var(--alt);color:var(--muted);opacity:1}
+#bookBulk .chosenTab{min-width:7em;margin-left:12px}
+#bookBulk .bulkTools [data-do=bookBar]{font-size:13px;background:transparent}
+#bookBulk .bulkTools [data-do=bookBar]:hover{background:var(--hover)}
+#bookBulk .bulkTools [data-do=bookBar][aria-expanded=false]{background:var(--soft)}
+#bookRows .bookMark{flex:none;white-space:nowrap;line-height:1.5;color:var(--muted)}
+#bookRows .bookMark.pending{color:var(--warn)}
+#bookRows .bookRow:has(input:checked) .refTitle{color:var(--blue)}
+#bookRows .bookRow>div{gap:8px}
+#bookRows .bookRow>div:focus-within{background:var(--hover)}
+#bookRows .bookRow input[type=checkbox]{flex:none;accent-color:var(--blue);width:18px;height:18px;margin:0 3px 0 1px}
+.bookPicker .sheetFoot{gap:8px;padding-block:9px}
+.bookPicker .sheetFoot button{min-height:36px;font-weight:400;font-size:14px}
+#bookDelta{flex:1 1 13em;color:var(--ink);font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+@media(max-width:860px){
+  .bookPicker .sheetBody{padding-inline:14px}
+  #bookBulk .bulkTools [data-do=bookBulk],#bookBulk .chosenTab{padding-inline:6px}
+  #bookBulk .chosenTab{min-width:5.6em;margin-left:6px}
+  .bookPicker .sheetFoot{padding-inline:14px}
+}
+@media(max-height:660px){
+  .bookPicker .sheetHead,.bookPicker .sheetFoot{padding-block:4px}
+  .bookPicker .bookHeader{padding-top:4px}
+  .bookPicker #findTitles{margin-block:4px}
+  .bookPicker .bookFilters button{min-height:30px;padding-block:4px}
+}
+.pickSource .cardLine{
+  display:flex;align-items:center;gap:10px;min-width:0;color:var(--muted);
+  font-size:14px;padding:0 0 9px;border-bottom:1px solid var(--line)
+}
+.pickSource .cardLine>span,#cardQuery{min-width:0;flex:1;color:var(--ink);font-size:15px;overflow-wrap:anywhere}
+.pickSource .cardLine>small,#cardMatches button>small,.pickSource .cardLine button{flex:none;white-space:nowrap}
+.pickSource .cardLine small,#cardMatches span small{font-size:13px}
+.pickSource .cardLine span small,#cardMatches span small{display:block;line-height:1.5}
+#cardMatches{max-height:min(48dvh,470px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+#cardMatches .shelfLine[aria-pressed=true]{color:var(--blue);background:var(--soft)}
+#cardMatches .shelfLine:focus-visible{outline-offset:-2px}
+#scopeTitles.segmented{margin:10px 0;position:sticky;top:0;z-index:1;background:var(--alt)}
+#scopeTitles button{font-size:14px;min-height:35px;font-weight:400;font-variant-numeric:tabular-nums}
+#scopeTitles button[aria-pressed=true]{background:var(--soft);border-color:var(--stroke);color:var(--blue)}

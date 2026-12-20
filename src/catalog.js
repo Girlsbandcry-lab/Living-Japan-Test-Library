@@ -1788,9 +1788,13 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
   async function loadIndex() {
     if (loading) return loading; if (index) return index;
     loading = (async () => {
-      const response = await fetcher(nationalUrl(baseUrl, 'manifest.json'));
-      if (!response.ok) throw new Error(`全国资料目录读取失败 (${response.status})`);
-      index = await response.json(); admin = administration(index);
+      if (startupThread?.editorOnly && fetcher.regionIndex) index = fetcher.regionIndex;
+      else {
+        const response = await fetcher(nationalUrl(baseUrl, 'manifest.json'));
+        if (!response.ok) throw new Error(`全国资料目录读取失败 (${response.status})`);
+        index = await response.json();
+      }
+      admin = administration(index);
       refreshCategoryChoices();
       indexReferenceBounds();
       countryId = index.identityScheme?.rootId || index.adminNodes?.find(node => node.kind === 'country' && !node.parentId)?.id || countryId;
@@ -1832,12 +1836,13 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
         for (const row of baseData.mapRegions) { remember(row); districts.set(row.id, row); }
       }
       const stationNames = buildStationNameRules(baseData);
-      if (useWorker && typeof Worker !== 'undefined' && (fetcher === globalThis.fetch || packSnapshot)) {
+      const composingEditor = startupThread?.editorOnly && !warmChatNames;
+      if (useWorker && !composingEditor && typeof Worker !== 'undefined' && (fetcher === globalThis.fetch || packSnapshot)) {
         const names = { stationNames, placeMetadata: baseData.placeMetadata, metroNames: currentMetroNames() };
         remote = workerClient(index, String(baseUrl || new URL('../', import.meta.url).href), names, packSnapshot, publishSearchUpdate, onChunkError, startupThread);
         await remote.ready;
         // Prime only the installed chat dictionary. A concurrent send joins its pending load.
-        if (warmChatNames && index.canonicalPlaces?.placeActivationPaths?.length) {
+        if (warmChatNames && !startupThread?.editorOnly && index.canonicalPlaces?.placeActivationPaths?.length) {
           void remote.call('activationCandidates', []).catch(() => {}); // A failed read is retried by the next send.
         }
         if (packSnapshot && placeCacheFormat) {
@@ -1867,7 +1872,14 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
   };
   const runRemembered = async (method, ...args) => {
     await loadIndex();
-    return readMemory ? readMemory.through(method, args, () => remote.call(method, ...args)) : run(method, ...args);
+    const read = () => readMemory ? readMemory.through(method, args, () => remote.call(method, ...args)) : run(method, ...args);
+    const rows = method === 'canonicalResolve' && startupThread?.publicRows;
+    if (!rows) return read();
+    const id = args[0];
+    if (rows.has(id)) return structuredClone(rows.get(id));
+    const result = await read();
+    if (result) rows.set(id,structuredClone(result));
+    return result;
   };
   async function loadRegion(code, current = () => true) {
     const ticket = ++regionTicket;

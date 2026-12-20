@@ -29,7 +29,18 @@ export function describeInstalledWorks(map) {
 }
 
 export function workChangeNotices(result) {
+  const waiting=new Map();
+  for (const {work,title,version,reason} of result?.pendingPlaceDependencies || []) {
+    const source='《'+title+'》第 '+version+' 版';
+    const note=reason==='entry' || reason==='place'
+      ? '请核对'+source+'中的原地点或切片。'
+      : '请启用'+source+'。';
+    const key=JSON.stringify([work,note]);
+    if (!waiting.has(key)) waiting.set(key,{work,note,count:0});
+    waiting.get(key).count++;
+  }
   return [
+    ...[...waiting.values()].map(({work,count,note})=>'《'+work+'》有 '+count+' 处增补暂未生效。'+note),
     ...(result?.missingReserve ? [missingReserveNote] : []),
     ...(result?.replaced || []).map(work => `同源改版 · 已自动替代《${work.title || work.workId}》`),
     ...(result?.missingBoard ? ['作品已入库，缺少母板块「'+result.missingBoard+'」'] : []),

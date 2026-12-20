@@ -310,15 +310,15 @@ export function exclusiveEntryConditionText(entry, { includeTime = true,includeK
 }
 
 export const exclusiveBodyChars = entry => String(entry.body || '').trim().length;
-export function exclusiveCharTag(item) {
+export function exclusiveCharTag(item, draftLabel) {
   const label = item.source === 'author' ? (item.customized ? '自带已改' : '自带') : '个人';
-  return '<span class="lj-exclusive-char-tag">'+label+'·'+exclusiveBodyChars(item)+'字</span>';
+  return '<span class="lj-exclusive-char-tag">'+esc(draftLabel || label)+'·'+exclusiveBodyChars(item)+'字</span>';
 }
-export function exclusiveConditionPills(item,source,calendarSpec) {
+export function exclusiveConditionPills(item,source,calendarSpec,draftLabel) {
   const label = source?.base ? '原稿 · '+placeEditionLabel(source.base) : source?.key!==localProse && placeEditionLabel(source);
   const edition = label ? '<span class="lj-exclusive-cond">'+esc(label)+'</span>' : '';
   const words=item.activationKeywords?.length ? '<span class="lj-exclusive-cond lj-exclusive-words">场内触发词：'+esc(item.activationKeywords.join('、'))+'</span>' : '';
-  return '<div class="lj-exclusive-conditions">'+exclusiveCharTag(item)+edition+exclusiveEntryConditionText(item,{includeTime:false,includeKeywords:false,calendarSpec,asParts:true})
+  return '<div class="lj-exclusive-conditions">'+exclusiveCharTag(item,draftLabel)+edition+exclusiveEntryConditionText(item,{includeTime:false,includeKeywords:false,calendarSpec,asParts:true})
     .map(text => '<span class="lj-exclusive-cond">'+esc(text)+'</span>').join('')+words+'</div>';
 }
 export function exclusivePausedBadge(item) {
@@ -394,7 +394,7 @@ export function exclusiveProseView(ui, entity, context, entries) {
   const local = data && entries.length ? resolveWorldCalendar(data,entity) : null;
   return {
     viewKey,
-    conditions: item => exclusiveConditionPills(item,sources?.[item.id],exclusiveCalendarSpec(data,item,local)),
+    conditions: item => exclusiveConditionPills(item,sources?.[item.id],exclusiveCalendarSpec(data,item,local),ui?.studio?.sliceLabel(entity.id,item.id,context)),
     rowClass: item => collapsed(item) ? ' is-prose-collapsed' : '',
     title: item => {
       const c = item.conditions;

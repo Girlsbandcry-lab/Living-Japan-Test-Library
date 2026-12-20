@@ -916,7 +916,7 @@ export function selectedEventText(body,selected) {
   return selected.map(n=>paragraphs[n]).filter(Boolean).join('\n\n');
 }
 
-export function selectMaterialFragments({ data, settings, activeRealm, eventVenueIds, eventStoryState, explicitText, explicitPlaceIds, spatialMessages, recognizedPackages = [], placeContexts = [], keywordMatches = [], storyState = {}, resolveBody, blockReason, bodyPlan, phaseBodyIds, replacedEventIds }) {
+export function selectMaterialFragments({ data, settings, activeRealm, eventVenueIds, eventStoryState, explicitText, explicitPlaceIds, spatialMessages, recognizedPackages = [], placeContexts = [], timeNodeFocusIds, keywordMatches = [], storyState = {}, resolveBody, blockReason, bodyPlan, phaseBodyIds, replacedEventIds }) {
   const library = data.materialLibrary;
   // LJ-MATERIAL-STATUS-20261103: permission and applicability are recorded independently of selection.
   const diagnostics = { contexts: [], keywordMatches, pausedBindings: [], evaluated: [], selected: [], skipped: [], legacyClimateSkipped: [] };
@@ -956,6 +956,7 @@ export function selectMaterialFragments({ data, settings, activeRealm, eventVenu
   }
   diagnostics.contexts = [...contextMap.values()];
   for (const context of diagnostics.contexts) {
+    if (timeNodeFocusIds && !context.attachedOnly && !timeNodeFocusIds.has(context.entityId)) context.climateOnly=true;
     if (settings.hiddenPlaceIds?.length && isHiddenPlace(context.entityId,settings.hiddenPlaceIds,data)) context.hidden=true;
     if (placeContexts.some(c=>c.entity?.id===context.entityId && c.entity.isAdministrative)) context.administrative=true;
   }

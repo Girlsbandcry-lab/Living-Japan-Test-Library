@@ -51,7 +51,7 @@ export function promptTimeWindow(item, fragment) {
   return parts.filter(Boolean).join(' ');
 }
 
-export function promptItemTitle(item, library, { time = true } = {}) {
+export function promptItemTitle(item, library) {
   const fragment = library?.fragments?.[item.materialFragmentId];
   if (item.promptHeading?.mode === 'none') return '';
   // LJ-EXCLUSIVE-SHORT-NAME · 地点专属片只有作者填写的片名，不另拆备注。
@@ -59,9 +59,6 @@ export function promptItemTitle(item, library, { time = true } = {}) {
   const category = library?.categories?.[fragment?.categoryId || item.categoryId];
   const title = item.promptHeading?.title || fragment?.displayTitle ||
     cleanMaterialDisplayTitle(item.displayName || fragment?.title, category?.name);
-  if (time && item.eventPreviewDate && (item.layer || category?.layer) === 'EV') {
-    return title + '（预告）';
-  }
   return title;
 }
 
@@ -79,32 +76,25 @@ export function eventVenueLabel(fragment,data) {
 }
 
 export function promptEventBody(item,library,data,prose=text=>text) {
-  const body=prose(flattenPromptProse(item.body));
-  const fragment=library?.fragments?.[item.materialFragmentId];
-  if(!fragment || item.placeExclusive || item.promptHeading?.mode==='none')return body;
-  const preview=fragment.eventPreview || {}, plan=preview.planning;
-  const conditions={months:plan?.months,weekdays:plan?.weekdays,startTime:preview.startTime,endTime:preview.endTime};
-  const schedule=promptTimeWindow({...item,conditions},fragment);
-  const date=schedule && plan?.floatingSession ? '约'+schedule : schedule;
-  const line=[date && prose(date),eventVenueLabel(fragment,data)].filter(Boolean).join(' · ');
-  return line ? line+'\n'+body : body;
+  // HD-EVENT-COPY · 会期、地点与预热用于选稿和日历，给正文 AI 保留作者写的标题和正文。
+  return prose(flattenPromptProse(item.body));
 }
 
 export function promptItemLine(item, library) {
   const body = flattenPromptProse(item.body);
   const title = promptItemTitle(item, library);
-  return (title ? '- [' + title + ']：' : '- ') + body;
+  return (title ? '- [' + title + ']：' : '- ') + body.replace(/\n/g, '\n  ');
 }
 
 export function promptObject(name, context, parts) {
   const body = parts.filter(Boolean).join('\n');
   const heading = name ? '### 【' + name + '】' + (context ? '（' + context + '）' : '') : '';
-  return [heading, body].filter(Boolean).join('\n');
+  return [heading, body].filter(Boolean).join('\n\n');
 }
 
 export function promptSection(title, blocks) {
   const content = blocks.filter(Boolean).join('\n\n');
-  return content ? '## ' + title + '\n' + content : '';
+  return content ? '## ' + title + '\n\n' + content : '';
 }
 
 export function fictionalStageSection(stages, visibleName, prose = text=>text) {
@@ -124,5 +114,5 @@ export function fictionalStageSection(stages, visibleName, prose = text=>text) {
     }
     if (groups.length) lines.push('《' + prose(stage.title) + '》 ' + groups.join('、'));
   }
-  return lines.length ? prose('## 架空舞台\n') + lines.join('\n') : '';
+  return lines.length ? prose('## 架空舞台\n\n') + lines.join('\n') : '';
 }

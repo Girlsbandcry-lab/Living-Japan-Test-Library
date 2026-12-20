@@ -4,9 +4,11 @@ import {esc} from './dom.js';
 
 const editionName = row => row.key===officialProse || row.key===localProse ? row.title : '《'+row.title+'》';
 
-export function placeProsePill(data,packageId,text,{draft=false,original=false,pending=false,localBody}={}) {
+export function placeProsePill(data,packageId,text,{draft=false,original=false,pending=false,localBody,studioDraft=false}={}) {
   const count = String(text ?? '').trim().length;
   if (pending && !original) return `<span class="lj-inline-char-pill is-draft" data-place-body-count>待保存 · ${count}字</span>`;
+  // HD-STUDIO-BODY-BADGE · 工程内的已存正文独立标记，保留未存、原文和空栏提示。
+  if (studioDraft && !original && count) return `<span class="lj-inline-char-pill is-draft" data-place-body-count>工程草稿 · ${count}字</span>`;
   const item = readingData(data).packages.get(packageId);
   const {rows,stacked} = proseEditions(item,localBody);
   const published = rows.find(source=>source.key===item?.proseSourceKey);

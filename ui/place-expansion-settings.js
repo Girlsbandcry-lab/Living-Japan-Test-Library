@@ -224,7 +224,7 @@ export function sampleExpansionLivingOutput(settings = {}, scope = 'current', la
 }
 
 function splitPromptBlocks(text) {
-  return String(text || '').split(/\n{2,}/u).map(part => part.trim()).filter(Boolean).map(raw => {
+  return String(text || '').split(/\n{2,}(?=### 【)/u).map(part => part.trim()).filter(Boolean).map(raw => {
     const lines = raw.split('\n');
     const headMatch = /^### 【(.+?)】(?:（(.+?)）)?$/u.exec(lines[0] || '');
     return {
@@ -232,7 +232,7 @@ function splitPromptBlocks(text) {
       heading: headMatch ? lines[0] : '',
       name: headMatch?.[1] || '',
       role: headMatch?.[2] || '',
-      bodyLines: headMatch ? lines.slice(1) : lines,
+      bodyLines: (headMatch ? lines.slice(1) : lines).filter(Boolean),
     };
   });
 }
@@ -241,7 +241,7 @@ function splitFocusBlockParts(block, ctx) {
   const lines = block.bodyLines;
   const listStarts = [];
   for (let i = 0; i < lines.length; i++) {
-    if (/^- (?:下辖地点|附近场所|附近片区|附近区域|附近大圈)：/u.test(lines[i])) listStarts.push(i);
+    if (/^#### (?:下辖地点|附近场所)$/u.test(lines[i]) || /^- (?:下辖地点|附近场所|附近片区|附近区域|附近大圈)：/u.test(lines[i])) listStarts.push(i);
   }
   const proseEnd = listStarts.length ? listStarts[0] : lines.length;
   const proseLines = lines.slice(0, proseEnd);
@@ -251,7 +251,7 @@ function splitFocusBlockParts(block, ctx) {
   for (let idx = 0; idx < listStarts.length; idx++) {
     const start = listStarts[idx];
     const end = idx + 1 < listStarts.length ? listStarts[idx + 1] : lines.length;
-    const label = /^- ([^：]+)：/u.exec(lines[start])?.[1] || '';
+    const label = /^#### (.+)$/u.exec(lines[start])?.[1] || /^- ([^：]+)：/u.exec(lines[start])?.[1] || '';
     lists.set(label, lines.slice(start, end).join('\n'));
   }
   return { introLine, bodyLines, lists };
@@ -510,22 +510,24 @@ export function renderExpansionQuickviewInner(settings = {}, previewState = {}) 
   const intros = showIntro ? (living?.outputContexts || []).filter(c => c.hasIntroduction && (scope === 'current' ? c.isFocus : roles.includes(c.role))) : [];
   const result = showIntro ? `${scope === 'current' ? '本处' : '本层'}介绍 ${intros.length} 处 · ` : '';
   const stats = esc(result + snippet.statsPill).replace(/（[^（）]*）$/u, '<span class="lj-quick-hint">$&</span>');
-  const lines = snippet.text.split('\n').map((line,index,all) => {
+  const lines = snippet.text.split('\n').map(line => {
     const title = /^### 【(.+?)】(.*)$/u.exec(line);
-    const heading = /^- ([^：]+)：/u.test(line);
+    const heading = /^#### (下辖地点|附近场所)$/u.exec(line)?.[1] || /^- (下辖地点|附近场所|附近区域|附近片区|附近大圈)：/u.exec(line)?.[1];
     if (title) {
       source = focus.get(snippet.focusIds?.[focusIndex++]);
       groupLine = null;
       return `<span class="lj-quick-heading">${esc(title[1])}<small>${esc(title[2])}</small></span>`;
     }
-    if (heading) groupLine = listLabel && line === '- ' + listLabel + '：' ? source?.previewGroups?.get(listLabel) : null;
-    if (line && line === groupLine?.line && !all[index+1]) {
-      return groupLine.groups.map(([tag,names]) => {
+    if (heading) groupLine = heading === listLabel ? source?.previewGroups?.get(listLabel) : null;
+    if (line && line === groupLine?.line) {
+      const {groups}=groupLine;
+      groupLine=null;
+      return groups.map(([tag,names]) => {
         const places = names.map((name,i) => `<span>${esc(name)}${i+1<names.length?'、':''}</span>`).join('');
         return `<span class="lj-quick-group"><em>${esc(tag)}</em><span>${places}</span></span>`;
       }).join('');
     }
-    return `<span${heading ? ' class="lj-quick-list"' : ''}>${esc(line)}</span>`;
+    return `<span${heading ? ' class="lj-quick-list"' : ''}>${esc(heading && line.startsWith("#### ") ? heading : line)}</span>`;
   }).join('\n');
   return `<div class="lj-expand-quick-bar"><h3>实时带出速览</h3>${sourceBtns}${scopeBtns}<button type="button" class="lj-quota-quiet lj-expand-full-link" data-expansion-preview>${jumpLabel('settings','diagnostic','当前聊天诊断')}</button></div>` +
     `<div class="lj-expand-quick-meta">${fold}<span class="lj-quick-context">${esc(sourceBanner)}</span><span class="lj-expand-quick-pill" aria-live="polite">${stats}</span></div>` +

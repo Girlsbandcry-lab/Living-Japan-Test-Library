@@ -109,9 +109,18 @@ export function placeBindingGroups(entity, data = {}) {
 export async function createCanonicalContextPreparer({ data, catalog, index, baseUrl, fetcher = globalThis.fetch }) {
   if (!index.canonicalPlaces) return undefined;
   const overture = index.runtimeSource?.kind === 'overture';
-  const contexts = { aliases: {}, rows: {}, adminNodes: Object.fromEntries((index.adminNodes || []).map(node => [node.id, node])) }, resolved = new Set(), expanded = new Set(), baselineIds = new Set();
-  // LJ-ADMIN-EDITION: carry the selected author's aliases into the immutable base for personal restores.
+  const contexts = { aliases: {}, rows: {}, navigationRegions: index.navigationRegions || [], adminNodes: Object.fromEntries((index.adminNodes || []).map(node => [node.id, node])) }, resolved = new Set(), expanded = new Set(), baselineIds = new Set();
+  // HD-WORK-CHILDREN · 只取已启用作品最终指定的归属，目录里临时打开的草稿不参与聊天。
+  const workParentOverrides = new Set(), workChildren = new Map();
   for (const [id, row] of Object.entries(data.canonicalPlaceContexts?.rows || {})) {
+    if (row.authoredParentOverride) {
+      workParentOverrides.add(id);
+      if (row.parentId) {
+        if (!workChildren.has(row.parentId)) workChildren.set(row.parentId, []);
+        workChildren.get(row.parentId).push(id);
+      }
+    }
+    // LJ-ADMIN-EDITION: carry the selected author's aliases into the immutable base for personal restores.
     const node = contexts.adminNodes[id];
     if (!node) continue;
     const author = catalog.resolveBuiltin ? await catalog.resolveBuiltin(id) : row;
@@ -247,8 +256,18 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
       movedInto.get(edge.id).push({id:childId,kind:'contains'});
     }
     function currentEdges(id,edges) {
-      if (!moved.size) return edges;
-      return [...edges.filter(edge=>edge.kind!=='contains' || !moved.has(edge.id)),...(movedInto.get(id) || [])];
+      if (!moved.size && !workParentOverrides.size) return edges;
+      const pending = workChildren.has(id) ? new Set(workChildren.get(id)) : null;
+      const next = edges.filter(edge => {
+        if (edge.kind !== 'contains') return true;
+        if (moved.has(edge.id)) return false;
+        // 同一归属保留原有顺序和关系信息，改挂或解除归属时移除原位置。
+        return !workParentOverrides.has(edge.id) || pending?.delete(edge.id);
+      });
+      for (const childId of pending || []) {
+        if (!moved.has(childId)) next.push({id:childId, kind:'contains'});
+      }
+      return next.concat(movedInto.get(id) || []);
     }
     async function retainFull(id) {
       if (full.has(id)) return requestRows[id];
@@ -316,7 +335,9 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
             ? await catalog.requestPeerRows(ids,group.owner,{memberTopology:group.topology})
             : catalog.resolveLights ? await catalog.resolveLights(ids) : await Promise.all(ids.map(id=>catalog.resolveLight?.(id) || catalog.resolve(id)));
           for (const row of rows) if (eligible(row)) {
-            const nextRow = movedInto.has(row.id) ? {...row,related:currentEdges(row.id,row.related || [])} : {...row};
+            const nextRow = {...row};
+            if (workChildren.has(row.id) || movedInto.has(row.id) || row.related?.length && workParentOverrides.size)
+              nextRow.related = currentEdges(row.id, row.related || []);
             requestRows[row.id] = requestRows[row.id] ? {...nextRow, ...requestRows[row.id], ...(nextRow.listedMemberIds ? {listedMemberIds: nextRow.listedMemberIds} : {})} : nextRow;
           }
         }

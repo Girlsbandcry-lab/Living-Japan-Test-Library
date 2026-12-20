@@ -24,7 +24,7 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
   dialog.setAttribute('data-lj-region-panel', '');
   dialog.setAttribute('aria-labelledby', 'lj-pack-heading'); dialog.setAttribute('aria-modal', 'true'); dialog.setAttribute('role', 'dialog');
   const header = make('header', 'lj-pack-header'), heading = make('h2', '', '地区资料包'); heading.id = 'lj-pack-heading'; heading.tabIndex = -1;
-  const headingText = make('div'); headingText.append(heading, make('p', 'lj-pack-header-note', '按需要下载，个人资料独立保存'));
+  const headingText = make('div'), headingNote = make('p', 'lj-pack-header-note'); headingText.append(heading, headingNote);
   const close = button('×', 'close', () => { void requestClose(); }, 'lj-pack-close'); close.setAttribute('aria-label', '关闭地区资料包页面'); header.append(headingText, close);
   const content = make('div', 'lj-pack-content'), intro = make('section', 'lj-pack-intro');
   const introTitle = make('strong'), introText = make('p'); intro.append(introTitle, introText);
@@ -64,7 +64,7 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
   }
   setBoards(boards);
   boardSelect.addEventListener('change', () => render());
-  boardBar.append(boardLabel, boardSelect, useBoard); boardBar.hidden = !boards.length;
+  boardBar.append(boardLabel, boardSelect, useBoard);
   const localInfo = make('p', 'lj-pack-board-note', '底图已就绪。此板块的地点、词条与个人修改单独保存。');
   content.append(boardBar, localInfo, intro, notice, error, banner, toolbar, list);
   const footer = make('footer', 'lj-pack-footer'), footerText = make('p', '', '关掉此窗口后会继续下载，请保持酒馆标签页打开。下载慢或反复中断时，可尝试开启代理后继续下载，已保存的完整分块会复用。');
@@ -76,13 +76,15 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
   footer.append(footerText, footerActions); dialog.append(header, content, footer); document.body.append(dialog);
   let state = manager.getState(), required = false, focusId = 'metro', busy = false, changingActive = false, refreshing = false, destroyed = false, lastFocus = null, pendingRemoval = null;
   let viewingPackUpdates = false, viewingRegions = false, ownError = '', refreshPromise = null, switchingBoard = false, shownBoard = getBoard();
+  // HD-QUESTIONNAIRE-PACKS · 借用本体的资料管理，切换资料时临时收起面板不算返回。
+  let onReturn = null, returnAfterChange = false, returnLabel = '';
   const cards = new Map();
   // LJ-DOWNLOAD-QUEUE-20261118: queued transfers belong to the tab, independent of the dialog.
   const queue = new Map(), selected = new Set(), recent = new Map(), switchChanges = new Map();
   let currentId = null, dismissCount = 0, draining = false, closeAfterDownload = false;
   const view = document.defaultView || globalThis, media = view.matchMedia?.('(prefers-color-scheme: dark)');
   function updateTheme() {
-    const theme = readThemePreference(store?.read?.() || {});
+    const theme = dialog.dataset.deskTheme || readThemePreference(store?.read?.() || {});
     dialog.setAttribute('data-theme', theme === 'night' || (theme === 'auto' && media?.matches) ? 'night' : 'day');
   }
   function entryList() {
@@ -151,6 +153,7 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
     const japan = isJapanBoard();
     const showPacks = japan || viewingPackUpdates || viewingRegions;
     dialog.dataset.localBoard = String(!showPacks);
+    boardBar.hidden = !boards.length || Boolean(onReturn);
     if (shownBoard !== getBoard()) { shownBoard = getBoard(); boardSelect.value = shownBoard; }
     useBoard.disabled = switchingBoard || busy || changingActive || !boardSelect.value || boardSelect.value === shownBoard;
     boardSelect.disabled = switchingBoard || busy || changingActive;
@@ -159,9 +162,9 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
     const updates = state.updates, pending = updates?.items || [];
     banner.hidden = !showPacks || !updates?.available;
     if (!banner.hidden) {
-      bannerTitle.textContent = pending.map(item => item.name).join('、') +
-        (Number.isFinite(updates.totalDownloadBytes) ? ' · 本次下载 ' + formatDownloadBytes(updates.totalDownloadBytes) : '');
-      bannerNote.textContent = updates.changelog?.[0]?.summary || '';
+      bannerTitle.textContent = (onReturn ? pending.length + ' 项可更新' : pending.map(item => item.name).join('、')) +
+        (Number.isFinite(updates.totalDownloadBytes) ? (onReturn ? ' · 全部更新需下载 ' : ' · 本次下载 ') + formatDownloadBytes(updates.totalDownloadBytes) : '');
+      bannerNote.textContent = onReturn ? '' : updates.changelog?.[0]?.summary || '';
       bannerNote.hidden = !bannerNote.textContent;
       updateAll.textContent = '一键更新全部（' + pending.length + '）';
       updateAll.disabled = locked || refreshing;
@@ -197,9 +200,9 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
     error.textContent = [publicError(ownError), cleanupHint].filter(Boolean).join(' ');
     error.hidden = !error.textContent;
     refresh.disabled = refreshing || locked || !state.sourceUrl;
-    continueButton.hidden = !required && japan;
-    continueButton.textContent = japan ? '开始使用' : '进入此板块';
-    continueButton.disabled = (japan && !ready) || switchingBoard || locked;
+    continueButton.hidden = !onReturn && !required && japan;
+    continueButton.textContent = onReturn ? (switchChanges.size ? '应用并返回' : returnLabel) : japan ? '开始使用' : '进入此板块';
+    continueButton.disabled = !onReturn && ((japan && !ready) || switchingBoard || locked);
     footerActions.hidden = continueButton.hidden && applyEnabledButton.hidden && applyDownloadsButton.hidden;
     const visibleIds = new Set(entries.map(entry => entry.id)), parents = new Set(entries.map(entry => entry.optionalFor).filter(Boolean));
     for (const [id, card] of cards) if (!visibleIds.has(id)) { card.root.remove(); cards.delete(id); }
@@ -225,10 +228,14 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
       const parentName = entry.optionalFor && (cards.get(entry.optionalFor)?.name.textContent || '基础地区');
       const waitingForParent = entry.optionalFor && saved?.enabled && saved.active === false && !state.packages?.[entry.optionalFor]?.active;
       const enabledLabel = missingParent ? '等待安装' + parentName : waitingForParent ? '等待启用' + parentName : saved?.enabled ? '已启用' : '已下载 · 未启用';
-      card.badge.textContent = queued ? '等待下载' : downloading ? PHASES[current.phase] : pendingCommit || current?.phase === 'awaitingApply' ? PHASES.awaitingApply : switchChanges.has(entry.id) ? (desiredEnabled(entry.id) ? '待启用' : '待停用') : installed ? problem ? problemLabel : saved.usable === false && !waitingForParent && !missingParent ? '需要重新下载' : update ? '有新版本 · 本次 ' + formatDownloadBytes(updates?.downloads?.[entry.id]) : enabledLabel : retry ? '下载未完成' : '未下载';
+      card.badge.textContent = queued ? '等待下载' : downloading ? PHASES[current.phase] : pendingCommit || current?.phase === 'awaitingApply' ? PHASES.awaitingApply : switchChanges.has(entry.id) ? (desiredEnabled(entry.id) ? '待启用' : '待停用') : installed ? problem ? problemLabel : saved.usable === false && !waitingForParent && !missingParent ? '需要重新下载' : update && !onReturn ? '有新版本 · 本次 ' + formatDownloadBytes(updates?.downloads?.[entry.id]) : enabledLabel : retry ? '下载未完成' : '未下载';
       card.badge.setAttribute('data-status', downloading ? 'working' : installed && saved.enabled && saved.usable && !waitingForParent ? 'ready' : 'idle');
-      const version = publicVersion(update || !installed ? entry.version : installed.version);
-      const detail = version ? [`版本 ${version}`] : [];
+      const version = publicVersion((update && !onReturn) || !installed ? entry.version : installed.version);
+      const detail = version ? [(onReturn && installed ? '已装 ' : '版本 ') + version] : [];
+      if (onReturn && update && !problem && !pendingCommit) {
+        const offered = publicVersion(entry.version);
+        detail.push((offered ? '可更新至 ' + offered : '有新版本') + ' · 下载 ' + formatDownloadBytes(updates?.downloads?.[entry.id]));
+      }
       const ownBytes = entry.ownDownloadBytes ?? installed?.bytes;
       if (entry.optionalFor && Number.isFinite(ownBytes)) detail.push('选装资料 ' + formatDownloadBytes(ownBytes));
       if (problem) detail.push('可从本地离线源重装，或重新运行安装工具修复');
@@ -270,7 +277,7 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
     batch.disabled = !selected.size || busy;
   }
   async function switchBoard() {
-    if (useBoard.disabled || !onSelectBoard) return;
+    if (onReturn || useBoard.disabled || !onSelectBoard) return;
     const target = boardSelect.value, visible = !dialog.hidden, previousDismiss = dismissCount;
     viewingPackUpdates = viewingRegions = false; switchingBoard = true; ownError = ''; render();
     if (visible) {
@@ -293,7 +300,8 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
       }
     }
   }
-  function enqueue(ids, updatesOnly = false) {
+  async function enqueue(ids, updatesOnly = false) {
+    if (onReturn && switchChanges.size && !(await applyEnabled())) return;
     for (const id of ids) {
       const card = cards.get(id);
       if (card && !card.install.disabled && (updatesOnly || !card.install.hidden) && !queue.has(id)) {
@@ -372,15 +380,24 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
       return false;
     } finally {
       busy = false; state = manager.getState(); render();
+      if (returnAfterChange) {
+        returnAfterChange = false;
+        if (!switchChanges.size && !ownError) hide();
+      }
       if (!destroyed && !dialog.hidden && previousDismiss === dismissCount && dialog.contains(previousControl) && !previousControl.disabled && !previousControl.hidden) previousControl.focus?.();
     }
   }
   async function applyEnabled() {
     if (!switchChanges.size) return true;
     return mutate(async () => {
-      const applied = await manager.setEnabledBatch(Object.fromEntries(switchChanges), applyPackageChange);
-      if (applied) switchChanges.clear();
-      return applied;
+      try {
+        const applied = await manager.setEnabledBatch(Object.fromEntries(switchChanges), applyPackageChange);
+        if (applied) switchChanges.clear();
+        return applied;
+      } catch (reason) {
+        if (onReturn) switchChanges.clear();
+        throw reason;
+      }
     }, false);
   }
   function applyDownloads() {
@@ -399,6 +416,7 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
   }
   async function continueToApp() {
     if (continueButton.disabled) return;
+    if (onReturn) return requestClose();
     if (!(await applyEnabled())) return;
     busy = true; render();
     try { const result = await (onContinue || closeWorkspace)?.(); if (result !== false) hide(); }
@@ -406,25 +424,32 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
     finally { busy = false; render(); }
   }
   function hide() {
+    const done = onReturn;
+    onReturn = null; returnAfterChange = false;
+    delete dialog.dataset.deskTheme;
     dismissCount++;
     if (typeof dialog.close === 'function' && dialog.open) dialog.close();
     dialog.removeAttribute('open'); dialog.hidden = true;
     lastFocus?.focus?.();
+    if (!destroyed) done?.();
   }
   async function requestClose() {
+    if (onReturn && busy) { returnAfterChange = true; return; }
     if (draining && switchChanges.size) { closeAfterDownload = true; return; }
-    if (!switchChanges.size || await applyEnabled()) hide();
+    const previousDismiss = dismissCount;
+    if ((!switchChanges.size || await applyEnabled()) && previousDismiss === dismissCount) hide();
   }
   dialog.addEventListener('cancel', event => { event.preventDefault(); void requestClose(); });
   dialog.addEventListener('click', event => {
-    if (event.target !== dialog || required || switchChanges.size || busy || draining || changingActive || switchingBoard || activeOperation(state.operation)) return;
+    if (event.target !== dialog || (!onReturn && (required || switchChanges.size || busy || draining || changingActive || switchingBoard || activeOperation(state.operation)))) return;
     if (event.clientX || event.clientY) {
       const r = dialog.getBoundingClientRect();
-      if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) hide();
+      if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) void requestClose();
     }
   });
   dialog.addEventListener('close', () => {
-    if (dialog.open || dialog.hidden || !switchChanges.size || changingActive || switchingBoard || destroyed) return;
+    if (dialog.open || dialog.hidden || changingActive || switchingBoard || destroyed) return;
+    if (!switchChanges.size) { if (onReturn) hide(); return; }
     dialog.showModal?.();
     void requestClose();
   });
@@ -443,16 +468,22 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
     setBoards,
     async open(options = {}) {
       if (destroyed) return;
+      onReturn = typeof options.onReturn === 'function' ? options.onReturn : null;
+      if(onReturn && options.deskTheme) dialog.dataset.deskTheme = options.deskTheme;
+      else delete dialog.dataset.deskTheme;
+      returnLabel = options.returnLabel || '返回问卷';
+      headingNote.textContent = onReturn ? '下载、启停和移除都会同步到本体' : '按需要下载，个人资料独立保存';
       viewingPackUpdates = Boolean(options.updatesOnly);
-      viewingRegions = Boolean(options.manageRegions);
-      required = Boolean(options.required) || (boards.length && isJapanBoard() && !manager.getState().ready); focusId = options.focusId || 'metro'; pendingRemoval = null; boardSelect.value = getBoard();
+      viewingRegions = Boolean(onReturn || options.manageRegions);
+      required = !onReturn && (Boolean(options.required) || (boards.length && isJapanBoard() && !manager.getState().ready));
+      focusId = options.focusId || 'metro'; pendingRemoval = null; boardSelect.value = getBoard();
       if (dialog.hidden) lastFocus = document.activeElement;
       state = manager.getState(); render(); dialog.hidden = false;
       if (typeof dialog.showModal === 'function') { if (!dialog.open) dialog.showModal(); } else dialog.setAttribute('open', '');
       const card = cards.get(focusId);
       if (viewingPackUpdates && !banner.hidden) { banner.scrollIntoView?.({block:'nearest'}); updateAll.focus?.({preventScroll:true}); }
       else if (required && isJapanBoard() && !options.focusId) card?.root.focus?.({preventScroll:true});
-      else if (boards.length && (!options.focusId || !isJapanBoard() && !viewingRegions)) focusBoardControl();
+      else if (!onReturn && boards.length && (!options.focusId || !isJapanBoard() && !viewingRegions)) focusBoardControl();
       else { card?.root.scrollIntoView?.({ block: 'nearest' }); card?.root.focus(); }
       // LJ-R7-FIRST-INSTALL: the required download dialog also needs a current catalog.
       if ((isJapanBoard() || viewingPackUpdates || viewingRegions) && (state.updates?.checking || !state.catalog)) await refreshCatalog();

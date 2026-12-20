@@ -191,6 +191,10 @@ const authorPlace = record(
   ['id'],
 );
 const switches = record({ TN: boolean, EX: boolean, IN: boolean, EV: boolean });
+const placeSource = record({
+  placeId:publicPlaceId,authorId:identifier,workId:identifier,version:{type:'integer',minimum:1},
+  title:label,exclusiveEntryIds:list(label),
+},['placeId','authorId','workId','version']);
 const packScope = {
   packKind: { enum: ['board-addon', 'standalone-board'] },
   calendarBase: { enum: ['gregorian', 'free'] },
@@ -214,6 +218,8 @@ export const authorFileSchema = {
       title: label,
       version: { type: 'integer', minimum: 1 },
       places: list(authorPlace),
+      placeDependencies: list(placeSource),
+      placeOrigins: list(placeSource),
       reserveAnchors: list(reserveAnchor),
       lineageId: { type: 'string', pattern: '^' + workNamespace + '$' },
       basedOn: record({ authorId: identifier, workId: identifier, version: { type: 'integer', minimum: 1 }, title: label },
@@ -440,6 +446,15 @@ export function validateContentFile(value, { knownBoards, strictWorkRelease = fa
     }
   } else {
     if (value.mapId === 'japan') errors.push(...validateMapCoordinates(value.places, { baseBoardId: 'japan' }).errors);
+    const targets=new Set();
+    for (const [i,ref] of (value.placeDependencies || []).entries()) {
+      const path='$.placeDependencies['+i+']';
+      if (!places.has(ref.placeId)) errors.push({path,message:'找不到本次增补的地点，请核对目标。'});
+      if (targets.has(ref.placeId)) errors.push({path,message:'同一地点重复指定了增补来源。'});
+      if (ref.authorId===value.authorId && ref.workId===value.workId)
+        errors.push({path,message:'不能把本作品指定为自己的增补来源。'});
+      targets.add(ref.placeId);
+    }
     const withdrawn = new Set();
     for (const [i, id] of (value.withdrawnPlaceIds || []).entries()) {
       if (places.has(id) || withdrawn.has(id)) errors.push({ path: '$.withdrawnPlaceIds[' + i + ']', message: '撤下编号重复或仍在本版地点中' });

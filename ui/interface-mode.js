@@ -38,209 +38,86 @@ export async function changeInterfaceMode(ui, mode, leaveSettings = async () => 
   return true;
 }
 
-async function installAndAdoptMaterials(ui, materialsFile, targetMapId, { adopt = true } = {}) {
-  if (!materialsFile) return false;
-  const currentMapId = ui.bridge.board?.mapId || ui.bridge.board?.id || 'japan';
-  if (targetMapId === currentMapId && ui.bridge.sharedMaterials?.receive) {
-    const rec = await ui.bridge.sharedMaterials.receive(materialsFile);
-    if (adopt && ui.bridge.sharedMaterials.adopt) await ui.bridge.sharedMaterials.adopt(rec.key, rec.version);
-    return true;
-  }
-  if (ui.bridge.sharedMaterialTransportFor) {
-    const terms = createSharedMaterials({ mapId: targetMapId, transportFor: ui.bridge.sharedMaterialTransportFor });
-    await terms.load();
-    const rec = await terms.receive(materialsFile);
-    if (adopt) await terms.adopt(rec.key, rec.version);
-    return true;
-  }
-  return false;
+async function materialsForBundle(ui,mapId) {
+  const current=ui.bridge.board?.mapId || ui.bridge.board?.id || 'japan';
+  if (mapId===current && ui.bridge.sharedMaterials?.receive) return ui.bridge.sharedMaterials;
+  if (!ui.bridge.sharedMaterialTransportFor) throw Error('无法打开目标板块的词条库，未载入作品。');
+  const terms=createSharedMaterials({mapId,transportFor:ui.bridge.sharedMaterialTransportFor});
+  await terms.load();
+  return terms;
 }
 
-async function installSingleWorkWithPrompts(ui, library, work) {
-  let decision = await library.inspectInstall(work);
-  let installOptions = {};
-  if (decision.duplicate) return { installed: false, duplicate: true, missingBoard: decision.missingBoard };
-  if (!decision.sameVersionModified) {
-    decision = await library.install(work);
+async function loadZipWorkBundle(ui,zipFile) {
+  const library=ui.bridge.localWorks;
+  const {mapFile,placesFile,materialsFile}=await readWorkZipBundle(new Uint8Array(await zipFile.arrayBuffer()));
+  const main=mapFile || placesFile, {mapId}=main;
+  if ([mapFile,placesFile,materialsFile].some(part=>part && part.mapId!==mapId))
+    throw Error('作品包里的底图、地点或词条属于不同板块。请核对后再载入。');
+  const terms=materialsFile && await materialsForBundle(ui,mapId);
+  const checks=[];
+  if (mapFile) checks.push(['底图',await library.inspectInstall(mapFile)]);
+  const placeCheck=placesFile && await library.inspectInstall(placesFile);
+  if (placeCheck) checks.push(['地点',placeCheck]);
+  if (terms) checks.push(['词条',await terms.receive(materialsFile,{inspectOnly:true})]);
+  const changed=checks.filter(([,check])=>check.sameVersionModified).map(([name])=>name);
+  if (changed.length) {
+    ui.notify(changed.join('、')+'与已装的同版内容不同。已装作品保持原样，请核对压缩包或另发新版。');
+    return;
   }
-  while (decision?.sameVersionModified || decision?.needsConflict) {
-    if (decision.needsConflict) {
-      decision = await confirmAddonChange(ui, options => library.install(work, options), decision, installOptions);
-      if (decision == null) return { cancelled: true };
-      continue;
+  const title=placesFile?.title || mapFile.mapName || mapId;
+  const duplicate=checks.every(([,check])=>check.duplicate);
+  const pairedWorkId=mapFile && !mapFile.workId && placesFile?.authorId===mapFile.authorId ? placesFile.workId : undefined;
+  const missingBoard=!mapFile && placeCheck?.missingBoard;
+  let openBoard=false,enable=!missingBoard;
+  if (duplicate) {
+    if (!mapFile) {
+      ui.notify('该版本的地点补充包已在库中，可在「选择作品」中切换启用状态');
+      return;
     }
-    const confirmed = await ui.ask({
-      title: '确认覆盖已装版本',
-      message: '检测到同版本号（v' + decision.version + '）内容已更新，是否覆盖当前已装版本？',
-      choices: [{ id: 'cancel', label: '取消' }, { id: 'overwrite', label: '覆盖当前版本', primary: true }],
+    const answer=await ui.ask({
+      title:'独立板块已在库中',
+      message:'《'+title+'》与已装版本一致，是否切换到此板块？',
+      choices:[{id:'cancel',label:'留在当前页'},{id:'switch',label:'切换到此板块',primary:true}],
     });
-    if (confirmed !== 'overwrite') return { cancelled: true };
-    installOptions = { allowOverwriteSameVersion: true, expectedSameVersionHash: decision.currentHash };
-    decision = await library.install(work, installOptions);
-  }
-  return { installed: decision === true || Boolean(decision?.resolved), decision };
-}
-
-async function loadZipWorkBundle(ui, zipFile) {
-  const library = ui.bridge.localWorks;
-  const bytes = new Uint8Array(await zipFile.arrayBuffer());
-  const bundle = await readWorkZipBundle(bytes);
-  const { mapFile, placesFile, materialsFile } = bundle;
-
-  if (mapFile) {
-    const mapCheck = library.validate(mapFile);
-    if (!mapCheck.valid) throw new Error(mapCheck.errors.map(item => item.path + ' ' + item.message).join('\n'));
-  }
-  if (placesFile) {
-    const placesCheck = library.validate(placesFile);
-    if (!placesCheck.valid) throw new Error(placesCheck.errors.map(item => item.path + ' ' + item.message).join('\n'));
-  }
-
-  // Case 1: Standalone Board (.zip with map.json + places.json + optional materials.json)
-  if (mapFile) {
-    const targetMapId = mapFile.mapId;
-    const title = placesFile?.title || mapFile.mapName || targetMapId;
-    const ver = placesFile?.version || mapFile.version || 1;
-    const placeCnt = placesFile?.places?.length || mapFile.places?.length || 0;
-    const matCnt = materialsFile?.fragments?.length || 0;
-
-    const mapPre = await library.inspectInstall(mapFile);
-    const plPre = placesFile ? await library.inspectInstall(placesFile) : null;
-    const pairedWorkId = !mapFile.workId && placesFile?.mapId === targetMapId && placesFile.authorId === mapFile.authorId
-      ? placesFile.workId : undefined;
-
-    if (mapPre.duplicate && (!plPre || plPre.duplicate)) {
-      const dupChoice = await ui.ask({
-        title: '独立板块已在库中',
-        message: `《${title}》（第 ${ver} 版）与库中已装版本一致，是否直接切换打开此独立板块？`,
-        choices: [
-          { id: 'cancel', label: '留在当前页' },
-          { id: 'switch', label: '切换到此板块', primary: true },
-        ],
+    if (answer!=='switch') return;
+    openBoard=true;
+  } else {
+    const count=placesFile?.places.length ?? mapFile.places.length;
+    const info=(placesFile || mapFile).authorId+' · 第 '+(placesFile || mapFile).version+' 版 · '+count+' 处地点'+
+      (materialsFile?.fragments?.length?' · '+materialsFile.fragments.length+' 篇通用词条':'');
+    if (mapFile) {
+      const installed=(await library.list()).maps.find(map=>map.mapId===mapId);
+      const updating=Boolean(placesFile && installed?.enabledWorks.includes(JSON.stringify([placesFile.authorId,placesFile.workId])));
+      const choice=await ui.ask({
+        title:'载入独立板块作品包 (.zip)',
+        message:['《'+title+'》',info,updating?'这份作品已启用，更新后整套生效。':'可以先收进作品库，稍后在「选择作品」中打开。'].join('\n'),
+        choices:[{id:'cancel',label:'取消'},{id:'install-only',label:updating?'更新，不切换':'仅入库保存'},
+          {id:'install-and-switch',label:'载入并切换到此板块',primary:true}],
       });
-      if (dupChoice === 'switch' && library.selectBoard) {
-        if (pairedWorkId) await library.install(mapFile, {pairedWorkId});
-        if (placesFile) {
-          const en = await confirmAddonChange(ui, options => library.setWorkEnabled(targetMapId, placesFile.authorId, placesFile.workId, true, options));
-          if (en === null) return;
-        }
-        await library.selectBoard(targetMapId);
-        ui.notify(`已切换至独立板块《${title}》`);
-      }
-      return;
-    }
-
-    const choice = await ui.ask({
-      title: '载入独立板块作品包 (.zip)',
-      message: [
-        title,
-        `${mapFile.authorId} · 第 ${ver} 版 · ${placeCnt} 处地点` + (matCnt ? ` · ${matCnt} 篇通用词条` : ''),
-        '独立地区块与现代四万店铺完全隔离，载入后可一键整套切换到该独立板块。',
-      ].join('\n'),
-      choices: [
-        { id: 'cancel', label: '取消' },
-        { id: 'install-only', label: '仅入库保存' },
-        { id: 'install-and-switch', label: '载入并切换到此板块', primary: true },
-      ],
-    });
-    if (!choice || choice === 'cancel') return;
-
-    let allowSameVerOverwrite = false;
-    if (mapPre.sameVersionModified || plPre?.sameVersionModified) {
-      const confirmed = await ui.ask({
-        title: '确认覆盖已装同版本独立板块',
-        message: `检测到《${title}》同版本号（v${ver}）内容已更新，是否整套覆盖当前已装版本？`,
-        choices: [{ id: 'cancel', label: '取消' }, { id: 'overwrite', label: '整套覆盖', primary: true }],
+      if (!choice || choice==='cancel') return;
+      openBoard=choice==='install-and-switch';
+      enable=openBoard || updating;
+    } else {
+      const choice=await ui.ask({
+        title:'载入地点补充包 (.zip)',
+        message:['《'+title+'》',info,missingBoard?'还没有对应板块，可先收入作品库。':'载入后会启用，遇到重叠改动时再选择。'].join('\n'),
+        choices:[{id:'cancel',label:'取消'},{id:'load',label:missingBoard?'先入库':'载入并启用',primary:true}],
       });
-      if (confirmed !== 'overwrite') return;
-      allowSameVerOverwrite = true;
+      if (choice!=='load') return;
     }
-
-    if (!mapPre.duplicate || pairedWorkId) {
-      const mapOpts = allowSameVerOverwrite && mapPre.sameVersionModified
-        ? { allowOverwriteSameVersion: true, expectedSameVersionHash: mapPre.currentHash }
-        : {};
-      await library.install(mapFile, {...mapOpts, pairedWorkId});
-    }
-
-    if (placesFile && !plPre?.duplicate) {
-      const plOpts = allowSameVerOverwrite && plPre?.sameVersionModified
-        ? { allowOverwriteSameVersion: true, expectedSameVersionHash: plPre.currentHash }
-        : {};
-      let plDecision = await library.install(placesFile, plOpts);
-      while (plDecision?.needsConflict) {
-        plDecision = await confirmAddonChange(ui, options => library.install(placesFile, options), plDecision, plOpts);
-        if (plDecision == null) return;
-      }
-    }
-
-    const shouldActivateNow = choice === 'install-and-switch';
-    if (materialsFile) {
-      await installAndAdoptMaterials(ui, materialsFile, targetMapId, { adopt: shouldActivateNow });
-    }
-
-    if (!shouldActivateNow) {
-      ui.notify(`独立板块《${title}》已完整入库，可在「选择作品」中随时打开`);
-      return;
-    }
-
-    if (placesFile) {
-      const enableRes = await confirmAddonChange(ui, options => library.setWorkEnabled(targetMapId, placesFile.authorId, placesFile.workId, true, options));
-      if (enableRes === null) return;
-    }
-    if (library.selectBoard) {
-      await library.selectBoard(targetMapId);
-      ui.notify(`已整套安装并切换至独立板块《${title}》`);
-      return;
-    }
-    ui.notify(`独立板块《${title}》已安装并启用`);
-    return;
   }
-
-  // Case 2: Board Addon (.zip with places.json + optional materials.json)
-  if (!placesFile) throw new Error('压缩包中缺少可载入的作品文件。');
-  const preDecision = await library.inspectInstall(placesFile);
-  if (preDecision.duplicate) {
-    ui.notify('该版本的地点补充包已在库中，可在「选择作品」中切换启用状态');
-    return;
-  }
-  const missingBoard = preDecision.missingBoard;
-  const matCnt = materialsFile?.fragments?.length || 0;
-
-  if (!preDecision.sameVersionModified) {
-    const choice = await ui.ask({
-      title: '载入地点补充包 (.zip)',
-      message: [
-        placesFile.title,
-        `${placesFile.authorId} · 第 ${placesFile.version} 版 · ${placesFile.places.length} 处地点` + (matCnt ? ` · ${matCnt} 篇通用词条` : ''),
-        missingBoard ? '母板块尚未安装，文件会先留在作品列表。' : '载入后可立即启用；遇到同店重叠时将弹出冲突选项。',
-      ].join('\n'),
-      choices: [{ id: 'cancel', label: '取消' }, { id: 'load', label: '载入并启用', primary: true }],
-    });
-    if (choice !== 'load') return;
-  }
-
-  const plRes = await installSingleWorkWithPrompts(ui, library, placesFile);
-  if (plRes?.cancelled) return;
-
-  if (missingBoard) {
-    if (materialsFile) await installAndAdoptMaterials(ui, materialsFile, placesFile.mapId, { adopt: false });
-    ui.notify('作品包已入库。请在「选择作品」中管理所需的母板块。');
-    return;
-  }
-  const result = await confirmAddonChange(ui, options => library.setWorkEnabled(placesFile.mapId, placesFile.authorId, placesFile.workId, true, options));
-  if (result === null) {
-    if (materialsFile) await installAndAdoptMaterials(ui, materialsFile, placesFile.mapId, { adopt: false });
-    ui.notify('作品压缩包已入库，暂未启用');
-    return;
-  }
-  if (materialsFile) {
-    await installAndAdoptMaterials(ui, materialsFile, placesFile.mapId, { adopt: true });
-  }
-  const notes = workChangeNotices(result);
-  const alreadyEnabled = result === false && (await library.list()).maps.find(map => map.mapId === placesFile.mapId)
-    ?.enabledWorks.includes(JSON.stringify([placesFile.authorId, placesFile.workId]));
-  ui.notify(notes.length ? notes.join('\n') : result?.changed || alreadyEnabled ? '作品压缩包已载入并启用' : '作品压缩包已入库，暂未启用');
+  const bundle={enable,placesFile:mapFile && placesFile,
+    withMaterials:terms && (apply=>terms.receive(materialsFile,{bundle:{activate:enable,apply}}))};
+  const result=await confirmAddonChange(ui,options=>library.install(main,{bundle,pairedWorkId,...options}));
+  if (!result) return;
+  const notices=workChangeNotices(result);
+  if (openBoard && library.selectBoard) {
+    if (await library.selectBoard(mapId)===false) return;
+    notices.unshift('已切换至独立板块《'+title+'》');
+  } else if (missingBoard) notices.unshift('作品已入库，请先安装对应板块。');
+  else if (mapFile) notices.unshift('独立板块《'+title+'》'+(enable?'已启用':'已入库，可在「选择作品」中打开'));
+  else if (!notices.length) notices.push('作品压缩包已载入并启用');
+  ui.notify(notices.join('\n'));
 }
 
 export async function loadLocalWork(ui, suppliedFiles = null) {
@@ -323,6 +200,7 @@ export async function loadLocalWork(ui, suppliedFiles = null) {
     decision = await library.install(work,installOptions);
   }
   if (decision?.standalonePending) return ui.notify('当前已启用的作品版本已保留');
+  if (decision?.pendingPlaceDependencies?.length) return ui.notify(workChangeNotices(decision).join('\n'));
   if (decision !== true) return;
   if (isMap) return ui.notify('地图已载入，可在「选择作品」中打开');
   if (missingBoard) return ui.notify('作品已入库。请在「选择作品」中管理所需的母板块。');

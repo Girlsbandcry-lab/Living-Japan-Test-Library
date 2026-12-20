@@ -309,5 +309,6 @@
 #living-japan-region-pack-panel .lj-pack-update-banner p{font-size:13px;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
 #living-japan-region-pack-panel .lj-pack-update-banner button{flex:none;background:var(--lj-update-packs-ink);color:var(--lj-pack-paper);border-color:transparent}
 #living-japan-region-pack-panel .lj-pack-card[data-has-update="true"]{border-color:var(--lj-update-packs-border)}
-#living-japan-region-pack-panel [data-has-update="true"]>.lj-pack-card-top>.lj-pack-badge{background:var(--lj-update-packs-bg);border-color:var(--lj-update-packs-border);color:var(--lj-update-packs-ink)}
+#living-japan-region-pack-panel:not([data-desk-theme]) [data-has-update="true"]>.lj-pack-card-top>.lj-pack-badge{background:var(--lj-update-packs-bg);border-color:var(--lj-update-packs-border);color:var(--lj-update-packs-ink)}
+#living-japan-region-pack-panel[data-desk-theme] .lj-pack-badge{font-size:13px}
 @media(max-width:480px){#living-japan-region-pack-panel .lj-pack-update-banner{flex-wrap:wrap;gap:6px}}

@@ -288,12 +288,13 @@ export function createSharedMaterials({ mapId, transportFor, readScopeBook, bund
     if(saved.version===2){index=saved;return;}
     await withFileWriteLock(catalogName,readCurrent);
   }
-  function edit(fn) {
+  function edit(fn, finish) {
     const job = queue.then(async () => {
       await prepareBundle();
       return withFileWriteLock(catalogName, async () => {
         await readCurrent();
         const next = clone(index), result = await fn(next);
+        if (finish) return finish(next,result);
         if (!same(next, index)) await saveIndex(next);
         return result;
       });
@@ -301,19 +302,45 @@ export function createSharedMaterials({ mapId, transportFor, readScopeBook, bund
     queue = job.catch(() => {});
     return job;
   }
-  async function receive(file, { incremental = false, localData } = {}) {
+  async function receive(file, { incremental = false, localData, inspectOnly = false, bundle } = {}) {
     const prepared = await prepareRelease(file);
+    const matches = (old,header=prepared.header) => same(publicationHeader(old),publicationHeader(header));
+    if (inspectOnly) {
+      const work = worksFor(index).find(row=>sourceKey(row)===sourceKey(file));
+      const old = work && workVersion(work,file.version);
+      return old ? (matches(old) ? {duplicate:true} : {sameVersionModified:true}) : {duplicate:false};
+    }
+    const writeBodies = async known => {
+      for (const [hash, body] of prepared.bodies) if (!known.has(hash)) await writeBody(hash,body);
+    };
+    let knownHashes;
+    const finish = bundle && (async (next,receipt) => {
+      if (bundle.activate) adoptEdition(next,receipt.key,receipt.version);
+      const previous=index, changed=!same(next,previous);
+      let attempted=false;
+      try {
+        return await bundle.apply(async () => {
+          if (!changed) return;
+          if (!receipt.duplicate) await writeBodies(knownHashes);
+          attempted=true;
+          await saveIndex(next);
+        },changed && bundle.activate);
+      } catch (error) {
+        if (attempted) await saveIndex(previous);
+        throw error;
+      }
+    });
     return withFileWriteLock('living-japan-shared-material-bodies', () => edit(async next => {
       const effective = worksFor(next).find(row => sourceKey(row) === sourceKey(file));
       const old = effective && workVersion(effective, file.version);
       const header = incremental && effective ? mergeLeafBatch(previousVersion(effective, file.version), prepared.header) : prepared.header;
-      if (old && !same(publicationHeader(old),publicationHeader(header))) throw new Error('同一版本已有不同内容，请更换作品版本号后收取');
+      if (old && !matches(old,header)) throw new Error('同一版本已有不同内容，请更换作品版本号后收取');
       if (old) return { key: effective.key, version: file.version, duplicate: true };
       const work = saveWork(next, effective || { key: await workKey(file), authorId: file.authorId, workId: file.workId, active: null });
       await applyLineage(work,header,worksFor(next));
       resolvePublicationTargets(work,header,next.numberBook);
       identity(work,header);
-      const knownHashes = new Set(next.works.flatMap(w => w.versions.flatMap(v => v.fragments.map(f => f.bodyRef.hash))));
+      knownHashes = new Set(next.works.flatMap(w => w.versions.flatMap(v => v.fragments.map(f => f.bodyRef.hash))));
       if(localData){
         const prior=incremental && previousVersion(work,file.version);
         (work.leafScopes ||= {})[file.version]={...work.leafScopes?.[prior?.version],...leafScopeLinks(localData,file)};
@@ -328,12 +355,9 @@ export function createSharedMaterials({ mapId, transportFor, readScopeBook, bund
         if(typeof rule?.worldCalendar==='object')presets.add(rule.realmId);
       }
       rememberScopeNumbers(next,scopeNumbers('CL_P',presets,false,next.numberBook));
-      for (const [hash, body] of prepared.bodies) {
-        if (knownHashes.has(hash)) continue;
-        await writeBody(hash,body);
-      }
+      if (!bundle) await writeBodies(knownHashes);
       return { key: work.key, version: file.version, duplicate: false };
-    }));
+    },finish));
   }
   function difference(work, release) {
     const old = workVersion(work, work.active);
@@ -417,27 +441,30 @@ export function createSharedMaterials({ mapId, transportFor, readScopeBook, bund
     return structuredClone({categories,regions,fragments,...(bindings && {bindings}),...(lineageId && {lineageId}),
       ...(basedOn && {basedOn}),...(upstream && {upstream})});
   }
+  function adoptEdition(next,key,version) {
+    const work = worksFor(next).find(w => w.key === key);
+    if (!work || (version !== null && !workVersion(work, version))) throw new Error('找不到要采用的词条作品版本');
+    const saved = saveWork(next, work);
+    const family=lineageOf(work);
+    const before=planFor(next);
+    if (version === null) {
+      saved.active = null;
+      saved.disabledByUser = true;
+      if (next.lineageChoices?.[family]===key) delete next.lineageChoices[family];
+    } else {
+      saved.active = currentVersion(version, bundledWorks.get(sourceKey(work)));
+      delete saved.disabledByUser;
+      (next.lineageChoices ||= {})[family]=key;
+      for (const target of identity(work,workVersion(work,saved.active)).targets.keys()) {
+        const old=before.selected.get(target);
+        if (old && old.lineageId!==family && !next.sourceChoices?.[target]) (next.sourceChoices ||= {})[target]=old.lineageId;
+      }
+    }
+    planFor(next);
+  }
   async function adopt(key, version, validate, regions) {
     return edit(async next => {
-      const work = worksFor(next).find(w => w.key === key);
-      if (!work || (version !== null && !workVersion(work, version))) throw new Error('找不到要采用的词条作品版本');
-      const saved = saveWork(next, work);
-      const family=lineageOf(work);
-      const before=planFor(next);
-      if (version === null) {
-        saved.active = null;
-        saved.disabledByUser = true;
-        if (next.lineageChoices?.[family]===key) delete next.lineageChoices[family];
-      } else {
-        saved.active = currentVersion(version, bundledWorks.get(sourceKey(work)));
-        delete saved.disabledByUser;
-        (next.lineageChoices ||= {})[family]=key;
-        for (const target of identity(work,workVersion(work,saved.active)).targets.keys()) {
-          const old=before.selected.get(target);
-          if (old && old.lineageId!==family && !next.sourceChoices?.[target]) (next.sourceChoices ||= {})[target]=old.lineageId;
-        }
-      }
-      planFor(next);
+      adoptEdition(next,key,version);
       if (validate) await validate(registration(next, regions));
     });
   }

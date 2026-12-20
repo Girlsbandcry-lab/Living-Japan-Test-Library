@@ -153,13 +153,14 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   });
   if (bundledRelease?.precompiled) store.setEventImportMigration?.(source=>migrateFlattenedEventState(source,terms.eventImportTargets()));
   if (!suppliedStore) await store.load();
+  // HD-BOARD-REGIONS · 先建立独立板块的地区目录，首次登记环境词条时才能匹配当地。
+  const sessionBoardCatalog = externalBoard ? createBoardCatalog(board, {data:baseline.data}) : null;
   if (terms) baseline.data.sharedMaterials = terms.registration(undefined, regionRows());
   if (!workflowDemo) baseline.data.workCalendarBase = workCalendarState(board).calendarBase;
   const entry = suppliedEntry || createFloatingEntry({store, mapPreferences:interfacePreferences, onGuardAction:runGuardAction, open: () => open(), closeIfEditingExclusive});
   entry.setWrapperChoices?.(baseline.data.wrappers, baseline.data.defaultSettings?.wrapperMode);
   const button = entry.button;
   const catalog = externalBoard ? createBoardCatalog(board, {data:{}}) : createCatalog({ baseData: baseline.data, baseUrl, fetcher, packSnapshot, startupThread, placeCacheFormat, warmChatNames:true, onChunkError:packages?.manager?.reportChunkError });
-  const sessionBoardCatalog = externalBoard ? createBoardCatalog(board, {data:baseline.data}) : null;
   const sessionPlaceCatalog = sessionBoardCatalog || catalog.forSession || catalog;
   if (composed && !externalBoard) catalog.setAuthorPlaces(composed.places,composed.withdrawnIds,composed.placeAliases,{previewOnly:false});
   const publicPlaces = new Map((externalBoard ? [...board.groups, ...board.places] : composed?.places || []).map(row => [row.id,row]));

@@ -490,7 +490,7 @@ export function createPlaceEditor(ui) {
     const restored = d.restoreBodies.includes(variant?.slotKey) && body === variant?.builtinBody;
     return placeProsePill(ui.engine.data, variant?.packageId, d.compareBody ? variant?.builtinBody : body, {
       pending: body !== (variant?.body || '') || Boolean(restored && variant?.custom),
-      draft: !restored && variant?.custom,
+      draft: !restored && variant?.custom, studioDraft:ui.studio?.ownsBody?.(d.id,body),
       original: Boolean(variant && d.compareBody),
       localBody:runtime().readPlaceData?.().placeBodyOverrides?.[d.id]?.main?.body,
     });
@@ -638,7 +638,7 @@ export function createPlaceEditor(ui) {
       if(!source)return '暂无正文';
       return source.id===row.id?'本类有稿':'可沿用「'+data.materialLibrary.categories[source.id].name+'」';
     };
-    openPlaceTypePicker({host,trigger,choices:choicesFor(d),contentFor,currentId:typeId,currentLabel:trigger.querySelector('[data-type-name]').textContent,
+    openPlaceTypePicker({host,trigger,studio:ui.studio,choices:choicesFor(d),contentFor,currentId:typeId,currentLabel:trigger.querySelector('[data-type-name]').textContent,
       onCreate: runtime().createSpatialCategory && (fields=>runtime().createSpatialCategory(fields)),
       onPick(row) {
         if (current()!==d) return;
@@ -710,7 +710,7 @@ export function createPlaceEditor(ui) {
     const currentTypeName = boardContainerLabel(v) || choice?.name || (!v.typeId && (!v.type || v.type==='具名地点') ? '未分类' : v.type);
     const selectedTypeId = choice?.id || '';
     // LJ-R75-PLACE-TYPE-CHOICE: 两页用同一分类选择器与变更事件。
-    const typeControl = () => `<button id="lj-place-type-trigger" class="lj-place-type-trigger" type="button" data-place-edit="open-type-sheet" aria-haspopup="dialog" ${locked ? 'disabled' : ''}><span data-type-name>${esc(currentTypeName)}</span><small data-type-badge ${choice ? '' : 'hidden'}>${esc(typeBadges[choice?.section] || '')}</small><span>${choice?'更换分类':currentTypeName==='未分类'?'选分类以匹配同类资料':'选择分类'}</span></button><select id="lj-place-type" data-place-type hidden ${locked ? 'disabled' : ''}><option value="" ${selectedTypeId ? '' : 'selected'}>${esc(v.type || '具名地点')}（当前）</option>${typeChoices.map(c => `<option value="${esc(c.id)}" ${selectedTypeId === c.id ? 'selected' : ''}>${esc(c.label || c.name)}</option>`).join('')}</select>`;
+    const typeControl = () => `<button id="lj-place-type-trigger" class="lj-place-type-trigger" type="button" data-place-edit="open-type-sheet" aria-haspopup="dialog" ${locked ? 'disabled' : ''}><span data-type-name>${esc(currentTypeName)}</span><small data-type-badge ${choice ? '' : 'hidden'}>${esc(ui.studio?.sections[choice?.section] || typeBadges[choice?.section] || '')}</small><span>${choice?'更换分类':currentTypeName==='未分类'?esc(ui.studio?.suggestion(d.id)||'选分类以匹配同类资料'):'选择分类'}</span></button><select id="lj-place-type" data-place-type hidden ${locked ? 'disabled' : ''}><option value="" ${selectedTypeId ? '' : 'selected'}>${esc(v.type || '具名地点')}（当前）</option>${typeChoices.map(c => `<option value="${esc(c.id)}" ${selectedTypeId === c.id ? 'selected' : ''}>${esc(c.label || c.name)}</option>`).join('')}</select>`;
     if (desktop) { const dock = $('#loc10DetailBody'); if (!dock) return; dock.append(host); }
     else { $('#device').append(host); document.body.classList.add('lj-place-editing'); }
 
@@ -946,7 +946,7 @@ export function createPlaceEditor(ui) {
           const row=type || choice;
           host.querySelector('[data-type-name]').textContent=boardContainerLabel(d.values) || row?.name || currentTypeName;
           host.querySelector('.lj-place-type-trigger > span:last-child').textContent=row?'更换分类':'选择分类';
-          const badge=host.querySelector('[data-type-badge]'); badge.hidden=!row; badge.textContent=typeBadges[row?.section] || '';
+          const badge=host.querySelector('[data-type-badge]'); badge.hidden=!row; badge.textContent=ui.studio?.sections[row?.section] || typeBadges[row?.section] || '';
           refreshLink();
         }
       }
