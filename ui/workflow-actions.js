@@ -1,10 +1,15 @@
 import { DEMO_IDS } from '../src/workflow-demo-data.js';
+import { areaState } from '../src/area-environment.js';
 import { validateCalendarDefinition } from '../src/world-calendar.js';
 import { calendarWords } from './realm-calendar-editor.js';
 
 export async function waitForWorkflow(test, message = '等待演示界面', timeout = 10000) {
-  const start=Date.now();let value;
-  while(!(value=await test())) {if(Date.now()-start>timeout)throw new Error(message+'：界面未就绪');await new Promise(resolve=>setTimeout(resolve,30));}
+  const start=Date.now();let value,delay=0;
+  while(!(value=await test())) {
+    if(Date.now()-start>timeout)throw new Error(message+'：界面未就绪');
+    await new Promise(resolve=>setTimeout(resolve,delay));
+    delay=30;
+  }
   return value;
 }
 
@@ -107,11 +112,15 @@ export function createWorkflowDriver({bridge,getView,hostDocument,context}) {
     if (at==='package') {
       await view.ui.showPage('package');
       await target('[data-layer="TN"]');
+    } else if (at==='lightGroup') {
+      await view.ui.showPage('region',{locating:true});
+      await view.ui.openRegionGroups(DEMO_IDS.lightGroup);
+      await target('[data-rg="environment"]');
     } else {
       await view.ui.showPage('region');
-      const item=await bridge.catalog.resolve(DEMO_IDS[at],{regionCode:'13'});
+      const item=at==='city'?await bridge.catalog.browseNode(DEMO_IDS.city):await bridge.catalog.resolve(DEMO_IDS[at],{regionCode:'13'});
       await view.modules.region.locate(item);
-      await target('[data-action="browse-edit"][data-id="'+item.id+'"]');
+      await target(at==='city'?'[data-weather-area][data-place-name="示例市"]':'[data-action="browse-edit"][data-id="'+item.id+'"]');
     }
   }
   let prepared;
@@ -125,6 +134,23 @@ export function createWorkflowDriver({bridge,getView,hostDocument,context}) {
   function resultTarget(step) {
     return find(step.result||step.target);
   }
+  function groupResult(check,node) {
+    const data=getView().ui.engine.data;
+    const id='group:'+DEMO_IDS.lightGroup;
+    const count=tab=>Number(doc().querySelector('.lj-env-group [data-env="filter"][data-show="'+tab+'"]')?.textContent.match(/\d+/)?.[0]);
+    if(check==='groupTen') {
+      return count('kept')===10 && count('changed')===0 && !!find('[data-env-area="'+id+'"]');
+    }
+    const changes=areaState(data,{id:DEMO_IDS.city}).changes;
+    if(!changes.some(r=>r.owner===id && r.kind==='replace' && r.base==='二十一点至午夜' && r.label==='巷中夜雾'))return false;
+    if(check==='groupOne')return changes.length===1 && count('kept')===9 && count('changed')===1;
+    if(changes.length!==2 || !changes.some(r=>r.owner===id && r.kind==='hide' && r.base==='昼夜长短'))return false;
+    if(check==='groupTwo')return count('kept')===8 && count('changed')===2;
+    const text=node.textContent.trim(),full=node.closest('pre').textContent;
+    return text && full.split(text).length===2 &&
+      ['builtin:tn.light.slot-21-24:30','builtin:tn.light.daylength:06'].every(key=>
+        !full.includes(data.materialLibrary.fragments[key].body.trim()));
+  }
   function verified(step) {
     const node=resultTarget(step);
     if (!node) return false;
@@ -135,6 +161,16 @@ export function createWorkflowDriver({bridge,getView,hostDocument,context}) {
     if (step.check==='origin' && getView().ui.state.routeOrigin?.id!==DEMO_IDS.cafe) return false;
     if (step.check==='destination' && getView().ui.state.routeDestination?.id!==DEMO_IDS.court) return false;
     if (step.check==='savedCalendar' && find('dialog[open] [data-realm-save]')) return false;
+    if (step.check?.startsWith('group') && !groupResult(step.check,node)) return false;
+    if (step.check==='climateTrial') {
+      const pre=node.closest('pre'),full=pre.textContent;
+      const original=getView().ui.engine.data.materialLibrary.fragments;
+      for(const id of ['demo.climate.mist','builtin:tn.weather.fog:03']){
+        const text=pre.querySelector('[data-env-fragment="'+id+'"]')?.textContent.trim();
+        if(!text || full.split(text).length!==2)return false;
+      }
+      if(full.includes(original['builtin:tn.weather.fog:05'].body.trim()))return false;
+    }
     if (step.result==='#send_textarea') context.chat.at(-1).mes=node.value;
     return true;
   }
@@ -168,7 +204,7 @@ export function createWorkflowDriver({bridge,getView,hostDocument,context}) {
       else control.click();
     }
     await waitForWorkflow(()=>verified(step),step.title);
-    return {target:scroll(resultTarget(step))};
+    return {target:resultTarget(step)};
   }
   return {begin,perform,preparePractice,resultTarget};
 }

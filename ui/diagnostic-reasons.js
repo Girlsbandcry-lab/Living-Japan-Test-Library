@@ -1,5 +1,5 @@
-import { daylightMismatchText, evaluateConditionWindow, matchesWeatherType, weatherTypeIds } from '../src/material-conditions.js';
-import { calendarWeatherLabels,weatherCalendar,calendarWeather } from '../src/gregorian-preset.js';
+import { activeConditions, daylightMismatchText, evaluateConditionWindow, matchesWeatherType, weatherTypeIds } from '../src/material-conditions.js';
+import { weatherCalendar,calendarWeather } from '../src/gregorian-preset.js';
 import { exclusiveEntryConditionText } from '../src/place-exclusive-entries.js';
 import {describeDate,displayCalendarMonthDay,fragmentConditionText} from './environment-condition-editor.js';
 
@@ -100,16 +100,7 @@ function unmetReason(code, input, conditions) {
     });
     if (!result.matched) cause = result.reason;
   }
-  let mismatch;
-  if (cause === 'weather_excluded') {
-    const spec=weatherCalendar(storyState), labels=calendarWeatherLabels(spec);
-    const current=weatherTypeIds(storyState?.weather ?? storyState?.weatherType,spec);
-    const rules=[evidence.conditions,evidence.spatial?.conditions,fragment.subjectConditions,conditions];
-    const excluded=rules.find(rule=>rule?.excludedWeatherTypes?.length &&
-      current.some(id=>matchesWeatherType(rule.excludedWeatherTypes,id,spec)))?.excludedWeatherTypes;
-    const names=excluded && current.filter(id=>matchesWeatherType(excluded,id,spec)).map(id=>labels.get(id) || id);
-    mismatch=names?.length ? '当前天气含「'+names.join('、')+'」，已按设置排除' : '当前天气在排除范围内';
-  } else mismatch = unmetCondition(cause, conditions, cause==='weather_mismatch'?weatherCalendar(storyState):storyState?.calendarSpec);
+  const mismatch = unmetCondition(cause, conditions, cause==='weather_mismatch'?weatherCalendar(storyState):storyState?.calendarSpec);
   if (mismatch) return (originName && (evidence.attached || kind==='exclusive') ? '挂在「'+originName+'」下，' : '') + mismatch;
   if (code === 'time_or_weather_mismatch') return fragment.calendar ? '当前故事日期、时段或天气未满足这项活动的安排' : '当前故事时间或天气未满足这篇的条件';
   return '本轮已识别到这篇资料，但没有满足带出条件';
@@ -144,7 +135,7 @@ function matchedLimits(rule,selected,state) {
   const parts=[];
   if (automatic) parts.push(currentRegion && regionName && currentRegion!==regionName ? currentRegion+'（适用'+regionName+'）' : region);
   if (common.length) parts.push('整条 '+common.join(' · '));
-  if (own.length && (!common.length || Object.keys(conditions || {}).length || calendar)) {
+  if (own.length && (!common.length || Object.keys(activeConditions(conditions) || {}).length || calendar)) {
     parts.push((common.length?'本片 ':'')+own.join(' · '));
   }
   if (selected.overnightFromPreviousDay) parts.push('按前一晚计算');
@@ -202,7 +193,7 @@ export function diagnosticWording({status, kind, detail={}, evidence={}, fragmen
       const parts = [];
       if (conditions.months?.length || conditions.monthParts?.length || conditions.daysOfMonth?.length || conditions.weekdays?.length || conditions.startDate) parts.push('日期');
       if (conditions.startTime) parts.push('时段');
-      if (conditions.weatherTypes?.length || conditions.excludedWeatherTypes?.length) parts.push('天气');
+      if (conditions.weatherTypes?.length) parts.push('天气');
       const description = parts.length ? parts.join('与')+'条件' : '触发条件';
       reason = originName ? '符合「'+originName+'」当前的'+description : '本轮地点和这篇的'+description+'相符';
     }

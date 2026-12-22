@@ -7,6 +7,7 @@ import { validateComponentFile, samePublicationContent, remapKeywordSliceIds } f
 import { MATERIAL_REGIONS } from './material-catalog.js';
 import { withFileWriteLock } from './file-write-lock.js';
 import { cleanMaterialFragment } from './material-leaf-import.js';
+import { activeConditionRow } from './material-conditions.js';
 import { compactSourceId, compactWorkSourceIds, verifySharedIds } from './material-identifiers.js';
 import {workAddress,lineageOf,canonicalSpatialCategory,selectLineages,editionIdentity,publicationPlan,resolvePublicationTargets,
   upgradeSpatialPublication,upgradeSpatialReceipts,mapVenueReferences} from './material-sources.js';
@@ -160,6 +161,9 @@ export function createSharedMaterials({ mapId, transportFor, readScopeBook, bund
     const spatialLayer = file?.format === spatialMaterialFormat && file.layer;
     file = spatialMaterialRelease(file);
     if (file?.format !== 'living-japan-materials' || file.mapId !== mapId) throw new Error('请选择属于当前地图的词条作品');
+    if (!compiled && Array.isArray(file.categories) && Array.isArray(file.fragments)) {
+      file={...file,categories:file.categories.map(activeConditionRow),fragments:file.fragments.map(activeConditionRow)};
+    }
     const previousOfficial = !bundled && [bundledRelease,...otherBundledReleases].find(release=>release?.precompiled &&
       release.version===file.version && sourceKey(release)===sourceKey(file));
     if (previousOfficial?.fragments && Array.isArray(file.categories) && Array.isArray(file.fragments)) {

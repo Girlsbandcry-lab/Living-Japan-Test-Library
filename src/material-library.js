@@ -1,9 +1,10 @@
 import {createAdultMaterialAccess} from './material-adult-access.js';
+import {environmentDecision} from './area-environment.js';
 import {materialConditionReview} from './material-condition-overlap.js';
 import {isManualSlice,materialBindingTarget,environmentSubjectControlId,environmentSubjectName,environmentBindingState,environmentBindingId,isEnvironmentDirectory} from './material-subject-targets.js';
 import {createSmartTextScanner} from './smart-name-folding.js';
 export {environmentSubjectControlId,isManualSlice};
-import {regionIdsForPlace,regionalWakePath,regionMember,regionSelection,regionReference,projectRegionPreset} from './region-groups.js';
+import {regionIdsForPlace,regionalWakePath,regionMember,regionSelection,regionReference,projectRegionPreset,requestRegionData} from './region-groups.js';
 export {inferClimateRegion} from './material-climate-region.js';
 import {calendarSpecFor,calendarReference,hasWorldCalendar,realmMaterialVisible,resolveWorldCalendar,registeredWorldCalendars,usesCalendar,fitsLocalCalendar} from './world-calendar.js';
 import {eventArticleBase} from './official-event-conditions.js';
@@ -55,7 +56,7 @@ export const materialRegionRows = library => [unrestrictedRegion, ...Object.valu
 const presetIds=new Set(MATERIAL_REGIONS.map(r=>r.id));
 export const materialRegionPath = (library, id) => id === MATERIAL_ANY_REGION_ID ? [unrestrictedRegion] :
   !library.isolatedBoard && presetIds.has(id) && library.regions?.[id] ? [library.regions[id]] : regionPath(library,id);
-export const isUniversalMaterial = fragment => fragment?.regionId === MATERIAL_ANY_REGION_ID && !fragment.calendar && !fragment.pendingCondition && !(fragment.manualOnly ?? fragment.scopeNote) && !fragment.activationKeywords?.length && fragment.defaultEnabled !== false && !Object.values(fragment.conditions || {}).some(value => Array.isArray(value) ? value.length : Boolean(value));
+export const isUniversalMaterial = fragment => fragment?.regionId === MATERIAL_ANY_REGION_ID && !fragment.calendar && !fragment.pendingCondition && !(fragment.manualOnly ?? fragment.scopeNote) && !fragment.activationKeywords?.length && fragment.defaultEnabled !== false && !Object.values(activeConditions(fragment.conditions) || {}).some(value => Array.isArray(value) ? value.length : Boolean(value));
 
 // LJ-R43-PROMPT-TITLES: only the prompt hides management notes after U+00B7.
 export function cleanMaterialDisplayTitle(rawTitle, categoryName = '') {
@@ -102,6 +103,12 @@ export function normalizeMaterialLibrary(raw = {}, legacyContainer) {
     for (const [id, row] of Object.entries(result[key])) {
       if (!id || !object(row) || (row.id && row.id !== id)) throw new Error('词条登记编号不一致：' + id);
       row.id = id;
+      if (key === 'categories' || key === 'fragments') {
+        if (row.conditions) row.conditions=activeConditions(row.conditions);
+        if (row.subjectConditions) row.subjectConditions=activeConditions(row.subjectConditions);
+        if (row.subjectRules) for(const rule of Object.values(row.subjectRules))
+          if (rule?.subjectConditions) rule.subjectConditions=activeConditions(rule.subjectConditions);
+      }
       if (legacyContainer && !hasRetiredCategory) {
         hasRetiredCategory = isRetiredLegacyMaterialId(row.categoryId) ||
           (key === 'categories' && (isRetiredLegacyMaterialId(id) || isRetiredLegacyMaterialId(row.parentId))) ||
@@ -148,7 +155,7 @@ export function materialCategoryControls(library, category, regionId, path = cat
 
 export function defaultMaterialRegion(library) { return library.isolatedBoard ? MATERIAL_ANY_REGION_ID : 'jp'; }
 
-import { validateConditions } from './material-conditions.js';
+import { activeConditions, validateConditions } from './material-conditions.js';
 import { weatherCalendar } from './gregorian-preset.js';
 
 
@@ -900,7 +907,7 @@ function selectedTnRule(library,fragment,context,phase) {
   const {regionId,conditions,calendar,subjectConditions,subjectCalendar}=fragment;
   const regionName=library.regions?.[regionId]?.name;
   const currentRegion=context.regionMembers?.[regionId] || (context.climateRegionId!==regionId ? library.regions?.[context.climateRegionId]?.name : undefined);
-  const fields=['months','monthParts','daysOfMonth','weekdays','periodIds','seasons','startDate','endDate','startTime','endTime','weatherTypes','excludedWeatherTypes','daylightProfile'];
+  const fields=['months','monthParts','daysOfMonth','weekdays','periodIds','seasons','startDate','endDate','startTime','endTime','weatherTypes','daylightProfile'];
   const limits=rule=>Object.fromEntries(fields.filter(key=>rule?.[key]?.length).map(key=>[key,rule[key]]));
   const common=limits(subjectConditions);
   return clone({regionName,currentRegion,conditions:limits(conditions),
@@ -916,7 +923,7 @@ export function selectedEventText(body,selected) {
   return selected.map(n=>paragraphs[n]).filter(Boolean).join('\n\n');
 }
 
-export function selectMaterialFragments({ data, settings, activeRealm, eventVenueIds, eventStoryState, explicitText, explicitPlaceIds, spatialMessages, recognizedPackages = [], placeContexts = [], timeNodeFocusIds, keywordMatches = [], storyState = {}, resolveBody, blockReason, bodyPlan, phaseBodyIds, replacedEventIds }) {
+export function selectMaterialFragments({ data, settings, activeRealm, environmentFocus, environmentPath=[], eventVenueIds, eventStoryState, explicitText, explicitPlaceIds, spatialMessages, recognizedPackages = [], placeContexts = [], timeNodeFocusIds, keywordMatches = [], storyState = {}, resolveBody, blockReason, bodyPlan, phaseBodyIds, replacedEventIds }) {
   const library = data.materialLibrary;
   // LJ-MATERIAL-STATUS-20261103: permission and applicability are recorded independently of selection.
   const diagnostics = { contexts: [], keywordMatches, pausedBindings: [], evaluated: [], selected: [], skipped: [], legacyClimateSkipped: [] };
@@ -930,6 +937,8 @@ export function selectMaterialFragments({ data, settings, activeRealm, eventVenu
     return Boolean(effective?.body?.trim() || (!effective?.custom &&
       (item.authorBodyRef?.hasText || (item.body == null && item.hasBody))));
   }
+  const environmentPlaces=new Map();
+  const areaData=data.environmentBook ? requestRegionData(data,[...placeContexts.map(row=>row.entity),...environmentPath]) : data;
   const contexts = [...placeContexts, ...recognizedPackages.filter(p => ['EX', 'IN'].includes(p.layer) && p.placeId).map(p => ({ package: p }))];
   for (const source of contexts) {
     const p = source.package || {};
@@ -938,6 +947,7 @@ export function selectMaterialFragments({ data, settings, activeRealm, eventVenu
     const entity = canonical || source.entity || explicit || data.places.find(e => e.placeId === p.placeId);
     if (!entity || isPausedBoardRegion(entity,settings)) continue;
     const entityId = canonical?.id || source.entity?.id || explicit?.id || p.placeId;
+    if(!source.attachedOnly && data.environmentBook)environmentPlaces.set(entityId,entity);
     const sourceIds = canonical ? placeIdentityIds(canonical, data) : [entityId];
     const members={};
     const regionIds = regionIdsForPlace(data,entity,library,members);
@@ -954,6 +964,13 @@ export function selectMaterialFragments({ data, settings, activeRealm, eventVenu
       if (hasAuthoredBody) contextMap.get(entityId).hasAuthoredBody = true;
     }
   }
+  const focusId=environmentFocus?.id || environmentFocus;
+  const focus=environmentPlaces.get(focusId) || environmentPlaces.values().next().value;
+  const environment=environmentDecision(areaData,focus);
+  // 多地点只用本次焦点的环境，不从其他命中地补回已被拦截的原稿。手挂仍按原地点判断。
+  const useFocus=environment?.adjusted || environmentPlaces.size>1 &&
+    [...environmentPlaces.values()].some(p=>p!==focus && environmentDecision(areaData,p)?.adjusted);
+  if(environment?.adjusted)diagnostics.environmentPlace={entityId:focus.id,name:focus.name || focus.label};
   diagnostics.contexts = [...contextMap.values()];
   for (const context of diagnostics.contexts) {
     if (timeNodeFocusIds && !context.attachedOnly && !timeNodeFocusIds.has(context.entityId)) context.climateOnly=true;
@@ -1209,7 +1226,12 @@ export function selectMaterialFragments({ data, settings, activeRealm, eventVenu
       if (context.globalOnly && fragment.regionId!==MATERIAL_ANY_REGION_ID) continue;
       if (context.dateOnly && category.layer==='TN' && hasStorySignal) continue;
       if (!adultAllowed(fragment,category)) continue;
-      if (activeRealm && ['TN','EV'].includes(category.layer) && !realmMaterialVisible(activeRealm,fragment,category)) continue;
+      const local=category.layer==='TN' && !context.attachedOnly;
+      const outside=local && useFocus && context.entityId!==focus.id;
+      const decision=local && !outside && environment ? environment.decide(fragment,category) : 0;
+      const chosen=decision>0;
+      if (chosen ? !fitsLocalCalendar(activeRealm || storyState,fragment,category) :
+        activeRealm && ['TN','EV'].includes(category.layer) && !realmMaterialVisible(activeRealm,fragment,category)) continue;
       // LJ-R63-PLACE: a hand-picked slice is a local attachment, never a request for its whole category.
       const spatial = !isEnvironmentLayer(category.layer);
       const subjectLinks = bindings?.get(spatial ? fragment.id : environmentBindingId(fragment));
@@ -1218,8 +1240,10 @@ export function selectMaterialFragments({ data, settings, activeRealm, eventVenu
       const links = hand?.paused ? emptyRows : (subjectLinks || categoryLinks || emptyRows).filter(b => !b.ownOnly || fragment.ownBody || fragment.standingBody);
       const attached = links.length > 0;
       if (spatial && !fragment.ownBody && !fragment.standingBody && !attached) continue;
+      const suppressed=outside || decision<0 || (local && !chosen && data.environmentBook?.created[category.id]);
+      if(suppressed && !attached)continue;
       const gated = !spatial && (fragment.keywordGate ?? category.keywordGate);
-      const wakesByRegion = category.layer==='TN' && tnWakeMode(category,fragment.regionId,regionalWakePath(library,fragment.regionId,focusRegions))==='auto_regional';
+      const wakesByRegion = category.layer==='TN' && tnWakeMode(category,fragment.regionId,chosen?[fragment.regionId]:regionalWakePath(library,fragment.regionId,focusRegions))==='auto_regional';
       const needsMention = gated && category.layer==='TN' && !wakesByRegion;
       if (needsMention && !context.keywordOnly) continue;
       let keywordMatch = context.keywordOnly && subjectKeyword(category,fragment);
@@ -1238,14 +1262,14 @@ export function selectMaterialFragments({ data, settings, activeRealm, eventVenu
       const typeAllowed=matchesVenueType(fragment,context,library);
       const typeEvent=category.layer==='EV' && fragment.venueTypeIds?.length && typeAllowed;
       const localEvent = context.dateOnly && atVenue;
-      const regionMatches = (direct && !fragment.eventPreview?.localScope) || (localEvent && !library.regions[fragment.regionId]?.scopeKind && !regionIds.length && !fragment.venueTypeIds?.length) ||
+      const regionMatches = chosen || (direct && !fragment.eventPreview?.localScope) || (localEvent && !library.regions[fragment.regionId]?.scopeKind && !regionIds.length && !fragment.venueTypeIds?.length) ||
         fragment.regionId === MATERIAL_ANY_REGION_ID || regionIds.includes(fragment.regionId) ||
         context.entityId && activeRealm?.isolationRegionIds?.includes(fragment.regionId) || regionUnspecified;
       const scopedEvent=!spatial && requiresEventVenue(fragment,category.layer);
       const byDate=context.dateOnly && !scopedEvent && materialHasDateTrigger(fragment,category.layer);
       const calendar = Boolean(context.dateOnly && (category.layer!=='TN' || wakesByRegion) && (byDate || localEvent || typeEvent) ||
         wakesByRegion && hasStorySignal && !context.keywordOnly && !context.attachedOnly && fragment.dateTrigger);
-      const regional = wakesByRegion && !context.dateOnly && !context.keywordOnly && !context.attachedOnly;
+      const regional = !suppressed && wakesByRegion && !context.dateOnly && !context.keywordOnly && !context.attachedOnly;
       const pausedHand = hand?.paused && !regional && !keyword && !calendar;
       if (!attached && !regional && !keyword && !calendar && !pausedHand) continue;
       const state = fragment.officialJapanEvent ? eventStoryState || storyState : storyState;
@@ -1270,7 +1294,7 @@ export function selectMaterialFragments({ data, settings, activeRealm, eventVenu
       const emptyOwn = own && !own.body?.trim() && !(bodyPlan && item.sharedBodyRef?.hasText && !own.custom);
       if (emptyOwn && ((!attached && !keyword) || !regionMatches)) continue;
       if (emptyOwn && hasCategoryText(category.id)) continue;
-      const independent=direct && standalone(category,fragment);
+      const independent=!chosen && direct && standalone(category,fragment);
       const event = !direct && category.layer==='EV' && eventOccurrence(fragment,state || {},data.calendarSegments,{venue:atVenue || attached || pausedHand,keyword:Boolean(subjectKeyword(category,fragment))});
       if(event?.reason==='floating_session')continue;
       const timeRule=fragment.calendar;
@@ -1293,7 +1317,6 @@ export function selectMaterialFragments({ data, settings, activeRealm, eventVenu
       const evidence = { id: fragment.id, packageId: item.id, entityId: context.entityId, regionId: fragment.regionId,
         layer: category.layer, controlGroupIds: item.controlGroupIds || [], ...(conditionReason ? {conditionReason} : {}),
         ...(conditionReason==='daylight_mismatch' && {daylightMismatch:window.daylightMismatch}),
-        ...(conditionReason==='weather_excluded' && {conditions:{excludedWeatherTypes:window.excludedWeatherTypes}}),
         attached, regional, keyword, calendar, matchMode: window.matchMode, overnightFromPreviousDay: window.overnightFromPreviousDay, ...(keyword ? { trigger: keywordMatch.trigger, source: keywordMatch.source } : {}),
         ...(direct && {directKeyword:true}), ...(trigger ? {sceneTrigger:trigger} : {}),
         ...(regionMatchNote ? { regionMatchNote } : {}), universal: isUniversalMaterial(fragment),
@@ -1348,11 +1371,13 @@ export function selectMaterialFragments({ data, settings, activeRealm, eventVenu
             diagnostics.skipped.push({id:fragment.id,entityId:context.entityId,reason:evidence.reason});
             continue;
           }
-          const family=tnFamily(fragment);
-          closest.set(family,Math.max(specificity,closest.get(family) ?? -Infinity));
+          if(!chosen){
+            const family=tnFamily(fragment);
+            closest.set(family,Math.max(specificity,closest.get(family) ?? -Infinity));
+          }
         }
       }
-      candidates.push({fragment,item,links,evidence,phase:direct && category.layer==='EV' ? null : phase,specificity});
+      candidates.push({fragment,item,links,evidence,phase:direct && category.layer==='EV' ? null : phase,specificity,chosen});
     }
     batches.push({context,candidates,matchedCatId});
   }
@@ -1362,7 +1387,7 @@ export function selectMaterialFragments({ data, settings, activeRealm, eventVenu
     const closest = closestTn.get(context.entityId);
     for (const item of candidates) {
       if (item.evidence.layer==='TN') {
-        if (item.evidence.blocker || item.evidence.directKeyword || item.specificity===closest.get(tnFamily(item.fragment))) winners.add(item);
+        if (item.chosen || item.evidence.blocker || item.evidence.directKeyword || item.specificity===closest.get(tnFamily(item.fragment))) winners.add(item);
         continue;
       }
       const key = JSON.stringify(item.fragment.ownBody ? ['own', item.fragment.categoryId]

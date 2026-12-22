@@ -19,7 +19,8 @@ import {calendarPresetTitle} from './realm-calendar-name.js';
 import {calendarSeasonKey,daylightLabel} from '../src/realm-daylight.js';
 import {calendarSeasons} from '../src/calendar-seasons.js';
 import {refreshTrialSelection,selectedCalendarWeather,trialSeasonDate} from '../src/calendar-sandbox.js';
-import { evaluateConditionWindow, weatherTypeIds } from '../src/material-conditions.js';
+import {showChange,pointNext} from './guide-feedback.js';
+import { evaluateConditionWindow, weatherTypeIds,weatherStateForIds } from '../src/material-conditions.js';
 import { listPlaceExclusiveEntries } from '../src/place-exclusive-entries.js';
 import { calendarFocusPlace, placeAdministrativeIdentity } from '../src/place-admin-context.js';
 import { foldSmartKey } from '../src/smart-name-folding.js';
@@ -481,6 +482,61 @@ export function createStoryCalendar(ui,weatherLabels,redraw){
     return counts.get(record);
   }
   let material=null;
+  let localConditions;
+  function areaClock(){
+    const story=localStory();
+    return JSON.stringify([story.realmId,story.date,story.clockEndpoint || story.timeRange?.endPoint,story.periodName,story.weekday,story.weather]);
+  }
+  function areaLinks(record){
+    if(!material?.area || !record)return '';
+    const {primary,keep,adjusted={}}=material.area;
+    const fragments=record.diagnostics?.materialPipeline?.selected || [];
+    const ids=new Set(fragments.filter(r=>record.packageIds.includes(r.packageId)).map(r=>r.id));
+    const targets=[...primary,...keep].filter(id=>ids.has(id));
+    const other=Object.keys(adjusted).find(id=>ids.has(id) && !targets.includes(id));
+    if(!targets.length && other)targets.push(other);
+    return targets.map(id=>{
+      const f=ui.engine.data.materialLibrary.fragments[id];
+      const kept=keep.includes(id);
+      const title=(adjusted[id] || f.sliceLabel || f.subjectName || material.name)+(kept && f.conditions?.startDate?' · '+f.conditions.startDate+' 至 '+f.conditions.endDate:'');
+      return '<button type="button" class="lj-button" data-env-find="'+esc(id)+'">'+(kept?'保留 · ':'')+esc(title)+' ↓</button>';
+    }).join('');
+  }
+  function locateProse(line){
+    const prose=line?.closest('pre');
+    if(prose){
+      const box=prose.getBoundingClientRect(), row=line.getBoundingClientRect();
+      const top=Math.max(box.top,prose.previousElementSibling.getBoundingClientRect().bottom);
+      const padding=Math.max(15,Math.min(75,(box.bottom-top-row.height)/2));
+      prose.scrollTop+=row.top-top-padding;
+    }
+    showChange(line || document.querySelector('.lj-cal-material'));
+    pointNext(line || document.querySelector('[data-story-peek-action="close"]'));
+  }
+  function areaProse(record){
+    const prompt=record.prompt || '这次没有资料输出。';
+    if(!material?.area)return esc(prompt);
+    const slots=[],sources=ui.engine.data.packages,seen=new Set(),offsets=new Map();
+    const overrides=ui.bridge.store.read().livingJapanTextOverrides;
+    for(const packageId of record.packageIds){
+      const p=sources.find(row=>row.id===packageId);
+      if(p?.layer!=='TN' || !p.materialFragmentId)continue;
+      const text=ui.engine.resolveEffectiveBody(p,trial,overrides)?.body?.trim();
+      if(!text || seen.has(p.materialFragmentId))continue;
+      const offset=prompt.indexOf(text,offsets.get(text) || 0);
+      if(offset===-1)continue;
+      offsets.set(text,offset+text.length);
+      seen.add(p.materialFragmentId);
+      slots.push({offset,text,id:p.materialFragmentId,title:p.title,hit:material.ids.includes(packageId) || !!material.area.adjusted?.[p.materialFragmentId]});
+    }
+    let at=0,html='';
+    for(const part of slots.sort((a,b)=>a.offset-b.offset || b.text.length-a.text.length)){
+      if(part.offset<at)continue;
+      html+=esc(prompt.slice(at,part.offset))+'<a href="#'+encodeURIComponent(part.id)+'" class="lj-env-line'+(part.hit?' is-hit':'')+'" data-env-fragment="'+esc(part.id)+'" title="回到词条 · '+esc(part.title||'查看原片')+'">'+esc(part.text)+'</a>';
+      at=part.offset+part.text.length;
+    }
+    return html+esc(prompt.slice(at));
+  }
   let trial=null, result=null, page=null, serial=0, cache=null, eventCache=null, request=null, full=null, expanded=false;
   let scope={}, planReady=null, pending=null, trialPlace=null, warmKey;
   const selectedPlace=()=>ui.regionGroups?.selectedPlace?.() || ui.state.selected;
@@ -735,7 +791,7 @@ export function createStoryCalendar(ui,weatherLabels,redraw){
       const label=count && record.packageIds.length?`这次试算带出 ${count} 项资料`:'这次试算带出地点信息';
       const tooltip=label+' · '+(expanded?'点击收起全文':'点击展开全文')+(titles?'（'+titles+'）':'');
       const copy=full?.prompt?'<button type="button" class="lj-button lj-cal-copy" data-story-peek-action="copy-trial">复制试算全文</button>':'';
-      trialPreview=count || (full?Boolean(full.prompt):result.hasPlaceStructure)?`<details class="lj-cal-output" ${expanded?'open':''}><summary class="lj-cal-trial-info" title="${tooltip}">${label} · ${expanded?'点击收起快览':'点击快速预览正文'}</summary><div class="lj-cal-actions">${full?trialWeatherLink(weather,ui.state.page):''}${copy}</div><pre tabindex="0" aria-label="试算全文">${full?esc(full.prompt || '这次没有资料输出。'):'正在提取正文…'}</pre></details>`:'<p class="lj-cal-trial-info">这次没有资料输出。</p>';
+      trialPreview=count || (full?Boolean(full.prompt):result.hasPlaceStructure)?`<details class="lj-cal-output" ${expanded?'open':''}><summary class="lj-cal-trial-info" title="${tooltip}">${label} · ${expanded?'点击收起快览':'点击快速预览正文'}</summary><div class="lj-cal-actions">${full?trialWeatherLink(weather,ui.state.page):''}${areaLinks(full)}${copy}</div><pre tabindex="0" aria-label="试算全文">${full?areaProse(full):'正在提取正文…'}</pre></details>`:'<p class="lj-cal-trial-info">这次没有资料输出。</p>';
     }
     const monthView=free?'':seasonal?`<div class="lj-cal-month lj-cal-seasons">${calendarSeasons(spec).map(({id,name})=>
       `<button type="button" data-cal-day="${esc(id)}"${readOnly?' disabled':''} aria-pressed="${calendarSeasonKey(d.season)===id}">${esc(name)}</button>`).join('')}</div>`:`
@@ -747,12 +803,18 @@ export function createStoryCalendar(ui,weatherLabels,redraw){
     return `<section class="lj-calendar" aria-label="故事小日历">
       ${trialNotice(material,record,trial)}
       ${correction(active)}${settings.masterEnabled===false?'':overnight(active,local,activeDiag)}
-      ${monthView}${trial || result?trialPreview:''}</section>`;
+      ${material?.area && trial?trialPreview:''}${monthView}${!material?.area && (trial || result)?trialPreview:''}</section>`;
   }
   async function tryMaterial(target){
     reset();
     material=target;
     redraw();
+    if(target.area){
+      const previous=localConditions?.clock===areaClock()?localConditions:null;
+      const practice=ui.bridge.workflowDemo && realm.realmId===gregorianPreset.realmId;
+      await choose(previous || (practice?{date:{year:2026,month:6,day:18},time:'21:00',weather:weatherStateForIds(['light_rain','dense_fog'],weatherCalendar(realm))}:{preserveUnknown:true}));
+      return;
+    }
     if(target.fragment && !target.inputTrial && !target.error){
       const suggest=withWord=>suggestedConditions(target.fragment,localStory(),localSpec(),ui.engine.data.calendarSegments,withWord,
         {venueOrAttached:target.venueOrAttached,preferCurrent:true,realmId:realm.realmId,daylightProfile:realm.daylightProfile,daylightRules:realm.daylightRules});
@@ -789,10 +851,30 @@ export function createStoryCalendar(ui,weatherLabels,redraw){
     trialPlace={place:activePlace,fromChat:Boolean(!view && !material && chatPlace && activePlace===chatPlace)};
     const place=activePlace,placeName=eventCache?.place===place?.id?eventCache?.placeName || '':place?.name || place?.label || '';
     const placeText=[...(place?.trialVenue?place.adminPath:[]),placeName,material?.localWord,material?.simulatedWord].filter(Boolean).join(' ');
-    const next=await startPlan({placeText,placeId:place?.id,state:trial,scope});
-    if(token===serial){result=next;redraw();}
+    const next=await startPlan({placeText,placeId:place?.id,state:trial,scope,environmentPath:material?.area?.path});
+    if(token===serial){
+      result=next;
+      if(material?.area){
+        localConditions={clock:areaClock(),date:trial.date,time:Number.isInteger(at?.hour)?pad(at.hour)+':'+pad(at.minute):undefined,
+          periodId:at?.periodId,periodName:trial.periodName,weather:trial.weather,preserveUnknown:true};
+        expanded=true;
+        await resolveFullTrial();
+        if(token!==serial)return;
+      }
+      redraw();
+      if(material?.area){
+        const hits=[...document.querySelectorAll('.lj-cal-output .lj-env-line.is-hit')];
+        const line=hits.find(n=>material.area.primary.includes(n.dataset.envFragment)) ||
+          hits.find(n=>material.area.keep.includes(n.dataset.envFragment)) || hits[0];
+        requestAnimationFrame(()=>{if(material?.area)locateProse(line);});
+      }
+    }
   }
   async function action(target){
+    if(target.dataset.envFind){
+      locateProse(document.querySelector('[data-env-fragment="'+CSS.escape(target.dataset.envFind)+'"]'));
+      return true;
+    }
     // LJ-R11-CALENDAR-READER: copy only the full result of this calendar's current trial.
     if(target.dataset.storyPeekAction==='copy-trial'){
       if(!full?.prompt)return true;

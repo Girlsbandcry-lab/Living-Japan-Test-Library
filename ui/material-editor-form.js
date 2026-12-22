@@ -10,8 +10,8 @@ import {materialNumber,nextPersonalNumber} from '../src/material-numbers.js';
 import {bindSpatialBadgeField} from './place-type-icon.js';
 import {openRealmCalendarEditor} from './realm-calendar-editor.js';
 import {environmentConditionForm,fragmentConditionText,readEventLead} from './environment-condition-editor.js';
-import {applyEventChanges, eventWakeSummary, lines, draftCalendars, readMaterialDraft, same, saveEnvironmentDraft, valuesOf, wakeOptions} from './material-editor-data.js';
-import {regionGroups,regionSelection,directRegion,regionMemberIncludesChildren} from '../src/region-groups.js';
+import {applyEventChanges, copyLocalEnvironmentDraft, eventWakeSummary, lines, draftCalendars, readMaterialDraft, same, saveEnvironmentDraft, valuesOf, wakeOptions} from './material-editor-data.js';
+import {regionGroups,regionSelection,directRegion,regionMemberIncludesChildren,rememberRegionMember} from '../src/region-groups.js';
 import {directoryBranch,folderScope,folderLead} from '../src/environment-directory.js';
 import {ownRegionSource,scopeCounts} from './material-detail.js';
 import {isEnvironmentDirectory} from '../src/material-subject-targets.js';
@@ -20,7 +20,7 @@ import {categoryPath,isManualSlice,materialCategoryNodeId,materialPackageId,mate
 import {MATERIAL_LAYER_LABELS} from '../src/material-catalog.js';
 import {canonicalPlaceTypeNode} from '../src/place-taxonomy-v3.js';
 import {inheritedTagSource, isLivingBeltType, spatialDefaultExpansionTag, spatialMaterialCategory} from '../src/spatial-place-types.js';
-import {calendarWeekChoices} from '../src/material-conditions.js';
+import {activeConditionRow,activeConditions,calendarWeekChoices} from '../src/material-conditions.js';
 import {materialConditionReview} from '../src/material-condition-overlap.js';
 import {environmentSubjectName,buildEnvironmentSubjects} from '../src/environment-material-subjects.js';
 import {interfaceMode} from '../src/ui-preferences.js';
@@ -212,7 +212,7 @@ function conditionControls(host,model,changes={},spec,prefix='',memory,extras=[]
       const items=pillToggle==='months'?months:pillToggle==='weekdays'?weekdays:field.options;
       const active=new Set(Array.isArray(value) ? value.map(String) : String(value || '').split(/[,，、\s]+/u));
       return `<fieldset data-checks="${key}"><legend>${esc(label)}</legend>
-        <div>${items.map(item=>`<label><input type="checkbox" name="${key}" value="${esc(item.value)}"${active.has(item.value)?' checked':''}>${['weatherTypes','excludedWeatherTypes','eventWeather'].includes(id)?weatherBadge(item.value,item.label,spec):'<span>'+esc(item.label)+'</span>'}</label>`).join('')}</div></fieldset>`;
+        <div>${items.map(item=>`<label><input type="checkbox" name="${key}" value="${esc(item.value)}"${active.has(item.value)?' checked':''}>${['weatherTypes','eventWeather'].includes(id)?weatherBadge(item.value,item.label,spec):'<span>'+esc(item.label)+'</span>'}</label>`).join('')}</div></fieldset>`;
     }
     if(id==='sliceDates')return `<div class="lj-me-wide">
       <div class="lj-me-venue-tools"><label for="ljSliceDates">${esc(label)}</label>${button('data-clear-slice-dates aria-label="清空限定日期"','清空')}</div>
@@ -320,7 +320,7 @@ function conditionControls(host,model,changes={},spec,prefix='',memory,extras=[]
       group('daylightProfile','日照限制'),
       group('dayPart','昼夜'),
       group('timePreset','时刻',['timePreset','startTime','endTime'],{[prefix+'timePreset']:'none'}),
-      group('solarFrom','日照时段',['solarFrom','solarTo']),group('weatherTypes','天气'),group('excludedWeatherTypes','排除天气'),...extras
+      group('solarFrom','日照时段',['solarFrom','solarTo']),group('weatherTypes','天气'),...extras
     ],memory);
   }
   markPairs(false);
@@ -503,7 +503,7 @@ function sliceEntry(doc,item,{spatial,subject,versions},spec,blocked,inherited,i
 
 function readSlice(item,layer,calendar) {
   const {source,edit,changes}=item;
-  if (!Object.keys(changes).length) return {...source,...edit};
+  if (!Object.keys(changes).length) return activeConditionRow({...source,...edit});
   const model=environmentConditionForm(source,layer,calendar,{part:'slice'});
   return {...model.apply({...valuesOf(model.fields),...changes}),...edit};
 }
@@ -537,7 +537,7 @@ function eventNotes(draft) {
 }
 
 // LJ-R74-SCOPE-EDIT: keep an explicit exception distinct from an equal inherited value.
-function regionControl(host,ui,draft,isFolder,changed,syncCalendar) {
+function regionControl(host,ui,draft,isFolder,changed,syncCalendar,fixed) {
   let data=ui.engine.data, lib=data.materialLibrary;
   const {subject,creating}=draft;
   const initial=regionSelection(data,subject.regionId);
@@ -554,7 +554,7 @@ function regionControl(host,ui,draft,isFolder,changed,syncCalendar) {
   const setup=host.querySelector('[data-me-calendar]');
   // LJ-PILOT-ROOT-MOVE · 上级有范围就跟随。无上级的新节庆不能替作者选「不限地区」。
   const unassignedFolder=!creating && isFolder() && !draft.category.authorRegionId;
-  let follow=creating || unassignedFolder || Boolean(subject.inheritRegion);
+  let follow=!fixed && (creating || unassignedFolder || Boolean(subject.inheritRegion));
   const event=subject.layer==='EV';
   const defaultMode=()=>parent.value?'inherit':event?'group':'any';
   const initialMode=initial.mode==='missing'?'group':initial.mode;
@@ -597,6 +597,26 @@ function regionControl(host,ui,draft,isFolder,changed,syncCalendar) {
     impact.classList.toggle('is-unrestricted',different && id==='@any');
   }
   function render() {
+    if (fixed) {
+      if(fixed.groupId){
+        mode='group';
+        groupId=fixed.groupId;
+      }else{
+        rememberRegionMember(data,fixed);
+        mode='direct';
+        direct ||= directRegion(data,[fixed.id]);
+      }
+      inherit.parentElement.hidden=true;
+      target.hidden=true;
+      select.closest('.lj-region-line').hidden=true;
+      const scopeId=fixed.groupId || direct.id;
+      select.innerHTML=options([{value:scopeId,label:fixed.name || direct?.name}],scopeId);
+      members.innerHTML=(fixed.groupId?'<strong>'+esc(fixed.name)+'</strong> ':'')+
+        memberList(data,fixed.groupId?regionSelection(data,scopeId).memberIds:[fixed.id]);
+      paintMemberPaths(members,ui);
+      syncCalendar?.();
+      return;
+    }
     const inherited=folderScope(lib,parent.value || null);
     inherit.hidden=!parent.value;
     for (const button of modes) button.setAttribute('aria-pressed',String(button.dataset.regionMode===mode));
@@ -718,11 +738,11 @@ function regionControl(host,ui,draft,isFolder,changed,syncCalendar) {
   };
 }
 
-function formMarkup(draft,lib,canRestore) {
+function formMarkup(draft,lib,canRestore,localEnvironment) {
   const {subject:s,spatial,creating}=draft, {layer}=s;
   const hasChildren=s.id && Object.values(lib.categories).some(row=>row.parentId===s.id);
   const kinds=[{value:'leaf',label:'独立词条'},{value:'folder',label:'目录夹'}];
-  const kindField=creating ? `<fieldset class="lj-me-mode lj-me-kind" aria-label="类型"><div>${kinds.map(option=>
+  const kindField=creating && !localEnvironment ? `<fieldset class="lj-me-mode lj-me-kind" aria-label="类型"><div>${kinds.map(option=>
     `<label><input type="radio" name="kind" value="${option.value}" aria-label="${option.label}"${option.value===s.kind?' checked':''}><span>${option.label}</span></label>`).join('')}
     <small ${spatial?'data-class-use':'data-kind-note'} aria-live="polite"></small></div></fieldset>`
     : spatial ? select('kind','类型',kinds,s.kind,hasChildren?'disabled':'') : '';
@@ -845,7 +865,7 @@ function attachForm(host,ui,node,draft,opts,actions) {
   bindHeightSession(form,opts.heightSession);
   form.dataset.materialEditor='';
   form.noValidate=true;
-  form.innerHTML=formMarkup(draft,lib,opts.canRestore && opts.onRestore);
+  form.innerHTML=formMarkup(draft,lib,opts.canRestore && opts.onRestore,opts.localEnvironment);
   host.replaceChildren(form);
   const get=selector=>form.querySelector(selector), fields=form.elements;
   const title=fields.namedItem('name'), kind=fields.namedItem('kind');
@@ -1151,7 +1171,7 @@ function attachForm(host,ui,node,draft,opts,actions) {
     updated();
     if (!activeSlice) renderSlices();
   };
-  let newSlices=0;
+  let newSlices=draft.fresh?subject.slices.length:0;
   function newItem(source) {
     const id=source.id || nextPersonalNumber(lib,subject.layer,'S',++newSlices);
     const choices=views.slices.get(id) || new Map();
@@ -1174,14 +1194,14 @@ function attachForm(host,ui,node,draft,opts,actions) {
   let eventControls, calendar, originalCalendar, chosenCalendar, selectedCalendar, warning, subjectLimits, baseLimits, calendarProblem='';
   const changedCalendar=()=>!same(calendar,originalCalendar);
   // LJ-R79-WAKE: suggest the regional route only for a new, geographically limited entry.
-  let suggestWake=draft.creating && subject.layer==='TN';
+  let suggestWake=draft.creating && !draft.fresh && subject.layer==='TN';
   const regionalWake=()=>fields.regionId.value && fields.regionId.value!=='@any' ? 'auto_regional' : 'keyword_or_bound';
   function suggestRegionalMode(){
     if (suggestWake && !fields.activationKeywords.value.trim()) {
       fields.wakeMode.value=regionalWake();
     }
   }
-  const region=spatial?null:regionControl(get('.lj-me-region'),ui,draft,isFolder,()=>{suggestRegionalMode();configure();updated();},opts.syncCalendar);
+  const region=spatial?null:regionControl(get('.lj-me-region'),ui,draft,isFolder,()=>{suggestRegionalMode();configure();updated();},opts.syncCalendar,opts.localEnvironment?.entity);
   if(spatial)opts.syncCalendar?.();
   if (subject.layer==='TN') {
     suggestRegionalMode();
@@ -1247,7 +1267,7 @@ function attachForm(host,ui,node,draft,opts,actions) {
       for(const item of slices)verify(applyEventChanges(item.source,calendar,changes));
     }
   }
-  const subjectRules=row=>({conditions:row.subjectConditions || {},calendar:row.subjectCalendar || {}});
+  const subjectRules=row=>({conditions:activeConditions(row.subjectConditions) || {},calendar:row.subjectCalendar || {}});
   const initialRules=subjectRules(subject), defaults=draft.subjectDefaults && subjectRules(draft.subjectDefaults);
   let common=initialRules;
   const filled=rule=>Object.entries(rule || {}).filter(([,value])=>Array.isArray(value)?value.length:value!=='' && value!=null)
@@ -1503,8 +1523,6 @@ function attachForm(host,ui,node,draft,opts,actions) {
     };
     const direct=find(field);
     if (direct) return direct;
-    if (field==='weatherTypes') return find('excludedWeatherTypes');
-    if (field==='excludedWeatherTypes') return find('weatherTypes');
     const dates=['months','seasons','monthParts','daysOfMonth','startDate'];
     if (!dates.includes(field)) return;
     const choices=dates.map(find).filter(Boolean);
@@ -1822,7 +1840,7 @@ function attachForm(host,ui,node,draft,opts,actions) {
     const headline=get('[data-me-title]'), prefix=get('.lj-me-title-kind');
     const name=title.value.trim() || (draft.creating?'在「'+parent+'」中新增':subject.name);
     headline.textContent=headline.title=name;
-    prefix.textContent=blank && draft.creating?'':(draft.creating?'新增':'编辑')+(isFolder()?'目录':'词条')+' · ';
+    prefix.textContent=draft.creating && opts.localEnvironment?.copy?'另存为本地稿 · ':blank && draft.creating?'':(draft.creating?'新增':'编辑')+(isFolder()?'目录':'词条')+' · ';
     label.textContent=blank?'必':'✓';
     label.classList.toggle('is-filled',!blank);
     if(!blank) title.removeAttribute('aria-invalid');
@@ -1853,7 +1871,7 @@ function attachForm(host,ui,node,draft,opts,actions) {
   function markDraft(){
     marker.update({id:node.id,creating:draft.creating,folder:isFolder(),name:title.value,dirty,
       parent:lib.categories[fields.parentId.value]?.name || MATERIAL_LAYER_LABELS[subject.layer],
-      info:!spatial && isFolder()?'目录夹':count(fields.body.value)});
+      info:!spatial && isFolder()?'目录夹':opts.localEnvironment && slices.length?'正文 '+count(fields.body.value)+' · 切片 '+slices.length+' 片':count(fields.body.value)});
   }
   updated();
   form.addEventListener('input',updated);
@@ -1909,9 +1927,10 @@ function attachForm(host,ui,node,draft,opts,actions) {
       throw Error('请填写名称');
     }
     const edit={...subject,name,kind:kind?.value || subject.kind,parentId:fields.parentId.value || null};
+    if (edit.subjectConditions) edit.subjectConditions=activeConditions(edit.subjectConditions);
     if(chosenCalendar && !isFolder())edit.calendarRealmId=chosenCalendar.realmId;
     if (enabled()!==draft.enabled) edit.enabled=enabled();
-    if (baseEnabled()!==draft.baseEnabled) edit.baseEnabled=baseEnabled();
+    if (draft.fresh || baseEnabled()!==draft.baseEnabled) edit.baseEnabled=baseEnabled();
     if (spatial) {
       try {edit.badgeText=badge();}
       catch (error) {showSubject();showPage('settings');fields.badgeText.focus();throw error;}
@@ -1961,7 +1980,7 @@ function attachForm(host,ui,node,draft,opts,actions) {
       edit.subjectConditions=common.conditions;
       edit.subjectCalendar=common.calendar || {};
     }
-    const baseRules=baseLimits?.apply();
+    const baseRules=baseLimits?.apply() || (draft.fresh && draft.entry?.base);
     if (baseRules) edit.baseRules=baseRules;
     edit.body=readBody();
     edit.slices=slices.map(item=>{
@@ -2135,7 +2154,7 @@ export function createInlineMaterialEditor(ui,isUserCategory) {
           id=materialCategoryNodeId(saved.id);
           categoryId=saved.id;
         } else {
-          id=await saveEnvironmentDraft(ui,draft,edit,input.eventChanges);
+          id=await saveEnvironmentDraft(ui,draft.fresh || draft,edit,input.eventChanges,opts.localEnvironment?.save);
           categoryId=draft.category.id;
         }
       }
@@ -2196,9 +2215,12 @@ export function createInlineMaterialEditor(ui,isUserCategory) {
   async function open(host,node,opts={}) {
     if (!host || !node || interfaceMode(ui)==='simple' || active && !await leave()) return false;
     const ticket=++request;
-    const draft=await readMaterialDraft(ui,node,Boolean(opts.creating),isUserCategory(node.categoryId));
+    let draft=await readMaterialDraft(ui,node,Boolean(opts.creating),isUserCategory(node.categoryId));
+    if (draft.creating && opts.localEnvironment?.copy)
+      draft=await copyLocalEnvironmentDraft(ui,draft,opts.localEnvironment.copy);
     if (ticket!==request) return false;
-    if (draft.creating && (opts.initialKind==='folder' || opts.initialKind==='leaf')) draft.subject.kind=opts.initialKind;
+    if (draft.creating && opts.localEnvironment) draft.subject.kind='leaf';
+    else if (draft.creating && (opts.initialKind==='folder' || opts.initialKind==='leaf')) draft.subject.kind=opts.initialKind;
     const doc=host.ownerDocument;
     let link=doc.getElementById('lj-material-editor-style');
     if (!link) {

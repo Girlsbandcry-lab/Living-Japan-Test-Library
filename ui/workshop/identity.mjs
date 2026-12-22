@@ -44,6 +44,16 @@ export function declaredBy(file){
   return {authorId:file.authorId,workId:file.workId,title:file.title,version:file.version};
 }
 
+// HD-STUDIO-PLACE-ORIGIN · 直接在公开地点上改稿只交差异。旧整套作品和指定增补沿用原有关系。
+export function withPlaceOrigins(file,board,project){
+  if(!project || project.amends || project.continuedFrom || file.basedOn || file.placeDependencies?.length)return file;
+  const official=board.works?.find(work=>work.bundled && work.mapId===file.mapId);
+  if(!official || workKey(file)===workKey(official))return file;
+  const publicIds=new Set(official.places.map(row=>row.id));
+  const origins=file.places.filter(row=>publicIds.has(row.id)).map(row=>({placeId:row.id,...declaredBy(official)}));
+  return origins.length?{...file,placeOrigins:origins}:file;
+}
+
 function stable(value){
   if(Array.isArray(value))return value.map(stable);
   if(!value||typeof value!=='object')return value;

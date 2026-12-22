@@ -22,10 +22,9 @@ export function weatherBadge(id,label,spec=null) {
 const timeNames=new RegExp('^(?:'+gregorianPreset.periods.map(row=>row.name).join('|')+'|午后|晚上|夜间|白天|日出|日落)','u');
 export function conditionBadge(label,fragment={},spec=null) {
   const c=fragment.conditions || {}, text=String(label);
-  if(c.weatherTypes?.length || c.excludedWeatherTypes?.length) {
+  if(c.weatherTypes?.length) {
     const labels=calendarWeatherLabels(spec);
-    for(const id of c.weatherTypes || [])if((labels.get(id) || id)===text)return weatherBadge(id,text,spec);
-    for(const id of c.excludedWeatherTypes || [])if('排除'+(labels.get(id) || id)===text)return weatherBadge(id,text,spec);
+    for(const id of c.weatherTypes)if((labels.get(id) || id)===text)return weatherBadge(id,text,spec);
   }
   const first=text.split('、')[0];
   const matches=(list,key)=>list?.some(v=>(key?v[key]:v)===first);

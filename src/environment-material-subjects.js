@@ -1,3 +1,4 @@
+import { activeConditions } from './material-conditions.js';
 import { materialFragmentHasContent } from './material-library.js';
 import {environmentSubjectKey, environmentSubjectName} from './material-subject-targets.js';
 export {environmentSubjectName};
@@ -21,7 +22,7 @@ export function environmentSliceTitle(fragment, name) {
 export function isEnvironmentBase(fragment) {
   if (fragment.environmentRole) return fragment.environmentRole === 'base';
   return !fragment.pendingCondition && !fragment.calendar && !fragment.scopeNote &&
-    !Object.values(fragment.conditions || {}).some(value => Array.isArray(value) ? value.length > 0 : value != null && value !== '' && value !== false);
+    !Object.values(activeConditions(fragment.conditions) || {}).some(value => Array.isArray(value) ? value.length > 0 : value != null && value !== '' && value !== false);
 }
 
 export function buildEnvironmentSubjects(data,{includeDrafts = false, acceptsFragment} = {}) {

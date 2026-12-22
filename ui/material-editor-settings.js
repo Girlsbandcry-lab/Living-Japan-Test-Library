@@ -52,7 +52,7 @@ export function verifyCalendarMove(fragment,from,to) {
     if(weekday(from,n)!==weekday(to,n))throw Error('请先取消「'+weekday(from,n)+'」，换历后重新选择日期');
   }
   if (c.periodIds?.some(id=>!to?.customPeriods?.some(row=>row.id===id))) throw Error('新历法没有原来的自定时段');
-  for (const id of [...(c.weatherTypes || []),...(c.excludedWeatherTypes || []),...(fragment.eventPreview?.weatherTypes || [])]) {
+  for (const id of [...(c.weatherTypes || []),...(fragment.eventPreview?.weatherTypes || [])]) {
     const weather=calendarWeather(id,from),next=calendarWeather(id,to);
     if (!weather || !next || next.id!==weather.id || next.name!==weather.name)
       throw Error(weather?'新历法没有对应的天象「'+weather.name+'」，请先调整原设置':'原天象已停用，请先取消这项条件');

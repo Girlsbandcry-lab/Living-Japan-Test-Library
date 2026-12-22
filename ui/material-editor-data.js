@@ -1,6 +1,7 @@
 import {nextPersonalNumber} from '../src/material-numbers.js';
 import {folderScope,subjectScopeParent} from '../src/environment-directory.js';
 import {sourceSubjectRules} from '../src/environment-subject-rules.js';
+import {activeConditionRow} from '../src/material-conditions.js';
 import {isEnvironmentDirectory} from '../src/material-subject-targets.js';
 import { materialCalendarFor, materialOwnFragmentId, materialCategoryNodeId, materialPackageId, materialRegionRows, materialRegionPath, materialHasDateTrigger, MATERIAL_ANY_REGION_ID } from '../src/material-library.js';
 import { environmentSliceTitle, environmentSubjectName, isEnvironmentBase } from '../src/environment-material-subjects.js';
@@ -201,6 +202,26 @@ export async function readMaterialDraft(ui,node,creating,canModify) {
     controlGroupId:creating?undefined:node.control?.id,baseVersion:canModify ? undefined : baseVersion.original,versions};
 }
 
+// LJ-LOCAL-ENVIRONMENT-EDITOR · 用原稿填表，保存时仍与空白新稿比较，原稿的编号和地区不随稿带入。
+export async function copyLocalEnvironmentDraft(ui,fresh,node) {
+  const source=await readMaterialDraft(ui,node,false,true);
+  const {subject,entry,baseEnabled}=source;
+  const pick=(row,keys)=>activeConditionRow(structuredClone(Object.fromEntries(keys.filter(key=>Object.hasOwn(row,key)).map(key=>[key,row[key]]))));
+  const rules=['conditions','calendar','dateTrigger'];
+  const base=entry?.base && pick(entry.base,rules);
+  const ids=new Map();
+  const slices=subject.slices.map((slice,index)=>{
+    const id=nextPersonalNumber(ui.engine.data.materialLibrary,'TN','S',index+1);
+    ids.set(slice.id,id);
+    return {id,...pick(slice,['title','sliceLabel','body','active',...rules])};
+  });
+  const keywordSliceIds=Object.fromEntries(Object.entries(subject.keywordSliceIds).map(([word,links])=>
+    [word,links.map(id=>ids.get(id)).filter(Boolean)]));
+  return {...fresh,fresh,entry:base?{base}:null,baseEnabled,sample:base || {},
+    subject:{...fresh.subject,...pick(subject,['name','body','subjectConditions','subjectCalendar','transitionMinutes',
+      'venueTypeIds','headingMode','displayTitle','activationKeywords','keywordGate','wakeMode']),keywordSliceIds,slices}};
+}
+
 function eventTemplate(sample) {
   const calendar={...sample.calendar};
   delete calendar.timeWindows;
@@ -253,7 +274,7 @@ export function eventWakeSummary(draft,spec,changes,venueTypeIds=draft.sample?.v
   return [...labels].join(' · ');
 }
 
-export async function saveEnvironmentDraft(ui,draft,edit,eventChanges={}) {
+export async function saveEnvironmentDraft(ui,draft,edit,eventChanges={},onCreate) {
   const {category,entry,creating,subject:initial,sample,sharedDirectory,independent,originalParent}=draft;
   const {layer,name,parentId}=edit;
   const inherited=folderScope(ui.engine.data.materialLibrary,parentId).regionId;
@@ -325,6 +346,7 @@ export async function saveEnvironmentDraft(ui,draft,edit,eventChanges={}) {
       if (!before || name!==initial.name && before.environmentRole==='base') next.title=name;
       if (edit.baseRules) {
         next.conditions=edit.baseRules.conditions;
+        if (creating && Object.hasOwn(edit.baseRules,'dateTrigger')) next.dateTrigger=edit.baseRules.dateTrigger;
         if (edit.baseRules.calendar) next.calendar=edit.baseRules.calendar;
         else if (before?.calendar) delete next.calendar;
         if (edit.baseRules.clearPending) next.clearPending=true;
@@ -399,7 +421,8 @@ export async function saveEnvironmentDraft(ui,draft,edit,eventChanges={}) {
     await ui.bridge.session.runtime.saveEnvironmentEdit({layer,category:fields,fragments,bodies,removedSliceIds,restoreParent,subjectFragmentIds,subjectRules,subjectRegionId:regionId,
       ...((edit.calendarRealmId || current.inactive) && {calendarRealmId:current.realmId, dateBasisChanged:Boolean(dateBasisChanged)}),
       ...switches,baseId,subjectFragmentId:baseId || orderedSliceIds[0],...(reordered && {orderedSliceIds}),
-      ...(edit.directRegion && {directRegion:edit.directRegion})});
+      ...(edit.directRegion && {directRegion:edit.directRegion}),
+      ...(creating && onCreate && {areaChoices:onCreate(category.id,name)})});
   }
   return materialPackageId(baseId || orderedSliceIds[0]);
 }

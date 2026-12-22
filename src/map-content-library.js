@@ -4,7 +4,7 @@ import { captureWorkAnchors, effectiveWorkLayers } from './work-reserve-anchors.
 import { withFileWriteLock } from './file-write-lock.js';
 import { createContentReleases, canonicalContent } from './content-releases.js';
 import { packSha256 } from './region-pack-resources.js';
-import { upgradeLegacyWorkExclusiveIds, validateContentFile } from './content-file.js';
+import { activePlaceConditions, upgradeLegacyWorkExclusiveIds, validateContentFile } from './content-file.js';
 import { isOfficialPlaceNumber, isWorkPlaceId, legacyOfficialExclusiveId, parseLegacyOfficialExclusiveId, reserveWorkPlaceId } from './place-numbers.js';
 import { checkCollectionFiles, indexPublications, componentKey, samePublicationContent } from './portable-components.js';
 import { copyPublications } from './publication-copy.js';
@@ -106,10 +106,10 @@ function checked(input, knownBoards, options) {
   const file = parseContent(input);
   const result = validateContentFile(file, { knownBoards, ...options });
   if (!result.valid) throw Object.assign(new Error(result.errors.map(issue => issue.path + ' ' + issue.message).join('\n')), { issues: result.errors });
-  return copy(file);
+  return copy(activePlaceConditions(file));
 }
 export function createMapContentLibrary({ transportFor, knownBoards, onActiveChange,
-  validatePlacement, placementKey, copyWithPublicBase, resolveWorkAliases, resolveWorkParent, loadBundledPlaces } = {}) {
+  validatePlacement, placementKey, copyWithPublicBase, resolveWorkAliases, resolveWorkParent, loadBundledPlaces, draftOfficialEntries = null } = {}) {
   const indexFile = transportFor(catalogName);
   const bundledFiles = new Map();
   const releases = createContentReleases(filename => {
@@ -282,7 +282,7 @@ export function createMapContentLibrary({ transportFor, knownBoards, onActiveCha
         if (!compact) return checked(file, knownBoards,options);
         const places = file.places.map(({ authorBodyRef, ...row }) => authorBodyRef ? { ...row, body: '' } : row);
         checked({ ...file, places },knownBoards,options);
-        return file;
+        return activePlaceConditions(file);
       });
       cacheRelease(key, pending);
     } else cacheRelease(key, pending);
@@ -756,12 +756,18 @@ export function createMapContentLibrary({ transportFor, knownBoards, onActiveCha
         throw new Error('生活带 ' + row.id + ' 有范围圈，请补充有效主坐标');
     }
   }
-  const upgradeDraftOfficialEntries = file => upgradeLegacyWorkExclusiveIds(file,bundledWork?.officialLegacyEntries ?? null);
+  // HD-STUDIO-OFFICIAL-REF · 制作台只核对原片号，不把已启用作品或个人档带进草稿。
+  async function officialEntries() {
+    const bundle = await prepareBundle();
+    return bundle ? structuredClone(bundle.officialLegacyEntries) : null;
+  }
+  const draftReferences = file => bundledWork?.officialLegacyEntries ?? (file?.mapId==='japan' ? draftOfficialEntries : null);
+  const upgradeDraftOfficialEntries = file => upgradeLegacyWorkExclusiveIds(file,draftReferences(file));
   async function preflightDraftExport(input, anchorSource) {
     await prepareBundle();
     const upgraded = upgradeDraftOfficialEntries(parseContent(input));
     const portable = await captureWorkAnchors(upgraded,anchorSource,{requireAvailable:true});
-    const file = installableFile(portable,{strictWorkRelease:true});
+    const file = installableFile(portable,{strictWorkRelease:true,officialLegacyEntries:draftReferences(portable)});
     checkDraftText(file);
     const index = await list(), map = index.maps.find(item=>item.mapId===file.mapId);
     const existing = installedRelease(map,file);
@@ -830,18 +836,18 @@ export function createMapContentLibrary({ transportFor, knownBoards, onActiveCha
   }
   return { list, active, mapFile, resolveSelection, prepareSelection, readVersion, verifyVersion, install, inspectInstall, preflightCollection,
     select, setMapGeometry, useBundledWork, inspectWorkEnable, setWorkEnabled, setStageBoost, moveEnabledWork, prepareDraftPreview, preflightDraftExport, upgradeDraftOfficialEntries, saveDraft, reservePlaceIds,
-    readAuthorBody: releases.readBody, bundledFavoriteIds,isBundledPlaceLineage,
+    readAuthorBody: releases.readBody, bundledFavoriteIds,isBundledPlaceLineage,officialEntries,
     readDraft: async (mapId, authorId, workId) => (await draftFile(mapId, authorId, workId)).read(),
     async removeDraft(mapId, authorId, workId) {
       const file = await draftFile(mapId, authorId, workId);
       await file.remove();
       if (await file.read() !== null) throw new Error('未确认草稿文件已移除，请重试。');
     },
-    validate:file=>validateContentFile(file,{knownBoards,officialLegacyEntries:bundledWork?.officialLegacyEntries ?? null}),
+    validate:file=>validateContentFile(file,{knownBoards,officialLegacyEntries:draftReferences(file)}),
     exportFile(input) {
       const file = parseContent(input);
       if (file?.format !== 'living-japan-author-places') return JSON.stringify(checked(file,knownBoards),null,2);
-      const release = installableFile(upgradeDraftOfficialEntries(file),{strictWorkRelease:true});
+      const release = installableFile(upgradeDraftOfficialEntries(file),{strictWorkRelease:true,officialLegacyEntries:draftReferences(file)});
       checkDraftText(release);
       return JSON.stringify(release,null,2);
     },

@@ -18,6 +18,19 @@ const mapQuery='[data-map-query]', placeRow=id=>'[data-lj-map="search-choose"][d
 const start='[data-lj-map="origin"][data-map-entity="U0001"]', end='[data-lj-map="destination"][data-map-entity="U0003"]';
 const walking='[data-lj-map="travel"][data-map-travel="walking"]', depart='[data-lj-map="depart"]';
 const star='[data-lj-map="toggle-favorite"]';
+// HD-GROUP-TOUR · 原章节的同一步在单栏要打开目录或返回列表。
+const cityTerms='[data-weather-area][data-place-name="示例市"]';
+const cityScope='[data-env-area="00012"]',groupScope='[data-env-area="group:area-group:practice-light"]';
+const citySearch='.lj-area-terms .lj-material-search input';
+const envRow=id=>'[data-material-read="material::'+id+'"]';
+const oldFog=cityScope+'[data-material-detail="material::tn.weather.fog"]';
+const nightFog=cityScope+'[data-material-detail="material::TN_T700000"]';
+const keptFog='[data-env-keep="builtin:tn.weather.fog:03"]';
+const climateLine=id=>'.lj-cal-output[open] pre [data-env-fragment="'+id+'"]';
+const lightFolder='[data-tree-open="material::tn.light"]';
+const evening=envRow('tn.light.slot-21-24'),lengths=envRow('tn.light.daylength');
+const night=envRow('TN_T700000');
+const searched='.lj-area-terms:has([data-material-action="clear"]:not([hidden])) ';
 const findCafe=()=>fill('search','先找木窗咖啡店','在地图搜索框输入「木窗」。找到同名地点时，先看店名下方的地区。',mapQuery,'木窗',{result:placeRow('U0001')});
 const followTrial=()=>press('report','把试算带到诊断','点「去诊断详查」，刚才选的日期和地点会一起带过去。聊天草稿保持原样。',trialReport,'[data-lj-diag-record="calendar"][aria-pressed="true"]');
 const showPrompt=(marker,text)=>press('full','核对提示词全文',text,prompt,fullText,{contains:marker});
@@ -139,7 +152,36 @@ const authorChapters=[
       press('auto','让范围内的地点自动使用','选「按地区自动带出」。如果只想在点名或手动挂接时出现，才选另一项。','[data-wake-mode="auto_regional"]','[data-wake-mode="auto_regional"][aria-pressed="true"]'),
       ...writeBase('环境正文','石阶传来回声。'),
       openTrial()),
-  ],{begin:'package'}),
+    section('给示例市换雾，保留一片',
+      press('city-open','从示例市查看词条','点「查看词条」，看看示例市沿用了哪些稿。',cityTerms,cityScope+' [data-env="append"]',{before:'city'}),
+      fill('city-search','搜「雾」','在词条搜索框输入「雾」。',citySearch,'雾',{result:searched+envRow('tn.weather.fog')}),
+      press('city-read','点开「雾」','点词条名，看当前沿用的雾有哪些切片。',envRow('tn.weather.fog'),oldFog+' [data-env="replace"]'),
+      press('city-replace','点「改用」','要替换原来的雾。如果只想多用一条，点「借用词条」。',oldFog+' [data-env="replace"]',cityScope+'[data-env-choosing] [data-env="create"]'),
+      fill('city-find','搜「巷中夜雾」','输入「巷中夜雾」。现在可以搜其他地区的稿。',citySearch,'巷中夜雾',{result:searched+night}),
+      press('city-borrow','选「巷中夜雾」','点稿名看原文。原稿会留在原来的地区。',night,nightFog+' [data-env="apply"]'),
+      press('city-keep','勾选六月的雨雾','两片雨雾日期不同。只勾 06-01 至 07-20 这一片。','label:has('+keptFog+')',keptFog+':checked'),
+      press('city-save','点「确认改用」','改用后看稿名下的保留数量。下辖沿用这条的地方也会跟着换。',nightFog+' [data-env="apply"]',nightFog+' .lj-env-source',{contains:'保留 1 片'})),
+    section('查原文并恢复沿用',
+      press('city-try','在示例市试算','点「试算」。6 月 18 日晚 9 点小雨伴浓雾，看看新稿和保留片。',nightFog+' .lj-mat-head [data-detail-action="try"]',climateLine('demo.climate.mist'),{check:'climateTrial'}),
+      press('city-locate','点雨雾原文','点这句话，回到「雾」里核对日期。',climateLine('builtin:tn.weather.fog:03'),oldFog+' [data-slice-card="builtin:tn.weather.fog:03"]'),
+      press('city-back','回到「巷中夜雾」','点「返回巷中夜雾」。刚才只查看了原片。',oldFog+' .lj-mat-crumbs > button.lj-nav-back-accent',nightFog+' [data-env="restore"]'),
+      press('city-restore','让示例市重新沿用','点「恢复沿用」，撤销这次改用。',nightFog+' [data-env="restore"]',oldFog+' .lj-env-source',{contains:'沿用'}),
+      press('city-return','返回示例市','点「返回地区」，看刚才修改的地区。','[data-context-return="back"]',cityTerms)),
+    section('地区组合 · 十条里只改两条',
+      press('group-open','给「两市夜景」调整环境','点「调整环境」。切换成员只换预览，改动仍对两市生效。','[data-rg="environment"]',groupScope+' [data-env="append"]',{before:'lightGroup'}),
+      look('group-tree','找左边的词条目录','要找的十条夜景都收在「天光与昼夜」。',lightFolder,
+        {single:press('group-tree','打开词条目录','点「目录」，找「天光与昼夜」。','.lj-area-terms .lj-tree-entry',lightFolder)}),
+      press('group-light','进入「天光与昼夜」','点目录名。看这一组有多少条仍在沿用。',lightFolder,evening,{check:'groupTen'}),
+      press('group-evening','点开「二十一点至午夜」','点词条名，看看要换掉的原稿。',evening,groupScope+' [data-env="replace"]'),
+      press('group-replace','改用另一条夜景','点「改用」，这次只替换一条。',groupScope+' [data-env="replace"]',night),
+      press('group-mist','点开「巷中夜雾」','先看夜雾出现的时间和天气。',night,groupScope+' [data-env="apply"]'),
+      press('group-apply','确认改用「巷中夜雾」','这次不保留原片，直接点「确认改用」。夜里没有浓雾时，原来的夜景也不会补回来。',groupScope+' [data-env="apply"]',groupScope+' [data-env="restore"]',{check:'groupOne',done:'已改用一条，另外九条仍沿用。'}),
+      look('group-list','找刚才调整的那一条','点开「已调整」可以只看改过的稿。这次留在全部十条里继续看。','[data-env="filter"][data-show="changed"]',
+        {single:press('group-list','回到刚才的十条','点返回，刚才换的稿还在这一组里。',groupScope+' [data-detail-action="back"]',lengths)}),
+      press('group-day','点开「昼夜长短」','只想在这组里停用它。先点词条名看正文。',lengths,groupScope+' [data-env="hide"]'),
+      press('group-hide','只在这组屏蔽「昼夜长短」','点「屏蔽」。以后想重新沿用，仍在这里点「恢复沿用」。',groupScope+' [data-env="hide"]',groupScope+' [data-env="restore"]',{check:'groupTwo',done:'沿用八条，改用一条，屏蔽一条。'}),
+      press('group-try','核对示例市今晚的正文','点「试算」，看夜雾原句出现几次。',groupScope+' .lj-mat-head [data-detail-action="try"]',climateLine('demo.climate.mist'),{check:'groupTrial',done:'巷中夜雾只出现一次，原夜景和昼夜长短都没带出。'})),
+  ],{begin:'package',climatePractice:'group',demoChat:'2026年6月18日 21:00，小雨伴浓雾。示例县示例市。'}),
   author('festival','节庆正日和预告',[
     section('选活动范围',
       channel('EV','节庆与活动','为示例市安排一场灯会。'),

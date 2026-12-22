@@ -1,7 +1,7 @@
 import { text, label, identifier, shortId, boolean, list, record, inspect } from './file-format.js';
 import { WRAPPER_IDS } from './wrapper-modes.js';
 import {calendarMonthDays,calendarWeekLength} from './material-calendar-axis.js';
-import { authorTimePeriods, materialDaylightLabels, validateConditions } from './material-conditions.js';
+import { activeConditionRow, authorTimePeriods, materialDaylightLabels, validateConditions } from './material-conditions.js';
 import { spatialMaterialFormat, spatialMaterialRelease } from './spatial-material-source.js';
 import {isEnvironmentDirectory} from './material-subject-targets.js';
 import {isMaterialNumber,publishedAddress} from './material-numbers.js';
@@ -30,7 +30,7 @@ const condition = record({
   endDate: text,
   startTime: text,
   endTime: text,
-  weatherTypes: list(label),excludedWeatherTypes:list(label),periodIds:list(label),seasons:list(label),
+  weatherTypes: list(label),periodIds:list(label),seasons:list(label),
 });
 const headingMode = { enum: ['formal', 'category', 'none'] };
 const timeWeights = {type:'object',propertyNames:label,additionalProperties:{
@@ -188,9 +188,10 @@ export function validateComponentFile(file) {
     issue = (path, message) => errors.push({ path, message });
   if (file.format==='living-japan-materials' && Array.isArray(file.fragments)) {
     // Earlier author files can include external notes. The current portable schema describes only retained fields.
+    if (Array.isArray(file.categories)) file={...file,categories:file.categories.map(activeConditionRow)};
     file={...file,fragments:file.fragments.map(row=>{
       if(!row || typeof row!=='object')return row;
-      const {sourceNotes,sourceCondition,pendingCondition,...fragment}=row;
+      const {sourceNotes,sourceCondition,pendingCondition,...fragment}=activeConditionRow(row);
       if(pendingCondition!==undefined)fragment.pendingCondition=typeof pendingCondition==='string'?Boolean(pendingCondition):pendingCondition;
       return fragment;
     })};

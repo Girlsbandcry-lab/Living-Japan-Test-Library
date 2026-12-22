@@ -1,4 +1,4 @@
-import {builtinWeather,calendarWeather} from './gregorian-preset.js';
+import {builtinWeather,calendarWeather,gregorianPreset} from './gregorian-preset.js';
 
 // LJ-WEATHER-SET · 同一场景的读句、条件、冲突检查与试算使用同一套天气编号。
 const rain = ['rain','light_rain','steady_rain','heavy_rain','rainstorm'];
@@ -30,10 +30,9 @@ export function matchesWeatherType(types,weather,spec) {
 }
 
 export function compatibleWeather(a,b,spec) {
-  if(a===b)return true;
-  // 作品自定的天象沿用原来的主项地位。没有约定的物候不推定能跟另一主项并列。
-  if(!builtinWeather(a,spec) || !builtinWeather(b,spec))
-    return [a,b].some(id=>wind.includes(id) && builtinWeather(id,spec));
+  // 仅默认公历的内置天气查互斥表。另设公历可以沿用词表。
+  if(a===b || spec?.realmId && spec.realmId!==gregorianPreset.realmId)return true;
+  if(!builtinWeather(a,spec) || !builtinWeather(b,spec))return true;
   if(groups.has(a) && groups.get(a)===groups.get(b))return false;
   return !clashes.some(([one,...others])=>one===a && others.includes(b) || one===b && others.includes(a));
 }
@@ -54,10 +53,10 @@ export function weatherStateForIds(values,spec) {
   return {type,...(air && {wind:air}),...(companions.length && {companions})};
 }
 
-export function weatherForGates(gates,spec,candidates=gates.flat(),current,excluded=[]) {
-  const fits=w=>!matchesWeatherType(excluded,w,spec) && gates.every(types=>matchesWeatherType(types,w,spec));
+export function weatherForGates(gates,spec,candidates=gates.flat(),current) {
+  const fits=w=>gates.every(types=>matchesWeatherType(types,w,spec));
   if(current?.type && weatherId(current.type,spec) && fits(current))return weatherStateForIds(weatherTypeIds(current,spec),spec);
-  const pool=new Set(candidates.map(t=>weatherId(t,spec)).filter(id=>id && !matchesWeatherType(excluded,id,spec)));
+  const pool=new Set(candidates.map(t=>weatherId(t,spec)).filter(Boolean));
   const ids=[...new Set([...weatherTypeIds(current,spec).filter(id=>pool.has(id)),...pool])];
   const single=ids.find(fits);
   if(single)return {type:single};

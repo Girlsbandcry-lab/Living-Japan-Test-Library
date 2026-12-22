@@ -1,4 +1,4 @@
-import {ownsDraft} from './identity.mjs';
+import {ownsDraft,withPlaceOrigins} from './identity.mjs';
 // HD-LAB-PROJECT · 工程独占一份原版运行环境。只有它自己的草稿文件可以离开这个页面。
 import {createPlaceReadingLookup} from '../../src/place-reading.js';
 import {boardCalendarContext} from '../../src/world-calendar.js';
@@ -187,7 +187,7 @@ async function syncTypes(p,file,board){
 }
 async function preview(p){
   if(p.mapId!==bridge.board.mapId||p.mapId!==project().mapId)throw Error('工程板块已切换。');
-  const file=fileOf(p);
+  const file=withPlaceOrigins(fileOf(p),bridge.board,p);
   const texts=new Map(),entries=new Map();
   workingFiles=p.files;
   try{
@@ -340,6 +340,7 @@ function connectView(win,getEngine){
   // HD-WORK-NATIVE · 仅工程工作帧提供草稿归属和分类提示，不改本体个人来源。
   if(!sitePort)ui.studio={
     sections:{IN:'场馆与店铺',EX:'街区与户外'},
+    nameNotice:(draft,result)=>port.nameNotice(draft.values,draft.id,result),
     ownsBody:(id,text)=>prose.has(id)&&prose.get(id)===text,
     sliceLabel(placeId,id,kind){
       const editor=kind==='editor'?ui.state.placeEditor:null;

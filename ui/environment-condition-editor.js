@@ -4,7 +4,7 @@ import {calendarSeasons,calendarSeasonLabel} from '../src/calendar-seasons.js';
 export {displayCalendarMonthDay};
 import {ordinalDatePoint,ordinalOffsetText} from '../src/material-leaf-import.js';
 import {isEventAreaRule} from '../src/event-venues.js';
-import {calendarWeekChoices, normalizeWeekdays, validateConditions, formatWeekdaysLabel, materialDaylightLabels} from '../src/material-conditions.js';
+import {activeConditionRow, calendarWeekChoices, normalizeWeekdays, validateConditions, formatWeekdaysLabel, materialDaylightLabels} from '../src/material-conditions.js';
 import {parseCalendarNumberToken} from '../src/story-calendar-tokens.js';
 import {structuredClock} from '../src/story-time-nodes.js';
 
@@ -227,7 +227,6 @@ function sliceFields(fragment,spec,presets,spatialDates,showDaylight) {
     {id:'solarFrom',label:'当地日照时段起',value:solar?.from||'',options:solarPeriods,half:true,advanced:true},
     {id:'solarTo',label:'当地日照时段止',value:solar?.to||'',options:solarPeriods,half:true,advanced:true},
     {id:'weatherTypes',label:'适用天气（可多选，留空不限）',multiple:true,options:weatherFor(spec,c.weatherTypes),value:c.weatherTypes||[]},
-    {id:'excludedWeatherTypes',label:'排除天气（可多选，遇到任一种就跳过）',multiple:true,options:weatherFor(spec,c.excludedWeatherTypes),value:c.excludedWeatherTypes||[]},
   ];
 }
 
@@ -280,12 +279,13 @@ function updatePreview(fragment,v,spec) {
 
 // LJ-QUEUE34-CALENDAR-FORM: the same realm supplies the options, the saved IDs and the condition validator.
 export function environmentConditionForm(fragment,layer,spec,{part='all'}={}) {
+  fragment=activeConditionRow(fragment);
   const event=layer==='EV' && (part==='event' || part==='all'), slice=part!=='event';
   const spatialDates=(layer==='IN' || layer==='EX') && (part==='slice' || part==='all');
   const presets=timePresets(spec);
   const showDaylight=layer==='TN' && part==='subject';
   const fields=[...(event?eventFields(fragment,spec):[]),...(slice?sliceFields(fragment,spec,presets,spatialDates,showDaylight):[])]
-    .filter(field=>!['weatherTypes','excludedWeatherTypes','eventWeather'].includes(field.id) || field.options.length);
+    .filter(field=>!['weatherTypes','eventWeather'].includes(field.id) || field.options.length);
   function apply(values) {
     const next={...fragment}, c=fragment.conditions || {};
     let calendar=fragment.calendar;
@@ -322,7 +322,6 @@ export function environmentConditionForm(fragment,layer,spec,{part='all'}={}) {
         : values.weekdays!==undefined && !values.weekdays.length ? [] : c.weekdays;
       const edited={startTime:values.startTime,endTime:values.endTime};
       if (values.weatherTypes!==undefined) edited.weatherTypes=values.weatherTypes;
-      if (values.excludedWeatherTypes!==undefined) edited.excludedWeatherTypes=values.excludedWeatherTypes;
       if (values.months!==undefined) edited.months=months;
       if (values.monthParts!==undefined) edited.monthParts=values.monthParts.map(Number);
       if (values.startDate!==undefined) edited.startDate=rangeDate(values.startDate,spec);
@@ -427,14 +426,11 @@ export function fragmentConditionText(library, fragment, { compact = false, list
   if (onsiteWeekdays) parts.push(onsiteWeekdays);
   if (onsiteHours) parts.push(onsiteHours);
   const weather=[];
-  if (c.weatherTypes?.length || c.excludedWeatherTypes?.length) {
+  if (c.weatherTypes?.length) {
     const labels = calendarWeatherLabels(spec);
-    for(const [ids,prefix] of [[c.weatherTypes,''],[c.excludedWeatherTypes,'排除']]) {
-      if (!ids?.length) continue;
-      const names=ids.map(id=>labels.get(id) || '当地未设此天象');
-      if (asParts) weather.push(...names.map(name=>prefix+name));
-      else weather.push(prefix+names.join('／'));
-    }
+    const names=c.weatherTypes.map(id=>labels.get(id) || '当地未设此天象');
+    if (asParts) weather.push(...names);
+    else weather.push(names.join('／'));
     parts.push(...weather);
   }
   if (!compact && !calendar && !fragment.pendingCondition && !c.seasons?.length && !c.daysOfMonth?.length && !c.periodIds?.length && !c.months?.length && !c.monthParts?.length && !c.weekdays?.length && !c.startDate && !c.startTime && !weather.length) parts.push('不限时间和天气');

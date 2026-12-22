@@ -93,11 +93,17 @@ dialog.tryLoad{width:calc(100% - 28px);height:calc(100% - 28px);max-width:none;m
 .rightPane .localOnly{font-size:13px;white-space:nowrap}
 .rightPane .reading{overflow-anchor:none;line-height:1.55;font-size:15px;padding:10px 12px 14px 16px}
 .reading .copy{line-height:1.6;font-size:15px}
+.reading .dialogue{min-width:0}
+.dialogue>.copy{margin:0;line-height:1.7}
+.dialogue>.copy+.copy{margin-top:.42em}
+.dialogue .talkSpace{height:.78em}
+.passage .dialogue+.dialogue{margin-top:.85em}
+.noteWrap .leadQuestion{white-space:pre-wrap}
 .noteWrap .goal{padding:4px 11px 9px;border-left:2px solid var(--blue);border-radius:0 3px 3px 0}
 .noteWrap .goal>div,.noteWrap .noteLabel{gap:7px;font-size:13px;min-height:26px;font-weight:400;margin:0 0 2px}
 .noteWrap .note{padding:8px 0 9px}
 .noteWrap .memo{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;align-items:start;padding:7px 0}
-.noteWrap .memo .copy{min-width:0;padding:1px 0}
+.noteWrap .memo .dialogue{padding:1px 0}
 .noteWrap .memo time{font:400 13px/26px LJ,sans-serif;font-variant-numeric:tabular-nums}
 .noteWrap .memo .bare{gap:3px;color:var(--muted);padding-inline:3px}
 .noteWrap .memo .bare:hover,.noteWrap .memo .bare:focus-visible{color:var(--blue);background:var(--soft)}
@@ -117,6 +123,14 @@ dialog.tryLoad{width:calc(100% - 28px);height:calc(100% - 28px);max-width:none;m
 .leadReply .noteLabel .bare{margin-left:auto;font-size:13px}
 .leadQuestion{padding-top:5px;font-size:14px;color:var(--warn);line-height:1.6}
 .questionLine .noteLabel{color:var(--muted)}
+.questionLine .noteLabel{flex-wrap:wrap}
+.questionLine .questionTools,.questionActions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.questionLine .questionTools{margin-left:auto}
+.questionLine .questionTools button{margin:0}
+.questionLine .questionActions{margin:6px 0}
+.questionLine textarea{width:100%;min-height:100px;max-height:36dvh;resize:vertical;line-height:1.6;font-size:15px}
+.questionLine .meta{font-size:13px;line-height:1.55}
+.questionLine [data-do="deleteQuestion"]{color:var(--warn)}
 .readItems{line-height:1.9;padding-left:26px}
 .startOptions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:8px 0}
 .rightPane .composer{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;flex:none;gap:5px;border-radius:5px;padding:7px 8px;margin:0 11px 10px}
@@ -401,6 +415,7 @@ dialog.bookPicker{max-width:min(860px,calc(100% - 36px));max-height:min(950px,ca
 .ref .tools button{white-space:nowrap}
 .ref .dl-ref summary{color:var(--blue)}
 #sheet.orderCheck{max-width:min(768px,95vw)}
+#batch .nameNotice,#location .nameNotice{margin-left:0;color:var(--warn);line-height:1.5}
 #order .labelLine>strong{font-weight:500}
 #order .job>.tools{gap:4px}
 .bookPicker :disabled,.pickSource :disabled{opacity:.62;cursor:default}

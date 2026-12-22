@@ -18,7 +18,7 @@ export function sourceSubjectRules(category,row) {
 }
 
 // 旧稿改一片会连同当时的整套条件一起存。相同的跟随预填，改过或主动去掉的维度按旧稿保留。
-const groups=[['startTime','endTime'],['startDate','endDate'],['weatherTypes'],['excludedWeatherTypes']];
+const groups=[['startTime','endTime'],['startDate','endDate'],['weatherTypes']];
 function originalSliceOverrides(library,saved) {
   const divided=new Map();
   for(const edit of Object.values(saved || {})){

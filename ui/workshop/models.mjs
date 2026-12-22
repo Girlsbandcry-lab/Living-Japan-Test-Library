@@ -26,7 +26,7 @@ export function saveChoices(values){
 }
 export const defaultOutput=60000;
 const limitKey=(role,profile)=>'huodian-studio:limit:'+role+':'+profile;
-export const receivedAs=role=>role==='sort'?'whole':localStorage.getItem('huodian-studio:'+role+'-mode')||(role==='lead'?'whole':'stream');
+export const receivedAs=role=>role==='sort'?'whole':localStorage.getItem('huodian-studio:'+role+'-mode')||'stream';
 export function outputBudget(role,profile){
   const value=Number(localStorage.getItem(limitKey(role,profile)));
   if(Number.isSafeInteger(value)&&value>0)return value;
@@ -43,10 +43,10 @@ export function storeModes(fields){
     else if(Number.isSafeInteger(v)&&v>0)localStorage.setItem(key,String(v));
   }
 }
-export const thinkingName=info=>info?.forced?'千帆固定开启':info?.quick?'请求关闭':'按渠道默认';
+export const thinkingName=info=>info?.forced?'千帆固定开启':info?.quick?'请求关闭':
+  info?.request==='enable'?'请求开启':info?.request==='return'?'向酒馆请求返回':'按渠道默认';
 export function sentAs(role,profile){
-  const info=host.route?.(profile);
-  return {...info,quick:role!=='lead'&&!!info?.flash};
+  return host.route?.(profile,role)||{};
 }
 export function model(role){
   const value=selected(role);

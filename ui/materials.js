@@ -1,6 +1,7 @@
 import {paintMemberPaths} from './region-member-picker.js';
 import {jumpLabel} from './jump-label.js';
 import {areaWeatherRows} from './area-weather.js';
+import {areaActions} from './area-materials.js';
 import {currentVenueScopes} from '../src/venue-links.js';
 import {bindingTargets,classifiedPlaces,linkedPlaces} from './material-place-links.js';
 import {createSearchPageIndex} from '../src/search-page-index.js';
@@ -530,8 +531,8 @@ export function mountMaterials(ui) {
     if(moved && desktop)treeBody.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'});
   }
   directory.addEventListener('click',async event=>{
-    const button=event.target.closest('button');
-    if(!button || !treeRoot)return;
+    const button=event.target.closest('button') || event.target.closest('.lj-term-leaf')?.querySelector('[data-tree-open]');
+    if(!button || button.disabled || !treeRoot)return;
     const {treeOpen,treeAll,treeToggle}=button.dataset;
     if(treeOpen){
       if(treeMenu)directory.hidePopover();
@@ -590,6 +591,27 @@ export function mountMaterials(ui) {
     }
     // LJ-R72-AREA-FILTER: a saved filter can outlive its group or point.
     const scope=state.weatherArea;
+    if(scope?.target?.groupId){
+      const id=scope.target.groupId,sel=regionSelection(modelData,id);
+      if(sel.mode!=='group' || !sel.memberIds.length){
+        exitArea();
+        Object.assign(state,{offset:0,source:null,searchBase:null,drill:false,highlighted:null});
+      }else{
+        scope.target.name=scope.name=model.library.regions[id].name;
+        if(scope.members.length!==sel.memberIds.length || sel.memberIds.some((key,i)=>scope.members[i].id!==key)){
+          scope.members=sel.memberIds.map(key=>regionMember(modelData,key));
+          scope.batch=null;scope.pick=null;scope.filter='';
+          state.highlighted=null;state.offset=0;
+          if(!sel.memberIds.includes(scope.entity.id)){
+            const first=scope.members[0];
+            scope.entity=first;scope.path=[first];scope.labels=first.path.split(' › ');
+            environment.groupScope(id,first.id).then(next=>{
+              if(scope===state.weatherArea && scope.entity.id===first.id){Object.assign(scope,next);render();}
+            }).catch(e=>ui.notify(e.message,'error'));
+          }
+        }
+      }
+    }
     if (scope?.groupId || scope?.memberId) {
       const owner=scope.groupId ? model.library.regions[scope.groupId] : regionMember(modelData,scope.memberId);
       const exists=scope.groupId ? owner && regionSelection(modelData,scope.groupId).mode==='group' :
@@ -682,6 +704,9 @@ export function mountMaterials(ui) {
     }
     return rows;
   }
+  const environment=areaActions({ui,state,root,list,panel,searchRow,input,desktop,modelOf:()=>model,detail:detailState,read,edit,render,snapshot,restore:restoreSnapshot,pageSize,focusCard:pointAtCard,allowNavigation,
+    markup(node){return detailMarkup({node,model,...detailState(node),custom:false,canRestore:false,ui,author:false,desktop,esc,switchHTML:()=>'',places:linkedPlaces(ui.reader,{sliceIds:[]}),folded,scope:''});}
+  });
   function rows(saved, personalFragments, snapshot) {
     const currentMode = mode();
     if (currentMode === 'area') return state.weatherArea.groupId || state.weatherArea.memberId
@@ -800,7 +825,7 @@ export function mountMaterials(ui) {
     const counts=countsFor(node),info=overviewFor(node,s,model.library,modelData);
     const multi=state.multi && mode()==='search', selected=state.selected.includes(node.id);
     const groupView=mode()==='area' && state.weatherArea.groupId && state.weatherArea.groupId===node.regionId;
-    const ancestry=mode()==='normal'?'':model.path(node.id).slice(groupView && state.weatherArea.layer?1:0,-1).map(part=>part.name).join(' › ');
+    const ancestry=environment.trail(node) ?? (mode()==='normal'?'':model.path(node.id).slice(groupView && state.weatherArea.layer?1:0,-1).map(part=>part.name).join(' › '));
     const showScope=node.showEventRegion || node.separateScope || node.explicitScope && !node.parentScopeId ||
       folder && node.explicitScope || mode()!=='normal' && node.environmentSubject;
     const area=groupView?'':mode()==='area' || showScope ? nodeRegionBadge(node) : '';
@@ -853,7 +878,7 @@ export function mountMaterials(ui) {
     const pieceMark=total && !folder?stamp(base?.hasText?'正文+'+liveCount+'片':'片'+liveCount,
       (!enabled || s.blockedBy?'原设置 · ':'')+(base?.hasText?'含正文，':'')+total+' 条条件切片'+(s.stopped?'，已关 '+s.stopped+' 片':''),s.stopped?'is-limited':'is-slices'):'';
     const action=multi?'data-material-pick':'data-material-read';
-    const pick=multi?`<input class="lj-material-pick" type="checkbox" data-material-pick="${key}" ${selected?'checked':''} aria-label="选择${esc(node.name)}">`:'';
+    const pick=multi?`<input class="lj-material-pick" type="checkbox" data-material-pick="${key}" ${selected?'checked':''} aria-label="选择${esc(node.name)}">`:environment.batchCheck(node);
     const switches=`<span class="lj-material-switch-cell" data-switch-cell="${folder?'branch':'body'}"><span>${!multi && enabled && s.blockedBy?'随上级停':scopeLabel(node,'branch')}</span>${multi?`<small data-multi-branch>${enabled?'开':'关'}</small>`:switchHTML(node,enabled,'branch',false,s.blockedBy)}</span>`;
     const emptyFolder=folder && !node.children.length && !readingOnly;
     const drill=multi?'':renderDrillSlot(emptyFolder?null:folder?node.children.length:0,'data-material-enter="'+key+'"',drillSlot,emptyFolder?'目录':'下辖');
@@ -876,7 +901,7 @@ export function mountMaterials(ui) {
       <div class="${desktop?'pkg10-namecell':'lj-material-name'}">${pick}<div class="lj-material-summary">
         <button type="button" class="${desktop?'pkg10-open':'lj-namebutton'}" ${action}="${key}" ${leaf?'aria-describedby="'+noteId+'"':''}>${title}${multi?details+trail:''}</button>
       </div></div>
-      <div class="lj-material-actions">${switches}${drill}</div>
+      <div class="lj-material-actions">${environment.row(node)??(switches+drill)}</div>
       ${directory?`<div class="lj-mat-counts">
         ${materialCountButtons(counts,key,true)}
         ${details || trail?`<button type="button" class="lj-mat-note" data-material-note="${key}">${details}${trail}</button>`:''}
@@ -929,7 +954,8 @@ export function mountMaterials(ui) {
     const records = overrideMap(stored), saved = new Set(Object.values(records).map(r => r.packageId));
     const personalFragments = stored.materialLibrary?.fragments || {};
     countsFor=createMaterialCounts(model,settings,modelData,records);
-    const allRows = rows(saved,personalFragments,stored), page = materialPage(allRows, state.offset, pageSize); state.offset = page.offset;
+    const allRows = environment.enabled()?environment.rows(model):rows(saved,personalFragments,stored);
+    const page = materialPage(allRows, state.offset, pageSize); state.offset = page.offset;
     // LJ-R75-SEARCH-SCOPE：全库结果保留原目录供返回，不突出其中一类。
     const acrossLayers=currentMode==='search' || currentMode==='modified' || (currentMode==='area' && state.weatherArea.memberId);
     const selectedLayer=acrossLayers ? null : path[0].id;
@@ -958,9 +984,9 @@ export function mountMaterials(ui) {
     input.placeholder=fromGroup?'搜索引用这个组合的'+areaObject:currentMode==='area'?(state.weatherArea.memberId?'搜索直接指定此地点的'+areaObject:'在适用的'+areaLayer+areaObject+'中搜索'):'搜索词条或未分区地点';
     const normal=currentMode==='normal';
     const withinDirectory=currentMode==='status';
-    renderTree(path,normal || withinDirectory);
+    renderTree(path,normal || withinDirectory || environment.enabled());
     if(desktop){
-      filterCount.hidden=!withinDirectory;
+      filterCount.hidden=!withinDirectory && !environment.enabled();
       filterCount.textContent=withinDirectory?allRows.length+' 项':'';
     }
     const title=currentMode==='area' ? areaLayer+' › '+esc(state.weatherArea.name) : currentMode==='search'?'四类词条 · 搜索结果':currentMode==='modified'?'四类词条':'';
@@ -987,7 +1013,7 @@ export function mountMaterials(ui) {
       ? (state.multi
         ? `<span data-selected-count>已选 ${selected.length} 项</span>${button('全选', 'all')}${button('清空', 'none', `data-clear-ready="${Boolean(selected.length)}"`)}${button('开启所选', 'bulk-on', `class="lj-button is-accent" ${selected.length && !busy ? '' : 'disabled'}`)}${button('关闭所选', 'bulk-off', selected.length && !busy ? '' : 'disabled')}${button('完成', 'multi')}`
         : `<span>全库 · ${allRows.length} 项匹配</span>${button('批量开关', 'multi', 'class="lj-button is-accent"')}`)
-      : normal || (desktop && withinDirectory) ? '' : `<span>${currentMode==='area'?areaObject+' · ':''}${allRows.length} 项</span>`;
+      : normal || (desktop && (withinDirectory || environment.enabled())) ? '' : `<span>${currentMode==='area'?areaObject+' · ':''}${allRows.length} 项</span>`;
     add.hidden=!canAdd || currentMode==='area' || (!desktop && currentMode==='search');
     add.disabled=!normal;
     add.toggleAttribute('data-unavailable',!normal);
@@ -1010,6 +1036,7 @@ export function mountMaterials(ui) {
     if(desktop) toolbar.prepend(back,context);
     else toolbar.prepend(treeMenu);
     toolbar.prepend(placeReturn);
+    environment.paint(authorMode,crumbs,back,allRows);
     pathScroll.sync(title || current.id);
     const emptyMarkup = currentMode === 'modified'
       ? `<div class="lj-empty lj-modified-empty"><strong>尚未保存任何词条修改稿</strong><p>已开启「只看更改」筛选，未改动的内置词条已隐藏。</p>${button('取消「只看更改」', 'clear-modified', 'class="lj-button primary" data-clear-ready="true"')}</div>`
@@ -1020,6 +1047,7 @@ export function mountMaterials(ui) {
       if (node.kind === 'unassigned-place') return independentPlaceRow(node.entity);
       return rowHTML(node,settings,records,personalFragments,stored.materialLibrary);
     }).join('') || emptyMarkup;
+    if(environment.enabled() && !allRows.length)environment.showEmpty();
     const unread=[...list.querySelectorAll('[data-await-count]')];
     if(unread.length && ui.bridge.session.ensureBodies){
       const pending=unread.map(el=>[el,model.nodes.get(el.dataset.materialNode)]);
@@ -1029,7 +1057,7 @@ export function mountMaterials(ui) {
       }).catch(error=>ui.notify(error.message,'error'));
     }
     // LJ-PILOT-GROUP-READ · 按组合反查时，横版右栏与结果行一起到位。单栏仍先看名单。
-    if(fromGroup && !page.rows.some(node=>node.id===state.highlighted))state.highlighted=null;
+    if((fromGroup || environment.picking()) && !page.rows.some(node=>node.id===state.highlighted))state.highlighted=null;
     paintDetail(selectedNode());
     if(fromGroup && desktop && !state.highlighted && page.rows.length && !ui.materialEditor?.isOpen?.()){
       void read(page.rows[0].id).catch(error=>ui.notify(error.message,'error'));
@@ -1058,6 +1086,7 @@ export function mountMaterials(ui) {
   }
   async function enter(id,rootTab=false) {
     if (!model.termNodes.has(id) || !isDirectory(model.nodes.get(id)) || !await allowNavigation())return;
+    if(environment.enabled() && model.nodes.get(id).layer==='TN')return environment.filterAt(id);
     const previous=state.currentId, currentMode=mode();
     if (currentMode==='normal')positions.set(previous,{offset:state.offset,top:currentTop()});
     else if(!rootTab) state.source={...snapshot(),mode:currentMode};
@@ -1096,7 +1125,10 @@ export function mountMaterials(ui) {
     if (value === state.query) return;
     cancelPendingPaint();
     if (mode()==='area') {
-      Object.assign(state,{query:value,highlighted:null,offset:0});
+      Object.assign(state,{query:value,highlighted:environment.picking()?state.highlighted:null,offset:0});
+      if(environment.enabled()){
+        render();list.scrollTop=0;return;
+      }
       paintTimer=setTimeout(()=>{render();list.scrollTop=0;},120);
       return;
     }
@@ -1303,7 +1335,14 @@ export function mountMaterials(ui) {
     const info=detailState(node);
     const places=linkedPlaces(ui.reader,bindingTargets(node,info.summary));
     if(info.custom && isSpatialLayer(node.layer))places.assigned=classifiedPlaces(ui.engine.data,[node.categoryId],visibility).size;
-    panel.innerHTML=detailMarkup({node,model,...info,ui,author:!readingOnly,desktop,esc,switchHTML,places,folded,scope:scopeLabel(node,'branch'),canUndo:lastBulk?.owner===node.id && !busy});
+    const local=environment.enabled();
+    panel.innerHTML=detailMarkup({node,model,...info,ui,author:!readingOnly && !local,desktop,esc,switchHTML:local?()=>'':switchHTML,places,folded,scope:local?'':scopeLabel(node,'branch'),canUndo:!local && lastBulk?.owner===node.id && !busy});
+    if(local)environment.decorate(node,!readingOnly,info.summary);
+    if(!local && !readingOnly && mode()==='normal' && node.layer==='TN' && isDirectory(node) && ui.chooseRegionGroup){
+      const adjust=doc.createElement('button');
+      adjust.className='lj-button';adjust.type='button';adjust.dataset.envFolder=node.id;adjust.textContent='调整环境';
+      panel.querySelector('.lj-mat-head .lj-mat-tools')?.prepend(adjust);
+    }
     if(!desktop && !add.hidden && node.parentId===state.currentId)
       panel.querySelector('.lj-mat-crumbs').append(add);
     if(desktop && mode()==='normal' && node.parentId===state.currentId && origin?.owner!==node.id)
@@ -1410,6 +1449,7 @@ export function mountMaterials(ui) {
       async onClose(savedId,lastSlice){
         getModel();
         const focus=lastSlice || options.focusSlice;
+        if(options.returnToArea)return options.returnToArea(savedId,focus);
         const entry=model.packageNodes.get(savedId);
         const restored=entry?.subjectSlice?entry.parentId:savedId;
         if(savedId && (options.creating || restored!==from || !rows().some(row=>row.id===from))){
@@ -1456,6 +1496,7 @@ export function mountMaterials(ui) {
     state.highlighted=id;
     patchSelectionInPlace();
     paintDetail(node,true,focus);
+    environment.guide(node);
     return true;
   }
   async function detailAction(target) {
@@ -1509,7 +1550,7 @@ export function mountMaterials(ui) {
     }
     if(action==='manage-region')return ui.manageRegionGroup(target.dataset.regionId);
     if(action==='try'){
-      await ui.tryMaterial?.({node,summary:s,piece:s.slices[i]});
+      await ui.tryMaterial?.({node,summary:s,piece:s.slices[i],local:environment.enabled()?environment.trial(node,s.slices[i]):null});
       refreshTrial();
       return;
     }
@@ -1576,6 +1617,10 @@ export function mountMaterials(ui) {
     }
   }
   root.addEventListener('click', async event => {
+    if(environment.enabled() && state.weatherArea.batch){
+      const item=event.target.closest('[data-material-node]');
+      if(item){environment.toggle(item.dataset.materialNode);return;}
+    }
     const reasonBadge = event.target.closest('[data-material-reason]');
     if (reasonBadge && !reasonBadge.hidden) {
       event.preventDefault();
@@ -1587,8 +1632,19 @@ export function mountMaterials(ui) {
       }
       return;
     }
-    const target = event.target.closest('button,input[data-material-pick],[data-material-note]'); if (!target || target.disabled) return;
+    // LJ-TERM-ROW-HIT · 行内空白沿用名称的动作，开关、下辖、筛选仍独立。
+    const target = event.target.closest('button,input[data-material-pick],[data-material-note]') ||
+      event.target.closest('.lj-material-row')?.querySelector('button[data-material-read],button[data-material-pick],button[data-material-unassigned]');
+    if (!target || target.disabled) return;
     try {
+      if(target.dataset.envFolder){
+        const folder=model.nodes.get(target.dataset.envFolder);
+        const group=await ui.chooseRegionGroup('',{target:'调整环境',name:folder.name});
+        if(!group)return;
+        const weatherArea={...await environment.groupScope(group.id),fromFolder:true};
+        return await locate('layer:TN',{weatherArea,folderId:folder.id});
+      }
+      if(target.dataset.env)return await environment.doAction(target);
       if(target.dataset.materialFilter)return await filterAt(target.dataset.id,target.dataset.materialFilter);
       if(target.dataset.detailAction) return await detailAction(target);
       if (target.dataset.materialUnassigned) {
@@ -1641,7 +1697,7 @@ export function mountMaterials(ui) {
     if(option.getAttribute('aria-pressed')!=='true')filterAt(state.currentId,option.dataset.termFilter);
   });
   back.onclick = async () => {
-    if (mode()!=='normal' || state.source) { if(await allowNavigation())returnSource(); }
+    if (mode()!=='normal' || state.source) { if(await allowNavigation() && !environment.cancel())returnSource(); }
     else await enter(model.nodes.get(state.currentId).parentId);
   };
   currentSwitch.onclick = () => { const node = model.nodes.get(state.currentId); save([node], !materialState(node, projectedSettings || ui.engine.normalizeSettings(ui.bridge.store.read().livingJapanSettings), model).own); };
@@ -1660,12 +1716,16 @@ export function mountMaterials(ui) {
     if (!node || !model.termNodes.has(node.id) || !(await ui.showPage('packages', {...options,locating:true}))) return false;
     if (options?.weatherArea) {
       const source=state.weatherArea ? state.source : snapshot();
-      Object.assign(state,{currentId:'layer:'+(options.weatherArea.layer || 'TN'),source,weatherArea:options.weatherArea,searchBase:null,highlighted:null,
+      Object.assign(state,{currentId:options.folderId || 'layer:'+(options.weatherArea.layer || 'TN'),source,weatherArea:options.weatherArea,searchBase:null,highlighted:null,
         selected:[],query:'',offset:0,modified:false,filter:'',multi:false,drill:false});
       input.value='';
       render();
       list.scrollTop=0;
+      await environment.start();
       return true;
+    }
+    if(environment.enabled() && node.layer==='TN' && target?.fragmentId && !options?.editing){
+      await environment.trial(node).locateFragment(target.fragmentId);return true;
     }
     if (mode() !== 'normal') state.source = { ...snapshot(), mode: mode() };
     state.currentId=node.parentId || node.id;
@@ -1681,7 +1741,8 @@ export function mountMaterials(ui) {
     }
     return true;
   }
-  ui.showRegionGroupMaterials=(groupId,layer,role='subject')=>{
+  ui.showRegionGroupMaterials=async(groupId,layer,role='subject',focusId)=>{
+    if(role==='environment')return locate('layer:TN',{weatherArea:await environment.groupScope(groupId,focusId)});
     const group=ui.engine.data.materialLibrary.regions[groupId];
     return group && locate('layer:'+(layer || 'TN'),{weatherArea:{groupId,layer,role,name:group.name}});
   };

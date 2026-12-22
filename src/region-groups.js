@@ -51,6 +51,15 @@ export function rememberRegionMember(data,row) {
   remembered.get(data).set(row.id,row);
 }
 
+// 按需载入的楼街和生活带只属于此轮，不能留在下次生成或地区编辑中。
+export function requestRegionData(data,rows){
+  if(!rows.length)return data;
+  const request=Object.create(data);
+  indexes.set(request,geography(data));
+  for(const row of rows)rememberRegionMember(request,row);
+  return request;
+}
+
 function memberSource(data,id,geo=geography(data)) {
   return geo.ctx?.rows?.[id] || remembered.get(data)?.get(id) || geo.nodes.get(id) || data.placeEdits?.created?.[id];
 }
@@ -397,6 +406,16 @@ function placeRegionChain(data,entity,library,geo) {
     chain.add('jp:pref:'+code);
   }
   return {chain,focus,code};
+}
+
+export function environmentPath(data,entity) {
+  const {chain,focus}=placeRegionChain(data,entity,data.materialLibrary,geography(data));
+  const path=new Set();
+  for(const key of chain){
+    const id=canonicalMember(data,key);
+    if(id===focus || regionMemberIncludesChildren(data,id))path.add(id);
+  }
+  return [...path].reverse();
 }
 
 // LJ-PILOT-SUBCALENDAR · 只查另挂历法的地点。草稿与已存范围共用正文判断的地区路径。

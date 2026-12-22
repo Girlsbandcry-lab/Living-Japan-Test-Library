@@ -1,0 +1,67 @@
+body[data-layout] .lj-area-terms :is(#pkg10Crumbs,#packageCrumbs).lj-mat-path>*{white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important;flex:none!important;max-width:none!important}
+body[data-layout] .lj-area-terms :is(#pkg10Crumbs,#packageCrumbs).lj-mat-path{overflow:auto;flex-wrap:nowrap;overscroll-behavior:contain}
+body[data-layout] .lj-area-terms .lj-env-status{overflow-wrap:anywhere;max-width:12em;text-align:end}
+.lj-env-tools{margin-inline-start:auto;gap:6px;flex-wrap:nowrap}
+.lj-env-tools:has([data-env=missing]){flex-wrap:wrap}
+.lj-env-tools [data-env=missing]{color:var(--danger,#b05a36)}
+.lj-env-tools .lj-material-switch-cell{display:inline-flex;gap:6px;align-items:center;color:var(--muted);font-size:13px;white-space:nowrap;margin-inline-end:6px}
+.lj-env-status,.lj-env-source,.lj-env-keep label,.lj-env-keep output{color:var(--muted);font-size:13px;line-height:1.55;font-weight:400}
+.lj-env-status:not([data-kind=auto]),.lj-env-keep output,.lj-env-source .lj-detail-ancestor{color:var(--accent)}
+.lj-env-status[data-kind=hide]{color:var(--danger,#b05a36)}
+.lj-env-keep .lj-mat-line{margin:10px 0 4px}
+.lj-env-keep label{display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;padding:2px 5px 2px 0}
+.lj-env-keep .lj-mat-card{margin:0;background:var(--lj-sheet-main,var(--panel));border-width:0 0 1px;border-radius:0}
+.lj-env-keep .lj-mat-card[data-env-original] .lj-detail-card-head{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:0;padding:0;border:0;background:transparent}
+.lj-env-keep label{grid-area:1/2;z-index:1;align-self:start;min-height:30px}
+.lj-env-keep .lj-mat-labels{padding-inline-end:4px}
+.lj-area-terms .lj-mat-detail:has(.lj-env-confirm){padding-block-end:0}
+.lj-area-terms .lj-env-confirm{position:sticky;bottom:0;z-index:4;flex:none;padding:7px 4px;background:var(--lj-sheet-core,var(--panel));box-shadow:0 -1px var(--line);color:var(--muted);font-size:14px}
+.lj-env-keep input{accent-color:var(--accent);width:16px;height:16px}
+.lj-env-keep .lj-mat-card:has(input:checked){box-shadow:inset 3px 0 var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.lj-story-peek-pop:has(.lj-env-line) .lj-peek-grid{display:grid!important;flex:none}
+.lj-cal-output pre a.lj-env-line{display:inline!important;text-decoration:none;min-height:0!important;min-width:0!important;appearance:none;margin:0;padding:0;border:none;background:none;color:inherit;white-space:pre-wrap;text-align:inherit;cursor:pointer;font:inherit;line-height:inherit;border-radius:2px}
+.lj-cal-output pre a.lj-env-line.is-hit,.lj-cal-output pre a.lj-env-line:hover,.lj-cal-output pre a.lj-env-line:focus-visible{color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,transparent);text-decoration:underline;text-underline-offset:3px}
+.lj-area-terms .lj-env-tools[hidden]{display:none}
+#device .lj-area-terms .lj-material-searchrow:has(.lj-env-tools:not([hidden])){flex-wrap:wrap;height:auto}
+#device .lj-area-terms .lj-env-tools{flex:1 0 100%;justify-content:flex-end}
+#device .lj-area-terms .lj-env-tools .lj-material-switch-cell{margin-right:auto}
+#device .lj-area-terms .lj-material-searchrow:has(.lj-env-tools:not([hidden]))>.lj-material-search{flex-basis:100%}
+.lj-area-terms .lj-mat-head .lj-env-source{overflow-wrap:anywhere}
+.lj-area-terms button[data-env=apply]{background:var(--accent)!important;color:var(--lj-on-accent,#fff)!important;border-color:var(--accent)!important}
+.lj-area-terms button[data-env=apply].is-dirty-ready{box-shadow:0 0 0 2px var(--warn)}
+.lj-cal-output pre a.lj-env-line{height:auto!important;max-width:none!important;vertical-align:baseline;white-space:pre-wrap!important}
+.lj-cal-output .lj-cal-actions [data-env-find]{font-size:13px;color:var(--accent)}
+
+.lj-env-range[hidden],.lj-mat-single .lj-env-range{display:none!important}
+.lj-env-range{display:flex;flex-wrap:wrap;align-items:center;flex:none;gap:6px 12px;min-width:0;font-size:14px;line-height:1.4;padding:5px 12px;color:var(--muted);border-bottom:1px solid var(--line);background:var(--lj-sheet-main,var(--panel))}
+.lj-env-range .lj-env-target{overflow-wrap:anywhere}
+.lj-env-range .lj-env-target strong{font-weight:500;color:var(--ink)}
+.lj-env-range label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;min-width:0}
+.lj-env-range select{min-height:29px;max-width:min(38vw,24em);font-size:14px;border-radius:4px;color:var(--ink);background:var(--lj-sheet-core,var(--panel));border:1px solid var(--line);padding-inline:6px}
+.lj-env-range .lj-env-tabs,.lj-env-range .lj-env-batch{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap;margin-inline-start:auto}
+.lj-env-tabs button{appearance:none;border:1px solid transparent;background:transparent;border-radius:4px;font:inherit;font-size:14px;font-weight:400;color:var(--muted);min-height:30px;cursor:pointer;padding:2px 9px;white-space:nowrap}
+.lj-env-tabs button[aria-pressed=true],.lj-env-tabs button:hover{background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 25%,transparent)}
+.lj-env-group [data-env-own=true]:not([data-kind=hide]){color:var(--accent)}
+.lj-env-group .lj-material-row:has([data-env-check]:checked){background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:inset 3px 0 var(--accent)}
+.lj-env-group [data-env-check]{accent-color:var(--accent);width:17px;height:17px;cursor:pointer}
+.lj-env-group .lj-empty>.lj-button{margin-inline-start:6px}
+.lj-env-group .lj-material-searchrow .lj-term-filter-count:empty{display:none}
+.lj-env-group .lj-material-name,.lj-env-group .pkg10-namecell{min-width:0}
+#device .lj-env-range{padding:4px 8px;gap:4px 8px;font-size:13px}
+#device .lj-env-range label{margin-inline-start:auto}
+#device .lj-env-tabs{margin-inline:0 auto}
+#device .lj-env-tabs button{font-size:13px;padding-inline:6px}
+#device .lj-env-range .lj-button{font-size:13px;padding-inline:6px;min-height:30px}
+#device .lj-env-group .lj-env-tools{gap:4px;flex-wrap:wrap}
+#device .lj-env-group .lj-env-tools .lj-button{padding-inline:6px}
+#device .lj-env-group .lj-env-tools .lj-material-switch-cell{margin-inline-end:auto}
+
+
+#device [data-page-root="package"].lj-env-group:not(.lj-mat-single):has(> #packageRoots[hidden]){grid-template-rows:auto auto auto minmax(0,1fr)}
+.lj-env-group .lj-env-confirm{display:flex;gap:6px;flex-wrap:wrap}
+.lj-env-confirm output{margin-inline-end:auto;font-size:13px;color:var(--muted)}
+.lj-env-group .lj-env-confirm button[data-env=apply]{background:var(--accent)!important;color:var(--lj-on-accent,#fff)!important;border-color:var(--accent)!important}
+#device .lj-env-group .lj-env-confirm output{flex-basis:100%;line-height:1.35}
+#device .lj-env-group .lj-env-confirm{justify-content:flex-end}
+#device .lj-env-group .lj-env-confirm button{min-height:32px}
+

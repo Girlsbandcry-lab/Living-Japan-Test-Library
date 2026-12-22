@@ -87,6 +87,22 @@ export function weekdayMatches(allowedWeekdays, state = {}, spec = state?.calend
   return candidates.every(w => allowed.includes(w));
 }
 
+// LJ-POSITIVE-WEATHER · 旧稿只在读入时略过已撤的天气条件，原件保留。
+export function activeConditions(c) {
+  if (!c || !Object.hasOwn(c,'excludedWeatherTypes')) return c;
+  const {excludedWeatherTypes,...current}=c;
+  return current;
+}
+
+export function activeConditionRow(row) {
+  const conditions=activeConditions(row?.conditions);
+  const subjectConditions=activeConditions(row?.subjectConditions);
+  const scene=activeConditions(row?.placeScene?.conditions);
+  if (conditions===row?.conditions && subjectConditions===row?.subjectConditions && scene===row?.placeScene?.conditions) return row;
+  return {...row, ...(conditions && {conditions}), ...(subjectConditions && {subjectConditions}),
+    ...(scene && {placeScene:{...row.placeScene,conditions:scene}})};
+}
+
 export function validateConditions(c = {}, spec) {
   const maxMonth = spec?.months?.length || 12;
   const maxDay = spec?.months?.length ? Math.max(...spec.months.map(row=>row.days)) : 31;
@@ -112,9 +128,7 @@ export function validateConditions(c = {}, spec) {
     if (!Array.isArray(c.seasons) || c.seasons.some(id=>!choices.some(row=>row.id===id))) throw Error('请选择本历法的季节');
     if (seasonConditionMonths(c,spec)?.length===0) throw Error('所选季节与月份不重叠，请调整其中一项');
   }
-  for(const types of [c.weatherTypes,c.excludedWeatherTypes]) {
-    if(types && (!Array.isArray(types) || types.some(x=>typeof x!=='string'))) throw new Error('天气条件格式无效');
-  }
+  if(c.weatherTypes && (!Array.isArray(c.weatherTypes) || c.weatherTypes.some(x=>typeof x!=='string'))) throw new Error('天气条件格式无效');
   if (c.daylightProfile!==undefined && c.daylightProfile!=='' &&
       (typeof c.daylightProfile!=='string' || !Object.hasOwn(materialDaylightLabels,c.daylightProfile))) throw Error('适用日照无效');
 }
@@ -306,15 +320,13 @@ export function evaluateConditionWindow(c = {}, storyState = {}, { allowPartialD
   if (sMin !== null && eMin !== null) {
     if (!exact) return { matched: false, reason: 'time_window_mismatch' };
   }
-  if (c.weatherTypes?.length || c.excludedWeatherTypes?.length) {
+  if (c.weatherTypes?.length) {
     const weather = storyState?.weather;
     const current = weather?.type || weather?.id ? weather : String(storyState?.weatherType ?? weather ?? '').trim();
     const sky=weatherCalendar(storyState,calendarSpec);
     const known=weatherTypeIds(current,sky).length;
-    if(known && c.excludedWeatherTypes?.length && matchesWeatherType(c.excludedWeatherTypes,current,sky))
-      return {matched:false,reason:'weather_excluded',excludedWeatherTypes:c.excludedWeatherTypes};
-    if(c.weatherTypes?.length && (known ? !matchesWeatherType(c.weatherTypes,current,sky) :
-      !allowUnknownWeather || !c.weatherTypes.some(id=>weatherId(id,sky))))
+    if(known ? !matchesWeatherType(c.weatherTypes,current,sky) :
+      !allowUnknownWeather || !c.weatherTypes.some(id=>weatherId(id,sky)))
       return {matched:false,reason:'weather_mismatch'};
   }
   let baseWeekday = storyState?.effectiveWeekday ?? storyState?.weekday?.exact ?? (Number.isInteger(storyState?.weekday) ? storyState.weekday : storyState?.date?.weekday);

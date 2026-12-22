@@ -1,4 +1,5 @@
 // HD-WORKSHOP-HOST · 只读所选卡的资料，独立调用作者指定的连接。
+import {nativePreset,nativeRequests,PreparationError,publicMessages,postName,inputWrapper,presetText} from './native-request.mjs';
 const context = () => globalThis.SillyTavern.getContext();
 const text = value => typeof value === 'string' ? value : '';
 const stem = name => text(name).replace(/\.jsonl$/i, '');
@@ -17,7 +18,7 @@ function available() {
 }
 
 // HD-STUDIO-SAVED-KEY · 只认指定连接保存的密钥记录，不借当前聊天的选择。
-async function checkConnections(focus) {
+async function checkConnections(focus,prepare) {
   const state = await post('/api/secrets/read', {}).catch(() => null);
   const records = state?.api_key_custom;
   const known = records === null || (Array.isArray(records) && records.every(r => text(r?.id).trim()));
@@ -37,7 +38,7 @@ async function checkConnections(focus) {
     missing.length ? '可换用其他连接，或在酒馆选好密钥，点连接名旁的软盘更新。' : '',
     failed.length > missing.length ? '暂时无法核对酒馆的密钥记录，请稍后重试。' : '',
   ].filter(Boolean).join('\n');
-  return { issues, notice, ask: options => ask(options, bindings.get(options.profile)) };
+  return { issues, notice, ask: options => ask(options, bindings.get(options.profile),prepare) };
 }
 
 function visible(value, partial = false) {
@@ -50,48 +51,145 @@ function visible(value, partial = false) {
   return out;
 }
 
+// HD-LEAD-WORK-RECORD · 只分出普通栏开头的完整山雀记录，正式答复仍由原解析器核对。
+function leadRecord(value){
+  const at=value.indexOf('<制作核对>');
+  if(at<0)return;
+  const record=value.slice(0,at),body=value.slice(at);
+  if(/<\/?(?:content|操作|查询|制作核对)>/i.test(record))return;
+  const names=['任务确认','通用资料分析','资料展开与创作价值','创想发展与工作分配','交付自检'];
+  const phases=[...record.matchAll(/^## Phase (\d+)[ \t　]+(.+)$/gm)];
+  if(phases.length!==names.length||phases.some((m,i)=>Number(m[1])!==i+1||m[2].trim()!==names[i]))return;
+  if(!/^<制作核对>[\s\S]+?<\/制作核对>\s*<content>[\s\S]+?<\/content>/i.test(body)||
+    body.match(/<\/?制作核对>/g)?.length!==2)return;
+  return {record,body};
+}
+// HD-WRITER-CHECKLIST · 有些写手沿用清单的括号。只分离回件开头成对独占一行的核对标记。
+export function writerChecklist(value,partial=false){
+  const body=value.trimStart(),open='【制作核对】';
+  if(partial&&open.startsWith(body))return {reply:''};
+  if(!body.startsWith(open))return;
+  const tail=body.slice(open.length);
+  if(partial&&!tail.trim())return {reply:''};
+  if(!/^[ \t]*\r?\n/.test(tail))return;
+  const end=/^[ \t]*【制作核对 完】[ \t]*(?:\r?\n|$)/m.exec(tail);
+  const check=tail.slice(0,end?.index);
+  if(/^[ \t]*【(?:\s*\d+\s*(?:完)?\s*|制作核对)】[ \t]*$/m.test(check))return;
+  if(!end||partial&&!end[0].endsWith('\n'))return partial?{reply:''}:undefined;
+  if(check.trim())return {checklist:check.trim(),reply:tail.slice(end.index+end[0].length).trimStart()};
+}
+// HD-STUDIO-CHECKLIST · 只读答复开头单独交回的核对单，流式半个标签也不进入正式回复。
+function splitChecklist(value,partial,lead){
+  const open='<制作核对>',close='</制作核对>',body=value.trimStart();
+  if(open.startsWith(body)&&partial)return {reply:'',checklist:''};
+  if(!body.startsWith(open))return {reply:value};
+  const tail=body.slice(open.length),end=tail.indexOf(close);
+  if(end>=0)return {checklist:tail.slice(0,end).trim(),reply:tail.slice(end+close.length).trimStart()};
+  const next=lead&&/<(?:content|操作|查询)>/i.test(tail)?-1:tail.search(/^[ \t]*(?:【\s*\d+\s*】|\{)/m);
+  if(next>=0)return {checklist:tail.slice(0,next).trim(),reply:tail.slice(next).trimStart()};
+  const at=tail.lastIndexOf('<');
+  return {checklist:(at>=0&&close.startsWith(tail.slice(at))?tail.slice(0,at):tail).trim(),reply:''};
+}
 // HD-STUDIO-RESPONSE · 渠道返回的思考只供查看。交稿、追问和解析都只读答复。
-function routeOf(item) {
+function routeOf(item,role) {
   if(!item)return {};
   let hostname='';
   try{hostname=new URL(item['api-url']).hostname;}catch{}
   const qianfan=hostname==='qianfan.baidubce.com';
-  const flash=item.api==='custom'&&hostname==='api.deepseek.com'&&/flash/i.test(item.model);
+  // HD-STUDIO-TEST-REASONING · 仅分拣沿用快速设置。其他分工按宿主实际接口请求，不向正文加指令。
+  const api=context().CONNECT_API_MAP?.[item.api];
+  const source=api?.source||item.api;
+  const custom=source==='custom';
+  const deepseek=custom&&hostname==='api.deepseek.com';
+  const flash=deepseek&&/flash/i.test(item.model);
+  const forced=qianfan&&/^glm-5\.3(?:-flash)?$/i.test(item.model);
+  const quick=role==='sort'&&flash;
+  const payload={};
+  let request='default';
+  if(quick)payload.custom_include_body=JSON.stringify({thinking:{type:'disabled'}});
+  else if(role!=='sort'&&api?.selected!=='textgenerationwebui'){
+    payload.include_reasoning=true;
+    const effort=['claude','makersuite','google','vertexai','openrouter','openai','oai'].includes(source);
+    if(effort)payload.reasoning_effort='medium';
+    if(deepseek)payload.custom_include_body=JSON.stringify({thinking:{type:'enabled'}});
+    request=deepseek||effort||['zai','moonshot','deepseek'].includes(source)?'enable':'return';
+  }
   const mode=item['prompt-post-processing'];
-  const post=({merge:'合并相邻消息',merge_tools:'合并相邻消息和工具',claude:'合并相邻消息',semi:'部分整理',semi_tools:'部分整理和工具',strict:'严格整理',strict_tools:'严格整理和工具',single:'合为一条'})[mode]||text(mode)||'不额外整理';
-  return {model:text(item.model),post,flash,forced:qianfan&&/^glm-5\.3(?:-flash)?$/i.test(item.model)};
+  const post=postName(mode);
+  return {info:{model:text(item.model),post,flash,forced,quick,request},payload};
 }
 function returnedThought(value){
   return Array.from(value.matchAll(/<(think|thinking|reasoning)>([\s\S]*?)(?:<\/\1>|$)/gi),m=>m[2]).join('\n');
 }
-async function ask({ profile, messages, maxTokens, stream = false, signal, onText, onThinking, onStart, onReport, quick=false }, binding) {
+async function ask(options,binding,prepare) {
+  const {profile,messages,maxTokens,stream=false,signal,onText,onThinking,onStart,onReport,role}=options;
   const item = available().get(profile);
   if (!item || !binding || binding.id !== item.id || binding.key !== item['secret-id'])
     throw Error('连接已变动，请重新核对「模型连接」。');
   const limit = Number(maxTokens);
   if (!Number.isSafeInteger(limit) || limit < 1) throw Error('请填写有效的输出上限。');
   const prompt = messages.map(({ role, content }) => ({ role, content }));
+  const useNative=role!=='sort'&&messages[0]?.studioPreset;
+  const locked=useNative?{...item}:null;
+  let tail='';
+  for(let i=messages.length-1;i>=0&&messages[i].studioPrefill&&messages[i].role==='assistant';i--)
+    tail=messages[i].content+tail;
+  const open=tail.lastIndexOf('<制作核对>');
+  const start=open>tail.lastIndexOf('</制作核对>')?tail.slice(open):'';
+  const layered=role!=='sort'&&(!!start||!!useNative||messages.some(m=>m.lesson));
+  let checklist,workRecord;
+  const response=(raw,partial=false)=>{
+    const result=visible(raw,partial);
+    if(!layered)return result;
+    const body=result.trimStart();
+    const prefix=start&&!/^(?:<制作核对>|<查询>|<content>|【|\{)/i.test(body)&&!(partial&&'<制作核对>'.startsWith(body))?start:'';
+    let normal=prefix+result;
+    if(role==='lead'&&!prefix&&body&&('## Phase 1'.startsWith(body)||body.startsWith('## Phase 1'))){
+      if(partial)return '';
+      const separated=leadRecord(result);
+      if(separated){
+        workRecord=separated.record;
+        normal=separated.body;
+      }else if(/^## Phase 1[ \t　]+任务确认/.test(body)&&!/<(?:content|操作|查询)>/i.test(body)){
+        workRecord=result;
+        return '';
+      }
+    }
+    const parts=(role==='write'&&writerChecklist(normal,partial))||splitChecklist(normal,partial,role==='lead');
+    checklist=parts.checklist;
+    return parts.reply;
+  };
   const controller = new AbortController();
   const cancel = () => controller.abort();
   if (signal?.aborted) cancel();
   signal?.addEventListener('abort', cancel, { once: true });
   let value = '', callbackError, stopped;
   let received=false, thinking=false, raw='',thought='',usage;
-  const quickRequest=quick&&routeOf(item).flash;
-  const metadata={...routeOf(item),quick:quickRequest,stream:!!stream,maxTokens:limit};
+  const {info,payload}=routeOf(item,role);
+  const metadata={...info,stream:!!stream,maxTokens:limit};
+  if(useNative)metadata.post=postName(useNative.settings?.custom_prompt_post_processing);
   let next=0;
   const report=(done=false)=>{
     if(!onReport||(!done&&Date.now()<next))return;
     next=Date.now()+350;
-    onReport({...metadata,thought:thought||(raw.includes('<')?returnedThought(raw):''),reply:value,
+    onReport({...metadata,thought:thought||(raw.includes('<')?returnedThought(raw):''),reply:value,...(workRecord?{workRecord}:{}),...(checklist?{checklist}:{}),
       finish:stopped,usage,ended:done?Date.now():0});
   };
   try {
     controller.signal.throwIfAborted();
-    const pending = context().ConnectionManagerRequestService.sendRequest(item.id, prompt, limit, {
+    const native=useNative?await prepare(context(),locked,options,payload,true):null;
+    controller.signal.throwIfAborted();
+    if(native){
+      const latest=available().get(profile);
+      if(!latest||['id','secret-id','model','api','api-url','proxy','custom-api-format'].some(k=>latest[k]!==locked[k]))
+        throw new PreparationError('连接已变动，请重新核对「模型连接」。');
+      metadata.post=native.post;
+    }
+    const pending = native?context().ChatCompletionService.sendRequest(native.data,false,controller.signal):
+      context().ConnectionManagerRequestService.sendRequest(item.id, prompt, limit, {
       stream: Boolean(stream), signal: controller.signal, extractData: Boolean(stream), includePreset: false, includeInstruct: false,
-    },quickRequest?{custom_include_body:JSON.stringify({thinking:{type:'disabled'}})}:{});
-    const [result]=await Promise.all([pending,onStart?.(metadata)]);
+    },payload);
+    const [result]=await Promise.all([pending,onStart?.({...metadata,messages:publicMessages(native?.messages||messages)})]);
     controller.signal.throwIfAborted();
     if (typeof result === 'function') {
       for await (const chunk of result()) {
@@ -104,20 +202,24 @@ async function ask({ profile, messages, maxTokens, stream = false, signal, onTex
         }
         if (typeof chunk?.text !== 'string'){report();continue;}
         raw = chunk.text;
-        const visibleText = visible(raw, true);
+        const visibleText = response(raw, true);
         if (visibleText === value){report();continue;}
         value = visibleText;
         report();
         try { await onText?.(value); } catch (error) { callbackError = error; throw error; }
       }
-      value = visible(raw);
+      value = response(raw);
       if(!value.trim()&&raw.trim())thinking=true;
     } else{
       const choice=result?.choices?.[0];
       stopped=text(choice?.finish_reason)||undefined;
       const data=choice?.message||result;
-      raw=text(data?.content??choice?.text??result?.content);
-      thought=text(data?.reasoning_content)||text(data?.reasoning);
+      const parts=Array.isArray(data?.content)?data.content:result?.responseContent?.parts;
+      const blocks=Array.isArray(parts)?parts:[];
+      raw=text(data?.content??choice?.text??result?.content??result?.text??result)||blocks.filter(b=>!b?.thought&&(!b?.type||b.type==='text')).map(b=>text(b?.text)).filter(Boolean).join('\n\n');
+      thought=text(data?.reasoning_content)||text(data?.reasoning)||blocks.flatMap(b=>
+        b?.thought?[text(b.text)]:b?.type==='thinking'?Array.isArray(b.thinking)?b.thinking.map(x=>text(x?.text)):[text(b.thinking)]:[]
+      ).filter(Boolean).join('\n\n');
       const counts=result?.usage;
       if(counts){
         usage={};
@@ -125,7 +227,7 @@ async function ask({ profile, messages, maxTokens, stream = false, signal, onTex
           if(Number.isSafeInteger(v)&&v>=0)usage[k]=v;
         }
       }
-      value=visible(raw);
+      value=response(raw);
       thinking=!!thought||(!value.trim()&&!!returnedThought(raw));
     }
     controller.signal.throwIfAborted();
@@ -133,6 +235,7 @@ async function ask({ profile, messages, maxTokens, stream = false, signal, onTex
     if (controller.signal.aborted || error?.name === 'AbortError' || error?.cause?.name === 'AbortError')
       throw new DOMException('已停止这次制作请求。', 'AbortError');
     controller.abort();
+    if(error instanceof PreparationError)throw error;
     if (callbackError) throw callbackError;
     const detail=[error?.message,error?.cause?.message,error?.cause?.cause?.message].filter(Boolean).join(' ');
     const status=detail.match(/(?:\bHTTP(?:\/[\d.]+)?|status(?: code)?|response)[ :]+([45]\d\d)\b/i)?.[1];
@@ -160,6 +263,8 @@ async function ask({ profile, messages, maxTokens, stream = false, signal, onTex
   if(stopped==='content_filter')throw Error('服务未返回可用正文，可换另一条连接。');
   if(!value.trim()){
     if(stream&&!received)throw Error('没有收到可识别的逐段回复，可改用整批等待。');
+    if(workRecord&&!checklist)throw Error('只收到工作记录，没收到完整答复。可查看回件。');
+    if(checklist)throw Error('只收到制作核对，没收到正式成果。可查看回件。');
     if(thinking)throw Error('只收到思考，没收到正文。可查看回件或调整输出上限。');
     throw Error('连接没有返回可用正文。');
   }
@@ -229,7 +334,7 @@ function chatEntries(rows, ctx) {
 function presetReader(){
   let modules;
   const manager=()=>context().getPresetManager('openai');
-  if(typeof window!=='undefined' && context()?.getPresetManager)Promise.all([import('/scripts/openai.js'),import('/scripts/PromptManager.js'),import('/scripts/extensions/regex/engine.js')])
+  if(typeof window!=='undefined' && context()?.getPresetManager)Promise.all([import('/scripts/openai.js'),import('/scripts/extensions/regex/engine.js')])
     .then(result=>{modules=result;}).catch(()=>{});
   function library(){
     const {presets,preset_names:names}=manager().getPresetList();
@@ -241,12 +346,14 @@ function presetReader(){
     return {names,current:manager().getSelectedPresetName()};
   }
   function block(p,enabled){
+    const triggers=p.injection_trigger;
     return {id:p.identifier,name:p.name||p.identifier,role:['system','assistant','user'].includes(p.role)?p.role:'system',
-      marker:!!p.marker,content:text(p.content),enabled:!!enabled,absolute:p.injection_position===1,
-      depth:Number(p.injection_depth)||0,order:Number(p.injection_order??100)};
+      marker:!!p.marker,content:presetText(p.content),enabled:!!enabled,absolute:p.injection_position===1,
+      ...(Array.isArray(triggers)&&triggers.length&&!triggers.includes('normal')?{triggered:false}:{}),
+      depth:Number(p.injection_depth??4),order:Number(p.injection_order??100)};
   }
   function saved(name){
-    const settings=library().get(name);
+    const settings=manager().getCompletionPresetByName?.(name)||library().get(name);
     if(!settings)throw Error('酒馆里找不到这份预设，请重新选择。');
     const orders=(settings.prompt_order||[]).filter(r=>r.order?.length);
     const chosen=[100001,100000].map(id=>orders.find(r=>Number(r.character_id)===id)).find(Boolean)
@@ -255,50 +362,65 @@ function presetReader(){
     const rows=[];
     for(const {identifier,enabled} of chosen?.order||[]){
       const row=byId.get(identifier);
-      if(row){rows.push(block(row,enabled));byId.delete(identifier);}
+      if(row){rows.push(block(row,enabled!==false));byId.delete(identifier);}
     }
     for(const row of byId.values())rows.push(block(row,!chosen&&row.enabled!==false));
     if(!rows.length)throw Error('这份预设里没有可用的提示词。');
-    return {name,rows};
+    return {name,rows,native:nativePreset(name,settings)};
   }
   // 仅在空的资料位置上试算输入包裹，避免引文中的宏被交给主聊天。
-  function inputWrap(engine,depth){
-    const applied=[],skipped=[];
-    const token='HD_WORKSHOP_INPUT_'+crypto.randomUUID();
-    let value=token;
-    if(!context().extensionSettings?.disabledExtensions?.includes('regex')&&engine.getCurrentPresetAPI()==='openai'){
-      for(const rule of engine.getScriptsByType(engine.SCRIPT_TYPES.PRESET,{allowedOnly:true})){
-        if(rule.disabled||!rule.promptOnly||!rule.placement?.includes(engine.regex_placement.USER_INPUT))continue;
-        if((rule.minDepth!=null&&depth<rule.minDepth)||(rule.maxDepth!=null&&rule.maxDepth>=0&&depth>rule.maxDepth))continue;
-        const label=rule.scriptName||'输入处理';
-        if([rule.findRegex,rule.replaceString,...(rule.trimStrings||[])].some(s=>/\{\{|<%/.test(text(s).replace(/\{\{match\}\}/gi,'')))){
-          skipped.push(label);continue;
-        }
-        try{
-          const next=engine.runRegexScript(rule,value);
-          if(next.split(token).length!==2){skipped.push(label);continue;}
-          if(next!==value){applied.push(label);value=next;}
-        }catch{skipped.push(label);}
-      }
+  function inputAt(depth,name=manager().getSelectedPresetName()){
+    const engine=context().extensionSettings?.disabledExtensions?.includes('regex')?null:modules?.[1];
+    const preset=engine&&name&&(manager().getCompletionPresetByName?.(name)||library().get(name));
+    return inputWrapper(engine,name,preset,depth);
+  }
+  // 复制小铅笔当前的行与开关。此时还不能用主聊天的角色和变量展开它们。
+  function snapshot(){
+    const api=modules?.[0],current=api?.promptManager;
+    if(!current?.activeCharacter)throw Error('酒馆当前预设还没准备好，请稍后刷新，或改用精选。');
+    const rows=[];
+    for(const item of current.getPromptOrderForCharacter(current.activeCharacter)){
+      const p=current.getPromptById(item.identifier);
+      if(p)rows.push(block(p,item.enabled));
     }
-    const [before,after]=value.split(token);
-    return {before,after,applied,skipped};
+    const name=manager().getSelectedPresetName()||'当前预设';
+    return {name,rows,native:nativePreset(name,library().get(name),api)};
   }
   function live(){
-    const [api,types,regex]=modules||[],current=api?.promptManager;
-    if(!current?.activeCharacter)throw Error('酒馆当前预设还没准备好，请稍后刷新，或改用精选。');
-    const reader=Object.create(current);
-    reader.preparePrompt=p=>new types.Prompt({...p,content:text(p.content)});
-    const prompts=reader.getPromptCollection('normal').collection;
-    const rows=prompts.map(p=>block({...p,marker:current.getPromptById(p.identifier)?.marker},true));
+    const source=snapshot(),name=source.name;
+    const rows=source.rows.filter(r=>r.enabled&&r.triggered!==false);
     if(!rows.length)throw Error('当前没有启用的提示词，请检查酒馆预设。');
-    return {name:manager().getSelectedPresetName()||'当前预设',rows,
-      input:inputWrap(regex,0),earlier:inputWrap(regex,2)};
+    return {...source,rows,
+      input:inputAt(0,name),earlier:inputAt(2,name)};
   }
-  return {list,saved,live};
+  function macros(){
+    const {parser,cstWalker,engine}=globalThis.SillyTavern?.getContext?.()?.macros||{};
+    return {parser,cstWalker,trimContent:engine?.trimScopedContent?.bind(engine)};
+  }
+  return {list,saved,live,snapshot,inputAt,macros};
 }
 
 export function hostAdapter() {
+  const prepare=nativeRequests();
+  async function preview(options){
+    const {profile,role,messages}=options,item=available().get(profile);
+    const {info,payload}=routeOf(item,role);
+    const native=await prepare(context(),item,options,payload,false);
+    const view=native?{...info,post:native.post,messages:publicMessages(native.messages)}:{...info,messages};
+    if(!item)return {...view,note:'连接已变更，当前显示组装稿。'};
+    // 酒馆的整理预览和生成共用同一个处理器。只给整理器消息和称呼，不改留给实发的原件。
+    const type=native?native.data.custom_prompt_post_processing:item['prompt-post-processing'];
+    if(!type||type==='none'||context().CONNECT_API_MAP?.[item.api]?.selected==='textgenerationwebui')return view;
+    const {user_name,char_name,group_names}=native?.data||{};
+    try{
+      const result=await post('/api/backends/chat-completions/process',{
+        type,user_name,char_name,group_names,messages:view.messages.map(({role,content})=>({role,content}))
+      });
+      if(!result?.messages?.length||!Array.isArray(result.messages)||result.messages.some(m=>typeof m?.content!=='string'))throw Error();
+      view.processed=publicMessages(result.messages);
+    }catch{view.note='酒馆未返回整理结果，仅显示交给酒馆的消息。';}
+    return view;
+  }
   let inventory = new Map();
   async function sources(cardId) {
     const index = inventory = new Map();
@@ -359,5 +481,5 @@ export function hostAdapter() {
     if (!entries.length) throw Error('所选资料没有可读取的条目。');
     return { name, entries };
   }
-  return { presets:presetReader(), profiles: () => [...available().keys()], profileId: name=>available().get(name)?.id, route: name=>routeOf(available().get(name)), checkConnections, cards, sources, read };
+  return { presets:presetReader(), profiles: () => [...available().keys()], profileId: name=>available().get(name)?.id, route: (name,role)=>routeOf(available().get(name),role).info, checkConnections:focus=>checkConnections(focus,prepare), preview,cards,sources,read };
 }

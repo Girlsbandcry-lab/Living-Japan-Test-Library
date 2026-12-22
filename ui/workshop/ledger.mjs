@@ -22,8 +22,64 @@ export function nextBatch(p){
 export const active=p=>p?.run?.state==='running';
 const names=['学生会室','琴房','天文部室','弓道场'];
 const idTag=i=>String(i+1).padStart(2,'0');
+// HD-STUDIO-PLACE-NAMES · 只在工程内比直属上级和表面名，不据此认定两个地点相同。
+export function placeNameNotice(env,p,parentId,lines,{omit,repeated=false,address}={}){
+  if(parentId===''||parentId==='_search'||(!parentId&&!p.boardName))return '';
+  const groups=new Map();
+  for(const [i,line] of lines.entries()){
+    const name=line.trim();
+    if(!name)continue;
+    if(!groups.has(name))groups.set(name,{lines:[],built:[],planned:0});
+    groups.get(name).lines.push(i+1);
+  }
+  if(!groups.size)return '';
+  const match=row=>row.id!==omit&&(row.parentId??null)===(parentId??null)&&groups.get(row.name?.trim());
+  for(const row of env.current(p)){
+    const hit=match(row);
+    if(hit)hit.built.push(row.id);
+  }
+  for(const job of todo(p)){
+    if(job.op&&job.op!=='place')continue;
+    const hit=match(job);
+    if(hit)hit.planned++;
+  }
+  // 原生编辑器对完整激活名、下辖和工程外地点的检查仍按原规则。
+  if(address?.ok===false){
+    const built=groups.values().next().value.built;
+    if(address.field!=='name'||!address.conflicts?.length||address.conflicts.some(r=>!built.includes(r.id)))return '';
+  }
+  const hits=[];
+  for(const [name,g] of groups){
+    const facts=[];
+    if(g.built.length)facts.push('已建 '+g.built.length+' 处');
+    if(g.planned)facts.push('拟建 '+g.planned+' 处');
+    if(g.lines.length>1)facts.push('本批 '+g.lines.length+' 处');
+    else if(repeated)facts.push('本单中也有同名地点');
+    if(!facts.length)continue;
+    const where=lines.length>1?'第 '+g.lines.slice(0,3).join('、')+(g.lines.length>3?' 等':'')+' 行':'';
+    hits.push(where+'「'+name+'」'+facts.join('，'));
+  }
+  if(!hits.length)return '';
+  return hits.slice(0,2).join('。')+(hits.length>2?'。另有 '+(hits.length-2)+' 个名称重复':'')+'。同名地点会分别保留。';
+}
 export function newJob(fields){
   return {id:uid(),version:0,summary:'',body:'',typeId:'',placeId:'',...fields};
+}
+// HD-STUDIO-MEMO-TAB · 本窗的空稿也算一次选择。原有暂存只供没有本窗记录时恢复。
+export function memoDrafts(tab,shared){
+  const key=id=>'hd-studio-note:'+id;
+  return {
+    read(id){
+      const name=key(id);
+      return tab.getItem(name)??shared.getItem(name)??'';
+    },
+    write(id,text,previous){
+      const name=key(id);
+      tab.setItem(name,text);
+      if(text)shared.setItem(name,text);
+      else if(shared.getItem(name)===previous)shared.removeItem(name);
+    }
+  };
 }
 export function note(text,status='memo',scope='lead'){
   return {id:uid(),time:now(),text:text.trim(),status,scope};
@@ -133,9 +189,25 @@ export function validateJob(env,p,j){
     catch(e){throw Error('「'+j.name+'」的条件需要核对。'+e.message);}
   }
 }
+function parentBackground(env,p,j,places=env.current(p)){
+  if(isTerm(j)||isSlice(j))return;
+  const id=j.op==='edit'?places.find(t=>t.id===j.targetId)?.parentId:j.parentId;
+  if(!id)return;
+  const parent=places.find(t=>t.id===id)||env.basePlace(id);
+  if(!parent||parent.isAdministrative||!parent.summary&&!parent.body)return;
+  return {id,name:parent.name,summary:parent.summary||'',body:parent.body||''};
+}
 export function packet(env,p,jobs=nextBatch(p).jobs){
   const clocks=projectClocks(p);
   const items=jobs.map((j,i)=>({...onePacket(env,p,j,clocks),code:idTag(i)}));
+  // 派发时留存作者构想和直属上级的背景。专属片和词条已有各自的所属原稿。
+  const places=env.current(p),parents=new Map();
+  for(const [i,job] of jobs.entries()){
+    const parent=parentBackground(env,p,job,places);
+    if(!parent)continue;
+    if(!parents.has(parent.id))parents.set(parent.id,{...parent,codes:[]});
+    parents.get(parent.id).codes.push(items[i].code);
+  }
   const groups=new Map();
   for(const item of items){
     const key=JSON.stringify([writerRole(item),isSlice(item),item.level,item.realmId,item.realm,item.facts,item.sources]);
@@ -143,10 +215,17 @@ export function packet(env,p,jobs=nextBatch(p).jobs){
     const codes=groups.get(key);
     codes.push(item.code);item.group=[...groups.values()].indexOf(codes)+1;
   }
-  return {instruction:jobs[0]?.request||p.instruction,items,groups:[...groups.values()]};
+  // HD-STUDIO-CONFIRMED-CONDITIONS · 按这次确认的单子逐项回填。旧回件仍按派发时的格式补收。
+  const confirmations={};
+  for(const [i,item] of items.entries()){
+    if(!isSlice(item)&&(!isTerm(item)||item.op==='category'&&!jobs[i].term.baseId))continue;
+    const label=isSlice(item)||item.op==='category'?'场内词':'激活词';
+    confirmations[item.code]={[label]:[...(item.keywords||[])],适用条件:item.conditionLabel||'不限'};
+  }
+  return {goal:p.goal||'',parents:[...parents.values()],instruction:jobs[0]?.request||p.instruction,items,confirmations,groups:[...groups.values()]};
 }
 export const sharedDiscussion=p=>p.notes.filter(n=>n.status==='memo'||n.status==='lead'||n.status==='question'&&!n.failed&&!n.pending);
-export function coordinator(env,p){
+export function coordinator(env,p,display=n=>n.displayText??n.text){
   return {title:p.title,goal:p.goal,location:pathOf(env,p,p.parent),
     built:env.current(p).map(r=>pathOf(env,p,r.id)),
     proposed:todo(p).map(j=>[...(isTerm(j)?termLocation(p,j.term):pathOf(env,p,j.parentId)),j.name]),
@@ -155,7 +234,7 @@ export function coordinator(env,p){
       if(n.status!=='lead')return n.text;
       const decision=n.confirmed&&p.notes.find(t=>t.id===n.confirmed);
       const open=decision?(decision.status==='decision'?decision.open??n.open:''):n.open;
-      return (decision?(decision.status==='decision'?'本次总结已核对':'这次拍板已撤回'):'统筹 · '+(n.displayText??n.text))+(open?'\n留待讨论 · '+open:'');
+      return (decision?(decision.status==='decision'?'本次总结已核对':'这次拍板已撤回'):'统筹 · '+display(n))+(open?'\n留待讨论 · '+open:'');
     }),
     refs:p.refs.filter(r=>r.selected).map(r=>({...sourceText(r),scope:visibleScope(env,p,r.scope)}))};
 }
@@ -349,6 +428,13 @@ function sameOrder(env,p,run,code){
   if(!j||delivered(j)||!sameDependencies(env,p,j,entry.stamp))return false;
   const original=run.inputs?.items?.find(item=>item.code===code);
   if(!original)return false;
+  if(Object.hasOwn(run.inputs,'goal')&&run.inputs.goal!==(p.goal||''))return false;
+  const background=run.inputs.parents?.find(row=>row.codes.includes(code));
+  if(background){
+    const now=parentBackground(env,p,j);
+    // 只核对派发时已给的内容。同批补齐的空栏不影响其他回件。
+    if(!now||['id','name','summary','body'].some(key=>background[key]&&background[key]!==now[key]))return false;
+  }
   const {group,code:order,...sent}=original;
   return JSON.stringify(onePacket(env,p,j))===JSON.stringify(sent);
 }
@@ -375,10 +461,24 @@ export async function receiveOne(env,p,runId,part,editing){
   if(beingEdited(j,editing))return markIssue(p,part.code,'来稿时这一项正在编辑。原稿已保留在回件里。');
   await storePart(env,p,j,part.code,check.fields);
 }
+function checkConfirmation(expected,raw){
+  if(!expected)return raw==null?'':'工作单没有要求回填条件，请核对回件';
+  if(!raw)return '漏填确认条件，请按工作单续做';
+  let value;
+  try{value=JSON.parse(raw);}catch{return '确认条件格式有误，请按工作单续做';}
+  // 先去掉包括时刻在内的字符串，再数栏位，避免重复同名键被最后一个值盖过。
+  const count=raw.replace(/"(?:\\.|[^"\\])*"/gu,'').match(/:/g)?.length;
+  if(!value||typeof value!=='object'||count!==Object.keys(expected).length||
+      Object.keys(expected).some(key=>JSON.stringify(value[key])!==JSON.stringify(expected[key])))
+    return '回填条件与确认的工作单不一致，原条件已保留';
+  return '';
+}
 function checkPart(run,entry,part){
   if(part.name&&part.name!==entry.name)return {issue:'回件名称不符，请核对后续做'};
   if(part.issue)return {issue:part.issue};
   const item=run.inputs.items.find(x=>x.code===part.code);
+  const mismatch=checkConfirmation(run.inputs.confirmations?.[part.code],part.confirmation);
+  if(mismatch)return {issue:mismatch};
   if(isTerm(item)){
     if(part.termField!==termColumns[item.op]||!part.termBody?.trim()||part.body||part.sliceBody||part.summary)
       return {issue:'这项只收'+termColumns[item.op]+'，请核对回件。'};

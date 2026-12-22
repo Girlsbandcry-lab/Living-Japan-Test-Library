@@ -11,6 +11,7 @@ import {validateContentFile} from '../../src/content-file.js';
 import {validateComponentFile,samePublicationContent as same} from '../../src/portable-components.js';
 
 import {workReferenceIds} from '../../src/work-reserve-anchors.js';
+import {orderPlaceExclusiveEntries,stablePlaceExclusiveEntryId} from '../../src/place-exclusive-entries.js';
 
 const rootOf=f=>f.lineageId||f.authorId+'/'+f.workId;
 function valid(check){
@@ -163,18 +164,22 @@ export function amendment(p,source,{editing=false}={}){
     const previous=new Map((old.exclusiveEntries||[]).map(s=>[s.id,s]));
     const edited=[],ids=[];
     for(const item of row.exclusiveEntries||[]){
-      const before=previous.get(item.id);previous.delete(item.id);
-      if(sameDraftSlice(item,before))continue;
-      if(before)ids.push(item.id);
+      const before=previous.get(item.id)||previous.get(stablePlaceExclusiveEntryId(item));
+      if(before)previous.delete(before.id);
+      // 原作可能仍用旧片号。比较时对齐新编号，依赖仍指向原版实际保存的那一片。
+      const original=before&&before.id!==item.id?{...before,id:item.id,legacyOfficialEntry:item.legacyOfficialEntry}:before;
+      if(sameDraftSlice(item,original))continue;
+      if(before)ids.push(before.id);
       edited.push(structuredClone(item));
     }
     if(previous.size)throw Error('这份增补撤下了原作的切片。请保留原片或另存为整套改编。');
     if(edited.length)change.exclusiveEntries=edited;
     if(ids.length)ref.exclusiveEntryIds=ids;
-    const prior=(old.exclusiveEntries||[]).map(e=>e.id);
-    const current=(row.exclusiveEntries||[]).map(e=>e.id);
-    const names=(row.exclusiveEntryOrder||current).filter(id=>current.includes(id));
-    if(!same(names,[...prior,...current.filter(id=>!prior.includes(id))]))change.exclusiveEntryOrder=names;
+    const order=r=>orderPlaceExclusiveEntries(r.exclusiveEntries||[],r.exclusiveEntryOrder);
+    const prior=order(old).map(stablePlaceExclusiveEntryId),sorted=order(row);
+    const current=sorted.map(stablePlaceExclusiveEntryId);
+    if(!same(current,[...prior,...current.filter(id=>!prior.includes(id))]))
+      change.exclusiveEntryOrder=structuredClone(row.exclusiveEntryOrder?.length?row.exclusiveEntryOrder:sorted.map(e=>e.legacyOfficialEntry||e.id));
     if(Object.keys(change).length===1)continue;
     rows.push(change);refs.push(ref);
   }

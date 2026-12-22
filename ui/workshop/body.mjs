@@ -131,7 +131,8 @@ async function bindEnvironment(geo,empty,root,blank){
     const files=p.files;
     const transportFor=filename=>({filename,read:async()=>structuredClone(files[filename]??null),
       write:async value=>{files[filename]=structuredClone(value);}});
-    const library=createMapContentLibrary({transportFor,knownBoards:[mapId],validatePlacement});
+    const draftOfficialEntries=!blank&&geo.activePackIds?.includes('metro')?await geo.source?.readOfficialEntries?.():null;
+    const library=createMapContentLibrary({transportFor,knownBoards:[mapId],validatePlacement,draftOfficialEntries});
     const work=createAuthorWorkshop({transportFor,store,library,mapId});
     await work.load();
     const existing=work.list()[0];

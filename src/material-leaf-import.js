@@ -5,7 +5,7 @@ import {scopeNumberQuery,personalScopeNumber,scopeNumbers} from './scope-numbers
 import {materialRegionCalendar} from './world-calendar.js';
 import {daylightCalendarDate,daylightFor,fixedDaylightPeriods,fixedDaylightPhase} from './realm-daylight.js';
 import {calendarDateAt, calendarDayNumber, calendarMonthDays, calendarMonthPart, calendarPartRange, calendarWeekday, calendarWeekLength, storyCalendarMonths} from './material-calendar-axis.js';
-import { calendarWeekChoices, clock, evaluateConditionWindow, localDayPeriods, normalizeWeekdays, weekdayMatches, WEEKDAY_ORDER } from './material-conditions.js';
+import { activeConditionRow, calendarWeekChoices, clock, evaluateConditionWindow, localDayPeriods, normalizeWeekdays, weekdayMatches, WEEKDAY_ORDER } from './material-conditions.js';
 import {parseCalendarNumberToken} from './story-calendar-tokens.js';
 import {isEnvironmentBase} from './environment-material-subjects.js';
 import { BUILTIN_MATERIAL_CATEGORIES, MATERIAL_REGIONS } from './material-catalog.js';
@@ -1150,7 +1150,7 @@ function splitLeaf(text,stem){
   return {rows,hasReferences:clean.hasReferences};
 }
 export function cleanMaterialFragment(fragment,layer) {
-  const {sourceNotes,sourceCondition,pendingCondition,...out}=fragment;
+  const {sourceNotes,sourceCondition,pendingCondition,...out}=activeConditionRow(fragment);
   let pending=Boolean(pendingCondition);
   if(typeof out.body==='string'){
     const clean=manuscriptText(out.body);

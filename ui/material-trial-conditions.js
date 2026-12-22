@@ -95,15 +95,14 @@ export function suggestedScene(fragment,live={},spec,calendarSegments=[],hasKeyw
   const c=fragment.conditions || {},preview=fragment.eventPreview;
   const subject=fragment.subjectConditions || {};
   const gates=[c.weatherTypes,subject.weatherTypes].filter(types=>types?.length);
-  const excluded=[...(subject.excludedWeatherTypes || []),...(c.excludedWeatherTypes || [])];
   const sky=weatherCalendar({realmId:realmId || spec?.realmId || live.realmId,calendarBase:live.calendarBase},spec);
   const known=token=>weatherId(token,sky);
   const currentWeather=weatherStateForIds(weatherTypeIds(live.weather,sky),sky);
-  const chosen=weatherForGates(gates,sky,gates.flat(),preferCurrent || !gates.length && excluded.length ? currentWeather : undefined,excluded);
+  const chosen=weatherForGates(gates,sky,gates.flat(),preferCurrent ? currentWeather : undefined);
   const ids=weatherTypeIds(chosen,sky);
-  const weather=ids.length>1 ? weatherStateForIds(ids,sky) : ids[0] ?? (excluded.length ? null : undefined);
+  const weather=ids.length>1 ? weatherStateForIds(ids,sky) : ids[0];
   if(!weather && gates.some(types=>!types.some(known)))return {reason:'当地历法已没有所需天象，请检查天象条件'};
-  if(gates.length && !weather)return {reason:excluded.length?'没有同时满足适用和排除条件的天气':'词条与切片的天象条件不相交'};
+  if(gates.length && !weather)return {reason:'词条与切片的天象条件不相交'};
   const at=preferCurrent && (live.clockEndpoint ?? live.timeRange?.endPoint);
   const periods=spec?.customPeriods?.filter(p=>(!c.periodIds?.length || c.periodIds.includes(p.id)) &&
     (!subject.periodIds?.length || subject.periodIds.includes(p.id)));
@@ -117,7 +116,7 @@ export function suggestedScene(fragment,live={},spec,calendarSegments=[],hasKeyw
     const current=date || live.date;
     const sameDate=preferCurrent && current===live.date;
     const season=calendarSeasonKey(current?.season || spec?.months?.[current?.month-1]?.season) || undefined;
-    const state={calendarSpec:spec,daylightProfile:profile,daylightRules:rules,weather:chosen ?? (excluded.length ? null : currentWeather),
+    const state={calendarSpec:spec,daylightProfile:profile,daylightRules:rules,weather:chosen ?? currentWeather,
       date:current && {...current,season,monthPart:current.monthPart ?? calendarMonthPart(current,spec)},
       ...(sameDate && {weekday:live.weekday}),
       effectiveWeekday:calendarWeekday(current,spec) ?? (sameDate?live.effectiveWeekday:null)};

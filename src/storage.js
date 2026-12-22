@@ -384,6 +384,22 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
         }
         summary.materialLibraryIncluded = true;
       }
+      if (incoming.environmentBook) {
+        const {areas,created}=incoming.environmentBook;
+        if (!isObject(areas) || !isObject(created)) throw storageError('INVALID_BACKUP','地区环境资料缺少设置');
+        const book=next.environmentBook ||= {areas:{},created:{}};
+        for (const [id,area] of Object.entries(areas)) {
+          if (!isObject(area?.rules) || Object.values(area.rules).some(r=>!['hide','replace','add'].includes(r?.kind)
+              || typeof r.term!=='string' || (r.keep!=null && !Array.isArray(r.keep))))
+            throw storageError('INVALID_BACKUP','地区环境调整格式不正确');
+          compare(book.areas[id],area,{kind:'地区环境',id,title:area.name});
+          if (Object.hasOwn(book.areas,id)) summary.materialRecordsOverwritten++;
+          else summary.materialRecordsAdded++;
+        }
+        book.areas={...book.areas,...areas};
+        book.created={...book.created,...created};
+        summary.materialLibraryIncluded=true;
+      }
       if (isObject(parsed.data.livingJapanSettings)) next.livingJapanSettings = mergeObject(next.livingJapanSettings, incoming.livingJapanSettings);
       for (const key of ['peerPlaceQuotas', 'peerSceneOverrides', 'wrappers', 'wrapperProfiles']) {
         if (isObject(parsed.data.livingJapanSettings) && Object.hasOwn(parsed.data.livingJapanSettings, key)) {

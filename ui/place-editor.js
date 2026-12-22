@@ -157,9 +157,10 @@ export function createPlaceEditor(ui) {
     if(!note)return;
     const input=host.querySelector('#lj-place-name'),mark=host.querySelector('[data-place-name-mark]');
     const full=host.querySelector('#lj-place-fullNames');
-    const conflict=result?.ok===false;
+    const notice=!pending&&ui.studio?.nameNotice?.(current(),result);
+    const conflict=result?.ok===false&&!notice;
     const extra=conflict && result.field==='fullNames' && full;
-    const message=conflict?result.message:result?.example?'聊天可写「'+result.example+'」':'';
+    const message=notice?notice:conflict?result.message:result?.example?'聊天可写「'+result.example+'」':'';
     const holder=(extra || input)?.closest('.lj-place-field');
     if(holder && holder.nextElementSibling!==note)holder.after(note);
     note.textContent=message;note.hidden=!message;note.dataset.conflict=String(conflict);

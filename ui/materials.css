@@ -1,3 +1,4 @@
+@import url("./area-materials.css");
 @import url("./region-groups.css");
 @import url("./region-member-picker.css");
 /* LJ-EXT-MATERIALS-LAYOUT-V7: channel-tinted root tabs, quiet inline switch cells, shared drill-down buttons */
@@ -34,7 +35,7 @@
 #device .lj-material-tools>*{max-width:100%}
 .lj-material-search{flex:1;min-width:0}.lj-material-search input::-webkit-search-cancel-button{display:none}.lj-material-searchrow{display:flex;align-items:center;gap:4px;flex:none;min-width:0;padding:6px 8px;background:var(--surface-alt)}
 .lj-material-tools,.lj-material-pages{flex:none;min-height:32px;background:var(--surface-alt)}.lj-material-pages>span{margin-right:auto;color:var(--muted);font-size:var(--lj-desk-label,12px);font-variant-numeric:tabular-nums}
-.lj-material-row{transition:background-color .12s ease;border-left:3px solid transparent}
+.lj-material-row{transition:background-color .12s ease;border-left:3px solid transparent;cursor:pointer}
 .lj-material-row.selected{background:var(--soft,#e1efef)!important;border-left-color:var(--accent)!important}
 .lj-material-pick{flex:none;width:16px;height:16px;margin:0 3px;accent-color:var(--accent,#1b5c9e)}
 .lj-material-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:none}
@@ -126,7 +127,7 @@ body[data-layout] :is(#pkg10Window,#device) button.lj-button.lj-material-add:ena
 .lj-term-branches{overflow:auto;overscroll-behavior:contain;padding-block:5px 12px;min-height:0;scrollbar-width:thin}
 .lj-term-limb{position:relative}
 .lj-term-limb::before{content:'';position:absolute;inset:0 auto 0 calc(16px + var(--level)*12px);border-left:1px solid color-mix(in srgb,var(--line) 62%,var(--muted));pointer-events:none;z-index:1}
-.lj-term-leaf{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:start;padding:3px 8px 3px calc(7px + var(--level)*12px);position:relative}
+.lj-term-leaf{display:grid;cursor:pointer;grid-template-columns:18px minmax(0,1fr);align-items:start;padding:3px 8px 3px calc(7px + var(--level)*12px);position:relative}
 .lj-term-leaf:hover{background:var(--hover)}
 .lj-term-leaf:has([aria-current]){background:var(--soft);color:var(--accent-dark,var(--accent));box-shadow:inset 3px 0 var(--accent)}
 .lj-term-leaf>i,.lj-term-leaf button[data-tree-toggle]{text-align:center;font:400 19px/28px var(--lj-font-ui,sans-serif);color:var(--muted);height:28px}

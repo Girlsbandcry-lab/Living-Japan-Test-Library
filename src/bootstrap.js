@@ -20,6 +20,69 @@ import { createBoardRuntime } from './board-runtime.js';
 import { createMapContentLibrary } from './map-content-library.js';
 import { copyPublicationsFromRuntime } from './publication-copy.js';
 
+// HD-STUDIO-PUBLIC-SOURCES · 公开原件随本体保留，工程、选择状态和临时文件不进入这里。
+export function createPublicSources({root,library,readRegionFramework,fetcher=globalThis.fetch}) {
+  const definitions = new Map();
+  let japan;
+  async function base(mapId,baseBoardId) {
+    if (mapId===baseBoardId) {
+      if (!definitions.has(mapId)) definitions.set(mapId,loadBoardDefinition(mapId,root,fetcher)
+        .catch(error=>{definitions.delete(mapId);throw error;}));
+      return {...structuredClone(await definitions.get(mapId)),mapId,baseBoardId};
+    }
+    const visual = BOARD_DEFINITIONS.find(item=>item.id===baseBoardId);
+    if (!visual && baseBoardId!=='standalone') throw new Error('无法识别这个资料板块的底图');
+    let maps = visual?.maps || [];
+    if (baseBoardId === JAPAN_BOARD_ID) {
+      const [framework, {japanReferenceSheet}] = await Promise.all([readRegionFramework(),import('./japan-land-seams.js')]);
+      maps = [japanReferenceSheet(framework.nationalManifest.projection)];
+    }
+    return {id:mapId,mapId,baseBoardId,name:visual?.name || '独立地图',period:visual?.period || '作者地图',
+      activationRule:'folder',maps:structuredClone(maps),groups:[],places:[],materials:[]};
+  }
+  async function board(choice,index) {
+    if(!choice)throw new Error('本体尚未安装这张底图。请先载入原板块。');
+    const {id,name}=choice,builtin=BOARD_DEFINITIONS.some(item=>item.id===id);
+    // 自建底图由作品库按当前选中的版本取副本；同一编号可以更换底图作者。
+    const mapFile=builtin?null:await library.mapFile(id,index);
+    if(!builtin&&!mapFile)throw new Error('原板块的底图尚未装好。请先在本体核对。');
+    const original=await base(id,mapFile?.baseBoardId||id);
+    return {...original,name,...(mapFile&&{mapFile,maps:mapFile.sheets||original.maps})};
+  }
+  function regions(core,snapshot,onChunkError) {
+    const version=JSON.stringify([snapshot.schemaVersion,snapshot.manifests.map(m=>[m.id,m.version,m.contentSha256]),
+      Object.entries(snapshot.chunks).map(([id,chunk])=>[id,chunk.url])]);
+    if(japan?.version===version)return japan;
+    const index=composeRegionIndex(core,snapshot);
+    const sharedPaths=['data/runtime/runtime.json',...(index.canonicalPlaces?.placeLocatorPaths||[]).map(path=>'data/national/'+path)];
+    const resources=createPackResourceFetcher({snapshot,baseUrl:root,fetcher,onChunkError,sharedPaths});
+    // 只缓存地理底表的原行。跨窗口先复制，避免把已关工程的对象保留在日常本体。
+    const rows=new Map();
+    const publicRows={
+      has:id=>rows.has(id),
+      get:id=>structuredClone(rows.get(id)),
+      set(id,row){rows.set(id,structuredClone(row));}
+    };
+    let places;
+    async function borrow(previous,peek) {
+      if(previous?.version===version)return previous;
+      const {publicPlaceReader}=await import('../ui/workshop/geo.mjs');
+      if(!places){
+        const locators=await peek?.();
+        if(locators?.length)resources.shareLocators(index.canonicalPlaces.placeLocatorPaths,locators);
+        places=publicPlaceReader({index,readJson:resources.readJson,peek});
+      }
+      return {version,...structuredClone({index,snapshot}),places,publicRows,
+        forEditor:resources.forEditor,
+        peekTable:async path=>structuredClone(places.peekTable(path) || await peek?.(path)),
+        readJson:async(path,options)=>structuredClone(await resources.readJson(path,options)),
+        readOfficialEntries:library.officialEntries};
+    }
+    return japan={version,index,snapshot,resources,publicRows,borrow};
+  }
+  return {base,board,regions};
+}
+
 // LJ-BOARD-SELECTION-20261118: use a single scoped workspace, retaining the installed Japanese packs and original save.
 export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,onDestroy,editor}={}) {
   const readLiveContext = () => (typeof givenContext === 'function' ? givenContext() : givenContext) || globalThis.SillyTavern?.getContext?.();
@@ -61,6 +124,7 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
       return response.json();
     }));
     return { work, favoriteIds:stars.targetIds, previousReleaseHashes:[
+      '3803cce4ee979d3f5e521d76fc5ed8fd367da4eed1ededf1daa543d1710d8a62', // 原官方地点 v4，条件调整前。
       '81d6d08d27a3ed605ad77afdf256f67471e42b36a8dcfa06f898e9faa952650d', // HM-BRIDGE-BASE · 05YG1 人行桥归类前的官方 v4。
       '4b69c0ca72b40ce03f51eaa47990d45a0caaa1c9f9bcefc10a8a93cf991d1e73', // LJ-WEATHER-PACK-CHOICES · same v4 before the visible weather selections.
       '36fd7b8e22ac7dfae952a99a9ae737338ea92f393f7041a941904e6661295f86', // LJ-WEATHER-PACK · v4 before storing the five rainstorm conditions.
@@ -81,19 +145,10 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
   let authorIndex = await library.list();
   profiles.registerMaps(authorIndex.maps);
   const choices = () => [...BOARD_DEFINITIONS,...authorIndex.maps.filter(m=>m.geometries?.length && !BOARD_DEFINITIONS.some(b=>b.id===m.mapId)).map(m=>({id:m.mapId,name:m.name,period:'已安装地图'}))];
-  // A borrowed sheet is a visual resource. The selected board owns its directories, text and local profile.
+  const publicSources=createPublicSources({root,library,readRegionFramework});
   async function loadBoardForMap(mapId,baseBoardId) {
-    if (editor?.base?.id === mapId) return {...editor.base};
-    if (mapId===baseBoardId) return {...await loadBoardDefinition(mapId,root),mapId,baseBoardId};
-    const visual = BOARD_DEFINITIONS.find(item=>item.id===baseBoardId);
-    if (!visual && baseBoardId!=='standalone') throw new Error('无法识别这个资料板块的底图');
-    let maps = visual?.maps || [];
-    if (baseBoardId === JAPAN_BOARD_ID) {
-      const [framework, {japanReferenceSheet}] = await Promise.all([readRegionFramework(),import('./japan-land-seams.js')]);
-      maps = [japanReferenceSheet(framework.nationalManifest.projection)];
-    }
-    return {id:mapId,mapId,baseBoardId,name:visual?.name || '独立地图',period:visual?.period || '作者地图',
-      activationRule:'folder', maps,groups:[],places:[],materials:[]};
+    if (editor?.base?.id === mapId) return structuredClone(editor.base);
+    return publicSources.base(mapId,baseBoardId);
   }
   async function prepareBoard(mapId,index=authorIndex,existingStore,validated) {
     const map = index.maps.find(item=>item.mapId===mapId);
@@ -114,7 +169,7 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
   ]);
   let active = initialProfile;
   const launcherStore = createLauncherStore(active.store);
-  let workspace, ready, manager, panel, core, emptyRuntime, updates, updateNotices, mountedRegions;
+  let workspace, ready, manager, panel, core, emptyRuntime, updates, updateNotices;
   let pending = Promise.resolve(), disposed = false;
   const isJapan = () => active.board.id === JAPAN_BOARD_ID;
   function serialize(task) {
@@ -159,9 +214,12 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
     if (board.id===JAPAN_BOARD_ID) {
       const snapshot = editor ? editor.regions?.snapshot : manager.getRuntimeSnapshot();
       if (!snapshot) throw new Error('请在问卷的「管理地区资料包」中启用所需地区。');
-      const resourceFetcher = createPackResourceFetcher({snapshot,baseUrl:root,onChunkError:manager?.reportChunkError});
-      const index = editor ? editor.regions.index : composeRegionIndex(core,snapshot);
+      const source = editor ? editor.regions : publicSources.regions(core,snapshot,manager.reportChunkError);
+      if(startupThread && !editor)startupThread.publicRows=source.publicRows;
+      const resourceFetcher = editor ? source.forEditor(fetch) : source.resources;
+      const index = editor ? structuredClone(source.index) : source.index;
       const fetcher = createRuntimeFetcher({baseUrl:root,index,emptyRuntime,resourceFetcher,hasRuntime:Boolean(snapshot.files['data/runtime/runtime.json'])});
+      if(editor?.editorOnly)fetcher.peekTable=source.peekTable;
       return {fetcher,snapshot};
     }
     const snapshot = { schemaVersion:1, boardId: board.id, manifests:[], chunks:{}, files:{}, activePackIds:[] };
@@ -192,7 +250,7 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
     let row;
     if (mapId===JAPAN_BOARD_ID) row=await withJapanTerrain(catalog=>catalog.resolveTerrain(id));
     else if (BOARD_DEFINITIONS.some(board=>board.id===mapId)) {
-      const board=await loadBoardDefinition(mapId,root);
+      const board=await loadBoardForMap(mapId,mapId);
       row=[...board.groups,...board.places].find(item=>item.id===id);
     }
     if (!row) return null;
@@ -215,7 +273,9 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
     const {fetcher,snapshot}=buildFetcher(placed);
     const baseData=board.id===JAPAN_BOARD_ID ? await (await fetcher(new URL('data/runtime/runtime.json',root))).json() : {};
     const {resolveMapContent}=await import('./map-place-composition.js');
-    const resolved=await resolveMapContent(placed,{baseData,baseUrl:root,fetcher,packSnapshot:snapshot,startupThread});
+    // 导出与工程预览用同一份公开地理资料。这里只查原表，不读工程叠加后的地点。
+    const terrainCatalog=editor?.editorOnly && board.id===JAPAN_BOARD_ID ? workspace?.catalog : undefined;
+    const resolved=await resolveMapContent(placed,{baseData,baseUrl:root,fetcher,packSnapshot:snapshot,startupThread,terrainCatalog});
     // Stored before the caller receives the rows it may go on to edit.
     if(identity)await compositions.write(file.mapId,identity,resolved.content);
     return {...resolved,...pair};
@@ -248,7 +308,6 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
     workspace = await mount({baseUrl:root,context:readLiveContext,store:active.store,board,entry,fetcher,readAuthorBody:library.readAuthorBody,sharedMaterialTransportFor:transportFor,interfacePreferences:mapPreferences,localWorks:contentFiles,
       usesOfficialJapanEvents:officialJapan,usesOfficialJapanVenues:officialJapan,bundledMaterialFetcher,
       packSnapshot:snapshot,startupThread,placeCacheFormat:waitingForRegion ? undefined : PLACE_CACHE_FORMAT,packages:manager?packages:undefined,metroNames:names,updates,updateNotices,resolvedContent:waitingForRegion?undefined:resolvedContent});
-    mountedRegions = officialJapan && snapshot ? {snapshot,index:fetcher.regionIndex,readJson:fetcher.readJson,materials:bundledMaterialFetcher} : null;
     entry.setError?.(null);
   }
   function bind(profile) {
@@ -389,20 +448,10 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
   }
   // HD-BOARD-SOURCE · 借出已启用的公开地区资料和单独选中的底图，日常作品和个人改稿不随行。
   const activeVersions=state=>Object.entries(state.packages).filter(([,p])=>p.active).map(([id,p])=>[id,p.installed?.version]);
-  let otherRegions,otherVersions;
   const editorSources={
     list:()=>({current:active.board.mapId,boards:choices().map(({id,name,period})=>({id,name,period}))}),
     template:()=>structuredClone(emptyRuntime),
-    async board(id){
-      const choice=choices().find(item=>item.id===id);
-      if(!choice)throw new Error('本体尚未安装这张底图。请先载入原板块。');
-      const builtin=BOARD_DEFINITIONS.some(item=>item.id===id);
-      const mapFile=builtin?null:await library.mapFile(id,authorIndex);
-      if(!builtin&&!mapFile)throw new Error('原板块的底图尚未装好。请先在本体核对。');
-      const base=active.board.mapId===id && active.base.baseBoardId===(mapFile?.baseBoardId||id)
-        ? structuredClone(active.base) : await loadBoardForMap(id,mapFile?.baseBoardId||id);
-      return {...base,name:choice.name,...(mapFile&&{mapFile,maps:mapFile.sheets||base.maps})};
-    },
+    board:id=>publicSources.board(choices().find(item=>item.id===id),authorIndex),
     observeRegions(fn){
       let seen;
       const refresh=state=>{
@@ -417,18 +466,13 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
       refresh(manager.getState());
       return manager.subscribe(refresh);
     },
-    async regions(){
+    async regions(previous){
       await pending;
       await loadRegionPacks();
-      const state=manager.getState();
-      if(!state.ready)return null;
-      const versions=JSON.stringify(activeVersions(state));
-      if(isJapan()&&mountedRegions&&mountedRegions.snapshot.activePackIds.length===activeVersions(state).length&&
-        mountedRegions.snapshot.manifests.every(m=>state.packages[m.id]?.active&&state.packages[m.id].installed.version===m.version))return mountedRegions;
-      if(otherRegions&&otherVersions===versions)return otherRegions;
-      const {snapshot,fetcher}=buildFetcher({id:JAPAN_BOARD_ID});
-      otherVersions=versions;
-      return otherRegions={snapshot,index:fetcher.regionIndex,readJson:fetcher.readJson,materials:bundledMaterialFetcher};
+      if(!manager.getState().ready)return null;
+      const source=publicSources.regions(core,manager.getRuntimeSnapshot(),manager.reportChunkError);
+      const peek=path=>workspace?.fetcher?.regionIndex===source.index ? workspace.catalog.peekPublic(path) : undefined;
+      return {...await source.borrow(previous,peek),materials:bundledMaterialFetcher};
     }
   };
   return new Proxy({}, {get(_target,key){

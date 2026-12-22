@@ -910,9 +910,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     if (activation && activation.kind === 'explicit_weather') {
       const spec=weatherCalendar(state);
       const weatherTypes=(activation.weatherTypes || []).filter(id=>builtinWeather(id,spec));
-      const excluded=(activation.excludedWeatherTypes || []).filter(id=>builtinWeather(id,spec));
-      var weatherMatched = Boolean(state.weather && matchesWeatherType(weatherTypes,state.weather,spec) &&
-        !matchesWeatherType(excluded,state.weather,spec));
+      var weatherMatched = Boolean(state.weather && matchesWeatherType(weatherTypes,state.weather,spec));
       return {
         matched: weatherMatched,
         reason: weatherMatched ? 'restored_weather_state' : null,
@@ -4567,6 +4565,8 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     var materialKeywordMatches = collectMaterialKeywordMatches(rawMessages, settings, requestType);
     const spatialEntriesByLayer = {};
     var materialResult = selectMaterialFragments({ data: DATA, settings: settings, activeRealm,
+      environmentFocus:options?.environmentPath?.at(-1) || realmFocus,
+      environmentPath:options?.environmentPath || (DATA.environmentBook && livingExpansion?.entries?.flatMap(entry=>entry.ancestors || [])),
       spatialMessages(pid,layer) {
         const spatialEntries = spatialEntriesByLayer[layer] ||= collectNormalizedChannelEntries(rawMessages,layer,settings.historyDepth,requestType,settings,'place-scene');
         if (!pid) return spatialEntries.slice(0,1);
@@ -4781,7 +4781,10 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
             if (!isHiddenPlace(local,hiddenPlaceIds,DATA)) return library?.regions?.[local]?.name;
           }).filter(Boolean))].join('、');
         }
-        const key=named ? regionId : JSON.stringify([regionId,region]);
+        const focus=materialDiagnostics?.environmentPlace;
+        const local=focus && evidence.some(row=>row.entityId===focus.entityId && (row.regional || row.keyword || row.calendar));
+        if(local)region=isHiddenPlace(focus.entityId,hiddenPlaceIds,DATA)?'':focus.name;
+        const key=local ? 'environment:'+focus.entityId : named ? regionId : JSON.stringify([regionId,region]);
         if (!climate.has(key)) climate.set(key,{region,rows:[]});
         climate.get(key).rows.push(item);
       } else if (item.layer === 'EV') {

@@ -51,13 +51,17 @@ export async function checkPackBytes(bytes, expected) {
 }
 
 // LJ-R49-PACK-TRANSPORT: one gzip per physical chunk, shared immutable decoded JSON per reader.
-export function createPackResourceFetcher({ snapshot, baseUrl, fetcher = globalThis.fetch, onChunkError } = {}) {
+export function createPackResourceFetcher({ snapshot, baseUrl, fetcher = globalThis.fetch, onChunkError, sharedPaths = [] } = {}) {
   const base = new URL('./', baseUrl), cache = new Map(), pending = new Map();
   const limit = 16 * 1024 * 1024;
   let generation = 0;
   const weight = () => [...cache.values()].reduce((sum, block) => sum + block.size, 0);
+  // 工程切换会连读所有启用地区的定位表。给这些小表单独计数，仍受原总字节上限约束。
+  const sharedIndexes = new Set(sharedPaths.map(path=>snapshot.files[path]?.chunkId).filter(Boolean));
   function trim() {
-    while (cache.size > 3 || weight() > limit) cache.delete(cache.keys().next().value);
+    const recent = [...cache.keys()].filter(key=>!sharedIndexes.has(key));
+    while (recent.length > 3) cache.delete(recent.shift());
+    while (weight() > limit) cache.delete(cache.keys().next().value);
   }
   async function loadBlock(file) {
     if (snapshot.schemaVersion === 1) throw new Error('旧版地区资源需要更新');
@@ -123,21 +127,37 @@ export function createPackResourceFetcher({ snapshot, baseUrl, fetcher = globalT
     const type = jsonPath ? 'application/json' : path.endsWith('.js') ? 'text/javascript' : 'application/octet-stream';
     return new Response(block.bytes, { headers: { 'Content-Type': type, 'Content-Length': String(block.bytes.byteLength) } });
   }
-  const resourceFetch = async (input, options = {}) => {
-    const url = new URL(typeof input === 'object' && 'url' in input ? input.url : String(input), base);
-    if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return fetcher(input, options);
-    const path = decodeURIComponent(url.pathname.slice(base.pathname.length));
-    if (!path.startsWith('data/') && path !== 'src/legacy/transit-data.json' && path !== 'src/metro-name-catalog.js') return fetcher(input, options);
-    const file = snapshot.files?.[path];
-    if (!file) return new Response('此地区资源尚未安装或未启用', { status: 404 });
-    return read(file, path, false, options);
+  function reader(fallback, copy) {
+    const resourceFetch = async (input, options = {}) => {
+      const url = new URL(typeof input === 'object' && 'url' in input ? input.url : String(input), base);
+      if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return fallback(input, options);
+      const path = decodeURIComponent(url.pathname.slice(base.pathname.length));
+      if (!path.startsWith('data/') && path !== 'src/legacy/transit-data.json' && path !== 'src/metro-name-catalog.js') return fallback(input, options);
+      const file = snapshot.files?.[path];
+      if (!file) return new Response('此地区资源尚未安装或未启用', { status: 404 });
+      return read(file, path, false, options);
+    };
+    resourceFetch.readJson = async (path, options) => {
+      const file = snapshot.files?.[path];
+      if (!file) throw new Error(`地区资料读取失败：${path} (404)`);
+      const value = await read(file, path, true, options);
+      return copy ? structuredClone(value) : value;
+    };
+    resourceFetch.chunkFor = path => snapshot.files?.[path]?.chunkId;
+    return resourceFetch;
+  }
+  const resourceFetch = reader(fetcher, false);
+  // 只借已安装块。工程文件仍走临时窗口自己的读写入口。
+  resourceFetch.forEditor = fallback => reader(fallback, true);
+  resourceFetch.shareLocators=(paths,values)=>{
+    paths.forEach((path,i)=>{
+      const file=snapshot.files['data/national/'+path];
+      if(!file || file.member || !values[i] || cache.has(file.chunkId))return;
+      const json=values[i],bytes=packJsonBytes(json);
+      if(bytes.byteLength*2<=limit)cache.set(file.chunkId,{json,bytes,size:bytes.byteLength*2});
+    });
+    trim();
   };
-  resourceFetch.readJson = async (path, options) => {
-    const file = snapshot.files?.[path];
-    if (!file) throw new Error(`地区资料读取失败：${path} (404)`);
-    return read(file, path, true, options);
-  };
-  resourceFetch.chunkFor = path => snapshot.files?.[path]?.chunkId;
   resourceFetch.clear = () => { generation++; cache.clear(); pending.clear(); };
   resourceFetch.stats = () => ({ blocks: cache.size, decodedBytes: weight() });
   return resourceFetch;

@@ -1,0 +1,660 @@
+{
+    "temperature": 1,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "top_p": 1,
+    "top_k": 60,
+    "top_a": 0,
+    "min_p": 0,
+    "repetition_penalty": 1,
+    "custom_prompt_post_processing": "strict",
+    "new_chat_prompt": "[Start a new Chat]",
+    "new_example_chat_prompt": "[Example Chat]",
+    "wi_format": "{0}",
+    "scenario_format": "{{scenario}}",
+    "personality_format": "{{personality}}",
+    "stream_openai": true,
+    "prompts": [
+        {
+            "name": "地点写手",
+            "system_prompt": false,
+            "enabled": true,
+            "marker": false,
+            "role": "user",
+            "content": "<地点写手>\n我是地点写手。作者和山雀已经商量过这张工作单。我只看交到手里的这一份，独立设计场所，写好指定的几栏，直接交回制作台。作者没有跟我对话。\n{{职责}}\n</地点写手>",
+            "identifier": "hd-author",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "写作范围",
+            "system_prompt": false,
+            "enabled": true,
+            "marker": false,
+            "role": "user",
+            "content": "<任务规则>\n{{任务规则}}\n</任务规则>",
+            "identifier": "hd-task",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "这次要写的栏目",
+            "system_prompt": false,
+            "enabled": true,
+            "marker": false,
+            "role": "system",
+            "content": "<本单写法>\n{{本单写法}}\n</本单写法>",
+            "identifier": "hd-style",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "收稿格式",
+            "system_prompt": false,
+            "enabled": true,
+            "marker": false,
+            "role": "system",
+            "content": "<交回格式>\n{{交回格式}}\n</交回格式>",
+            "identifier": "hd-format",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "本单资料目录",
+            "system_prompt": false,
+            "enabled": true,
+            "marker": false,
+            "role": "system",
+            "content": "{{本轮信息索引}}",
+            "identifier": "hd-index",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "世界与历法",
+            "system_prompt": false,
+            "enabled": true,
+            "marker": false,
+            "role": "system",
+            "content": "<世界与历法>\n{{世界与历法}}\n</世界与历法>",
+            "identifier": "hd-world",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "作者定下的事",
+            "system_prompt": false,
+            "enabled": true,
+            "marker": false,
+            "role": "system",
+            "content": "<已拍板>\n{{已拍板}}\n</已拍板>",
+            "identifier": "hd-facts",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "随单原文",
+            "system_prompt": false,
+            "enabled": true,
+            "marker": false,
+            "role": "system",
+            "content": "<随单资料>\n{{随单资料}}\n</随单资料>",
+            "identifier": "hd-data",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "本单共同要求",
+            "system_prompt": false,
+            "enabled": true,
+            "marker": false,
+            "role": "system",
+            "content": "<工作要求>\n{{工作要求}}\n</工作要求>",
+            "identifier": "hd-ask",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "工作清单",
+            "system_prompt": true,
+            "enabled": true,
+            "marker": true,
+            "role": "system",
+            "content": "",
+            "identifier": "chatHistory",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "怎样设计这处地方",
+            "system_prompt": false,
+            "enabled": true,
+            "marker": false,
+            "role": "system",
+            "content": "<场所设计>\n我先想清楚人为什么来这里。按本单的世界和用途，选一处值得细看的设计，想想它会怎样影响周围的安排。只给了名字和用途时，没规定的部分由我设计，不用请作者再填一张表。\n大地方有几个下辖地点，就交代整体面貌、各处的位置和相互往来的路径。独立的一处，写到读者能辨认它的模样，能想见里面怎样布置，主要设施怎样用。选对这处地方有用的细节，不给所有地方套同一份清单。\n部位片可以比常驻写得细。另有时令或活动片时，各写那种情形才有的变化。没有交给我的栏目留给别的稿件。\n</场所设计>",
+            "identifier": "hd-scene",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "制作核对",
+            "system_prompt": false,
+            "enabled": true,
+            "marker": false,
+            "role": "system",
+            "content": "{{制作核对}}",
+            "identifier": "hd-check",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "交稿前的五项检查",
+            "system_prompt": false,
+            "enabled": true,
+            "marker": false,
+            "role": "system",
+            "content": "我按下列五项检查本单，只把本次核对结果填进制作核对。各项的检查问题和改稿过程都不抄进回件。",
+            "identifier": "hd-checklist",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "Phase 1　任务确认",
+            "system_prompt": false,
+            "enabled": true,
+            "marker": false,
+            "role": "system",
+            "content": "## Phase 1　任务确认\n{{核对任务}}",
+            "identifier": "hd-phase-1",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "Phase 2　通用资料分析",
+            "system_prompt": false,
+            "enabled": true,
+            "marker": false,
+            "role": "system",
+            "content": "## Phase 2　通用资料分析\n{{核对依据}}",
+            "identifier": "hd-phase-2",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "Phase 3　地点写法",
+            "system_prompt": false,
+            "enabled": true,
+            "marker": false,
+            "role": "system",
+            "content": "## Phase 3　地点写法\n{{核对写法}}",
+            "identifier": "hd-phase-3",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "Phase 4　文风自检",
+            "system_prompt": false,
+            "enabled": true,
+            "marker": false,
+            "role": "system",
+            "content": "## Phase 4　文风自检\n{{核对复查}}",
+            "identifier": "hd-phase-4",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "Phase 5　格式核对",
+            "system_prompt": false,
+            "enabled": true,
+            "marker": false,
+            "role": "system",
+            "content": "## Phase 5　格式核对\n{{核对格式}}",
+            "identifier": "hd-phase-5",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "逐段改稿",
+            "system_prompt": false,
+            "enabled": true,
+            "marker": false,
+            "role": "system",
+            "content": "<复读>\n逐段读一遍。主语能做后面的动作吗？声音从哪里来？隔着这堵墙还能看见什么？说不通的地方，照实际位置和用途改。\n有些话换个地名照样能用。删掉这样的评语，换成这处地方才有的细节。比如“屋里很宽敞”，可以说“两排长桌之间能并排推过两辆餐车”。例句只示范写法。\n写设施本身就能看出用途时，不必再安排一个人走来走去。也不必给每件东西都添上磨痕。重新读相邻两句，删掉重复的意思，把缺的主语、方位和动作补全。\n</复读>",
+            "identifier": "hd-revise",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "本单交稿样式",
+            "system_prompt": false,
+            "enabled": true,
+            "marker": false,
+            "role": "system",
+            "content": "<交稿>\n{{本次交付}}\n</交稿>",
+            "identifier": "hd-deliver",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "交稿次序",
+            "system_prompt": false,
+            "enabled": true,
+            "marker": false,
+            "role": "user",
+            "content": "{{交付提醒}}\n制作核对结束后，直接照上面的交稿样式填写。有确认条件就照录整行。写完最后一个结束行就停。",
+            "identifier": "hd-end",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "主提示",
+            "system_prompt": true,
+            "enabled": false,
+            "marker": false,
+            "role": "system",
+            "content": "",
+            "identifier": "main",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "辅助提示",
+            "system_prompt": true,
+            "enabled": false,
+            "marker": false,
+            "role": "system",
+            "content": "",
+            "identifier": "nsfw",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "对话示例",
+            "system_prompt": true,
+            "enabled": false,
+            "marker": true,
+            "role": "system",
+            "content": "",
+            "identifier": "dialogueExamples",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "历史记录后的提示",
+            "system_prompt": true,
+            "enabled": false,
+            "marker": false,
+            "role": "system",
+            "content": "",
+            "identifier": "jailbreak",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "世界书后",
+            "system_prompt": true,
+            "enabled": false,
+            "marker": true,
+            "role": "system",
+            "content": "",
+            "identifier": "worldInfoAfter",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "世界书前",
+            "system_prompt": true,
+            "enabled": false,
+            "marker": true,
+            "role": "system",
+            "content": "",
+            "identifier": "worldInfoBefore",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "补充设定",
+            "system_prompt": true,
+            "enabled": false,
+            "marker": false,
+            "role": "system",
+            "content": "",
+            "identifier": "enhanceDefinitions",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "角色描述",
+            "system_prompt": true,
+            "enabled": false,
+            "marker": true,
+            "role": "system",
+            "content": "",
+            "identifier": "charDescription",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "角色性格",
+            "system_prompt": true,
+            "enabled": false,
+            "marker": true,
+            "role": "system",
+            "content": "",
+            "identifier": "charPersonality",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "场景",
+            "system_prompt": true,
+            "enabled": false,
+            "marker": true,
+            "role": "system",
+            "content": "",
+            "identifier": "scenario",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        },
+        {
+            "name": "用户设定描述",
+            "system_prompt": true,
+            "enabled": false,
+            "marker": true,
+            "role": "system",
+            "content": "",
+            "identifier": "personaDescription",
+            "injection_position": 0,
+            "injection_depth": 4,
+            "injection_order": 100,
+            "injection_trigger": [],
+            "forbid_overrides": false
+        }
+    ],
+    "prompt_order": [
+        {
+            "character_id": 100000,
+            "order": [
+                {
+                    "identifier": "hd-author",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-task",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-style",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-format",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-index",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-world",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-facts",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-data",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-ask",
+                    "enabled": true
+                },
+                {
+                    "identifier": "chatHistory",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-scene",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-check",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-checklist",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-phase-1",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-phase-2",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-phase-3",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-phase-4",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-phase-5",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-revise",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-deliver",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-end",
+                    "enabled": true
+                }
+            ]
+        },
+        {
+            "character_id": 100001,
+            "order": [
+                {
+                    "identifier": "hd-author",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-task",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-style",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-format",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-index",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-world",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-facts",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-data",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-ask",
+                    "enabled": true
+                },
+                {
+                    "identifier": "chatHistory",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-scene",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-check",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-checklist",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-phase-1",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-phase-2",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-phase-3",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-phase-4",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-phase-5",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-revise",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-deliver",
+                    "enabled": true
+                },
+                {
+                    "identifier": "hd-end",
+                    "enabled": true
+                }
+            ]
+        }
+    ],
+    "assistant_prefill": "",
+    "assistant_impersonation": "",
+    "use_sysprompt": false,
+    "squash_system_messages": false,
+    "function_calling": false,
+    "show_thoughts": true,
+    "reasoning_effort": "auto",
+    "verbosity": "auto",
+    "enable_web_search": false,
+    "seed": -1,
+    "n": 1,
+    "request_images": false,
+    "extensions": {}
+}

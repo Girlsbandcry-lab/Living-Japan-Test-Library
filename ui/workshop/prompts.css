@@ -16,21 +16,21 @@ dialog.promptDesk{
 #promptStyle{width:auto;max-width:16em;padding:4px 10px;font-size:14px;min-height:32px;flex-shrink:0}
 #promptLength{display:flex;align-items:center;flex:1 1 400px;gap:8px;white-space:nowrap;margin-left:12px;font-size:14px;color:var(--ink)}
 #promptLength input{flex:1;min-height:33px;padding:4px 9px;font-size:14px}
-.promptOrder,#promptSlots{flex-wrap:wrap;gap:5px}
+.promptOrder,#promptSlots,.pieceMacros{flex-wrap:wrap;gap:5px}
 .promptOrder{font-size:13px;color:var(--muted)}
 .promptOrder>span:first-child{margin-right:6px;font-size:14px;color:var(--ink)}
-#promptSlots button{
+#promptSlots button,.pieceMacros button{
   padding:3px 8px;min-height:31px;font-size:14px;font-weight:400;border-radius:4px;
   color:var(--blue);border:1px solid var(--line);background:var(--field)
 }
 #promptSlots .missing{color:var(--warn);border-style:dashed;border-color:currentColor}
-#promptSlots button:hover,#promptSlots button:focus-visible{border-color:currentColor;background:var(--soft)}
+#promptSlots button:hover,#promptSlots button:focus-visible,.pieceMacros button:is(:hover,:focus-visible){border-color:currentColor;background:var(--soft)}
 .promptColumns{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;min-height:0}
 .promptColumns>div{display:grid;grid-template-rows:auto 1fr;gap:6px;min-height:0;min-width:0}
 .promptLabel{align-items:baseline;font-size:15px;line-height:1.55}
 .promptLabel label{color:var(--ink);font-size:15px;font-weight:500}
 .promptLabel small{font-size:13px}
-.promptColumns textarea{
+.promptColumns textarea,#layerText,#pieceContent{
   height:100%;max-height:none;min-height:0;resize:none;padding:10px 13px;
   font-size:15px;line-height:1.7;scrollbar-gutter:stable;overscroll-behavior:contain;overflow-wrap:anywhere
 }
@@ -51,24 +51,46 @@ dialog.promptDesk{
 #promptSummary,.followName{color:var(--muted);font-size:14px;margin-left:auto;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 #promptExtras{grid-row:2/-1;display:flex;flex-direction:column;min-height:0;min-width:0;gap:8px}
 #promptExtras>.pickProblem,.pickProblem{color:var(--warn);margin-block:12px}
-.pickHeader{gap:12px}
-#presetFile{margin-left:auto;padding-block:4px;min-height:34px;width:min(42%,350px);min-width:100px;font-size:14px}
+.pickHeader{gap:9px;flex-wrap:wrap}
+.pickHeader button{flex:none}
+.pickHeader :is([data-piece="copyCurrent"],[data-piece="fillRole"]){color:var(--blue);background:var(--soft)}
+#presetFile{margin-left:auto;padding-block:4px;min-height:34px;flex:1 1 116px;max-width:350px;min-width:100px;font-size:14px}
+#pickPost{width:auto;flex:none;min-height:34px;font-size:14px;padding-block:4px}
 .pickNote{font-size:13px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
+.replaceCopy{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;color:var(--warn)}
+.replaceCopy button{min-height:30px;padding:3px 8px;font-size:14px;font-weight:400;color:var(--ink)}
+.replaceCopy button:first-child{color:var(--blue);background:var(--soft)}
 .pickUnsaved{font-size:13px;color:var(--warn);margin-bottom:4px}
 dialog.promptDesk:has(#promptExtras:not([hidden]) .voicePlain){height:min(432px,calc(100dvh - 36px))}
 .pickColumns,.voicePanel{flex:1;display:grid;min-height:0;gap:17px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pickColumns.studioLayers{grid-template-columns:minmax(0,.58fr) minmax(0,1fr)}
 .pickSide{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;min-width:0}
+.pickSide:has(.pieceSearch){grid-template-rows:auto auto minmax(0,1fr)}
+.pieceSearch{padding:6px 4px 6px 3px}
+#pieceSearch{font-size:14px;padding:4px 9px;min-height:33px}
+.pieceEmpty{font-size:14px;color:var(--muted);padding:8px 5px}
 .pickSide+.pickSide{border-left:1px solid var(--line);padding-left:17px}
 .pickTools{min-height:39px;border-block:1px solid var(--line);font-size:14px;gap:4px;flex-wrap:wrap}
 .pickTools button{padding-inline:6px;font-size:14px}
 .pickTools label{font-size:13px;color:var(--muted);margin-left:auto;gap:6px;cursor:pointer}
 .pickTools button[aria-pressed]{color:var(--muted);border:0;border-radius:0;border-bottom:2px solid transparent;min-height:37px}
 .pickTools button[aria-pressed=true]{border-bottom-color:var(--blue);color:var(--blue);font-weight:500}
-.pickTools .moves{margin-left:auto}
+.pickTools .moves,.pickTools [data-piece="resetLayer"],.pickTools [data-piece="followDefault"]{margin-left:auto}
 .pickTools button:disabled{opacity:.55;cursor:default}
 #pickCount{margin-right:6px;white-space:nowrap;color:var(--muted)}
 #pieceRows,#pieceDetails{overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;min-height:0}
 #pieceDetails{padding:10px 8px 6px 1px;overflow-wrap:anywhere}
+#pieceDetails:is(.layerEditor,.copyEditor){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(90px,1fr);gap:6px;padding:9px 4px 4px;scrollbar-gutter:auto}
+#pieceDetails.copyEditor{grid-template-rows:auto auto minmax(98px,1fr);padding-top:5px}
+.layerEditor .promptLabel small{margin-left:auto}
+.copyEditor .promptLabel{align-items:center}
+.copyEditor .promptLabel label{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin-right:auto}
+.copyEditor .promptLabel small,.copyEditor .promptLabel button{white-space:nowrap}
+.copyEditor .promptLabel button{min-height:30px;padding:3px 5px;font-size:13px;font-weight:400}
+.copyEditor .promptLabel button:disabled{color:var(--muted);opacity:.65;cursor:default}
+.pieceMacros{display:flex;align-items:center;padding-block:3px;color:var(--muted);font-size:13px}
+.pieceMacros button{font-size:13px;padding-inline:6px}
+#taskMacro{font-size:13px;width:auto;min-height:31px;padding:3px 24px 3px 6px;color:var(--blue);border-radius:4px}
 #pieceRows{padding-right:4px}
 .pieceRow{gap:3px;padding-left:7px;border-bottom:1px solid var(--line);min-height:40px}
 .pieceRow>span{display:inline-flex;width:17px;align-items:center;justify-content:center;color:var(--blue)}
@@ -76,8 +98,10 @@ dialog.promptDesk:has(#promptExtras:not([hidden]) .voicePlain){height:min(432px,
 .pieceRow[data-movable] button{cursor:grab;user-select:none;touch-action:none}
 .pieceRow.moving button{cursor:grabbing}
 .pieceRow.moving{opacity:.65}
-.pieceRow button>span{overflow-wrap:anywhere}
+.pieceRow button>span{overflow-wrap:anywhere;margin-right:auto}
 .pieceRow small{font-size:13px;white-space:nowrap}
+.pieceRow button>.ico{flex:none;color:var(--muted)}
+.pieceRow button:is(:hover,[aria-pressed=true])>.ico{color:var(--blue)}
 .pieceRow.fixed button{color:var(--blue);font-weight:500}
 .pieceRow.muted button{color:var(--muted)}
 .pieceRow:has([aria-pressed=true]){background:var(--soft);box-shadow:inset 2px 0 var(--blue)}
@@ -85,6 +109,11 @@ dialog.promptDesk:has(#promptExtras:not([hidden]) .voicePlain){height:min(432px,
 .pieceRow.dropBottom{box-shadow:inset 0 -2px var(--blue)}
 .pieceRow input,.pickTools input{width:17px;height:17px;margin:0;accent-color:var(--blue);flex:none}
 .pieceTitle{font-size:16px;color:var(--blue);overflow-wrap:anywhere}
+.pieceOptions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:4px}
+.pieceTitle+small+.pieceOptions{margin-top:10px}
+.pieceOptions label{display:grid;gap:3px;font-size:13px;color:var(--muted);font-weight:400;min-width:0}
+#pieceDetails .pieceOptions :is(input,select){font-size:14px;padding:4px 7px;min-height:34px}
+.pieceOptions input:disabled{background:var(--alt)}
 .pieceText{white-space:pre-wrap;margin-top:9px;line-height:1.75;user-select:text}
 #pieceDetails .dl-message>.dl-text{font-size:14px;max-height:none}
 #pieceDetails .dl-name{font-size:14px}
@@ -99,6 +128,9 @@ dialog.promptDesk:has(#promptExtras:not([hidden]) .voicePlain){height:min(432px,
   .promptNav{padding-top:6px;gap:8px}
   .promptViews button,.pickModes button,.pickTools button{font-size:13px;padding-inline:6px}
   .pickHeader,.pickColumns,.voicePanel{gap:9px}
+  .pickHeader{gap:6px}
+  .pickHeader button{font-size:13px;padding-inline:6px}
+  .pickColumns.studioLayers{grid-template-columns:minmax(0,.68fr) minmax(0,1fr)}
   .pickSide+.pickSide{padding-left:10px}
   .pickTools label,.pieceRow small{font-size:13px}
   .pickTools label{gap:4px}
@@ -117,9 +149,19 @@ dialog.promptDesk:has(#promptExtras:not([hidden]) .voicePlain){height:min(432px,
   #promptEditor{gap:8px}
   .promptHead .subtabs button{min-height:36px}
   .promptColumns{gap:11px}
-  .promptColumns textarea{padding:8px 10px;line-height:1.6}
+  .promptColumns textarea,#layerText,#pieceContent{padding:8px 10px;line-height:1.6}
+  .pieceOptions{gap:6px}
+  .pieceMacros{gap:3px}
+  .pieceMacros button{padding-inline:4px;min-height:28px}
+  #taskMacro{min-height:28px}
 }
 @media(max-width:690px){
+  .pickHeader{flex-wrap:wrap;gap:5px}
+  #presetFile{flex:1}
+  .pieceRow button{flex-wrap:wrap;gap:2px 5px}
+  .pieceRow small{margin-left:auto;white-space:normal}
+  .pieceOptions label{align-content:end}
+  #pieceDetails .pieceOptions :is(input,select){padding-inline:4px}
   .promptHead{flex-wrap:wrap;gap:6px}
   #promptLength{margin-left:0}
   .promptOrder>span:nth-child(2){margin-right:auto}
@@ -132,6 +174,9 @@ dialog.promptDesk:has(#promptExtras:not([hidden]) .voicePlain){height:min(432px,
   .promptDesk .sheetFoot{gap:6px}
 }
 @media(max-width:540px){
+  .pickModes{flex-wrap:wrap;flex-shrink:1}
+  .pieceOptions{grid-template-columns:1fr 1fr}
+  .pieceOptions label:first-child{grid-column:1/-1}
   .promptHead{align-items:start;flex-direction:column;gap:0;padding-bottom:4px}
   #promptProfile{max-width:100%;font-size:13px}
   .promptColumns{grid-template-columns:100%;grid-template-rows:minmax(200px,1fr) minmax(130px,.6fr)}

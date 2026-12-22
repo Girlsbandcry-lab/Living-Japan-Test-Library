@@ -43,9 +43,10 @@ function composePlaceEditions(builtin, overlays) {
   let row = builtin?.row, parentSource = builtin?.work;
   const sources = new Map(), fields = {}, entrySources = new Map();
   const official = builtin && workProseSource(builtin.work,row);
+  const originalLineage=builtin ? builtin.work.authorId+'/'+builtin.work.workId : null;
   let body = official ? builtin.source : undefined;
   if (official) sources.set(official.key,official);
-  for (const {row:patch,work,source,dependency} of overlays) {
+  for (const {row:patch,work,source,dependency,origin,rank:sourceRank} of overlays) {
     const edition = workProseSource(work,patch);
     if (edition) {
       body = source;
@@ -55,7 +56,11 @@ function composePlaceEditions(builtin, overlays) {
     for (const key of Object.keys(placeFieldLabels))
       if (Object.hasOwn(patch,key)) fields[key] = source;
     const own = patch.exclusiveEntries || [];
-    if (edition && own.length && !dependency) {
+    // 对应同一官方作品的局部改稿可沿用更新后的原片，顺序不决定片的去留。
+    const lineage=origin && origin.authorId+'/'+origin.workId;
+    const localEdit=lineage && !work.basedOn && (lineage===originalLineage ||
+      (!builtin && overlays.some(layer=>layer.rank<sourceRank && layer.work.lineageId===lineage)));
+    if (edition && own.length && !dependency && !localEdit) {
       const inherited = new Set((patch.exclusiveEntryOrder || []).map(ref => typeof ref === 'object' ? legacyOfficialExclusiveId(ref) : ref));
       const entries = (row?.exclusiveEntries || []).filter(entry => inherited.has(exclusiveId(entry)) || inherited.has(entry.id));
       row = {...row,exclusiveEntries:entries};
@@ -121,8 +126,9 @@ async function mergeWorkRows(layers, mapWithdrawals, geography, base, carried, a
     }
     const source = workEdition(work);
     const dependencies=new Map((work.placeDependencies || []).map(ref=>[aliases[ref.placeId] || ref.placeId,ref]));
+    const origins=new Map((work.placeOrigins || []).map(ref=>[aliases[ref.placeId] || ref.placeId,ref]));
     for (const [id,row] of workRows) {
-      const layer = {row,rank,work,source,dependency:dependencies.get(id)};
+      const layer = {row,rank,work,source,dependency:dependencies.get(id),origin:origins.get(id)};
       if (work.bundled) foundation.set(id,layer);
       if (!work.bundled) {
         // Versions of the same work replace one another at this canonical place, including old-number aliases.

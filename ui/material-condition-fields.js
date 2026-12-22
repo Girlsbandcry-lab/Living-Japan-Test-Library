@@ -59,8 +59,6 @@ export function mountConditionShelf(host,groups,memory=new Map()) {
     else if (typeof value==='boolean') control.checked=value;
     else control.value=value;
   };
-  // LJ-WEATHER-EXCLUDE · 同一块里以最后选中或恢复的天气为准。
-  const weather=new Map(), choice=control=>control.dataset.exChoice ?? control.value;
   for (const {id,label,nodes,defaults={}} of groups) {
     const fields=nodes.filter(Boolean);
     if (!fields.length) continue;
@@ -70,8 +68,6 @@ export function mountConditionShelf(host,groups,memory=new Map()) {
     body.className='lj-condition-controls';
     body.append(...fields);
     const controls=[...body.querySelectorAll('input:not([type=hidden]),select,textarea,button[data-ex-choice][aria-pressed]')];
-    const opposite=id==='weatherTypes'?'excludedWeatherTypes':id==='excludedWeatherTypes'?'weatherTypes':null;
-    if(opposite)weather.set(id,controls);
     const blank=controls.map(e=>defaults[e.name] ?? (typeof readValue(e)==='boolean'?false:''));
     const read=()=>controls.map(readValue);
     const set=values=>{
@@ -118,12 +114,6 @@ export function mountConditionShelf(host,groups,memory=new Map()) {
       showChange(target);
     };
     const reflectValues=()=>{
-      if (opposite) {
-        const selected=new Set(controls.filter(readValue).map(choice));
-        for (const other of weather.get(opposite) || []) {
-          if (readValue(other) && selected.has(choice(other))) writeValue(other,false);
-        }
-      }
       if(row.hidden && populated()){delete slot.before;display(true);}
     };
     body.addEventListener('input',reflectValues);

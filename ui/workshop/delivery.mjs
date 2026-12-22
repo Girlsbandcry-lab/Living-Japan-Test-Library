@@ -1,8 +1,15 @@
+import {writerChecklist} from './host.mjs';
+import {receivedAnswer,displayAnswer} from './lead-reply.mjs';
 import {isSlice,workLabel} from './ledger.mjs';
 import {isTerm,termWriters,isWriter,writerRole} from './term-work.mjs';
 // HD-STUDIO-DELIVERY · 确认稿看当时的清单，转交记录只读当次提交的消息。
 const entities = {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;', '\r':'&#13;'};
 export const esc = value => String(value ?? '').replace(/[&<>"'\r]/g, c => entities[c]);
+// HD-STUDIO-DIALOGUE · 只排版聊天正文，保留回件与历史原文。
+export function dialogue(value){
+  const rows=String(value??'').replace(/\r\n?/g,'\n').split('\n');
+  return '<div class="dialogue">'+rows.map(row=>row?'<p class="copy">'+esc(row)+'</p>':'<div class="talkSpace" aria-hidden="true"></div>').join('')+'</div>';
+}
 const fold = id => ' data-fold="' + esc(id) + '"';
 function charCount(text) {
   let length=0;
@@ -14,9 +21,9 @@ const size=text=>charCount(text).toLocaleString('zh-CN')+' 字';
 export function responseFlow(previous,content,at=Date.now()){
   if(!content.stream||content.ended)return null;
   const reply=content.reply?.trim()?content.reply:'';
-  const value=reply||content.thought;
+  const value=reply||content.checklist||content.thought;
   if(!value)return previous;
-  const kind=reply?'答复':'思考',count=charCount(value);
+  const kind=reply?'答复':content.checklist?'核对':'思考',count=charCount(value);
   return previous?.kind===kind&&previous.count===count?previous:{kind,count,at};
 }
 export function flowText(flow,at=Date.now()){
@@ -55,11 +62,30 @@ export function textPreview(ref, {open = false, asSource = false} = {}) {
 
 const roles = {lead:'问卷与统筹', write:'地点写手', sort:'按标题分拣', ...termWriters};
 const speakers = {system:'系统', user:'用户', assistant:'助手', tool:'工具'};
-export function messageList(messages, key='lead', post='') {
+export function messageList(messages, key='lead', post='', processed) {
   if (!messages?.length) return subtitle('没有留存这次的消息全文。');
+  const arrangement=key.startsWith('try-')?'':messages.find(m=>m.arrangement)?.arrangement;
+  const changed=processed?.length&&(processed.length!==messages.length||
+    processed.some((m,i)=>m.role!==messages[i].role||m.content!==messages[i].content));
+  if(!changed){
+    const info=[arrangement,messages.length+' 条消息',post,processed?.length?'整理前后一致':''].filter(Boolean).join(' · ');
+    return subtitle(info)+messageRows(messages,key);
+  }
+  const name=esc('stage-'+key);
+  const systems=list=>list.filter(m=>m.role==='system').length;
+  const before=systems(messages),after=systems(processed);
+  const change=before===after?'':'系统消息 '+before+' → '+after+' 条';
+  return (arrangement?subtitle(arrangement):'')+
+    '<div class="dl-stages"><div class="dl-switch" role="group" aria-label="预览消息">'+
+    '<label><input type="radio" name="'+name+'" value="before" checked><span>交给酒馆 '+messages.length+' 条</span></label>'+
+    '<label><input type="radio" class="dl-after" name="'+name+'" value="after"><span>'+esc(post)+'后 '+processed.length+' 条</span></label>'+
+    (change?'<small>'+change+'</small>':'')+'</div>'+
+    '<div class="dl-original">'+messageRows(messages,key)+'</div>'+
+    '<div class="dl-processed">'+messageRows(processed,key+'-processed')+'</div></div>';
+}
+function messageRows(messages,key){
   const short=messages.length<=2;
-  const info=[messages.find(m=>m.arrangement)?.arrangement,messages.length+' 条消息',post?'连接处理 · '+post:''].filter(Boolean).join(' · ');
-  return subtitle(info)+messages.map(({role, content, label}, i) => {
+  return messages.map(({role, content, label}, i) => {
     const name = (i + 1) + '　' + (speakers[role] || role) + ' · ' + role + (label?'　'+label:'');
     return '<details class="dl-full dl-message"'+fold(key+'-part-'+i)+(short?' open':'')+'><summary><span class="dl-name">'+esc(name)+'</span>'+
       '<span class="dl-length">'+size(content)+'</span></summary>'+prose(content,name)+'</details>';
@@ -78,7 +104,9 @@ export function closeReceipt(record,run,interrupted='',reply=''){
 }
 export function receiptBody(record){
   const {id,role,profile,stream,maxTokens,at,ended,thought,reason,finish,usage,model}=record;
-  const reply=record.unread||record.reply||'';
+  const raw=record.unread||record.reply||'';
+  const saved=role==='write'&&!record.checklist&&writerChecklist(raw);
+  const reply=saved?.reply??raw,checklist=record.checklist||saved?.checklist;
   const format=n=>Number(n).toLocaleString('zh-CN');
   const title=[profile,model&&model!==profile?model:'',typeof stream==='boolean'?(stream?'流式':'非流式'):'',
     maxTokens?'上限 '+format(maxTokens)+' token':'',ended&&at?Math.max(0,Math.round((ended-at)/1000))+' 秒':''].filter(Boolean).join(' · ');
@@ -86,11 +114,16 @@ export function receiptBody(record){
   const endedAs=({length:'达到输出上限',stop:'正常结束',content_filter:'未返回可用内容'})[finish]||finish||(ended&&stream?'酒馆未提供结束原因':'');
   const detail=(label,value,type)=>value?'<details class="dl-full"'+fold('d-'+type+'-'+id)+'><summary>'+esc(label)+' · '+size(value)+'</summary>'+prose(value,label)+'</details>':'';
   const hasParams=typeof stream==='boolean';
-  const thinking=hasParams?'思考 · '+(record.thinkingMode||'按渠道默认')+(thought?'':ended?' · 未收到独立思考内容':''):'';
-  const noun=role==='lead'?'统筹原回复':isWriter(role)?'写手原回复':'分拣原回复';
+  const returned=thought?.trim()?'已收到思考内容':ended?usage?.thinking>0?'仅收到思考用量':'未收到独立思考内容':'';
+  const thinking=hasParams?['思考',record.thinkingMode||'按渠道默认',returned].filter(Boolean).join(' · '):'';
+  const answer=role==='lead'&&reply&&!record.unread?receivedAnswer(reply,stream&&!ended):'';
+  const preview=answer?'<details open class="dl-full"'+fold('d-answer-'+id)+'><summary>统筹答复</summary>'+
+    '<div class="dl-text dl-answer" role="group" aria-label="统筹答复">'+dialogue(displayAnswer({text:answer,preserve:true}))+'</div></details>':'';
+  const noun=checklist?(role==='lead'?'统筹正式回复':'写手正式回复'):role==='lead'?'统筹原回复':isWriter(role)?'写手原回复':'分拣原回复';
   const history=(record.rechecks||[]).map(t=>subtitle(t.name+' · 已从原回复补收。首次未收原因是'+t.reason.replace(/，请核对后续做/, ''))).join('');
   return subtitle(title)+[thinking,cost?cost+' token':'',reason||endedAs].filter(Boolean).map(subtitle).join('')+history+
-    detail('渠道返回的思考',thought,'thought')+detail((record.rechecks?.length?noun:record.unread||reason?'未收完或未识别的回复':noun),reply,'response')+
+    detail('渠道返回的思考',thought,'thought')+detail('普通回复中的工作记录',record.workRecord,'work')+detail('制作核对',checklist,'checklist')+preview+
+    detail((record.rechecks?.length?noun:record.unread||reason?'未收完或未识别的回复':noun),reply,'response')+
     (ended&&!reply?subtitle('没有收到答复正文'):'');
 }
 export function recordView(record) {
@@ -105,7 +138,7 @@ export function recordView(record) {
     '<span class="dl-state' + tone + '">' + esc(current) + '</span>' +
     (title ? '<span class="dl-subject">' + esc(title) + '</span>' : '') +
     '</summary><div class="dl-return">'+receiptBody(record)+'</div>' +
-    '<details class="dl-full"'+fold('d-messages-'+id)+(record.reply||record.unread||record.thought?'':' open')+'><summary>交给酒馆的消息全文</summary>'+messageList(messages,'out-'+id,record.post)+'</details></details>';
+    '<details class="dl-full"'+fold('d-messages-'+id)+(record.reply||record.unread||record.thought||record.checklist||role==='lead'&&!record.ended?'':' open')+'><summary>交给酒馆的消息全文</summary>'+messageList(messages,'out-'+id,record.post)+'</details></details>';
 }
 
 function statusOf(run, code) {
@@ -142,7 +175,7 @@ function placeView(item, run, key) {
     (run?.issues?.[code] ? '<div class="dl-warn">' + esc(run.issues[code]) + '</div>' : '') + '</section>';
 }
 
-export function deliveryView(inputs, {profile, run = null, writingMessages, config, mode, editable=false} = {}) {
+export function deliveryView(inputs, {profile, run = null, config, mode, editable=false} = {}) {
   const sheet = run?.inputs || inputs;
   const items = sheet.items || [];
   if (!items.length) return subtitle(run ? '本单没有留存项目。' : '没有待派项目。');
@@ -162,7 +195,6 @@ export function deliveryView(inputs, {profile, run = null, writingMessages, conf
     const name=assignment?[roles[role],assignment.profile||'未选连接',receive==='stream'?'流式':'非流式'].join(' · '):'';
     const [clock, ...rules] = (realm || '').split('　');
     const names = group.slice(0, 3).map(item => item.name).join('、') + (group.length > 3 ? '等 ' + group.length + ' 项' : '');
-    const messages = !run && writingMessages ? writingMessages(sheet, group.map(item => item.code), config) : null;
     return '<details class="dl-group"' + fold(prefix) + (groups.length === 1 && !run ? ' open' : '') + '><summary>' +
       (planned ? '<span class="dl-count">第 ' + (i + 1) + ' 次</span>' : '') +
       '<span class="dl-name">' + esc((name?roles[role]+' · ':'')+names) + '</span>' +
@@ -173,8 +205,8 @@ export function deliveryView(inputs, {profile, run = null, writingMessages, conf
       group.map((item, j) => placeView(item, run, prefix + '-' + j)).join('') +
       (facts.length ? subtitle('已拍板') + facts.map(t => prose(t, '已拍板')).join('') : '') +
       (sources.length ? subtitle('随单原文') + sources.map((r, j) => referenceView(r, {}, prefix + '-ref-' + j)).join('') : '') +
-      (messages ? '<details class="dl-full"' + fold(prefix + '-messages') + '><summary>查看这次发送的全文</summary>' +
-        messageList(messages,prefix) + '</details>' : '') + '</details>';
+      (editable && !run && planned ? '<details class="dl-full" data-send-group="'+i+'"' + fold(prefix + '-messages') +
+        '><summary>查看这次发送的全文</summary><div class="dl-request"></div></details>' : '') + '</details>';
   });
   return '<section class="dl-paper"><div class="dl-title">' + esc(title) + '</div>' +
     (sheet.instruction && !editable ? subtitle('工作要求') + prose(sheet.instruction, '工作要求') : '') + parts.join('') + '</section>';

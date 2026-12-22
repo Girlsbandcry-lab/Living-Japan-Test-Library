@@ -73,6 +73,7 @@ export function addUserDataToData(data, container = {}) {
     data.authorPlaceExclusiveEntries || data.placeExclusiveEntries || {},
     { defaultSource: 'author' }
   );
+  if (container.environmentBook) compiled.environmentBook = clone(container.environmentBook);
   compiled.authorPlaceExclusiveEntries = baseAuthorExclusive;
   compiled.placeExclusiveEntries = mergePlaceExclusiveMaps(baseAuthorExclusive, container?.placeExclusiveEntries || {}, container.placeExclusiveOrder);
   return projectPersonalBodies(compiled, container);

@@ -95,10 +95,8 @@ export function materialConditionReview(parent,slice,spec,transition) {
   }
   if (!am && !bm && !shared(a.seasons,b.seasons)) return {reason:'整条与本片的季节不重叠，本片不会带出',field:'seasons'};
   const gates=[a.weatherTypes,b.weatherTypes].filter(types=>types?.length);
-  const excluded=[...(a.excludedWeatherTypes || []),...(b.excludedWeatherTypes || [])];
   if(gates.some(types=>!types.some(id=>weatherId(id,spec))))return {reason:'当前历法没有所需天象，请重新选择',field:'weatherTypes'};
-  if(gates.length && (excluded.length || gates.length>1) && !weatherForGates(gates,spec,gates.flat(),undefined,excluded)) {
-    if(excluded.length && weatherForGates(gates,spec))return {reason:'所需天气都被排除，本片不会带出',field:b.excludedWeatherTypes?.length?'excludedWeatherTypes':'weatherTypes'};
+  if(gates.length>1 && !weatherForGates(gates,spec)) {
     return {reason:'整条与本片的天气不重叠，本片不会带出',field:'weatherTypes'};
   }
   return {reason:'',time:a.startTime || b.startTime?timeText(onDate):''};

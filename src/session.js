@@ -1,4 +1,5 @@
-import {changeRegionGroup,removeUnusedDirectAreas,regionMember,rememberRegionMember,removeRegionMember} from './region-groups.js';
+import {changeRegionGroup,removeUnusedDirectAreas,regionMember,rememberRegionMember,removeRegionMember,regionSelection} from './region-groups.js';
+import {applyAreaChoices,environmentConflict,groupTarget} from './area-environment.js';
 import {cleanupDeletedMaterialState,detachBoardArea} from './material-deletion-cleanup.js';
 import {readingData} from './reading-data.js';
 import {recordPersonalNumbers,isOfficialTerm,nextPersonalNumber,materialNumber} from './material-numbers.js';
@@ -188,7 +189,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
 
   const ownSlotIds = state => [...standingTextSlots(state[initialEngine.data.textOverrideKey])].filter(([,row])=>row.body.trim()).map(([id])=>id);
   const legacyEvents = state => retainedEventArticles(initialEngine.data.sharedMaterials,state);
-  const placeDataSignature = (state, retained=legacyEvents(state)) => JSON.stringify([state.customSlots || {},state.materialLibrary || {},ownSlotIds(state),retained,
+  const placeDataSignature = (state, retained=legacyEvents(state)) => JSON.stringify([state.customSlots || {},state.materialLibrary || {},state.environmentBook,ownSlotIds(state),retained,
     state.placeEdits,state.personalPlaces,state.placeBodyOverrides,state.placeProseChoices,state[PLACE_EXCLUSIVE_STORAGE_KEY],state[PLACE_EXCLUSIVE_ORDER_KEY]]);
   const runtimeState = (state=store.read()) => prepareUserData?.runtimeState?.(state) || state;
   const storedPlaceIds = id => prepareUserData?.storedPlaceIds?.(id) || [id];
@@ -239,6 +240,18 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     placeExclusiveEntries: state?.[PLACE_EXCLUSIVE_STORAGE_KEY],
     placeExclusiveOrder: state?.[PLACE_EXCLUSIVE_ORDER_KEY],
   });
+  function importSlots(container) {
+    const data=initialEngine.withUserData ? initialEngine.withUserData(runtimeState(container)).data : engine.data;
+    for(const id of Object.keys(data.environmentBook?.areas || {})) {
+      if(!id.startsWith('group:'))continue;
+      const group=data.materialLibrary.regions[id.slice(6)];
+      if(!group)continue;
+      const memberIds=regionSelection(data,group.id).memberIds;
+      const conflict=environmentConflict(data,groupTarget(group),{memberIds});
+      if(conflict)throw Error(conflict);
+    }
+    return data.editableTextSlots.slots;
+  }
   function refreshCaches(rebuild = false, prepared = null) {
     let state = runtimeState();
     if (!rebuild && Number.isInteger(state.revision) && state.revision === slotRevision && settings) return state;
@@ -249,7 +262,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     slotRevision = state.revision;
     if (rebuild || signature !== slotSignature) {
       const hasSlots = Array.isArray(slots) ? slots.length > 0 : Object.keys(slots).length > 0;
-      const hasMaterials = retained.length>0 || library.boardRealmOverride || ['categories', 'regions', 'fragments', 'places', 'bindings', 'numberBook'].some(key => Object.keys(library[key] || {}).length > 0) || ownSlotIds(state).length>0;
+      const hasMaterials = state.environmentBook || retained.length>0 || library.boardRealmOverride || ['categories', 'regions', 'fragments', 'places', 'bindings', 'numberBook'].some(key => Object.keys(library[key] || {}).length > 0) || ownSlotIds(state).length>0;
       const hasEdits = Object.keys(state.placeEdits?.overrides || {}).length || Object.keys(state.placeEdits?.created || {}).length;
       const hasPersonalPlaces=Object.keys(state.personalPlaces || {}).length || Object.keys(state.placeBodyOverrides || {}).length || Object.keys(state.placeProseChoices || {}).length;
       const hasExclusive = Object.keys(state[PLACE_EXCLUSIVE_STORAGE_KEY] || {}).length > 0 ||
@@ -261,7 +274,9 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       if(venueRows)engine.data.venueLinkRows=venueRows;
       prepareUserData?.setSpatialCategories?.(engine.data.materialLibrary?.categories, state);
       if (!initialEngine.data.regionPackageMode) store.setKnownSlots?.(initialEngine.withUserData
-        ? container => initialEngine.withUserData(container).data.editableTextSlots.slots
+        ? container => placeDataSignature(runtimeState(container))===slotSignature
+          ? engine.data.editableTextSlots.slots
+          : initialEngine.withUserData(container).data.editableTextSlots.slots
         : engine.data.editableTextSlots.slots);
       state = runtimeState();
     }
@@ -856,7 +871,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         const places = await calendarPlaceRequest(spatial,calendarTrial.placeId,selectedSettings,chat,peerPlaceSelectionCache,calendarTrial);
         if(!settingsOverride && !calendarTrial.projection)rememberPeerPrediction(peerPlaceSelectionCache,selectedSettings);
         const options = {...places,requestType:'preview',calendarSandbox:true,calendarScope:spatial,calendarFocusId:calendarTrial.placeId,
-          calendarProjection:calendarTrial.projection,
+          calendarProjection:calendarTrial.projection,environmentPath:calendarTrial.environmentPath,
           ...(calendarTrial.state ? {calendarState:calendarTrial.state} :
             Object.hasOwn(calendarTrial,'weather') ? {calendarWeather:calendarTrial.weather} : {}),textOverrides,...exclusiveOptions(saved),
           parentStationSelectionCache:{},interestSelectionCache:{},peerPlaceSelectionCache};
@@ -954,8 +969,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     }
     started = true;
     try {
-      if (initialEngine.data.regionPackageMode) clearImportSlots = store.setImportSlots?.(
-        container => (initialEngine.withUserData ? initialEngine.withUserData(container) : engine).data.editableTextSlots.slots);
+      clearImportSlots = store.setImportSlots?.(importSlots);
       if (typeof target.macros?.register === 'function' && target.powerUserSettings?.experimental_macro_engine !== false) {
         target.macros.register(retiredMacro, {handler:emptyMacro, description:'旧版世界书占位（留空）'});
         retireMacroContext = () => target.macros.registry?.unregisterMacro?.(retiredMacro);
@@ -1383,6 +1397,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       result = removeCreatedPlaceData(engine.data, draft, targetId, userPackageId);
       removeRegionMember(engine.data,draft.materialLibrary,targetId);
       detachBoardArea(draft,engine.data,targetId);
+      if (draft.environmentBook) delete draft.environmentBook.areas[targetId];
     }, { expectedRevision: before.revision });
     newPlaceDrafts.delete(targetId);
     await prepareUserData?.(saved);
@@ -1469,6 +1484,13 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     notify('stopped');
   }
 
+  // HD-AREA-SAVE · 只提交当前板块的调整。新建稿与引用在同次写入中确认。
+  function stageAreaChoices(draft,target,changes) {
+    if (target.groupId && (target.id!=='group:'+target.groupId ||
+        regionSelection(engine.data,target.groupId).mode!=='group')) throw Error('请选择仍在使用的地区组合');
+    draft.environmentBook=applyAreaChoices(engine.data,target,changes);
+    if(!Object.keys(draft.environmentBook.areas).length && !Object.keys(draft.environmentBook.created).length)delete draft.environmentBook;
+  }
   const runtime = {
     capturePersonalPlaces,
     readPlaceData: () => runtimeState(),
@@ -1650,6 +1672,13 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     saveSettings: (value, materialControls) => materialControls ? saveMaterialSwitches(value, materialControls) : saveField(engine.data.settingsKey, value, engine.normalizeSettings),
     saveTextOverrides: value => saveField(engine.data.textOverrideKey, value, engine.normalizeTextOverrides),
     saveUIPreferences: value => saveField(engine.data.uiPreferencesKey, value, engine.normalizeUIPreferences),
+    async saveAreaChoices(target,changes) {
+      await store.update(draft=>{
+        refreshCaches();
+        stageAreaChoices(draft,target,changes);
+      });
+      refreshCaches(true);
+    },
     async saveRegionGroup(options) {
       let result,links;
       await store.update(async draft=>{
@@ -1665,8 +1694,20 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
           }
         }
         result=changeRegionGroup(data,draft.materialLibrary,options);
+        if (draft.environmentBook && options.id) {
+          const target=groupTarget(data.materialLibrary.regions[options.id]);
+          const area=draft.environmentBook.areas[target.id];
+          if (options.action==='delete') delete draft.environmentBook.areas[target.id];
+          else if (area) area.name=options.name?.trim() || area.name;
+        }
         const next=initialEngine.withUserData(runtimeState(draft));
         if (options.action==='delete') cleanupDeletedMaterialState(draft,data,next.data);
+        else if(options.id && data.environmentBook){
+          const target=groupTarget(data.materialLibrary.regions[options.id]);
+          const memberIds=regionSelection(next.data,options.id).memberIds;
+          const conflict=environmentConflict(data,target,{memberIds});
+          if(conflict)throw Error(conflict);
+        }
         links=await resolvePersonalVenues(draft.materialLibrary,false,next.data);
       });
       venueRows=links.venueLinkRows;
@@ -1713,7 +1754,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       await prepareUserData?.(store.read());
       refreshCaches(true);
     },
-    async saveEnvironmentEdit({layer,category,directRegion,fragments = [],bodies = [],restoreFragment,restoreParent=false,removedSliceIds=[],orderedSliceIds,subjectFragmentIds=removedSliceIds,
+    async saveEnvironmentEdit({layer,category,directRegion,areaChoices,fragments = [],bodies = [],restoreFragment,restoreParent=false,removedSliceIds=[],orderedSliceIds,subjectFragmentIds=removedSliceIds,
       enabled,baseEnabled,baseId,subjectFragmentId,controlGroupId,sliceEnabled={},calendarRealmId,dateBasisChanged=false,subjectRules,subjectRegionId}) {
       let links;
       await store.update(async draft => {
@@ -1806,6 +1847,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         }
         removeUnusedDirectAreas(raw);
         if (orderedSliceIds?.length) stageSliceOrder(draft,engine.data,category.id,orderedSliceIds);
+        if(areaChoices)stageAreaChoices(draft,areaChoices.target,areaChoices.changes);
         const next=initialEngine.withUserData(runtimeState(draft));
         links=await resolvePersonalVenues(raw,false,next.data);
         remapSubjectSwitches(draft,live,next.data.materialLibrary,changedTree ? Object.keys(live.fragments) : fragments.map(row=>row.id));
@@ -1874,7 +1916,10 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
           if (subject && !Object.values(engine.data.materialLibrary.fragments).some(row=>row.subjectId===subject && !fragments.has(row.id))) targets.add(subject);
         }
         clearRemovedPlaceTypes(draft, new Set(categoryIds.filter(id=>['IN','EX'].includes(library.categories[id]?.layer))));
-        for (const id of categories) delete library.categories[id];
+        for (const id of categories) {
+          delete library.categories[id];
+          if (draft.environmentBook) delete draft.environmentBook.created[id];
+        }
         for (const id of fragments) delete library.fragments[id];
         removeUnusedDirectAreas(library);
         removeMaterialBindings(draft,targets);

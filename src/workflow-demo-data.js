@@ -1,6 +1,7 @@
 import { createBaselineEngine } from './baseline.js';
 import { createUserStore } from './storage.js';
 import { materialOwnFragmentId, materialPackageId } from './material-library.js';
+import { recordPersonalNumbers } from './material-numbers.js';
 import { placeEditPackageId } from './place-edits.js';
 import { canonicalAliasBucket } from './canonical-places.js';
 import { METRO_POINT_CATEGORIES } from './metro-point-categories.js';
@@ -8,7 +9,8 @@ import { METRO_POINT_CATEGORIES } from './metro-point-categories.js';
 // LJ-WORKFLOW-SHORT-IDS-20261119: exercise the same place-number contract as the installed maps.
 export const DEMO_IDS = Object.freeze({
   country:'00010', prefecture:'00011', city:'00012', navigation:'00003',
-  cafe:'U0001', peer:'U0002', court:'U0003', hall:'U0004', wood:'demo.wood', rain:'demo.rain'
+  cafe:'U0001', peer:'U0002', court:'U0003', hall:'U0004', wood:'demo.wood', rain:'demo.rain',
+  lightGroup:'area-group:practice-light',secondCity:'00013'
 });
 export const DEMO_CHAT = '四月上旬，15:30，小雨。示例县示例市，木窗咖啡店。';
 const DEFAULT_CHANNEL_TAGS = Object.freeze({
@@ -16,7 +18,7 @@ const DEFAULT_CHANNEL_TAGS = Object.freeze({
   excluded: ['thinking', 'think', 'ljworld_cast'],
 });
 const clone = value => structuredClone(value);
-export function createWorkflowData({ wrappers, layout = 'desktop', theme = 'day', role = 'author', calendarEvent = false } = {}) {
+export function createWorkflowData({ wrappers, layout = 'desktop', theme = 'day', role = 'author', calendarEvent = false, climatePractice = false } = {}) {
   if (!wrappers?.background) throw new Error('演示缺少当前程序的提示词档位');
   const adminNodes = [
     {id:DEMO_IDS.country,name:'日本',label:'日本',kind:'country',parentId:null,adminPath:[]},
@@ -61,7 +63,24 @@ export function createWorkflowData({ wrappers, layout = 'desktop', theme = 'day'
       dateTrigger:true,inheritRegion:false,subjectId:'EV_T700000',realmId:'gregorian',
     };
   }
-  const engine = createBaselineEngine(runtime,user);
+  if (climatePractice) {
+    const second={...adminNodes.at(-1),id:DEMO_IDS.secondCity,name:'第二市',label:'第二市'};
+    adminNodes.push(second);
+    runtime.adminNodes.push(clone(second));
+    if (climatePractice==='group') {
+      const id=DEMO_IDS.lightGroup;
+      user.materialLibrary.regions[id]={id,name:'两市夜景',scopeKind:'group',memberIds:[DEMO_IDS.city,second.id]};
+    }
+    user.materialLibrary.categories['demo.climate'] = {id:'demo.climate',layer:'TN',name:'巷中夜雾',parentId:null,environmentKind:'subject',wakeMode:'auto_regional'};
+    user.materialLibrary.fragments['demo.climate.mist'] = {
+      id:'demo.climate.mist',categoryId:'demo.climate',title:'巷中夜雾',subjectName:'巷中夜雾',
+      environmentRole:'slice',regionId:'hokkaido',headingMode:'formal',inheritRegion:false,
+      conditions:{startTime:'19:00',endTime:'04:59',weatherTypes:['dense_fog']},subjectId:'TN_T700000',realmId:'gregorian',
+    };
+    recordPersonalNumbers(user.materialLibrary,{fragments:{}},'TN',null,[user.materialLibrary.fragments['demo.climate.mist']]);
+  }
+  // 建立练习稿的保存位置时无需展开内置原片。进入页面仍加载完整的示例资料。
+  const engine = createBaselineEngine({...runtime,disableBuiltinMaterials:true},user);
   const put = (id,body) => {const variant=engine.editableVariantsForPackage(id)[0];if(!variant)throw new Error('示例正文缺少保存位置：'+id);user.livingJapanTextOverrides.records[variant.slotKey]=engine.createOverrideRecord(variant,body);};
   put(placeEditPackageId(DEMO_IDS.cafe),'木窗咖啡店开在庭院会馆临街的一侧。入口旁是窄柜台，靠窗长桌面向庭院，后排座位隔着矮木架。');
   put(placeEditPackageId(DEMO_IDS.hall),'庭院会馆由两层建筑和前方庭院组成，外廊连接正门与临街店铺。');
@@ -69,6 +88,7 @@ export function createWorkflowData({ wrappers, layout = 'desktop', theme = 'day'
   put(materialPackageId(materialOwnFragmentId(DEMO_IDS.wood)),'木窗和长桌构成靠窗一侧的连续座位，桌面与窗框保留木纹。');
   put(materialPackageId(materialOwnFragmentId(DEMO_IDS.rain)),'下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。');
   if (calendarEvent) put(materialPackageId('demo.fair.main'),'【示例】庭院灯会 · 入口挂纸灯。');
+  if (climatePractice) put(materialPackageId('demo.climate.mist'),'街灯只照亮脚下两三块地砖。对街的霓虹灯在雾中只剩一片模糊的红。');
   const bounds=[-15,-15,30,25], projection={xScale:1000,xOffset:-139700,yScale:-1000,yOffset:35690};
   const paths={detail:'demo-detail.json',light:'demo-light.json',geo:'demo-geo.json'};
   const part={path:paths.detail,count:rows.length,bounds,regionCodes:['13'],adminNodeIds:[DEMO_IDS.city]};

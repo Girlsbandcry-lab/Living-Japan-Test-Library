@@ -1,8 +1,7 @@
 // HD-STUDIO-REVIEW · 从讨论到派发共用这张工作单。写入去向、随单原文与发送预览都取自勾选结果。
-import {opLabels,workLabel,isSlice,newJob,checkAssignment,proposalType,pathOf,todo,log,accompanies,packet,itemDetails} from './ledger.mjs';
+import {opLabels,workLabel,isSlice,placeNameNotice,newJob,checkAssignment,proposalType,pathOf,todo,log,accompanies,packet,itemDetails} from './ledger.mjs';
 import {esc,btn,opt,paths,sourceName} from './layout.mjs';
-import {textPreview,deliveryView} from './delivery.mjs';
-import {writingMessages} from './writer.mjs';
+import {textPreview} from './delivery.mjs';
 import {termFields,mountTermFields} from './term-controls.mjs';
 import {checkTerm} from './materials.mjs';
 import {isTerm,termWriters,termTitle,termLocation,termRole,jobScope} from './term-work.mjs';
@@ -38,7 +37,7 @@ export function prepareReview(env,p,key,editing=false){
     const seen=new Set();
     for(const row of rows){
       const why=duplicate(env,p,row,seen);
-      if(why){row.include=false;row.warning=why;}
+      if(why&&row.op!=='place'){row.include=false;row.warning=why;}
       seen.add(sameKey(row));
     }
   }
@@ -49,10 +48,10 @@ const sameKey=r=>isTerm(r)?JSON.stringify([r.op,...(r.term.id?[r.term.id]:
   [jobScope(r.term),termTitle(r.term),r.term.regionId,r.term.schedule,r.term.leadOnly,r.term.startTime,r.term.endTime,r.term.weatherTypes,r.term.keywords])]):JSON.stringify([r.op||'place',r.op==='editSlice'?r.sliceId:r.op==='edit'?r.targetId:r.op==='slice'?r.targetId:r.parentId,
   ['edit','editSlice'].includes(r.op)?'':r.name.trim()]);
 function duplicate(env,p,r,seen){
+  if(r.op==='place')return placeNameNotice(env,p,r.parentId,[r.name],{omit:r.key,repeated:seen.has(sameKey(r))});
   const location=getPlace(env,p,r.targetId);
   if(seen.has(sameKey(r))||todo(p).some(j=>j.id!==r.key&&sameKey(j)===sameKey(r)))return '清单中已有同一项';
   if(isTerm(r)&&!r.term.id&&p.materials?.terms.some(t=>t.kind===r.op&&sameKey({op:t.kind,term:{...t,id:''}})===sameKey(r)))return '这里已有同名同条件的词条';
-  if(r.op==='place'&&env.current(p).some(t=>t.name===r.name.trim()&&(t.parentId||null)===(r.parentId||null)))return '这里已有同名地点';
   if(r.op==='slice'&&location?.exclusiveEntries?.some(s=>s.title===r.name.trim()))return '这里已有同名切片';
   return '';
 }
@@ -85,7 +84,7 @@ export function applyReview(env,n,s,preview=false){
     const job=workRow(env,n,isTerm(r)?{...r,term:checkTerm(n,r.term)}:r,s);
     const why=duplicate(env,n,r,seen);
     if(why&&(['edit','editSlice'].includes(r.op)&&!preview||isTerm(r)&&(r.term.id||r.op==='category'&&!r.term.baseId)))throw Error('「'+r.name+'」已在待做清单里，请修改原单。');
-    if(!preview&&why&&s.approved!==JSON.stringify(rows.map(sameKey))){
+    if(!preview&&why&&r.op!=='place'&&s.approved!==JSON.stringify(rows.map(sameKey))){
       s.approved=JSON.stringify(rows.map(sameKey));
       throw Error('「'+r.name+'」'+why+'。若要分别保留，请再确认一次。');
     }
@@ -115,17 +114,11 @@ export function applyReview(env,n,s,preview=false){
   return jobs;
 }
 
-export function reviewPanel({project,context,modal,mode,updatePaper,orderNote}){
+export function reviewPanel({project,context,modal,mode,previewOrder,orderNote}){
   const snapshots=new Map();
   let s,config,profile,signatureOf;
   const root=()=>document.querySelector('#adoptJobs');
   const rs=i=>s.rows.find(r=>r.index===Number(i));
-  function preview(){
-    const p=project(),env=context(),n=structuredClone(p);
-    const jobs=applyReview(env,n,s,true);
-    const inputs=packet(env,n,jobs);
-    return {inputs,html:deliveryView(inputs,{profile:profile||'未选写手',config,mode:s.mode,writingMessages,editable:true})};
-  }
   function controls(group){
     return [['all','全选'],['invert','反选'],['none','取消勾选']].map(([type,label])=>btn('reviewBulk',label,'bare mini',group+' '+type)).join('');
   }
@@ -219,7 +212,11 @@ export function reviewPanel({project,context,modal,mode,updatePaper,orderNote}){
   }
   function showPreview(){
     const el=root()?.querySelector('#rvPaper');if(!el)return;
-    try{updatePaper(el,preview().html);}catch(e){el.textContent=e.message;}
+    try{
+      const n=structuredClone(project()),env=context();
+      const jobs=applyReview(env,n,s,true);
+      previewOrder(el,packet(env,n,jobs),config,s.mode);
+    }catch(e){el.textContent=e.message;}
   }
   function render(){
     const p=project(),key=s.key;

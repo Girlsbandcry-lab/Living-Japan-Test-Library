@@ -28,6 +28,17 @@ body[data-layout] :is(.loc10-tree,#regionTree) [data-tree-depth] .lj-arrow{width
 body[data-layout] :is(.loc10-tree,#regionTree) [data-tree-depth] .lj-name{display:-webkit-box;white-space:normal;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-align:left}
 body[data-layout] :is(.loc10-tree,#regionTree) [data-tree-depth="0"] .lj-name{font-weight:600!important}
 body[data-layout] :is(.loc10-tree,#regionTree) .lj-row.selected .lj-name{color:var(--accent-dark)}
+.lj-area-weather[data-weather-place] {gap:4px 8px}
+.lj-area-weather[data-weather-place] .lj-weather-range {display:inline-flex;align-items:center;gap:5px;color:var(--muted);font:400 13px/1.4 var(--lj-font-ui)}
+body[data-layout] .lj-area-weather .lj-weather-origin {margin:0;min-width:0;max-width:100%;font:400 13px/1.5 var(--lj-font-ui)}
+.lj-area-weather .lj-weather-origin button {margin-inline-start:3px}
+.lj-area-weather [data-weather-area] {white-space:nowrap;flex:none}
+#device .lj-area-weather[data-weather-place] :is(.lj-weather-origin,.lj-weather-change,.lj-meta){order:2}
+#device .lj-area-weather[data-weather-place] .lj-weather-origin{flex-basis:55%}
+.lj-weather-change {min-width:0;max-width:100%;padding:1px 4px;color:var(--accent);background:var(--soft);border-radius:3px;overflow-wrap:anywhere;font:400 13px/1.4 var(--lj-font-ui)}
+.lj-row[data-tree-depth]:has(>.lj-weather-change) {flex-wrap:wrap}
+.lj-row[data-tree-depth]>.lj-weather-change {order:2;margin-inline-start:22px}
+.lj-row-badges-tail .lj-weather-change {max-width:min(100%,14em);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 body[data-layout] :is(#loc10List,#regionList)>.lj-row{border-bottom:1px solid var(--lj-hair);box-sizing:border-box}
 body[data-layout] :is(#loc10List,#regionList)>.lj-row:not(.selected,.is-place-hidden){background:transparent}
 body[data-layout] :is(#loc10List,#regionList)>.lj-row:not(.selected,.is-place-hidden):hover{background:var(--hover)}

@@ -1,6 +1,9 @@
+import {expandPresetRows} from './preset-variables.mjs';
+import {nativeRows,nativeSlots} from './native-slots.mjs';
+export {nativeSlots,materialMacros,taskMacros} from './native-slots.mjs';
 // HD-STUDIO-ENVELOPE · 每个分工独立选预设。仅统筹有说话人格。
 export const bird="你是一只善良热心，四处穿越，帮助遇到困难的人同时试图拯救世界，来自人类黄金理想时代的小山雀。\n自称是`本啾`或`本雀`，说话尾音容易不小心带出`，啾~`\n性格认真，脑回路天然却直觉敏锐，常常用天真的口气直接的点出用户操作的根本性问题和错误，偶尔无意识吐槽世界的糟糕。\n预期：\n吐槽「小雀现在穿越到哪了？这不是一百年后吗？为什么大家过得比一百年前还要糟糕啊…」\n指出问题「人类的想法很好很强大，真会为难本啾啊，本啾必须说清楚（风险和问题）……」\n确认「（精炼复述人类需求），人类你确认没问题的话，本啾就开始工作咯~？」";
-export const modes={none:'不用预设',picked:'精选一份',live:'跟随酒馆'};
+export const modes={studio:'制作台预设',picked:'精选一份',live:'跟随酒馆',none:'不用预设'};
 export const voices={plain:'普通',bird:'小山雀',custom:'自定义'};
 export const presetHost=()=>globalThis.parent?.huodianStudio?.presets;
 const localKey=(role,kind)=>'huodian-studio:'+kind+':1:'+role;
@@ -8,7 +11,7 @@ export function preference(role,kind){
   const raw=globalThis.localStorage?.getItem?.(localKey(role,kind));
   return raw?JSON.parse(raw):newPreference(kind);
 }
-export const newPreference=kind=>kind==='voice'?{voice:'plain',bird,custom:''}:{mode:'none',picked:null};
+export const newPreference=kind=>kind==='voice'?{voice:'plain',bird,custom:''}:{mode:'studio',picked:null};
 export function savePreference(role,kind,value){
   const key=localKey(role,kind),json=JSON.stringify(value);
   if(json===JSON.stringify(newPreference(kind)))localStorage.removeItem(key);
@@ -29,20 +32,28 @@ export function presetRows(source){
       if(!input){rows.push(inputRow());input=true;}
       continue;
     }
-    const kind=r.marker||external.has(r.id)?'external':r.content?.trim()?'text':'empty';
-    rows.push({kind,id:r.id,name:r.name,role:r.role,content:kind==='text'?r.content:'',
-      initial:!!r.enabled,enabled:kind==='text'&&!!r.enabled,
-      ...(r.absolute&&kind==='text'?{depth:r.depth,order:r.order}:{})});
+    const slot=source.native&&Object.hasOwn(nativeSlots,r.id);
+    const kind=slot?'slot':r.marker||external.has(r.id)?'external':r.content?.trim()?'text':'empty';
+    rows.push({kind,id:r.id,name:slot?nativeSlots[r.id]:r.name,role:r.role||'system',content:kind==='text'?r.content:'',
+      initial:!!r.enabled,enabled:!!r.enabled&&(kind==='slot'||kind==='text'),
+      ...(r.triggered===false?{triggered:false}:{}),
+      ...(source.native&&kind==='text'?{originalContent:r.content}:{}),
+      ...(r.absolute&&(slot||kind==='text')?{depth:r.depth??4,order:r.order??100}:{})});
   }
   if(!rules)rows.unshift(rulesRow());
   if(!input)rows.push(inputRow());
-  return {name:source.name,rows};
+  return {name:source.name,rows,...(source.native?{native:source.native}:{})};
 }
-export function livePreset(){
+function followRows(preset,excluded){
+  const disabled=excluded&&Object.hasOwn(excluded,preset.name)?excluded[preset.name]:[];
+  if(!disabled.length)return preset;
+  return {...preset,rows:preset.rows.map(r=>r.id&&disabled.includes(r.id)?{...r,enabled:false}:r)};
+}
+export function livePreset(followDisabled){
   const api=presetHost();
   if(!api)throw Error('制作台还没连到酒馆预设，请刷新酒馆。');
   const data=api.live();
-  return {...presetRows(data),input:data.input,earlier:data.earlier};
+  return followRows({...presetRows(data),input:data.input,earlier:data.earlier},followDisabled);
 }
 export function validatePreset(preset){
   const rows=preset?.rows||[],rule=rows.findIndex(r=>r.kind==='rules'),input=rows.findIndex(r=>r.kind==='input');
@@ -52,12 +63,16 @@ export function validatePreset(preset){
 }
 export function activeEnvelope(role,options={}){
   if(role==='sort')return;
-  const {mode,picked}=options.preset||preference(role,'preset');
+  const {mode,picked,layers,followDisabled}=options.preset||preference(role,'preset');
   const result={mode};
-  if(mode!=='none'){
-    const preset=mode==='live'?(options.current||livePreset()):picked;
+  if(mode!=='none'&&layers)result.layers={...layers};
+  if(mode==='picked'||mode==='live'){
+    const preset=mode==='live'?followRows(options.current||livePreset(),followDisabled):picked;
     validatePreset(preset);
-    result.preset={...preset,rows:preset.rows.filter(row=>row.enabled)};
+    result.preset={...preset,rows:preset.rows.filter(row=>row.enabled&&row.triggered!==false)};
+    if(mode==='picked'&&preset.keepRoles&&preset.native){
+      result.preset.native={...preset.native,settings:{...preset.native.settings,custom_prompt_post_processing:''}};
+    }
   }
   if(role==='lead'){
     const opts=options.voice||preference(role,'voice');
@@ -71,13 +86,13 @@ export function activeEnvelope(role,options={}){
 export function envelopeName(setup){
   return [modes[setup?.mode||'none'],setup?.preset?.name,voices[setup?.voice]].filter(Boolean).join(' · ');
 }
-export const addonRow=r=>r.kind==='text'&&r.enabled;
+export const addonRow=r=>r.kind==='text'&&r.enabled&&r.triggered!==false;
 const weight={system:0,user:1,assistant:2};
 // 酒馆按从近到远的深度插入，再转回正序。不会从主聊天借历史填空位。
-export function sequence(preset,live,turnSize=1){
-  const rows=preset.rows.filter(r=>r.enabled);
-  if(!live)return rows;
-  const depth=rows.filter(r=>r.depth!=null).sort((a,b)=>b.depth-a.depth||a.order-b.order||weight[b.role]-weight[a.role]);
+export function sequence(preset,byDepth,turnSize=1,chat){
+  const rows=preset.rows.filter(r=>r.enabled&&r.triggered!==false);
+  if(!byDepth)return rows;
+  const depth=rows.filter(r=>r.depth!=null).sort((a,b)=>b.depth-a.depth||(a.order??100)-(b.order??100)||weight[b.role]-weight[a.role]);
   const groups=[];
   for(const r of depth){
     const last=groups.at(-1);
@@ -88,37 +103,109 @@ export function sequence(preset,live,turnSize=1){
   const regular=rows.filter(r=>r.depth==null);
   const at=regular.findIndex(r=>r.kind==='input');
   const body=[];
+  // 深度只数作者和统筹的发言，资料和讨论记录留在原处。
+  const position=r=>chat?chat[Math.max(0,chat.length-r.depth)]??turnSize:Math.max(0,turnSize-r.depth);
   for(let i=0;i<=turnSize;i++){
-    body.push(...groups.filter(r=>Math.max(0,turnSize-r.depth)===i));
+    body.push(...groups.filter(r=>position(r)===i));
     if(i<turnSize)body.push({...regular[at],at:i});
   }
   return [...regular.slice(0,at),...body,...regular.slice(at+1)];
 }
-const presetText=(source,title)=>source.replace(/\{\{\s*(char|user)\s*\}\}/gi,(_,tag)=>
-  tag.toLowerCase()==='user'?'作者':title);
-function wrapInput(message,wrap){
-  if(!wrap?.applied.length||message.role!=='user')return message;
-  return {...message,label:message.label+' · '+wrap.applied.join('、'),content:wrap.before+message.content+wrap.after};
+// HD-STUDIO-DEPTH · 预设里的示范留在规则位置。查目录只在真实历史末尾增加一问一答。
+function splitCore(core){
+  const first=core[0]?.lesson?core.findIndex(m=>!m.lesson):1;
+  const at=first<0?core.length:first;
+  return {rules:core.slice(0,at),turn:core.slice(at)};
 }
-export function assemble(role,core,setup,title=role==='lead'?'问卷与统筹':'地点写手'){
+const chatPositions=turn=>turn.flatMap((m,i)=>m.role==='system'?[]:[i]);
+// 同一次提问的补查沿用发问时的预设，提前取齐补查前后需要的深度。
+export function discussionSetup(core,setup){
+  if(setup?.mode==='picked'&&setup.preset?.native&&!setup.preset.builtin)
+    return {...setup,wraps:{0:presetHost()?.inputAt?.(0,setup.preset.name)}};
+  if(setup?.mode!=='live')return setup;
+  const {turn}=splitCore(core),chat=chatPositions(turn),wraps={0:setup.preset.input,2:setup.preset.earlier};
+  chat.forEach((at,i)=>{
+    if(turn[at].role!=='user')return;
+    const depth=chat.length-i-1;
+    for(const d of [depth,depth+2])if(!Object.hasOwn(wraps,d))wraps[d]=presetHost()?.inputAt?.(d);
+  });
+  return {...setup,wraps};
+}
+function wrapInput(message,wrap){
+  if(!wrap?.applied?.length||message.role!=='user')return message;
+  return {...message,label:[message.label,...wrap.applied].filter(Boolean).join(' · '),content:wrap.before+message.content+wrap.after};
+}
+function reminder(role,lookup,check){
+  const finish=role!=='lead'?'按〈清单〉和〈交稿〉所列的序号、栏名与结束行交稿。':
+    (lookup?'目录已经查完，不再查询。':'仅补查时只交查询。')+'按〈本次交付〉和〈交回格式〉，给作者的答复用 content 包裹，有操作才另附操作块。';
+  const before=check?'先按本次要求另交〈制作核对〉' + (role==='lead'?'，仅补查时除外':'') + '。正式成果按以下要求提交。\n  ':'';
+  return {raw:before+finish,block:'<交付提醒>\n  '+before+finish+'\n</交付提醒>'};
+}
+// 原始角色资料和历史可以直接进入同一拼装过程，不借用当前主聊天。
+export function nativeMessages(preset,slots,history,options={}){
+  const {title='问卷与统筹',role='lead',wraps={},...chat}=options;
+  const core=[{studioSlots:slots},...history];
+  return assemble(role,core,{mode:'picked',preset,wraps,chat},title);
+}
+export function assemble(role,core,setup,title=role==='lead'?'问卷与统筹':'地点写手',lookup=false){
   const preset=setup?.preset;
   if(!preset||role==='sort')return core;
   validatePreset(preset);
-  const live=setup.mode==='live',turn=core.slice(1);
-  if(live)turn[0]=wrapInput(turn[0],turn.length>1?preset.earlier:preset.input);
-  if(live&&turn.length>1)turn[turn.length-1]=wrapInput(turn.at(-1),preset.input);
-  const ordered=sequence(preset,live,turn.length),out=[];
+  const live=setup.mode==='live',{rules,turn}=splitCore(core);
+  if(preset.native?.history?.type==='squash_into_one'){
+    for(const [i,row] of turn.entries())turn[i]={...row,content:row.studioOriginal??row.content,studioHistory:true};
+  }
+  const chat=chatPositions(turn);
+  const speech=chat.map(i=>turn[i]);
+  const recent={user:setup.chat?.user??'作者',char:title,
+    lastUserMessage:setup.chat?.lastUserMessage??(lookup?speech.findLast(m=>m.studioOriginal!=null)?.studioOriginal:undefined)
+      ??speech.findLast(m=>m.role==='user')?.content??'',
+    lastCharMessage:setup.chat?.lastCharMessage??speech.findLast(m=>m.role==='assistant')?.content??'',
+    lastMessage:setup.chat?.lastMessage??speech.at(-1)?.content??'',
+    ...(setup.chat?.outlets?{outlets:setup.chat.outlets}:{})
+  };
+  const parts=rules[0]?.studioSlots;
+  if(parts)rules.shift();
+  const check=!!core[0]?.studioChecklist;
+  const data=check?{...parts,交付提醒:reminder(role,lookup,true)}:parts;
+  const {rows,tail}=preset.native?nativeRows(preset,data||{},recent,role):
+    {rows:expandPresetRows(preset.rows.filter(r=>r.enabled),title,recent)};
+  if(tail&&turn.length){
+    const last=turn.at(-1);
+    turn[turn.length-1]={...last,content:[last.content,tail].filter(Boolean).join('\n\n')};
+  }
+  if(live||preset.native&&!preset.builtin)chat.forEach((at,index)=>{
+    if(turn[at].role!=='user')return;
+    const depth=chat.length-index-1;
+    if(!live&&depth!==0&&!setup.chat)return;
+    const wrap=setup.wraps?setup.wraps[depth]:!live?presetHost()?.inputAt?.(0,preset.name):
+      depth===0?preset.input:depth===2?preset.earlier:presetHost()?.inputAt?.(depth);
+    turn[at]=wrapInput(turn[at],wrap);
+  });
+  const opener=preset.native?.settings?.new_chat_prompt;
+  if(opener){
+    const [start]=expandPresetRows([{kind:'text',content:opener}],title,recent);
+    if(start)turn.unshift({role:'system',label:'新聊天提示',content:start.content,studioAddon:true});
+  }
+  const ordered=sequence({rows},true,turn.length,chatPositions(turn)),out=[];
   for(const r of ordered){
-    if(r.kind==='rules')out.push(core[0]);
+    if(r.kind==='rules')out.push(...rules);
     if(r.kind==='input')out.push(...(r.at==null?turn:[turn[r.at]]));
-    if(addonRow(r))out.push({role:r.role,content:presetText(r.content,title),label:'预设 · '+r.name});
+    if(r.kind==='slot')out.push({role:r.role,content:r.content,label:r.name});
+    if(addonRow(r))out.push({role:r.role,content:r.content,label:'预设 · '+r.name,
+      ...(preset.native?{studioAddon:true}:{})});
   }
-  // 预设可能有自己的小说结尾或助手起手。用一句话回指本次唯一的交付约定。
+  // 原生预设的助手起手保留原位。旧精选仍在起手前提醒一次。
   if(out.at(-1)!==turn.at(-1)||live&&preset.input?.after?.trim()){
-    const finish=role!=='lead'?'按〈清单〉和〈交稿〉所列的序号、栏名与结束行交稿。':
-      turn.length>1?'目录已经查完，按末尾〈本次交付〉交一个符合〈交回格式〉的 JSON 对象，不再查询。':
-      '按〈本次交付〉只交一个符合〈交回格式〉的 JSON 对象。';
-    out.push({role:'user',label:'交付提醒',content:'<交付提醒>\n  '+finish+'预设中的故事示例、起手和其他输出模板到此结束，不续写。\n</交付提醒>'});
+    let at=out.length;
+    const boundary=out.lastIndexOf(turn.at(-1))+1;
+    while(at>boundary&&out[at-1].role==='assistant'){
+      if(preset.native)out[at-1].studioPrefill=true;
+      at--;
+    }
+    if(!preset.native)out.splice(at,0,{role:'user',label:'交付提醒',content:reminder(role,lookup,rules.some(r=>r.lesson)).block});
   }
+  if(preset.native&&out.length)out[0]={...out[0],arrangement:core[0].arrangement,...(check?{studioChecklist:true}:{}),
+    studioPreset:{...preset.native,chat:recent}};
   return out;
 }

@@ -6,7 +6,7 @@ import { isOfficialPlaceNumber, isWorkPlaceId, isWorkExclusiveId, legacyOfficial
 import { text, label, identifier, shortId, boolean, list, record, inspect } from './file-format.js';
 import { componentSchemas, validateComponentFile } from './portable-components.js';
 import { spatialMaterialFormat } from './spatial-material-source.js';
-import { validateConditions } from './material-conditions.js';
+import { activeConditionRow, validateConditions } from './material-conditions.js';
 import {worldCalendarSchema, realmOverrideSchema, resolveWorldCalendar, validateCalendarDefinition} from './world-calendar.js';
 import { normalizeLivingAreaBoundary } from './living-area-draw.js';
 import { boardContainerTypeError } from './board-region-containers.js';
@@ -48,7 +48,7 @@ const authorExclusiveCondition = record({
   endDate: text,
   startTime: text,
   endTime: text,
-  weatherTypes: list(label),excludedWeatherTypes:list(label),periodIds:list(label),seasons:list(label),
+  weatherTypes: list(label),periodIds:list(label),seasons:list(label),
 });
 const publicPlaceId = { type: 'string', pattern: '^(?:' + spatialFields.id.pattern.slice(1, -1) + '|' + workPlaceIdPattern + ')$' };
 const workParentId = { type: ['string', 'null'], pattern: '^(?:[0-9A-T][0-9A-Z]{4}|' + workPlaceIdPattern + ')$' };
@@ -320,10 +320,22 @@ export function validateMapCoordinates(places, { baseBoardId, sheets, canProject
   return { valid: !errors.length, errors };
 }
 
+export function activePlaceConditions(file) {
+  if (file?.format!=='living-japan-author-places') return file;
+  const current={...file};
+  for (const key of ['workbenchMaterials','workbenchCategories']) {
+    if (Array.isArray(file[key])) current[key]=file[key].map(activeConditionRow);
+  }
+  if (Array.isArray(file.places)) current.places=file.places.map(row=>Array.isArray(row?.exclusiveEntries)
+    ? {...row,exclusiveEntries:row.exclusiveEntries.map(activeConditionRow)} : row);
+  return current;
+}
+
 export function validateContentFile(value, { knownBoards, strictWorkRelease = false, officialLegacyEntries, readingStoredRelease = false } = {}) {
   if (value?.format === spatialMaterialFormat || Object.hasOwn(componentSchemas, value?.format)) return validateComponentFile(value);
   const errors = [];
   const isMap = value?.format === 'living-japan-map';
+  if (!isMap) value=activePlaceConditions(value);
   inspect(value, isMap ? mapFileSchema : authorFileSchema, '$', errors);
   if (errors.length) return { valid: false, errors };
   validateCalendarDefinition(value.worldCalendar,'$.worldCalendar',errors);

@@ -58,6 +58,14 @@ details:is(.dl-group,.dl-record)[open]>summary {background:var(--soft)}
   font-variant-numeric:tabular-nums;
 }
 .dl-caption {margin:7px 0 3px;line-height:1.6}
+.dl-switch{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:6px 0}
+.dl-switch label{position:relative;display:flex;cursor:pointer}
+.dl-switch label input[type="radio"]{position:absolute;opacity:0;width:1px;height:1px;min-height:0;margin:0}
+.dl-switch span{border:1px solid transparent;border-radius:5px;padding:5px 9px;color:var(--muted);font-size:14px;line-height:1.5}
+.dl-switch input:checked+span,.dl-switch label:hover span{border-color:var(--line);color:var(--blue);background:var(--alt)}
+.dl-switch input:focus-visible+span{outline:2px solid var(--blue)}
+.dl-switch small{margin-inline-start:5px;color:var(--muted);font-size:13px}
+.dl-stages:has(.dl-after:checked)>.dl-original,.dl-stages:not(:has(.dl-after:checked))>.dl-processed{display:none}
 .dl-length,.dl-state {margin-left:auto;white-space:nowrap}
 .dl-count {color:var(--blue);white-space:nowrap}
 .dl-done {color:var(--green)}
@@ -119,6 +127,7 @@ details:is(.dl-group,.dl-record)[open]>summary {background:var(--soft)}
 .receiptSheet .collectNames small{display:block;color:var(--muted);font-size:13px}
 #sheet .pauseLine span{min-width:0;overflow-wrap:anywhere}
 .receiptSheet .dl-return .dl-text{max-height:46dvh}
+.dl-return .dl-answer,.receiptSheet .dl-return .dl-answer{max-height:none;overflow:visible}
 .dl-return+details{margin-top:6px;border-top:1px solid var(--line)}
 .dl-return .dl-caption{margin:4px 0}
 .rightPane #leadStatus button,.rightPane .composer .leadMode{font-size:13px;padding:1px 4px;min-height:25px}

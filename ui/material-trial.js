@@ -2,6 +2,7 @@ import {esc} from './dom.js';
 import {eventVenueGroups,overviewFor} from './material-overview.js';
 import {materialCalendarFor,fragmentConditionConflict,materialHasDateTrigger} from '../src/material-library.js';
 import {trialTransitionMinutes} from './material-trial-conditions.js';
+import {activeConditionRow} from '../src/material-conditions.js';
 import {lookupVenue,venueBranch} from '../src/venue-links.js';
 import {canonicalPlaceContext} from '../src/place-identities.js';
 import {isHiddenPlace} from '../src/place-hidden.js';
@@ -138,8 +139,8 @@ export function trialSelection(ui,{node,summary:s,piece},settings,doc) {
   if(error && spatial)return {...target,error,repair:true};
   if(error)Object.assign(target,{error,repair:true});
   const minutes=transition(part.fragment);
-  const f=spatial ? {...part.fragment,subjectConditions:s.cat?.subjectConditions,subjectCalendar:s.cat?.subjectCalendar} :
-    minutes?{...part.fragment,trialTransition:minutes}:part.fragment;
+  const f=activeConditionRow(spatial ? {...part.fragment,subjectConditions:s.cat?.subjectConditions,subjectCalendar:s.cat?.subjectCalendar} :
+    minutes?{...part.fragment,trialTransition:minutes}:part.fragment);
   const info=overviewFor(node,s,data.materialLibrary,data);
   const choice=choices && choices.get(part);
   const words=!spatial && f.activationKeywords?.length?f.activationKeywords:info.words;
@@ -199,7 +200,7 @@ export function trialNotice(target,record,sandbox) {
     row?.attached?'手动挂接':row?.calendar?'会期':row?.regional?'地区条件':'';
   const conditional=target.conditionWord!==undefined;
   const note=sandbox ? (target.simulatedWord?(conditional?'按片段条件 · 模拟提到「'+target.simulatedWord+'」':'按片段条件·模拟提及名称'):target.fragment?target.note:'未读取草稿') : target.inputNote || target.note;
-  const outcome=target.stop || target.error || (!record?'试算中…':hit?[route,'已带出'].filter(Boolean).join('·'):'未带出，检查地点和条件');
+  const outcome=target.stop || target.error || (!record?'试算中…':hit?[route,'已带出'].filter(Boolean).join('·'):target.area?.hidden?'已屏蔽，本次不带出':target.area?.reason || '未带出，检查地点和条件');
   const label=note?.includes('「'+target.name+'」')?'':target.name;
   const invite=sandbox && !conditional && target.word ? '也可使用独立激活词「'+target.word+'」'+(target.standalone?'带出此片段正文':'唤醒词条，切片仍需符合条件'):'';
   const message=[label,note,outcome,sandbox && !target.word && target.inputNote].filter(Boolean).join(' · ');

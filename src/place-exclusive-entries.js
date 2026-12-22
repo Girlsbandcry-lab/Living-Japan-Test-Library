@@ -81,7 +81,7 @@ export function normalizePlaceExclusiveEntry(raw = {}, fallbackPlaceId = '', { a
     : [];
   const weekdays = Array.isArray(cond.weekdays) && cond.weekdays.some(v=>Number.isInteger(v) && v>=7) ? [...new Set(cond.weekdays.filter(v=>Number.isInteger(v)&&v>=0))] : normalizeWeekdays(cond.weekdays);
   const weatherIds=values=>Array.isArray(values) ? [...new Set(values.map(v=>String(v || '').trim()).filter(Boolean))] : [];
-  const weatherTypes=weatherIds(cond.weatherTypes), excludedWeatherTypes=weatherIds(cond.excludedWeatherTypes);
+  const weatherTypes=weatherIds(cond.weatherTypes);
   const activationKeywords = Array.isArray(raw.activationKeywords)
     ? [...new Set(raw.activationKeywords.map(v => String(v || '').trim()).filter(Boolean))]
     : [];
@@ -103,7 +103,6 @@ export function normalizePlaceExclusiveEntry(raw = {}, fallbackPlaceId = '', { a
       ...(cond.startTime ? { startTime: String(cond.startTime).trim() } : {}),
       ...(cond.endTime ? { endTime: String(cond.endTime).trim() } : {}),
       ...(weatherTypes.length ? { weatherTypes } : {}),
-      ...(excludedWeatherTypes.length ? { excludedWeatherTypes } : {}),
       ...(cond.periodIds?.length && {periodIds:[...new Set(cond.periodIds)]}),
       ...(cond.seasons?.length && {seasons:[...new Set(cond.seasons)]}),
     },
@@ -297,11 +296,9 @@ export function exclusiveEntryConditionText(entry, { includeTime = true,includeK
     calendarWeekChoices(calendarSpec).length ? formatWeekdaysLabel(c.weekdays) : '当地不区分星期');
   if (c.daysOfMonth?.length) parts.push('每月'+c.daysOfMonth.join('、')+'日');
   if (includeTime && c.startTime && c.endTime) parts.push(`${c.startTime}–${c.endTime}`);
-  if (c.weatherTypes?.length || c.excludedWeatherTypes?.length) {
+  if (c.weatherTypes?.length) {
     const labels=calendarWeatherLabels(calendarSpec);
-    const names=ids=>ids.map(id=>labels.get(id) || '当地未设此天象').join('／');
-    if(c.weatherTypes?.length)parts.push(names(c.weatherTypes));
-    if(c.excludedWeatherTypes?.length)parts.push('排除'+names(c.excludedWeatherTypes));
+    parts.push(c.weatherTypes.map(id=>labels.get(id) || '当地未设此天象').join('／'));
   }
   if (includeKeywords && entry.activationKeywords?.length) parts.push(`触发词×${entry.activationKeywords.length}`);
   if (!parts.length && !(!includeTime && c.startTime && c.endTime || !includeKeywords && entry.activationKeywords?.length))
@@ -564,7 +561,7 @@ const exclusiveOptions = {
 };
 const exclusivePresets = {
   months: {'春':[3,4,5],'夏':[6,7,8],'秋':[9,10,11],'冬':[12,1,2],'清空':[]},
-  monthParts:{'清空':[]}, weekdays:{'平日':[1,2,3,4,5],'周末':[6,0],'清空':[]}, weatherTypes:{'清空':[]}, excludedWeatherTypes:{'清空':[]},
+  monthParts:{'清空':[]}, weekdays:{'平日':[1,2,3,4,5],'周末':[6,0],'清空':[]}, weatherTypes:{'清空':[]},
 };
 
 function exclusivePicker(key,label,conditions,options,presetGroups) {
@@ -639,8 +636,7 @@ function confirmExclusiveDelete(doc, ask, isBuiltin, entryTitle) {
 }
 
 export async function openPlaceExclusiveModal({doc, entity, draftHost, entryId = null, duplicateFromId, existingEntries = [], authorEntries = [], publicEvents = [], calendarSpec, calendarFor, realmId, ask, onSave, onAfterSave}) {
-  let periods,seasonOnly,options,weatherLabels,presetGroups;
-  const weatherGroups=['weatherTypes','excludedWeatherTypes'];
+  let periods,seasonOnly,options,presetGroups;
   const picker=(key,label,c)=>exclusivePicker(key,label,c,options,presetGroups);
   if (!doc?.body || !entity) return false;
   if (doc.querySelector?.('[data-lj-exclusive-modal]') && !await requestLeavePlaceExclusiveModal(doc, ask)) return false;
@@ -696,7 +692,7 @@ export async function openPlaceExclusiveModal({doc, entity, draftHost, entryId =
       set('dates','起止月日',[get('start-date')?.closest('.lj-ex-pair')]),
       set('monthdays','每月几日',[get('month-days')?.closest('label')]),
       choices('weekdays',weekLabel.slice(2)),set('time','时刻',[get('time-group')]),
-      choices('weatherTypes','天气'),choices('excludedWeatherTypes','排除天气'),set('keywords','场内词',[get('kw').closest('label')])
+      choices('weatherTypes','天气'),set('keywords','场内词',[get('kw').closest('label')])
     ]);
   }
   function checkedDates(values){
@@ -757,11 +753,7 @@ export async function openPlaceExclusiveModal({doc, entity, draftHost, entryId =
     if (group.hasAttribute('data-ex-time-group')) {
       group.querySelector('[data-ex-time="清空"]').dataset.clearReady = String(Boolean(get('start').value || get('end').value));
     } else {
-      const affected=weatherGroups.includes(group.dataset.exGroup)
-        ? weatherGroups.map(key=>wrap.querySelector('[data-ex-group="'+key+'"]')) : [group];
-      for (const field of affected.filter(Boolean)) {
-        field.querySelector('[data-ex-preset="清空"]').dataset.clearReady=String(Boolean(field.querySelector('[data-ex-choice][aria-pressed="true"]')));
-      }
+      group.querySelector('[data-ex-preset="清空"]').dataset.clearReady=String(Boolean(group.querySelector('[data-ex-choice][aria-pressed="true"]')));
     }
     syncForm();
   }
@@ -774,13 +766,11 @@ export async function openPlaceExclusiveModal({doc, entity, draftHost, entryId =
       ...(seasons.length && {seasons:seasons.map(({id,name})=>[id,name])}),
       ...(calendarSpec?.customPeriods?.length && {periodIds:calendarSpec.customPeriods.map(period=>[period.id,period.name])}),
       weekdays:calendarWeekChoices(calendarSpec)};
-    weatherLabels =calendarWeatherLabels(calendarSpec);
+    const weatherLabels=calendarWeatherLabels(calendarSpec);
     presetGroups = {...exclusivePresets,seasons:{'清空':[]},periodIds:{'清空':[]},...(periods?.length && {months:{'清空':[]}}),...(calendarSpec?.weekMode && calendarSpec.weekMode!=='seven_day' && {weekdays:{'清空':[]}})};
     const c = current?.conditions || {};
-    for(const key of weatherGroups) {
-      const missing=(c[key] || []).filter(id=>!weatherLabels.has(id));
-      options[key]=[...weatherLabels,...missing.map(id=>[id,'当地未设此天象'])];
-    }
+    const missing=(c.weatherTypes || []).filter(id=>!weatherLabels.has(id));
+    options.weatherTypes=[...weatherLabels,...missing.map(id=>[id,'当地未设此天象'])];
     const firstMonth=periods?.[0],shortDays=firstMonth?.days || 31;
     const dateExample=firstMonth?firstMonth.name+'1日':'06-01';
     const dateEnd=firstMonth?firstMonth.name+Math.min(shortDays,10)+'日':'06-30';
@@ -808,7 +798,6 @@ export async function openPlaceExclusiveModal({doc, entity, draftHost, entryId =
       (seasonOnly?'':field('每月固定日期','month-days','text',(c.daysOfMonth || []).join('、'),'placeholder="指定日期才填，如 '+[1,15,28].filter(d=>d<=shortDays).join('、')+'"'))+
       '<fieldset data-ex-time-group><legend>限定时段（起止同填）</legend><div class="lj-ex-pair">'+field('开始时刻','start','time',c.startTime)+field('结束时刻','end','time',c.endTime)+'</div>'+
       '<div class="lj-ex-presets">'+timeShortcuts+'</div></fieldset>'+picker('weatherTypes','限定天气（可多选，留空不限）',c)+
-      picker('excludedWeatherTypes','排除天气（遇到任一种就跳过）',c)+
       '<label><span>场内词 · 每行一个，提到任一词并满足所设条件</span><textarea data-ex-kw rows="2" placeholder="留空不限，如考前自习">'+esc((current?.activationKeywords||[]).join('\n'))+'</textarea></label></div>'+
       '<label><span>专属正文<small data-ex-body-chars></small></span><textarea data-ex-body rows="4" placeholder="写条件符合时才带出的那一段">'+esc(current?.body||'')+'</textarea></label>'+
       '<details data-rule-block data-ex-section="events"'+(replacements.size?' open':'')+'><summary>生效时替代公共节庆<span></span></summary><div>'+
@@ -1025,8 +1014,7 @@ export async function openPlaceExclusiveModal({doc, entity, draftHost, entryId =
       const group = btn.closest('[data-ex-group]');
       if (btn.hasAttribute('data-ex-choice')) {
         btn.setAttribute('aria-pressed',String(btn.getAttribute('aria-pressed') !== 'true'));
-        if(weatherGroups.includes(group.dataset.exGroup)) btn.dispatchEvent(new Event('input',{bubbles:true}));
-        else updateConditionClear(group);
+        updateConditionClear(group);
         return;
       }
       if (btn.hasAttribute('data-ex-preset')) {

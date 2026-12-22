@@ -6,6 +6,7 @@ import {normalizeSearchText} from '../src/search-text.js';
 import {scopeNumberQuery} from '../src/scope-numbers.js';
 import {calendarPresetTitle} from './realm-calendar-name.js';
 import {materialCalendarChoices} from '../src/calendar-scopes.js';
+import {environmentConflict,environmentUsage,groupTarget} from '../src/area-environment.js';
 import {directPlaceAreas,rememberRegionMember,regionMemberIncludesChildren,groupsForPlace,regionGroups,regionGroupUsage,regionMember,memberClockConflict} from '../src/region-groups.js';
 import {paintMemberPaths} from './region-member-picker.js';
 import {canEditRegionCalendar} from './realm-calendar-editor.js';
@@ -40,21 +41,33 @@ function changes(from,to) {
   return {added:to.filter(id=>!before.has(id)),removed:from.filter(id=>!after.has(id))};
 }
 
+// HD-GROUP-ENTRY · 直接读取本组的环境决定，与引用本组的普通词条分开。
+function environmentLabel(data,g) {
+  const {count,localOnly,memberIds}=environmentUsage(data,groupTarget(g));
+  if(!count && !localOnly)return '';
+  return !memberIds.length?'环境暂停':localOnly?'只用本地':'环境 · '+count;
+}
+
+function memberConflict(data,group,memberIds) {
+  return memberClockConflict(data,group,memberIds) || (group?environmentConflict(data,groupTarget(group),{memberIds}):'');
+}
+
 export function groupImpactMessage(action,group,usage,next) {
   const references=[usage.total && `${usage.total} 条词条（${usageText(usage)}）`,usage.folders && usage.folders+' 个目录',
     usage.calendarBindings && usage.calendarBindings+' 处共用此历法'].filter(Boolean);
   const used=references.length ? '关联 '+references.join('、')+'。' :
-    usage.calendarRules ? (action==='delete'?'组合的历法设置会撤销，成员改用当地其余设置。':'成员变化也会影响当地历法。') : '此组合暂无引用。';
+    usage.calendarRules ? (action==='delete'?'组合的历法设置会撤销，成员改用当地其余设置。':'成员变化也会影响当地历法。') : usage.environment?'':'此组合暂无引用。';
+  const sync=usage.environment?'本组环境调整将随成员变化。':'';
   if (action==='delete') {
     const keep=references.length ? (group.memberIds?.length===0?'原范围继续暂停，直到重新指定地区。':'将改为直接指定当前成员，适用范围保持不变。') : '';
-    return used+keep+'地区和地点都会保留。';
+    return used+keep+(usage.environment?'本组的环境调整将撤销，原稿保留。':'')+'地区和地点都会保留。';
   }
-  if (action==='restore') return used+'将恢复内置名称和成员。'+(references.length?'适用范围将同步更新。':'');
+  if (action==='restore') return used+'将恢复内置名称和成员。'+(references.length?'适用范围将同步更新。':'')+sync;
   const {added,removed}=changes(group.memberIds,next.memberIds);
-  if(!next.memberIds.length)return '清空后此组合暂不生效。'+used+'重新勾选成员后恢复。';
+  if(!next.memberIds.length)return '清空后此组合暂不生效。'+used+(usage.environment?'本组环境调整也会暂停。':'')+'重新勾选成员后恢复。';
   const diff=[added.length && '增加 '+added.length+' 个',removed.length && '移除 '+removed.length+' 个'].filter(Boolean).join('，');
   return (diff ? `成员${diff}，调整后共 ${next.memberIds.length} 个。` : '仅修改组合名称。')+
-    used+(diff && references.length ? '适用范围将同步更新。' : '');
+    used+(diff && references.length ? '适用范围将同步更新。' : '')+(diff?sync:'');
 }
 
 function groupChanged(old,draft) {
@@ -71,10 +84,11 @@ async function writeGroup(ui,panel,current,payload,ask=ui.ask) {
     throw Error(!payload.name?'请填写组合名称':'请至少选择一个地区或地点');
   }
   if (current) {
-    const conflict=action==='save' && memberClockConflict(ui.engine.data,current,payload.memberIds);
+    const conflict=action==='save' && memberConflict(ui.engine.data,current,payload.memberIds);
     if(conflict)throw Error(conflict);
     const usage=regionGroupUsage(ui.engine.data,current.id);
-    if (action!=='save' || usage.total || usage.folders || usage.calendarRules) {
+    usage.environment=environmentLabel(ui.engine.data,current);
+    if (action!=='save' || usage.total || usage.folders || usage.calendarRules || usage.environment) {
       const verb={save:'保存修改',delete:'删除组合',restore:'恢复内置'}[action];
       const choice=await ask({title:verb+' · '+current.name,message:groupImpactMessage(action,current,usage,payload),
         choices:[{id:'cancel',label:'取消'},{id:'apply',label:verb,primary:true}]});
@@ -92,10 +106,13 @@ function groupRows(rows,view,data) {
   const matches=rows.filter(g=>(!view.memberId || g.memberIds.includes(view.memberId)) &&
     (number?g.shortNumber===number:!query || normalizeSearchText(g.shortNumber).includes(query) || normalizeSearchText(g.name).includes(query) ||
       g.memberIds.some(id=>normalizeSearchText(regionMember(data,id)?.name || '').includes(query))));
-  return matches.map(g=>control('select',
-    `<span class="lj-rg-name" title="${esc(g.shortNumber)}">${esc(g.name)}</span><span class="lj-rg-type">${sourceName(g)}</span>`+
+  return matches.map(g=>{
+    const status=environmentLabel(data,g);
+    return control('select',
+    `<span class="lj-rg-name" title="${esc(g.shortNumber)}">${esc(g.name)}<small class="lj-rg-code">${esc(g.shortNumber)}</small></span><span class="lj-rg-type">${sourceName(g)}${status?'<span class="lj-rg-setting">'+status+'</span>':''}</span>`+
     (g.memberIds.length ? `<span class="lj-rg-total">· ${g.memberIds.length} 处</span>` : '<span class="lj-rg-total is-empty">缺少成员</span>'),
-    `data-rg-id="${esc(g.id)}" aria-pressed="${g.id===view.id}"`,'lj-rg-item')).join('') ||
+    `data-rg-id="${esc(g.id)}" aria-pressed="${g.id===view.id}"`,'lj-rg-item');
+  }).join('') ||
     '<p class="lj-empty">'+(query?'没有匹配的组合':view.memberId?'此地点已不在任何组合中':'尚未建立地区组合')+'</p>';
 }
 
@@ -382,7 +399,9 @@ export function mountRegionGroups(ui,root,{beforeOpen,returnToTree,locateMember,
     if(!view || panel.hidden)return;
     const dirty=isDirty(),count=current()?.memberIds.length || 0;
     const incomplete=editing && (!draft.name.trim() || !count && !draft.id);
-    const conflict=dirty && memberClockConflict(ui.engine.data,group(),draft.memberIds);
+    const conflict=dirty && memberConflict(ui.engine.data,group(),draft.memberIds);
+    const warning=get('[data-rg-conflict]');
+    if(warning)warning.textContent=conflict || '';
     const status=get('[data-rg-status]');
     if(status){
       status.textContent=incomplete?(!draft.name.trim()?'待填组合名':memberStep().message):conflict || (dirty?(count?'未保存':'清空后暂停'):'');
@@ -438,6 +457,12 @@ export function mountRegionGroups(ui,root,{beforeOpen,returnToTree,locateMember,
     return links || calendar ? '<nav class="lj-rg-summary" aria-label="已关联">'+
       (links?'<span class="lj-rg-channel"><span>使用这组</span></span>'+links:'')+calendar+'</nav>':'';
   }
+  function environmentMarkup(g){
+    if(!g || !author())return '';
+    const status=environmentLabel(data(),g);
+    return control('environment',jumpLabel('region','package','调整环境'),
+      'data-rg-id="'+esc(g.id)+'" title="'+esc(g.name)+(status?' · '+status:'')+'"','primary');
+  }
   function drawBar(){
     const g=group();
     if(editing){
@@ -463,13 +488,16 @@ export function mountRegionGroups(ui,root,{beforeOpen,returnToTree,locateMember,
     const manage=author()?(!view.memberId?control('add','＋新建组合'):'')+(g?control('edit','改名')+
       (g.builtin?g.modified?control('restore','恢复内置'):'':control('delete','删除这个组合','','is-danger')):''):'';
     const title=g?esc(g.name):view.memberId?esc(view.memberName)+' · 所属组合':author()?'选择或新建组合':'选择地区组合';
-    const label='<h3>'+title+'</h3>'+(g?'<small><span>'+sourceName(g)+' · </span>'+esc(g.shortNumber)+'<span> · <span data-rg-total></span></span></small>':'')+' ▾';
+    const setting=g && author() && environmentLabel(data(),g);
+    const label='<h3>'+title+'</h3>'+(g?'<small><span>'+sourceName(g)+' · </span>'+esc(g.shortNumber)+'<span> · <span data-rg-total></span></span></small>':'')+
+      (setting?'<span class="lj-rg-setting">'+setting+'</span>':'')+' ▾';
     const actions=g?control('only','只看已勾')+(author()?control('discard','放弃修改','hidden','lj-nav-back-accent')+control('save','✓ 已同步'):''):'';
     panel.innerHTML='<article class="lj-rg-main"><div class="lj-rg-head lj-rg-body">'+
       '<div class="lj-rg-side">'+(!view.memberId || g?'<span>当前组合</span>':'')+control('list',label,'aria-expanded="false" title="'+title+'"')+
       '<div class="lj-rg-menu" hidden>'+groupSearch(view.query)+'<div class="lj-rg-list"></div>'+
       (manage?'<div class="lj-rg-actions">'+manage+'</div>':'')+'</div></div>'+
-      channelMarkup(g)+'<div class="lj-rg-tools">'+actions+'</div></div></article>';
+      environmentMarkup(g)+channelMarkup(g)+'<div class="lj-rg-tools">'+actions+'</div>'+
+      '<span data-rg-conflict role="status"></span></div></article>';
     bindSearch(panel,view,drawList);drawList();
     refreshMembers();
     if(!g && view.memberId)menu(true);
@@ -581,6 +609,7 @@ export function mountRegionGroups(ui,root,{beforeOpen,returnToTree,locateMember,
     render(true);
     if (!view.only) await showDirectory?.(directory);
     if(!group() && !member && get('.lj-rg-menu')?.hidden)pointNext(get('[data-rg=list]'));
+    else if(group() && author())pointNext(get('[data-rg=environment]'));
     return true;
   }
   async function only(show){
@@ -649,17 +678,20 @@ export function mountRegionGroups(ui,root,{beforeOpen,returnToTree,locateMember,
       return;
     }
     if (action==='calendar' && author()) {readPosition();return ui.openRegionCalendar(group().id);}
-    if (action==='materials') {
-      if(!await leave())return;
+    if (action==='materials' || action==='environment') {
+      const environment=action==='environment';
+      if(environment && !author())return;
+      if(await leaveMember?.()===false || !await leave())return;
       readPosition();
       const target=group(),saved={...view};
-      if (!await ui.showRegionGroupMaterials(target.id,layer,button.dataset.rgRole)) return false;
+      if (!await ui.showRegionGroupMaterials(target.id,environment?'TN':layer,environment?'environment':button.dataset.rgRole,environment?view.selectedId:undefined)) return false;
       ui.pushContextReturn?.({sourcePage:'region',activeOnPage:'package',targetName:target.name,
         label:'返回地区组合 · '+target.name,onReturn:async()=>{
           if(!await ui.showPage('region'))return false;
           ui.state.regionGroupView=saved;
           render(true);
           if(!view.only)await showDirectory?.(view.directory);
+          if(environment)showChange(get('[data-rg=environment]'));
           return true;
         }});
       return true;
@@ -689,6 +721,7 @@ export function mountRegionGroups(ui,root,{beforeOpen,returnToTree,locateMember,
       }
       drawBar();
       if(first)await showDirectory?.(view.directory);
+      if(action==='select' && author())pointNext(get('[data-rg=environment]'));
       get('[data-rg-name]')?.focus();
       return;
     }

@@ -90,7 +90,7 @@ function visitConditions(row,oldSpec,spec,report,changedSeason){
       const next=month(m,d);
       if(next!==m)c[key]=pad(next)+'-'+pad(d);
     }
-    for(const [field,collection] of [['weatherTypes','customWeathers'],['excludedWeatherTypes','customWeathers'],['periodIds','customPeriods']]){
+    for(const [field,collection] of [['weatherTypes','customWeathers'],['periodIds','customPeriods']]){
       for(const key of c[field] || []){
         const old=oldSpec[collection]?.find(m=>m.id===key);
         if(old && !spec[collection]?.some(m=>m.id===key))report('仍在用「'+old.name+'」，请先改条件');
@@ -227,7 +227,7 @@ export function prepareCalendarChange(data,raw={},next,personal={}){
   const lightScopes=[...ids].filter(id=>ruleAt(next,id)?.daylightRules?.length);
   const localPlaces=Object.entries(personal.placeExclusiveEntries || {}).filter(([,entries])=>
     entries.some(row=>!row.withdrawn && !row.realmId && (row.conditions?.seasons?.length ||
-      row.conditions?.weatherTypes?.length || row.conditions?.excludedWeatherTypes?.length)));
+      row.conditions?.weatherTypes?.length)));
   if(lightScopes.length || localPlaces.length){
     updated.materialLibrary.calendarByRealm=next.calendarByRealm;
     for(const [id,entries] of localPlaces){
@@ -238,7 +238,7 @@ export function prepareCalendarChange(data,raw={},next,personal={}){
         const c=row.conditions;
         if(row.withdrawn || row.realmId || !c)continue;
         const notice=reason=>problems.add(calendarScopePath(data,id)+' · '+(row.title || '地点专属片')+' · '+reason+'，请先改条件');
-        for(const key of [...(c.weatherTypes || []),...(c.excludedWeatherTypes || [])]){
+        for(const key of c.weatherTypes || []){
           const weather=calendarWeather(key,weatherCalendar(old)),target=calendarWeather(key,weatherCalendar(local));
           if(weather && (target?.id!==weather.id || target?.name!==weather.name))
             notice('新历法没有对应的「'+weather.name+'」');

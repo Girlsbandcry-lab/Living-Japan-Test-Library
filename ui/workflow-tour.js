@@ -10,7 +10,11 @@ const role = params.get('role') === 'user' ? 'user' : 'author';
 const theme = params.get('theme') === 'night' ? 'night' : 'day';
 const layout = ['desktop', 'portrait', 'mobile'].includes(params.get('layout')) ? params.get('layout') : 'desktop';
 const chapters = structuredClone(workflowChapters(scope, role));
+if (layout!=='desktop') for (const chapter of chapters) for (const step of chapter.steps) {
+  if (step.single) Object.assign(step,step.single);
+}
 const doneByChapter = chapters.map(() => new Set());
+const examples = new Map();
 const partner = window.frameElement;
 const source = partner?.workflowConfig || parent.LivingJapanBridge?.engine?.data;
 const protectedDocuments = new WeakSet();
@@ -153,7 +157,10 @@ async function reset(ticket) {
   closeCelebration();
   bridge?.destroy(); bridge=null; driver=null;
   const current=chapters[chapterIndex];
-  const fixture = createWorkflowData({ wrappers:source?.wrappers,layout,theme,role,calendarEvent:current.calendarEvent });
+  // 各章只复用相同的初始资料，每次进入仍有独立的练习存档和运行页面。
+  const kind=JSON.stringify([current.calendarEvent,current.climatePractice]);
+  if(!examples.has(kind))examples.set(kind,createWorkflowData({ wrappers:source?.wrappers,layout,theme,role,calendarEvent:current.calendarEvent,climatePractice:current.climatePractice }));
+  const fixture=examples.get(kind);
   const store = await createWorkflowStore(fixture.user);
   const initialChat = chapters[chapterIndex]?.demoChat ?? DEMO_CHAT;
   const priorReplies = (chapters[chapterIndex]?.demoHistory || []).map(mes => ({ is_user: false, mes }));
@@ -410,7 +417,7 @@ function markDone(target) {
     signal('lj-workflow-complete', { role });
   }
   finishedStatus(routeComplete);
-  controls(); positionRing(); schedulePlayback();
+  if (!busy) { controls(); positionRing(); schedulePlayback(); }
 }
 
 function stepFailure(error, chapter, index) {

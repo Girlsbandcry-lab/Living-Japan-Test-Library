@@ -363,7 +363,7 @@ export function materialRegionCalendar(base,regions,id,calendarBase) {
 }
 
 const calendarKeys=['months','daysOfMonth','monthParts','startDate','endDate','weekdays','periodIds','seasons'];
-const limitsWeather=c=>c?.weatherTypes?.length || c?.excludedWeatherTypes?.length;
+const limitsWeather=c=>c?.weatherTypes?.length;
 export const weatherRestricted=row=>Boolean(limitsWeather(row?.conditions) || limitsWeather(row?.subjectConditions));
 export function usesCalendar(row) {
   const limited=c=>calendarKeys.some(key=>c?.[key]?.length);
@@ -382,7 +382,7 @@ export function fitsLocalCalendar(context,fragment = {},category = {}) {
     const sky=weatherCalendar(context);
     if(!usesGregorianWeather(sky))return false;
     if(sky?.customWeathers?.length && [fragment.conditions,fragment.subjectConditions,category.conditions,category.subjectConditions]
-      .some(c=>[...(c?.weatherTypes || []),...(c?.excludedWeatherTypes || [])].some(id=>!builtinWeather(id,sky))))return false;
+      .some(c=>c?.weatherTypes?.some(id=>!builtinWeather(id,sky))))return false;
   }
   if(spec?.cycleMode==='gregorian' && (realm==='gregorian' || !realm && official)){
     const givenWeek=[fragment.conditions,fragment.subjectConditions,fragment.eventPreview?.planning,category.conditions,category.subjectConditions]

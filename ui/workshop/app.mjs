@@ -6,12 +6,14 @@ import {exportView} from './export-view.mjs';
 import {bindCore,bindBlank} from './body.mjs';
 import {district,coreRoot,regionKey} from './geo.mjs';
 import {reviewPanel,applyReview} from './review.mjs';
+import {displayAnswer} from './lead-reply.mjs';
+import {exchange,editable,beforeQuestion,removeExchange,replaceAnswer,addRevisit,stopQuestion} from './discussion.mjs';
 import {consult,leadData,leadMessages,rememberAliases} from './planning.mjs';
 import {openPrompts} from './prompts.mjs';
 import {supportsTerms} from './materials.mjs';
 import {isTerm,termRole,writerRole,isWriter,termLocation,delivered,beingEdited} from './term-work.mjs';
 import {writerRoutes,modesFor,receiveMode,modeText,syncReceiveMode} from './writer-routes.mjs';
-import {textPreview,deliveryView,messageList,recordView,closeReceipt,receiptBody,responseFlow,flowText} from './delivery.mjs';
+import {dialogue,textPreview,deliveryView,messageList,recordView,closeReceipt,receiptBody,responseFlow,flowText} from './delivery.mjs';
 import {sitesOf,sitePanel,blankPanel,projectFields,locationData,sampleSites,chooseSite,bindSites,releasePicker,areasOf,requirePlaces,prepareSites,requireProjectPlaces,directoryRows} from './sites.mjs';
 import {editCalendars,draftOf,projectClocks} from './calendars.mjs';
 import {amendment} from './lineage.mjs';
@@ -19,7 +21,7 @@ import {writingMessages,readReply} from './writer.mjs';
 import {host,roles,names as modelNames,configured,selected as selectedModel,saveChoices,model,receivedAs,defaultOutput,outputBudget,storeModes,sentAs,thinkingName} from './models.mjs';
 import {icon} from './map.mjs';
 import {catalogue,titleRanges,titleFilter,filteredGroups,catalogueStamp,toggleChoice,flashTask,selection} from './titles.mjs';
-import {isSlice,sameDraftSlice,workLabel,journal,makeProject,savePlace,proposalType,newJob,note,reference,active,todo,nextBatch,log,pathOf,dispatch,packet,unchanged,markIssue,receiveOne,recheckParts,acceptRechecked,finish,stop} from './ledger.mjs';
+import {isSlice,sameDraftSlice,workLabel,journal,memoDrafts,placeNameNotice,makeProject,savePlace,proposalType,newJob,note,reference,active,todo,nextBatch,log,pathOf,dispatch,packet,unchanged,markIssue,receiveOne,recheckParts,acceptRechecked,finish,stop} from './ledger.mjs';
 import {home,entryChoices,workspace,projects,projectTools,projectCaption,placeTree,rightPane,journalView,dock,lookupView,sourceName,esc,when,clock,btn,pill,trail,paths,workerView,liveStatus,writerPhase,receiving,progressCount,jobOptions} from './layout.mjs';
 const app=document.querySelector('#app'), dialog=document.querySelector('#sheet'), hint=document.querySelector('#toast');
 const $=s=>document.querySelector(s),formData=form=>Object.fromEntries(new FormData(form));
@@ -28,12 +30,8 @@ let native=null,filesQueue=Promise.resolve(),japanEnv,emptyBoard,boardSource,env
 const parentValue=value=>value==='@root'?null:value;
 const baseCurrent=project=>draftOf(project)?.places||[];
 const catalogueOnly={current:baseCurrent};
-const boards=new Map();
 let regionState;
-async function resolveBoard(id){
-  if(!boards.has(id))boards.set(id,boardSource.board(id).catch(error=>{boards.delete(id);throw error;}));
-  return boards.get(id);
-}
+const resolveBoard=id=>boardSource.board(id);
 async function openBoard(project,base){
   if(project.existingBoard)base??=await resolveBoard(project.mapId);
   const section=await bindBlank(project,emptyBoard,base);
@@ -42,12 +40,11 @@ async function openBoard(project,base){
 }
 // HD-STUDIO-BOARD-CHOICE · 选板块只换工程使用的公开资料，问卷、原作和已有工程都从这里取用。
 async function japan(required=true){
-  const source=await boardSource.regions();
+  const source=await boardSource.regions(japanEnv?.geo.source);
   if(!japanEnv||regionKey(japanEnv.geo.source)!==regionKey(source)){
     const section=await bindCore(district(source),emptyBoard,coreRoot);
-    const publicRows=new Map();
     section.current=project=>workRows(section,project);
-    section.editorSource=()=>({regions:source,emptyRuntime:emptyBoard,publicRows});
+    section.editorSource=()=>({regions:source,emptyRuntime:emptyBoard,publicRows:source?.publicRows});
     japanEnv=section;
   }
   if(required&&!source)throw japanEnv.geo.missing();
@@ -73,7 +70,7 @@ async function selectSource(id){
 function bindLobby(){
   if($('.lobby .siteList'))bindSites(env,app,ui.sites,detached=>{
     ui.changedSites=true;
-    if(detached)redrawSource();
+    if(detached)redrawSource();else syncStart();
   },null,key=>run(async()=>{
     await manageRegions(key);
     return env;
@@ -127,7 +124,16 @@ async function homePage(){
   await selectSource();
   render();
 }
-const memoKey=id=>'hd-studio-note:'+id;
+const drafts=memoDrafts(sessionStorage,localStorage);
+function setMemo(text){
+  drafts.write(p.id,text,ui.memo);
+  ui.memo=text;
+  const field=$('#memo textarea');
+  if(field&&field.value!==text)field.value=text;
+}
+function finishMemo(id,original){
+  if(p?.id===id&&ui.memo===original)setMemo('');
+}
 const uiKey=id=>'hd-studio-view:'+id;
 const themeKey='hd-studio-paper';
 const positionKey=id=>'hd-lab-selected:'+id;
@@ -208,6 +214,7 @@ const publication=exportView({modal,read:()=>p,districtFor,closeSheet:()=>close(
 window.workPort={
   source:()=>env.editorSource(),
   verification:publication.bridge,
+  nameNotice:({parentId,name},omit,address)=>placeNameNotice(env,p,parentId,[name||''],{omit,address}),
   tool(id,name,key){if(id===p?.id&&native)run(()=>click(name,key));},
   read:()=>p,theme:()=>document.documentElement.dataset.theme,transaction,notify:toast,settled:()=>filesQueue,
   selected:id=>id===p?.id?openingPlace(p):'',
@@ -259,7 +266,7 @@ function scrolls(){
 }
 function remember(){
   if(!p)return;
-  sessionStorage.setItem(uiKey(p.id),JSON.stringify({page:ui.page,tab:ui.tab,peek:ui.peek}));
+  sessionStorage.setItem(uiKey(p.id),JSON.stringify({page:ui.page,tab:ui.tab,peek:ui.peek,edit:ui.edit}));
 }
 function render({bottom=false,replyStart=false}={}){
   if(p||ui.fiction)releasePicker();
@@ -287,7 +294,7 @@ function render({bottom=false,replyStart=false}={}){
     const field=$('#memo textarea');
     if(ui.tab==='notes'&&field){
       const history=$('[data-scroll=notes]');
-      const next=journalView(p);
+      const next=journalView(p,ui);
       if(next!==ui.lastJournal)history.innerHTML=next;
       ui.lastJournal=next;
       if(field.value!==ui.memo)field.value=ui.memo;
@@ -501,7 +508,7 @@ async function collectOriginal(id,button){
     throw e;
   }finally{button.disabled=false;}
 }
-function viewReceipt(id){
+function viewReceipt(id,previewThought=false){
   const record=p?.outgoing?.find(t=>t.id===id);
   if(!record)return sources('sent');
   if(sheetName!=='receipt'){
@@ -521,14 +528,15 @@ function viewReceipt(id){
   modal('receipt','本次发送与回复',displayReceipt(record),back+confirm,'receiptSheet');
   const d=$('.receiptSheet .dl-record');
   d.open=true;
-  if(collect.length||record.reason||record.unread)d.querySelector('.dl-return details:last-of-type')?.setAttribute('open','');
+  if(previewThought)d.querySelector('.dl-return details[data-fold^="d-thought-"]')?.setAttribute('open','');
+  if(collect.length||record.reason||record.unread)d.querySelector('.dl-return details[data-fold^="d-response-"]')?.setAttribute('open','');
 }
 function refreshReceipt(record,content){
   const block=document.querySelector('[data-fold="d-record-'+record.id+'"] .dl-return');
   if(!block)return;
-  const followed=Array.from(block.querySelectorAll('.dl-text')).map(t=>t.scrollHeight-t.clientHeight-t.scrollTop<8);
+  const followed=new Set(Array.from(block.querySelectorAll('.dl-text')).filter(t=>t.clientHeight&&t.scrollHeight-t.clientHeight-t.scrollTop<8).map(t=>t.getAttribute('aria-label')));
   updatePaper(block,receiptBody({...record,...content}));
-  block.querySelectorAll('.dl-text').forEach((t,i)=>{if(followed[i])t.scrollTop=t.scrollHeight;});
+  block.querySelectorAll('.dl-text').forEach(t=>{if(followed.has(t.getAttribute('aria-label')))t.scrollTop=t.scrollHeight;});
 }
 const missingRole=config=>Object.keys(config.writers).find(role=>!config.writers[role].profile);
 async function readyWriters(config){
@@ -557,11 +565,11 @@ async function readySender(profile,role){
     if(selectedModel(role)!==profile)throw Error('连接已变动，请重新核对「模型连接」。');
     if(p?.id!==owner)throw Error('已切换工程，未发送。');
     const id=crypto.randomUUID();
-    const messages=options.messages.map(({role,content,label,arrangement})=>({role,content,...(label?{label}:{}),...(arrangement?{arrangement}:{})}));
     let started=false;
     const onStart=info=>revise(n=>{
       if(n.id!==owner)return;
-      const meta=info||{...sentAs(role,profile),maxTokens,stream:!!options.stream};
+      const {messages:outgoing,...meta}=info||{...sentAs(role,profile),maxTokens,stream:!!options.stream};
+      const messages=(outgoing||options.messages).map(({role,content,label,arrangement})=>({role,content,...(label?{label}:{}),...(arrangement?{arrangement}:{})}));
       (n.outgoing??=[]).push({id,at:Date.now(),profile,role,title,runId,messages,...meta,thinkingMode:thinkingName(meta),status:'已交给酒馆，等待回复'});
       stamp?.(n,id);
       started=true;
@@ -579,7 +587,7 @@ async function readySender(profile,role){
       if(record)refreshReceipt(record,content);
     };
     try{
-      result=await checked.ask({...options,maxTokens,profile,onStart,onReport});
+      result=await checked.ask({...options,scope:owner,role,maxTokens,profile,onStart,onReport});
       return result;
     }catch(err){failed=err;throw err;}
     finally{
@@ -590,7 +598,7 @@ async function readySender(profile,role){
           if(!record)return;
           if(snapshot)Object.assign(record,snapshot);
           else{record.ended=Date.now();if(result)record.reply=result;}
-          const status=!failed?'已收到回复':options.signal?.aborted?'已停止':snapshot?.finish==='length'?'达到输出上限':snapshot?.thought&&!snapshot?.reply?.trim()?'只收到思考':'未收到完整回复';
+          const status=!failed?'已收到回复':options.signal?.aborted?'已停止':snapshot?.finish==='length'?'达到输出上限':snapshot?.checklist&&!snapshot?.reply?.trim()?'只收到制作核对':snapshot?.thought&&!snapshot?.reply?.trim()?'只收到思考':'未收到完整回复';
           if(failed)record.reason=failed.message;
           if(failed||!isWriter(role))closeReceipt(record,n.run,status);
           else closeReceipt(record,n.run);
@@ -650,28 +658,42 @@ async function openProject(id){
   if(p){if(!await leave())return;}else close();
   ui=snow();p=next;env=nextEnv;
   Object.assign(ui,JSON.parse(sessionStorage.getItem(uiKey(id))||'{}'));
-  ui.memo=localStorage.getItem(memoKey(id))||'';
+  ui.memo=drafts.read(id);
+  if(ui.edit){
+    const turn=exchange(p,ui.edit.id);
+    if(turn.lock&&!(ui.edit.keep&&turn.linked))ui.edit=null;
+  }
   host?.mark(id);
-  if(active(p)||p.notes.some(q=>q.pending)||p.outgoing?.some(r=>r.status==='已交给酒馆，等待回复'))await revise(n=>{
+  if(active(p)||p.notes.some(q=>q.pending||q.change?.pending)||p.outgoing?.some(r=>r.status==='已交给酒馆，等待回复'))await revise(n=>{
     if(active(n))stop(n,'重新打开，未交完的工作已暂停');
     for(const r of n.outgoing||[])if(r.status==='已交给酒馆，等待回复'){
       closeReceipt(r,n.run,r.codes?.length&&r.runId===n.run?.id?'中断':'中断，未记录最终结果');
     }
-    for(const q of n.notes)if(q.pending){delete q.pending;q.failed='上次提问未完成，可以重新提问。';}
+    for(const q of n.notes)if(q.pending||q.change?.pending)stopQuestion(q,'上次提问未完成，可以重新提问。');
   });
   else render();
 }
 function missingRegions(){
   return !ui.fiction&&ui.choice?.selected==='japan'&&(!env.geo.source||ui.sample&&!env.geo.activePackIds.includes('metro'));
 }
+// HD-STUDIO-SAMPLE-SITE · 示例要把校园放在默认所属下，普通工程仍可稍后选址。
+function needsSampleParent(){
+  return ui.sample&&!ui.sites[0]?.parent;
+}
 function syncStart(){
   const start=$('#entryActions');
-  if(start)start.innerHTML=missingRegions()?btn('downloads',ui.sample?'管理首都圈资料':'选择地区资料','primary wide'):entryChoices(ui.sample,!!$('#create').elements.goal.value.trim());
+  if(start)start.innerHTML=missingRegions()?btn('downloads',ui.sample?'管理首都圈资料':'选择地区资料','primary wide'):entryChoices(ui.sample,!!$('#create').elements.goal.value.trim(),needsSampleParent());
 }
 async function create(skip=false){
   const data=formData($('#create'));
   if(skip&&ui.sample&&!ui.changed?.has('title'))data.title='';
   if(missingRegions())return manageRegions();
+  if(!skip&&needsSampleParent()){
+    const field=$('.lobby [data-site-index="0"][data-site-field="parent"]');
+    field.focus();
+    field.click();
+    return;
+  }
   const selected=ui.choice.selected;
   const existingBoard=!ui.fiction&&selected!=='japan'?ui.choice.boards.find(b=>b.id===selected):null;
   const places=ui.fiction||existingBoard||skip&&ui.sample&&!ui.changedSites?{}:locationData(ui.sites);
@@ -753,7 +775,15 @@ function browse(){
 }
 function typeLabel(id){return env.typeById.get(id)?.name||'未分类';}
 const suggestType=(name,parent,hint='')=>env.suggest(name,hint,pathOf(env,p,parent));
+function showNameNotice(form){
+  const field=form.elements.names||form.elements.name;
+  const note=form.querySelector('.nameNotice');
+  note.textContent=placeNameNotice(env,p,parentValue(form.elements.parentId.value),field.value.split(/\r?\n/),
+    {omit:form.id==='location'?editState.job:undefined});
+  note.hidden=!note.textContent;
+}
 function showProposedType(){
+  showNameNotice($('#location'));
   const name=$('#placeName').value.trim();
   const job=p.jobs.find(j=>j.id===editState.job);
   if(editState.typeMode!=='manual'){
@@ -768,6 +798,7 @@ function showBatchCalendar(){
   const picker=$('#batch [name="parentId"]');
   const target=$('#batchCalendar');
   if(!picker||!target)return;
+  showNameNotice(picker.form);
   target.textContent=picker.value?'本批沿用'+projectClocks(p)(parentValue(picker.value)).label:'';
 }
 function refreshSiting(el){
@@ -796,7 +827,7 @@ async function editPlace(kind,key){
   editState={fromOrder:sheetName==='order',directory:ui.directory,job:job.id,version:job.version,placeId:job.placeId,typeId:row.typeId||'',typeMode:row.typeMode};
   modal('edit','编辑拟建地点',`<form id="location">
     <div class="labelLine"><strong>点位资料</strong>${pill('拟建','orange')}</div>
-    <label>表面名<input name="name" id="placeName" value="${esc(row.name)}" autocomplete="off" required></label>
+    <label>表面名<input name="name" id="placeName" value="${esc(row.name)}" autocomplete="off" required><small class="nameNotice" role="status" hidden></small></label>
     <label>所属地区或地点<select name="parentId" id="parent">${paths(env,p,row.parentId)}</select></label>
     <div class="formblock"><span>点位分类</span>${btn('chooseType','<span id="chosenType">'+esc(typeLabel(row.typeId))+'</span>'+icon('down',15),'choice')}
       ${row.hint?'<small id="pendingType" '+(row.typeId?'hidden':'')+'>建议「'+esc(row.hint)+'」</small>':''}
@@ -806,6 +837,7 @@ async function editPlace(kind,key){
     <label>一句话介绍 <small>地图卡片与附近列表</small><textarea name="summary" rows="2">${esc(row.summary)}</textarea></label>
     <label>常驻正文<textarea name="body" rows="4" placeholder="由你填写">${esc(row.body)}</textarea></label>
     </form>`,`${btn('saveProposed','保存拟建修改','outline')}<button form="location" class="primary">手动建成</button>`);
+  showNameNotice($('#location'));
 }
 async function commitPlace(propose){
   const f=$('#location');
@@ -829,7 +861,7 @@ async function commitPlace(propose){
 function showBatch(){
   const parentId=p.parent||(p.boardName?null:'');
   modal('batch','批量建点',`<form id="batch"><label>本批所属地区或地点<select name="parentId" required>${paths(env,p,parentId)}</select><small id="batchCalendar" aria-live="polite"></small></label>
-    <label><span>表面名 <small>每行一处</small></span><textarea name="names" rows="7" placeholder="依次填写想建立的地点" required></textarea><small>按名称匹配分类，没匹配到就留为未分类。加入拟建清单后可写要求，确认派发才交给写手。</small></label></form>`,
+    <label><span>表面名 <small>每行一处</small></span><textarea name="names" rows="7" placeholder="依次填写想建立的地点" required></textarea><small class="nameNotice" role="status" hidden></small><small>按名称匹配分类，没匹配到就留为未分类。加入拟建清单后可写要求，确认派发才交给写手。</small></label></form>`,
     '<button form="batch" class="outline" value="queue">加入拟建清单</button><button class="primary" form="batch" value="manual">直接建成，正文留空</button>','narrow');
   showBatchCalendar();
 }
@@ -856,10 +888,12 @@ function paperState(node){
     const texts=[...d.querySelectorAll('.dl-text')].map(el=>el.scrollTop);
     folds.set(d.dataset.fold,{open:d.open,texts});
   }
-  return {top:$('.sheetBody').scrollTop,folds};
+  const stages=new Set([...node.querySelectorAll('.dl-after:checked')].map(el=>el.name));
+  return {top:$('.sheetBody').scrollTop,folds,stages};
 }
 function restorePaper(node,state){
   if(!state)return;
+  for(const el of node.querySelectorAll('.dl-after'))if(state.stages?.has(el.name))el.checked=true;
   for(const d of node.querySelectorAll('details[data-fold]')){
     const before=state.folds.get(d.dataset.fold);
     if(!before)continue;
@@ -874,6 +908,48 @@ function updatePaper(node,html){
   node.innerHTML=html;
   restorePaper(node,state);
 }
+// HD-STUDIO-PREVIEW · 只在展开时试算。预设页、统筹与逐组派单共用发送前的酒馆处理。
+async function preparePreview(role,messages,mode=receivedAs(role),profile=selectedModel(role)){
+  if(!profile)return {messages,note:'未选连接，当前显示组装稿。'};
+  return host.preview({scope:p.id,role,profile,messages,stream:mode==='stream',maxTokens:outputBudget(role,profile)});
+}
+async function showPrepared(node,key,prepare,state){
+  node.textContent='正在准备预览…';
+  try{
+    const {messages,post,note,processed}=await prepare();
+    if(!node.isConnected||!dialog.open)return;
+    node.innerHTML=(note?'<p class="meta">'+esc(note)+'</p>':'')+messageList(messages,key,post,processed);
+    if(state)restorePaper(node,{...state,top:$('.sheetBody').scrollTop});
+  }catch(e){if(node.isConnected)node.textContent=e.message;}
+}
+function previewLead(messages,edit=false){
+  const title=edit?'重答':'问卷与统筹';
+  const header=edit?'':(ui.memo.trim()?'当前问题和已选资料':'还没写问题，先看已备好的资料');
+  const caption=[selectedModel('lead'),header].filter(Boolean).join(' · ');
+  modal('leadPreview',title+' · 发送预览',(caption?'<p class="meta">'+esc(caption)+'</p>':'')+
+    '<div id="leadPrepared"></div>',btn('close',edit?'返回编辑':'回到统筹视角','primary'));
+  return showPrepared($('#leadPrepared'),'lead',()=>preparePreview('lead',messages));
+}
+function previewOrder(node,inputs,config,mode){
+  const state=paperState(node);
+  node.innerHTML=deliveryView(inputs,{profile:config.profile||'未选写手',config,mode,editable:true});
+  restorePaper(node,state);
+  for(const row of node.querySelectorAll('details[data-send-group]')){
+    const box=row.querySelector('.dl-request');
+    const load=()=>{
+      if(!row.isConnected||!row.open||!dialog.open||box.childNodes.length)return;
+      const codes=inputs.groups[Number(row.dataset.sendGroup)];
+      const role=writerRole(inputs.items.find(item=>item.code===codes[0])),route=config.writers[role];
+      void showPrepared(box,row.dataset.fold,()=>preparePreview(role,writingMessages(inputs,codes,config),
+        receiveMode(mode,route),route.profile),state);
+    };
+    row.addEventListener('toggle',()=>{
+      if(!row.open||box.childNodes.length)return;
+      if(state.folds.get(row.dataset.fold)?.open)setTimeout(load,250);
+      else load();
+    });
+  }
+}
 function orderPreview(){
   const node=$('#orderPreview');
   if(!node)return;
@@ -885,7 +961,7 @@ function orderPreview(){
     if($('#orderReturn'))$('#orderReturn').innerHTML=pauseInfo(p.run);
     $('.dock').outerHTML=dock(env,p,ui,writerRun);
   }
-  updatePaper(node,deliveryView(inputs,{profile:ui.orderProfile||'未选连接',writingMessages,config:ui.orderConfig,mode:ui.mode,editable:true}));
+  previewOrder(node,inputs,ui.orderConfig,ui.mode);
 }
 function pauseInfo(run,footerId=''){
   if(!run||!['paused','partial'].includes(run.state))return '';
@@ -895,7 +971,7 @@ function pauseInfo(run,footerId=''){
     const retry=recoverable(record);
     const cause=retry.length?retry[0].entry.name+(retry.length>1?'等 '+retry.length+' 项':'')+(retry.some(({entry})=>editingPlace(entry))?' · 这一项正在编辑，原稿已保留':' · 原回件可补收'):
       run.pauseReason||record?.reason||record?.status;
-    const label=retry.length?'核对原稿':record?.thought||record?.reply||record?.unread?'查看回件':'查看发送记录';
+    const label=retry.length?'核对原稿':record?.thought||record?.checklist||record?.reply||record?.unread?'查看回件':'查看发送记录';
     return cause&&cause!=='已暂停'?'<div class="pauseLine"><span>'+esc(cause)+'</span>'+(record&&record.id!==footerId?btn('receipt',label,'bare mini',record.id):'')+'</div>':'';
   }).join('');
 }
@@ -950,6 +1026,8 @@ function paintLead(){
   if(label.textContent!==text)label.textContent=text;
   receipt.hidden=!leadRun?.receipt;
   receipt.dataset.key=leadRun?.receipt||'';
+  const preview=leadRun?.flow?.kind==='思考'?'查看思考':'查看接收';
+  if(receipt.textContent!==preview)receipt.textContent=preview;
   button.classList.toggle('stopTask',!!leadRun);
   button.classList.toggle('primary',!leadRun);
   const action=leadRun?'stop':'ask';
@@ -969,36 +1047,58 @@ async function cancelLead(reason='已停止本次讨论'){
   const task=leadRun;if(!task)return;
   task.controller.abort();endLead(task);
   if(p?.id===task.owner)await revise(n=>{
-    const q=n.notes.find(t=>t.id===task.qid);if(q){delete q.pending;q.failed=reason;}
+    const q=n.notes.find(t=>t.id===task.qid);if(q)stopQuestion(q,reason);
     log(n,reason);
   });
 }
+function editQuestion(id){
+  if(leadRun)return toast('请先等统筹答完，或停止这次讨论。');
+  const {q,linked}=editable(p,id,true);
+  if(ui.edit&&ui.edit.id!==id)return toast('还有一条提问在编辑，请先完成或取消。');
+  ui.removing='';
+  ui.edit={id,keep:linked,text:q.change?.text??q.text};
+  render();
+  const field=$('[name=rewrite]');
+  field?.focus({preventScroll:true});
+  field?.scrollIntoView({block:'nearest'});
+}
+function showVersions(id){
+  const html=[...findNote(id).versions].reverse().map(t=>'<section class="passage"><h3>你　'+when(t.time)+'</h3>'+dialogue(t.question)+
+    '<h3>统筹</h3>'+dialogue(displayAnswer({text:t.answer,receipt:t.receipt},p.outgoing))+'</section>').join('');
+  modal('versions','此前的问答',html,btn('close','返回讨论','outline'));
+}
 async function askLead(retry=''){
   if(leadRun)return;
-  const question=(retry?findNote(retry)?.text||'':ui.memo||'').trim();
-  if(!question)return guideLead();
+  const keep=retry&&ui.edit?.id===retry&&ui.edit.keep;
+  const turn=retry?editable(p,retry,keep):null;
+  const question=(retry?(ui.edit?.id===retry?ui.edit.text:turn.q.change?.text??turn.q.text):ui.memo).trim();
+  if(!question)return retry?toast('先写下要问的内容。'):guideLead();
   const profile=selectedModel('lead');
   if(!profile)return showModels();
   const sendToLead=await readySender(profile,'lead');
   if(!sendToLead)return;
   if(!retry&&question!==ui.memo.trim())return toast('问题已改动，请重新点「问统筹」。');
-  const owner=p.id,snapshot=structuredClone(p),current=leadPlace();
+  if(retry&&ui.edit?.id===retry&&ui.edit.text.trim()!==question)return toast('问题已改动，请重新发送。');
+  const owner=p.id,snapshot=structuredClone(retry?beforeQuestion(p,retry,keep):p),current=leadPlace();
   rememberAliases(env,snapshot);
-  if(retry)snapshot.notes=snapshot.notes.filter(t=>t.id!==retry);
-  const own=note(question,'question');own.pending=true;
-  if(!retry)ui.memo='';
-  try{await revise(n=>{n.leadAliases=snapshot.leadAliases;if(retry)n.notes=n.notes.filter(t=>t.id!==retry);n.notes.push(own);},{bottom:true});}
-  catch(e){if(!retry)ui.memo=question;throw e;}
-  if(!retry)localStorage.removeItem(memoKey(owner));
+  const own=retry?turn.q:{...note(question,'question'),pending:true};
+  const original=ui.memo;
+  await revise(n=>{
+    n.leadAliases=snapshot.leadAliases;
+    if(retry)editable(n,retry,keep).q.change={text:question,pending:true};
+    else n.notes.push(own);
+  },{bottom:!retry});
+  if(!retry)finishMemo(owner,original);
   const controller=new AbortController(),task=leadRun={controller,owner,qid:own.id,stage:'统筹正在读资料',since:Date.now()};
   task.timer=setInterval(paintLead,1000);paintLead();
-  requestAnimationFrame(()=>{const area=$('[data-scroll=notes]');if(area&&leadRun===task)area.scrollTop=area.scrollHeight;});
+  if(!retry)requestAnimationFrame(()=>{const area=$('[data-scroll=notes]');if(area&&leadRun===task)area.scrollTop=area.scrollHeight;});
   const onStage=s=>{task.stage=s;paintLead();};
   const ask=(messages,lookup)=>{
+    if(lookup)task.lookupFrom=task.receipt;
     Object.assign(task,{since:Date.now(),receipt:'',flow:null});
     paintLead();
     let length=0;
-    return sendToLead({messages,stamp:(n,id)=>{task.receipt=id;const q=n.notes.find(m=>m.id===own.id);if(q)q.receipt=id;},title:(lookup?'补查目录 · ':'')+question.slice(0,60),stream:receivedAs('lead')==='stream',signal:controller.signal,
+    return sendToLead({messages,stamp:(n,id)=>{task.receipt=id;const q=n.notes.find(m=>m.id===own.id);if(q)(q.change||q).receipt=id;},title:(lookup?'补查目录 · ':'')+question.slice(0,60),stream:receivedAs('lead')==='stream',signal:controller.signal,
       onThinking:()=>{if(leadRun===task)onStage(lookup?'已查目录，统筹正在思考':'统筹正在思考');},
       onText:part=>{if(leadRun===task&&(!length||part.length-length>=40)){length=part.length;onStage('已收到 '+length+' 字');}}});
   };
@@ -1013,12 +1113,24 @@ async function askLead(retry=''){
     if(leadRun!==task||p?.id!==owner)return;
     try{
       await revise(n=>{
-        delete n.notes.find(q=>q.id===own.id).pending;
-        const entry={...note(reply.text,'lead'),...reply,profile,receipt:task.receipt};
-        n.notes.push(entry);
+        const entry={...note(reply.text,'lead'),...reply,profile,receipt:task.receipt,questionId:own.id};
+        if(keep){
+          const follow=note(question,'question');
+          entry.questionId=follow.id;
+          addRevisit(n,retry,follow,entry);
+        }else if(retry)replaceAnswer(n,retry,question,entry);
+        else{
+          delete n.notes.find(q=>q.id===own.id).pending;
+          n.notes.push(entry);
+        }
         for(const result of reply.readings)(n.lookups??=[]).push({result,at:Date.now()});
         log(n,'统筹看了 '+reply.read.length+' 条资料，提出 '+reply.jobs.length+' 项工作。');
-      },{replyStart:true});
+      },{replyStart:!retry});
+      if(retry){
+        if(ui.edit?.id===retry)ui.edit=null;
+        render();
+        toast(keep?'新问答已接在原回复下方，原有拍板和工作单不变。':'已在原处更新，后续讨论保持原样。');
+      }
     }catch(e){
       task.saveError=true;
       throw e;
@@ -1031,11 +1143,11 @@ async function askLead(retry=''){
     const reason=task.saveError?'收到回复，未能保存到讨论。'+error.message:error.message;
     await revise(n=>{
       const q=n.notes.find(x=>x.id===own.id);
-      if(q){delete q.pending;q.failed=reason;}
+      if(q)stopQuestion(q,reason);
       const record=n.outgoing?.find(x=>x.id===task.receipt);
       if(task.saveError&&record)record.status='收到回复，未存入讨论';
       log(n,reason);
-    },{bottom:true});
+    },{bottom:!retry});
     toast(reason,true);
   }));
 }
@@ -1076,10 +1188,10 @@ function afterDecision(key){
   const n=findNote(key),prior=findNote(n.from);
   if(prior?.jobs?.some((j,i)=>!prior.added?.includes(i)))return review.open(prior.id);
   if(ui.memo.trim()){box.focus();return toast('输入框里还有你写的内容，已保留。');}
-  ui.memo='按刚确认的约定，拟出现在就能做的第一份工作单。只列本轮能直接写入的项目，其他留到下一步。';
-  localStorage.setItem(memoKey(p.id),ui.memo);box.value=ui.memo;box.focus();box.select();
+  setMemo('按刚确认的约定，拟出现在就能做的第一份工作单。只列本轮能直接写入的项目，其他留到下一步。');
+  box.focus();box.select();
 }
-const review=reviewPanel({project:()=>p,context:()=>env,modal,mode:()=>ui.mode,orderNote:key=>ui.orderDrafts.get(key||'initial'),updatePaper});
+const review=reviewPanel({project:()=>p,context:()=>env,modal,mode:()=>ui.mode,orderNote:key=>ui.orderDrafts.get(key||'initial'),previewOrder});
 async function confirmJobs(sendNow=false){
   const {state,profile,mode,config,editing,back}=review.snapshot();
   if(!sendNow||editing){
@@ -1128,8 +1240,7 @@ function startQuestion(){
   if(!box.value.trim()){
     const ready=p.refs.some(r=>r.selected);
     const subject=ready?(p.goal?'我的构想和已选资料':'已选资料'):'我的构想';
-    ui.memo=ready||p.goal?'按'+subject+'，现在可以先完成哪一小步？说说先做什么、为什么。如果不决定就没法动手，只问最关键的一件。其他留到相关步骤再聊。这次先讨论。':'';
-    box.value=ui.memo;localStorage.setItem(memoKey(p.id),ui.memo);
+    setMemo(ready||p.goal?'按'+subject+'，现在可以先完成哪一小步？说说先做什么、为什么。如果不决定就没法动手，只问最关键的一件。其他留到相关步骤再聊。这次先讨论。':'');
   }
   box.focus();box.select();
 }
@@ -1139,9 +1250,9 @@ function showGoal(){
 async function memo(status){
   const text=ui.memo.trim();
   if(!text){$('#memo textarea').focus();toast('先写下内容');return;}
-  ui.memo='';
-  try{await revise(n=>{n.notes.push(note(text,status));},{bottom:true});localStorage.removeItem(memoKey(p.id));}
-  catch(e){ui.memo=text;throw e;}
+  const owner=p.id,original=ui.memo;
+  await revise(n=>{n.notes.push(note(text,status));},{bottom:true});
+  finishMemo(owner,original);
 }
 
 // HD-STUDIO-SOURCES · 来源自己选，标题和正文分两步取用。
@@ -1294,7 +1405,7 @@ async function flash(){
   showBook();
   const elapsed=()=>Math.round((Date.now()-since)/1000);
   task.timer=setInterval(()=>{if($('#flashState'))$('#flashState').textContent=profile+' · '+job.count+' 个标题 · '+elapsed()+' 秒';},1000);
-  void sendToFlash({messages:job.messages,title:b.book.book+' · '+job.count+' 个标题',stream:false,quick:true,signal:controller.signal}).then(async raw=>{
+  void sendToFlash({messages:job.messages,title:b.book.book+' · '+job.count+' 个标题',stream:false,signal:controller.signal}).then(async raw=>{
     if(flashRun!==task||b!==bookState||p?.id!==owner)return;
     const report={...job.parse(raw),profile,elapsed:elapsed()};
     await revise(n=>{
@@ -1484,6 +1595,11 @@ function refreshTransmission(){
   else if($('#recordList'))updatePaper($('#recordList'),records());
   else if(sheetName==='receipt'){
     const item=p.outgoing?.find(r=>'d-record-'+r.id===$('.dl-record')?.dataset.fold);
+    if(item&&leadRun?.receipt&&item.id===leadRun.lookupFrom&&item.id!==leadRun.receipt){
+      viewReceipt(leadRun.receipt);
+      $('.sheetBody').scrollTop=0;
+      return;
+    }
     if(item)updatePaper($('.sheetBody'),displayReceipt(item));
   }
 }
@@ -1632,7 +1748,7 @@ async function writeBatch(task){
           tickWriter();
         }
       }
-      const result=await sendToWriter[role]({messages:writingMessages(inputs,codes,task.config),runId:id,title:inputs.items.filter(i=>codes.includes(i.code)).map(i=>i.name).join('、'),quick:true,
+      const result=await sendToWriter[role]({messages:writingMessages(inputs,codes,task.config),runId:id,title:inputs.items.filter(i=>codes.includes(i.code)).map(i=>i.name).join('、'),
         stream:mode==='stream',signal:controller.signal,onText:accept,
         onThinking:()=>{if(ownsRun(task)&&!task.words){task.thinking=true;tickWriter();}},
         stamp:(n,receipt)=>{
@@ -1714,14 +1830,15 @@ async function click(action,key,button){
     case 'materials':
       if(pendingNative().dirty())throw Error('有地点尚未保存，请先保存地点或返回详情。');
       return materials.open();
-    case 'prompts':return openPrompts({modal,close,toast,role:key||'lead',withTerms:supportsTerms(p),
+    case 'prompts':return openPrompts({modal,close,toast,role:key||'lead',withTerms:supportsTerms(p),preparePreview,
       profile:task=>selectedModel(task)||(configured(task)?configured(task)+' · 暂不可用':'未选连接'),
       preview:(task,config)=>{
         if(!p)return {note:'打开工程后，可以用工程里的资料试拼。'};
         if(task==='lead'){
-          const question=ui.memo.trim(),snap=leadData(env,p,leadPlace(),question);
+          const edit=ui.edit,question=(edit?edit.text:ui.memo).trim();
+          const snap=leadData(env,edit?beforeQuestion(p,edit.id,edit.keep):p,leadPlace(),question);
           return {messages:leadMessages(snap,question,config),
-            note:question?'当前提问与所选资料 · 只预览':'当前还没提问，先看已备资料 · 只预览'};
+            note:edit?'正在改写的提问与当时的对话 · 只预览':question?'当前提问与所选资料 · 只预览':'当前还没提问，先看已备资料 · 只预览'};
         }
         const inputs=packet(env,p);
         if(!inputs.items.length)return {note:'当前没有待派项目。核对工作单时也能查看实际要发的全文。'};
@@ -1811,11 +1928,35 @@ async function click(action,key,button){
     case 'leadPreview':{
       const question=ui.memo.trim(),snap=leadData(env,p,leadPlace(),question);
       const msgs=leadMessages(snap,question);
-      return modal('leadPreview','问卷与统筹 · 发送预览','<p class="meta">'+esc(selectedModel('lead')||'未选连接')+' · '+(question?'当前问题和已选资料':'还没写问题，先看已备好的资料')+'</p>'+
-        messageList(msgs,'lead',sentAs('lead',selectedModel('lead')).post),btn('close','回到统筹视角','primary'));
+      return previewLead(msgs);
     }
     case 'consult':return leadRun?cancelLead():askLead();
-    case 'retryQuestion':return askLead(key);
+    case 'versions':return showVersions(key);
+    case 'editQuestion':return editQuestion(key);
+    case 'cancelQuestion':{
+      const {q}=editable(p,key,true);
+      if(q.change?.pending)return;
+      if(q.change)await revise(n=>{delete editable(n,key,true).q.change;});
+      ui.edit=null;
+      return render();
+    }
+    case 'removeQuestion':
+      if(leadRun)return toast('请先等统筹答完，或停止这次讨论。');
+      editable(p,key);ui.removing=key;return render();
+    case 'keepQuestion':ui.removing='';return render();
+    case 'deleteQuestion':
+      if(leadRun||ui.removing!==key)return;
+      await revise(n=>{removeExchange(n,key);log(n,'已从讨论移除一次提问及对应回复。');});
+      ui.removing='';
+      return toast('已从讨论中删除。');
+    case 'previewQuestion':{
+      const value=ui.edit?.text.trim();
+      if(!value)return toast('先写下要问的内容。');
+      const copy=beforeQuestion(p,key,ui.edit.keep);
+      const messages=leadMessages(leadData(env,copy,leadPlace(),value),value);
+      return previewLead(messages,true);
+    }
+    case 'retryQuestion':case 'redoQuestion':return askLead(key);
     case 'reviewDecision':return reviewDecision(key);
     case 'afterDecision':return afterDecision(key);
     case 'reviewJobs':return review.open(key);
@@ -1871,7 +2012,7 @@ async function click(action,key,button){
       paintBook();$('#bookRows .'+(title?'refTitle':'bare')+'[data-key="'+id+'"]')?.focus({preventScroll:true});return;
     }
     case 'adoptBook':case 'saveBook':return adoptBook(action==='saveBook');
-    case 'receipt':return viewReceipt(key);
+    case 'receipt':return viewReceipt(key,button?.closest('#leadStatus')&&button.textContent==='查看思考');
     case 'collectOriginal':return collectOriginal(key,button);
     case 'sourceTab':return sources(key);
     case 'targetBar':return targets.toggle();
@@ -1936,6 +2077,7 @@ async function submit(form,intent){
         if(!manual)throw error;
         const done=p.jobs.filter(j=>j.orderId===orderId&&j.placeId).length;
         form.elements.names.value=names.slice(done).join('\n');
+        showNameNotice(form);
         form.elements.names.focus();
         if(done===names.length)throw Error('已建成 '+done+' 处。'+error.message);
         throw Error((done?'已建成 '+done+' 处。':'')+'「'+names[done]+'」未建成，剩余行已保留。'+error.message);
@@ -1994,11 +2136,13 @@ document.addEventListener('input',e=>{
   const el=e.target;
   if(el.form?.id==='create'){(ui.changed??=new Set()).add(el.name);if(el.name==='goal')syncStart();}
   if(el.id==='placeName')showProposedType();
+  if(el.form?.id==='batch'&&el.name==='names')showNameNotice(el.form);
   if(el.form?.id==='order'&&el.name==='instruction')return orderPreview();
   if(el.id==='searchDest')return targets.search(el.value);
   if(el.id==='cardQuery')return findCards(el.value);
   if(el.id==='words'&&bookState){bookState.query=el.value;bookState.page=0;$('#sheetError').hidden=true;paintBook(true);}
-  if(el.name==='memo'){ui.memo=el.value;localStorage.setItem(memoKey(p.id),ui.memo);}
+  if(el.name==='rewrite'&&ui.edit){ui.edit.text=el.value;remember();}
+  if(el.name==='memo')setMemo(el.value);
   else if(el.id==='refSearch')filterReferences(el.value);
   else if(el.id==='geoQuery')$('#matches').innerHTML=directoryList(el.value);
   else if(el.id==='typeQuery')$('#types').innerHTML=pickTypes(el.value);

@@ -113,7 +113,7 @@ export function sitePanel(env,sites,editing=false,project=null,choice){
   return `<section class="sitePanel"><div class="siteHeading"><h2>${icon('pin',20)} ${project?.amends?'统筹参考位置':'在哪里建'}</h2>${tools}</div>
     ${choice?boardPicker(choice)+'<p class="regionSummary'+(missing?' needsPacks':'')+'" role="status">'+esc(note)+(waiting?'<br>'+esc(waiting):'')+'</p>':''}
     ${japan&&!missing?`<div class="siteList">${siteFields(env,sites,project)}</div>
-    <p class="meta">${project?.amends?'仅供统筹参考，不改变原有地点归属。':editing?'改默认位置只影响下次新建，已建和拟建的地点留在原处。':'可以稍后再选。进工程后，在「工程设置」里修改。'}</p>`:
+    <p class="meta">${project?.amends?'仅供统筹参考，不改变原有地点归属。':editing?'改默认位置只影响下次新建，已建和拟建的地点留在原处。':choice?.sample?'使用示例须选默认所属地区或地点。附近地标可留空。':'可以稍后再选。进工程后，在「工程设置」里修改。'}</p>`:
       !japan?'<div class="boardStart"><b>从板块顶层开始</b><p>进入后点「＋新增」建第一处地点，再在它下面添下辖。</p><p>历法可以在「工程设置」中修改。</p></div>':''}
   </section>`;
 }

@@ -19,14 +19,14 @@ import {showChange} from './guide-feedback.js';
 // LJ-PILOT-TRIAL · 只比较同一地区的同一句，去向只认本次试算给出的原因。
 const fieldByReason={
   month_mismatch:'date',day_mismatch:'date',month_part_mismatch:'date',season_mismatch:'date',date_window_mismatch:'date',
-  weekday_mismatch:'week',time_window_mismatch:'clock',period_mismatch:'clock',weather_mismatch:'weather',weather_excluded:'weather',daylight_mismatch:'daylight'
+  weekday_mismatch:'week',time_window_mismatch:'clock',period_mismatch:'clock',weather_mismatch:'weather',daylight_mismatch:'daylight'
 };
 function reasonLink(reason,fragment,words,spec){
   const key=fieldByReason[reason];
   const plain='<small>'+esc(words)+'</small>';
   if(!key || reason==='time_window_mismatch')return plain;
   const options=fragment.conditions?.[{
-    weather_mismatch:'weatherTypes',weather_excluded:'excludedWeatherTypes',period_mismatch:'periodIds',month_mismatch:'months',weekday_mismatch:'weekdays'
+    weather_mismatch:'weatherTypes',period_mismatch:'periodIds',month_mismatch:'months',weekday_mismatch:'weekdays'
   }[reason]];
   let rowId='';
   if(!fragment.subjectConditions && options?.length===1){

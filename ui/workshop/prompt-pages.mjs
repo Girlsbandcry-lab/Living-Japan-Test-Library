@@ -1,26 +1,68 @@
-import {modes,voices,bird,activeEnvelope,newPreference,preference,savePreference,presetHost,presetRows,livePreset,sequence,addonRow,validatePreset} from './envelope.mjs';
+import {modes,voices,bird,activeEnvelope,newPreference,preference,savePreference,presetHost,presetRows,livePreset,addonRow,validatePreset,nativeSlots,materialMacros,taskMacros} from './envelope.mjs';
+import {builtinNames,builtinPreset} from './builtin-presets.mjs';
+import {canApplyRole,applyRole} from './role-preset.mjs';
+import {studioRows} from './preset-layers.mjs';
 import {icon} from './map.mjs';
 import {esc,messageList} from './delivery.mjs';
+import {postName} from './native-request.mjs';
 
 import {termWriters} from './term-work.mjs';
 const groupNames={lead:'问卷与统筹',write:'地点写手',...termWriters},sections={preset:'预设拼装',voice:'说话人格'};
 const rowRole={user:'用户',system:'系统',assistant:'助手'};
 const voiceHint={plain:'按任务直接回答',bird:'来自人类黄金理想时代的小山雀',custom:'自己写一份说话方式'};
 const isTask=row=>row.kind==='rules'||row.kind==='input';
-const rowKey=row=>row?.id||row?.kind;
-const trialKey=item=>item.querySelector('.dl-name').textContent.replace(/^\d+\s+/,'');
+const slotContents={
+  lead:{worldInfoBefore:'参考资料',charDescription:'统筹职责和规则',charPersonality:'说话人格',scenario:'工程',worldInfoAfter:'拍板和目录'},
+  writer:{worldInfoBefore:'世界与历法、随单资料',charDescription:'写手职责和规则',worldInfoAfter:'已拍板、工作要求'}
+};
+const rowKey=row=>row.kind+':'+(row.id||'');
+function markPrefill(shown,original){
+  if(!shown?.length)return shown;
+  let i=shown.length;
+  while(i>0&&shown[i-1].role==='assistant'){
+    const source=shown.length===original?.length?original[i-1]:i===shown.length?original?.at(-1):null;
+    if(!shown[i-1].studioPrefill&&!source?.studioPrefill)break;
+    i--;
+  }
+  return shown.map((m,n)=>n<i||m.label?.endsWith('预填')?m:{...m,label:[m.label,'预填'].filter(Boolean).join(' · ')});
+}
+function trialRows(box){
+  const count=new Map();
+  return [...box.querySelectorAll('.dl-message')].map(el=>{
+    const name=el.querySelector('.dl-name').textContent.replace(/^\d+\s+/,'');
+    const i=count.get(name)||0;
+    count.set(name,i+1);
+    return [(el.closest('.dl-processed')?'after:':'before:')+name+'\n'+i,el];
+  });
+}
 const toggle=(action,label,pressed,attr='')=>'<button type="button" data-piece="'+action+'" aria-pressed="'+pressed+'" '+attr+'>'+esc(label)+'</button>';
 const bare=(action,label,disabled=false)=>'<button type="button" class="bare" data-piece="'+action+'"'+(disabled?' disabled':'')+'>'+label+'</button>';
 
-export function promptPages({root,preview,changed}){
+export function promptPages({root,preview,preparePreview,changed,signal}){
   const states=new Map(),pane=root.querySelector('#promptExtras');
   const $=sel=>pane.querySelector(sel);
-  let task,section,active,view,rows,shown,chosen,live,library;
+  let task,section,active,view,rows,shown,chosen,library,trialId=0;
+  const rowName=row=>row.kind==='slot'?nativeSlots[row.id]:view?.native&&row.kind==='rules'?'默认资料位置':row.name;
+  const slotText=row=>slotContents[task==='lead'?'lead':'writer'][row.id];
+  const usable=row=>row.triggered!==false&&(row.kind==='text'||row.kind==='slot'&&!!slotText(row));
+  const movable=row=>isTask(row)||usable(row);
+  const copyKey=p=>p?.builtin?'builtin':'file:'+(p?.name||'');
+  const viewKey=()=>active.value.mode==='picked'||active.value.mode==='live'?active.value.mode+':'+copyKey(view):active.value.mode;
+  const query=()=>active.filters.get(viewKey())?.trim().toLocaleLowerCase()||'';
+  function visible(){
+    const q=query();
+    return rows.map((r,i)=>i).filter(i=>{
+      const r=rows[i];
+      if(!active.all&&(['empty','external'].includes(r.kind)||r.kind==='slot'&&!slotText(r)))return false;
+      return !q||[rowName(r),r.name,r.content,r.kind==='slot'?slotText(r):''].some(v=>v?.toLocaleLowerCase().includes(q));
+    });
+  }
   const data=(role,kind)=>{
     const key=role+'-'+kind;
     if(!states.has(key)){
       const value=preference(role,kind);
-      states.set(key,{key,role,kind,value,saved:JSON.stringify(value),index:-1,all:false,preview:false,positions:new Map()});
+      states.set(key,{key,role,kind,value,saved:JSON.stringify(value),index:-1,all:false,preview:false,
+        positions:new Map(),trials:new Map(),layerPositions:new Map(),copies:new Map(),filters:new Map(),beforeApply:new Map()});
     }
     return states.get(key);
   };
@@ -29,6 +71,7 @@ export function promptPages({root,preview,changed}){
   const label=s=>groupNames[s.role]+'的'+sections[s.kind];
   function summary(role){
     if(role==='sort')return '只发送标题目录';
+    if(section==='preset')return role==='lead'?voices[data(role,'voice').value.voice]:'';
     const v=data(role,'preset').value;
     return [modes[v.mode],v.mode==='picked'&&v.picked?.name,role==='lead'&&voices[data(role,'voice').value.voice]].filter(Boolean).join(' · ');
   }
@@ -37,7 +80,7 @@ export function promptPages({root,preview,changed}){
     const error=section==='voice'&&v.voice!=='plain'&&!v[v.voice].trim()?'请填写说话方式，或选普通。':
       section==='preset'&&v.mode!=='none'&&!view?'还没有可用的预设。':'';
     const edited=dirty(active),birdEdit=section==='voice'&&v.voice==='bird'&&v.bird!==bird;
-    const presetReset=section==='preset'&&!edited&&(v.mode!=='none'||!!v.picked);
+    const presetReset=section==='preset'&&!edited&&v.mode!==newPreference('preset').mode;
     const status=message||error||(edited?label(active)+'未保存':label(active));
     changed({dirty:edited,canSave:!error,canReset:edited||birdEdit||presetReset,
       save:section==='voice'?'保存说话人格':'保存'+groupNames[task]+'预设',
@@ -46,12 +89,14 @@ export function promptPages({root,preview,changed}){
   }
   function readTrial(box){
     if(!box?.querySelector('.dl-message'))return;
-    return {top:box.scrollTop,open:new Map([...box.querySelectorAll('.dl-message')].map(el=>[trialKey(el),el.open]))};
+    return {top:box.scrollTop,after:box.querySelector('.dl-after')?.checked,open:new Map(trialRows(box).map(([key,el])=>[key,el.open]))};
   }
   function restoreTrial(box,state){
     if(!state)return;
-    for(const el of box.querySelectorAll('.dl-message')){
-      const open=state.open.get(trialKey(el));
+    const after=box.querySelector('.dl-after');
+    if(after&&state.after)after.checked=true;
+    for(const [key,el] of trialRows(box)){
+      const open=state.open.get(key);
       if(open!=null)el.open=open;
     }
     box.scrollTop=state.top;
@@ -59,22 +104,32 @@ export function promptPages({root,preview,changed}){
   function savePosition(){
     if(section!=='preset'||!$('#pieceRows'))return;
     const box=$('#pieceDetails');
-    active.positions.set(active.value.mode,{name:view.name,top:$('#pieceRows').scrollTop,right:box.scrollTop,
-      row:rowKey(rows[chosen]),trial:readTrial(box)});
+    const trial=readTrial(box);
+    if(trial)active.trials.set(viewKey(),trial);
+    active.positions.set(viewKey(),{name:view.name,top:$('#pieceRows').scrollTop,right:box.scrollTop,
+      row:rowKey(rows[chosen]),preview:active.preview});
   }
   function show(role,kind){
+    trialId++;
     savePosition();
     task=role;section=kind;
     pane.hidden=kind==='rules';
     if(pane.hidden)return;
-    active=data(task,kind);live=library=null;
+    active=data(task,kind);library=null;
     render();
   }
   function render(message='',warn=false){
+    trialId++;
     if(section==='voice')renderVoice();
     else renderPreset();
     report(message,warn);
   }
+  function refreshLive(){
+    if(section!=='preset'||active.value.mode!=='live'||pane.hidden)return;
+    savePosition();
+    render();
+  }
+  if(signal)window.addEventListener('focus',refreshLive,{signal});
   function renderVoice(){
     const {value:v}=active,key=v.voice,plain=key==='plain';
     pane.innerHTML='<div class="voicePanel"><div class="voiceList" role="group" aria-label="选择统筹说话人格">'+
@@ -95,29 +150,118 @@ export function promptPages({root,preview,changed}){
     if(!presetHost())throw Error('请刷新酒馆，再打开制作台。');
     return library??=presetHost().list();
   }
-  function readSaved(name){
+  function selectCopy(found){
+    const v=active.value,prior=v.picked;
+    if(prior&&!!prior.builtin!==!!found.builtin){
+      if(v.alternate&&!v.alternate.builtin&&v.alternate.name!==found.name)active.copies.set(v.alternate.name,v.alternate);
+      v.alternate=prior;
+    }
+    else if(prior&&!prior.builtin&&prior.name!==found.name)active.copies.set(prior.name,prior);
+    v.picked=found;
+    if(!found.builtin)active.copies.delete(found.name);
+    active.index=-1;
+  }
+  function readSaved(key,reload=false,replace=false){
     const {current,names}=getLibrary();
-    const chosenName=name||(names.includes(current)?current:names[0]);
-    if(!chosenName)throw Error('酒馆还没有聊天补全预设。');
-    const found=presetRows(presetHost().saved(chosenName));
-    active.value.picked=found;
-    active.index=-1;active.positions.delete('picked');
+    const built=key==='builtin'||!key&&!!builtinNames[task];
+    const chosenName=key?key.slice(5):(names.includes(current)?current:names[0]);
+    if(!built&&!chosenName)throw Error('酒馆还没有聊天补全预设。');
+    const other=active.value.alternate;
+    const saved=other&&copyKey(other)===key?other:!built&&active.copies.get(chosenName);
+    const found=(!reload&&saved)||(built?builtinPreset(task):presetRows(presetHost().saved(chosenName)));
+    if(reload&&!replace&&view&&JSON.stringify(view)!==JSON.stringify(found)){
+      confirmReplace('replaceSaved',(built?'重读内置原稿':'重读酒馆存档')+'会替换本岗内容、顺序和开关。');
+      return false;
+    }
+    selectCopy(found);
+    if(reload){
+      active.beforeApply.delete(copyKey(found));
+      active.positions.delete(viewKey());active.trials.delete(viewKey());
+      active.layerPositions.delete(viewKey());
+    }
+    return true;
+  }
+  // HD-STUDIO-SNAPSHOT · 完整的当前开关独立于跟随页的岗位勾选。用条目编号接回原位置。
+  function copyCurrent(replace=false){
+    const source=presetHost().snapshot(),copy=presetRows(source);
+    if(copy.name!==view.name){render('酒馆已切换预设，请核对后再复制。',true);return;}
+    const prior=[active.value.picked,active.value.alternate].find(p=>p&&!p.builtin&&p.name===copy.name)||active.copies.get(copy.name);
+    if(prior&&!replace&&JSON.stringify(prior)!==JSON.stringify(copy))
+      return confirmReplace('replaceCurrent','本岗已有同名副本，替换会放弃这份副本的修改。');
+    savePosition();
+    const from=viewKey(),to='picked:'+copyKey(copy);
+    const pos=active.positions.get(from);
+    active.positions.set(to,{...pos,right:0,preview:false});
+    active.filters.set(to,active.filters.get(from)||'');
+    active.layerPositions.delete(to);active.trials.delete(to);active.beforeApply.delete(copyKey(copy));
+    selectCopy({...copy,copiedCount:source.rows.filter(row=>row.enabled).length});
+    active.preview=false;active.value.mode='picked';library=null;
+    render('已复制酒馆当前开关和顺序，保存后本岗使用副本。');
+  }
+  function confirmReplace(action,note){
+    if($('.replaceCopy'))return;
+    const hint=$('.pickNote');
+    hint.hidden=true;
+    hint.insertAdjacentHTML('afterend','<div class="replaceCopy" role="alert">'+note+
+      bare(action,'替换本岗副本')+bare('cancelCopy','取消')+'</div>');
+  }
+  function fillRole(){
+    const key=viewKey(),prior=active.beforeApply.get(copyKey(view));
+    if(prior){
+      for(const row of view.rows){
+        const change=prior.changes.get(row.id);
+        if(change&&row.content===change.after)row.content=change.before;
+      }
+      active.beforeApply.delete(copyKey(view));
+      active.filters.set(key,prior.filter);
+      active.positions.set(key,prior.position);
+      active.preview=prior.position.preview;
+      render('已撤销套入，保留你手改的条目。');
+      return;
+    }
+    const {preset,firstId,count}=applyRole(structuredClone(view),task);
+    if(!count)return report('没有可套入的条目，已保留本岗修改。');
+    savePosition();
+    const changes=new Map();
+    preset.rows.forEach((row,i)=>{
+      const before=view.rows[i].content;
+      if(row.content!==before)changes.set(row.id,{before,after:row.content});
+    });
+    active.beforeApply.set(copyKey(view),{changes,filter:active.filters.get(key)||'',position:active.positions.get(key)});
+    selectCopy(preset);
+    active.positions.delete(key);active.filters.delete(key);
+    active.index=preset.rows.findIndex(row=>row.id===firstId);
+    active.preview=false;
+    render('已套入 '+count+' 块，保存后生效。');
   }
   function renderPreset(){
-    const v=active.value,edit=v.mode==='picked',follow=v.mode==='live';
+    const v=active.value,edit=v.mode==='picked',follow=v.mode==='live',studio=v.mode==='studio';
     let controls='',error='';
     view=null;
     try{
-      if(edit){
+      if(studio){
+        view={name:modes.studio,rows:studioRows(task,v.layers)};
+      }else if(edit){
         if(!v.picked)readSaved();
         view=v.picked;
-        const {names}=getLibrary(),saved=names.includes(view.name);
-        controls='<select id="presetFile" aria-label="选择酒馆预设">'+(saved?'':'<option selected disabled>'+esc(view.name)+' · 本机副本</option>')+
-          names.map(n=>'<option value="'+esc(n)+'"'+(n===view.name?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>'+
-          bare('reload',icon('reset',15)+'重新读取',!saved);
+        const {names}=getLibrary(),saved=view.builtin||names.includes(view.name);
+        const source=view.builtin?v.alternate:view;
+        const choices=new Set([...(source?[source.name]:[]),...names,...active.copies.keys()]);
+        const built=builtinNames[task];
+        const own=built?'<optgroup label="制作台内置"><option value="builtin"'+(view.builtin?' selected':'')+'>'+esc(built)+'</option></optgroup>':'';
+        controls='<select id="presetFile" aria-label="选择本岗预设">'+own+'<optgroup label="酒馆预设">'+[...choices].map(n=>{
+          const copy=n===source?.name?source:active.copies.get(n);
+          const tag=copy?(copy.native?'本岗副本':'旧版副本'):'';
+          return '<option value="file:'+esc(n)+'"'+(!view.builtin&&n===view.name?' selected':'')+'>'+esc(n)+(tag?' · '+tag:'')+'</option>';
+        }).join('')+'</optgroup></select>';
+        const post=view.native?.settings.custom_prompt_post_processing;
+        if(post&&post!=='none')controls+='<select id="pickPost" aria-label="本岗消息整理" title="只改本岗副本。需要保留中途的系统消息时，选不额外整理。">'+
+          '<option value="preset">预设 · '+esc(postName(post))+'</option><option value="keep"'+(view.keepRoles?' selected':'')+'>不额外整理</option></select>';
+        controls+=bare('reload',icon('reset',15)+(view.copiedCount!=null?'重读存档':'重新读取'),!saved);
       }else if(follow){
-        view=live??=livePreset();
-        controls='<span class="followName" title="'+esc(view.name)+'">'+esc(view.name)+'</span>'+bare('reload',icon('reset',15)+'刷新');
+        view=livePreset(v.followDisabled);
+        controls='<span class="followName" title="'+esc(view.name)+'">'+esc(view.name)+'</span>'+bare('reload',icon('reset',15)+'刷新')+
+          bare('copyCurrent',icon('edit',15)+'复制到本岗');
       }else view=presetRows({name:'',rows:[]});
     }catch(e){error=e.message;controls=bare('reload','重新读取');}
     pane.innerHTML='<div class="pickHeader"><div class="pickModes" role="group" aria-label="选择预设用法">'+
@@ -127,125 +271,341 @@ export function promptPages({root,preview,changed}){
       return;
     }
     if(edit)$('#presetFile')?.addEventListener('change',e=>{
-      try{readSaved(e.target.value);render('已换预设，保存后才生效。');}
+      savePosition();
+      try{readSaved(e.target.value);render('保存后本岗改用这个副本。');}
       catch(err){render(err.message,true);}
     });
-    rows=edit?view.rows:sequence(view,follow);
-    shown=rows.map((r,i)=>i).filter(i=>active.all||isTask(rows[i])||rows[i].kind==='text');
-    const prior=active.positions.get(v.mode),pos=prior?.name===view.name?prior:null;
+    $('#pickPost')?.addEventListener('change',e=>{
+      savePosition();
+      if(e.target.value==='keep')view.keepRoles=true;
+      else delete view.keepRoles;
+      render();
+      $('#pickPost')?.focus({preventScroll:true});
+    });
+    rows=edit?view.rows:view.rows.filter(r=>r.enabled||follow&&r.initial&&usable(r));
+    shown=visible();
+    const prior=active.positions.get(viewKey()),pos=prior?.name===view.name?prior:null;
     const index=pos?rows.findIndex(r=>rowKey(r)===pos.row):active.index;
-    chosen=index<0?shown.find(i=>addonRow(rows[i]))??shown[0]:shown.find(i=>i>=index)??shown.at(-1);
+    chosen=(index<0?shown.find(i=>addonRow(rows[i]))??shown[0]:shown.find(i=>i>=index)??shown.at(-1))??0;
     active.index=chosen;
     const wrap=follow?view.input:null;
     const inputNotes=[wrap?.applied.length?'输入包裹 · '+wrap.applied.join('、'):'',
       wrap?.skipped.length?'未套用 · '+wrap.skipped.join('、'):''].filter(Boolean);
     const inputSummary=inputNotes.join('　');
     const noteInput=inputSummary.length>38?'输入包裹 '+wrap.applied.length+' 项'+(wrap.skipped.length?'，另有 '+wrap.skipped.length+' 项未套用':''):inputSummary;
-    const note=edit?'拖动排顺序，点名称查看内容。只用勾选的文字块，保存后独立于酒馆。':
-      follow?'按酒馆当前开关、顺序和深度拼装。只用制作台资料，不运行主聊天脚本。 '+noteInput:
+    const note=studio?'点选一块修改核对要求。精选和跟随也沿用这些修改。':
+      edit&&!view.native?'旧版副本沿用原排法。重新读取可使用酒馆槽位和资料宏，会替换本岗副本。':
+      edit?(view.copiedCount!=null?'复制时酒馆启用 '+view.copiedCount+' 项。':'')+(builtinNames[task]?'内置和酒馆副本分开保存。':'只保存本岗选中的副本。')+'相对位置可拖动，绝对深度 0 在对话末尾。':
+      follow?'勾选只影响本岗跟发。复制取酒馆当前全部开关。'+(noteInput?' '+noteInput+'。':''):
         '直接发送任务规则和本次资料。';
     pane.insertAdjacentHTML('beforeend','<div class="pickNote" title="'+esc(inputSummary)+'">'+esc(error||note)+'<span id="macroNote"></span></div>'+
-      '<div class="pickColumns"><div class="pickSide"><div class="pickTools"><span id="pickCount"></span>'+
-      (edit?bare('checked','全选')+bare('unchecked','全不选')+
-        '<label><input type="checkbox" id="showSkipped" '+(active.all?'checked':'')+'>显示空块与主聊插槽</label>':'')+
-      '</div><div id="pieceRows" aria-label="发送顺序"></div></div>'+
+      '<div class="pickColumns'+(studio?' studioLayers':'')+'"><div class="pickSide"><div class="pickTools"><span id="pickCount"></span>'+
+      (edit||follow?bare('checked','全选文字')+bare('unchecked','取消文字'):'')+
+      (edit?'<label><input type="checkbox" id="showSkipped" '+(active.all?'checked':'')+'>显示空块与未用槽</label>':'')+
+      (follow?bare('followDefault','按酒馆当前开关'):'')+'</div>'+
+      (edit||follow?'<div class="pieceSearch"><input type="search" id="pieceSearch" aria-label="搜索本岗预设" placeholder="搜索名称或文字" value="'+esc(active.filters.get(viewKey()))+'"></div>':'')+
+      '<div id="pieceRows" aria-label="预设内容"></div></div>'+
       '<div class="pickSide"><div class="pickTools" id="pickActions"></div><div id="pieceDetails"></div></div></div>');
     $('#showSkipped')?.addEventListener('change',e=>{savePosition();active.all=e.target.checked;render();});
+    $('#pieceSearch')?.addEventListener('input',e=>{
+      active.filters.set(viewKey(),e.target.value);
+      shown=visible();
+      if(shown.length&&!shown.includes(chosen))chosen=active.index=shown[0];
+      renderRows(false,!active.preview);
+      $('#pieceRows').scrollTop=0;
+    });
     renderRows();
     if(pos){
       $('#pieceRows').scrollTop=pos.top;
-      if(active.preview)restoreTrial($('#pieceDetails'),pos.trial);
-      else if(!pos.trial&&index===chosen)$('#pieceDetails').scrollTop=pos.right;
+      if(!active.preview&&!pos.preview&&index===chosen)$('#pieceDetails').scrollTop=pos.right;
     }
     bringToView();
     prepareDrag();
   }
-  function renderRows(bring=false){
+  function refreshCount(){
+    if(active.value.mode==='picked'&&view.native){
+      const button=$('[data-piece="fillRole"]'),undo=active.beforeApply.has(copyKey(view));
+      if(undo||canApplyRole(view,task)){
+        const name=undo?'撤销套入':'套入本岗';
+        if(!button)$('.pickHeader').insertAdjacentHTML('beforeend',bare('fillRole',name));
+        else button.textContent=name;
+      }else button?.remove();
+    }
+    const included=rows.filter(r=>addonRow(r)&&r.content?.trim()),count=included.length;
+    const other=task==='lead'?'write':'lead';
+    const wrong=view.native?[...materialMacros(other),...taskMacros(other).filter(name=>!taskMacros(task).includes(name))].filter(name=>{
+      const macro=new RegExp('\\{\\{\\s*'+name+'\\s*\\}\\}');
+      return included.some(r=>macro.test(r.content));
+    }):[];
+    $('#macroNote').textContent=wrong.length?' 本岗不使用「'+wrong.join('、')+'」。':'';
+    const filtering=!!query(),text=shown.map(i=>rows[i]).filter(r=>r.kind==='text'&&usable(r));
+    if($('#pieceSearch')){
+      const all=$('[data-piece="checked"]'),none=$('[data-piece="unchecked"]');
+      all.textContent=filtering?'全选匹配文字':'全选文字';
+      none.textContent=filtering?'取消匹配文字':'取消文字';
+      all.disabled=!text.some(r=>!r.enabled);none.disabled=!text.some(r=>r.enabled);
+    }
+    $('#pickCount').textContent=active.value.mode==='studio'?groupNames[task]+' · '+rows.length+' 块':
+      active.value.mode==='none'?'发送顺序':filtering?'匹配 '+shown.length:'启用文字 '+count+' 块';
+  }
+  function renderRows(bring=false,details=true){
     const edit=active.value.mode==='picked',box=$('#pieceRows'),top=box.scrollTop;
-    const included=rows.filter(addonRow),count=included.length;
-    const macros=included.some(r=>/\{\{|<%/.test(r.content));
-    $('#macroNote').textContent=macros?' {{user}} 换成作者，{{char}} 换成当前分工。其余宏与脚本文本按原文发送。':'';
-    $('#pickCount').textContent=active.value.mode==='none'?'发送顺序':'预设文字 '+count+' 块';
+    refreshCount();
     box.innerHTML=shown.map(i=>{
-      const row=rows[i],taskRow=isTask(row),canPick=edit&&row.kind==='text',canMove=edit&&(taskRow||canPick);
-      const tip=taskRow?'制作台':row.kind==='empty'?'空块':row.kind==='external'?'主聊插槽':
-        !row.enabled&&!row.initial&&edit?'原预设停用':rowRole[row.role]+(row.depth!=null&&!edit?' · 深度 '+row.depth:'');
-      return '<div class="pieceRow'+(taskRow?' fixed':'')+(!row.enabled?' muted':'')+'" data-row="'+i+'"'+(canMove?' data-movable':'')+'>'+
-        (canPick?'<input type="checkbox" aria-label="使用 '+esc(row.name)+'" data-include="'+i+'" '+(row.enabled?'checked':'')+'>':
-        '<span aria-hidden="true">'+(taskRow?icon('book',16):row.enabled?icon('next',14):'')+'</span>')+
-        '<button type="button" data-inspect="'+i+'" aria-pressed="'+(chosen===i)+'" title="'+esc(row.name)+'"><span>'+esc(row.name)+'</span><small>'+tip+'</small></button></div>';
-    }).join('');
+      const row=rows[i],name=rowName(row),taskRow=isTask(row),canPick=(edit||active.value.mode==='live')&&usable(row),canMove=edit&&movable(row);
+      const unused=row.triggered===false||row.kind==='slot'&&!slotText(row);
+      const pencil=edit&&row.kind==='text'?icon('edit',14):'';
+      return '<div class="pieceRow'+(taskRow?' fixed':'')+(!row.enabled||unused?' muted':'')+'" data-row="'+i+'"'+(canMove?' data-movable':'')+'>'+
+        (canPick?'<input type="checkbox" aria-label="使用 '+esc(name)+'" data-include="'+i+'" '+(row.enabled?'checked':'')+'>':
+        edit&&row.triggered===false?'<input type="checkbox" disabled aria-label="'+esc(name)+'，普通对话不触发" '+(row.enabled?'checked':'')+'>':
+        '<span aria-hidden="true">'+(taskRow?icon('book',16):row.enabled&&!unused?icon('next',14):'')+'</span>')+
+        '<button type="button" data-inspect="'+i+'" aria-pressed="'+(chosen===i)+'" title="'+(pencil?'编辑 · ':'')+esc(name)+'"><span>'+esc(name)+'</span><small>'+esc(rowTip(row))+'</small>'+pencil+'</button></div>';
+    }).join('')||'<p class="pieceEmpty">没有找到匹配的内容。</p>';
     box.scrollTop=top;
     if(bring)bringToView();
-    renderDetails();
+    if(details)renderDetails();
+  }
+  function rowTip(row){
+    if(isTask(row))return '制作台';
+    if(row.triggered===false)return '普通对话不触发';
+    if(row.kind==='slot')return !slotText(row)?'本岗不用':row.enabled?slotText(row)+' · '+positionText(row):'资料仍发';
+    if(row.kind==='empty')return '空块';
+    if(row.kind==='external')return '本岗不用';
+    const role=rowRole[row.role]||row.role;
+    if(row.kind==='layer')return role+(active.value.layers?.[row.id]!=null?' · 已改':'');
+    if(!row.content?.trim())return '空块';
+    return positionText(row);
+  }
+  function positionText(row){
+    return (rowRole[row.role]||row.role)+(row.depth!=null?' · 深度 '+row.depth:' · 相对');
+  }
+  function refreshTip(row){
+    const tip=$('[data-inspect="'+chosen+'"] small');
+    if(tip)tip.textContent=rowTip(row);
   }
   function bringToView(){
     const row=$('[data-row="'+chosen+'"]');
     row?.scrollIntoView({block:'nearest'});
   }
   function neighbor(delta){
-    const list=shown.filter(i=>isTask(rows[i])||rows[i].kind==='text');
+    const list=shown.filter(i=>movable(rows[i]));
     return list[list.indexOf(chosen)+delta];
   }
   function canMoveTo(from,to){
     if(to==null||from===to||from<0||!rows[from])return false;
     if(rows[from].kind==='rules')return to<rows.findIndex(r=>r.kind==='input');
     if(rows[from].kind==='input')return to>rows.findIndex(r=>r.kind==='rules');
-    return rows[from].kind==='text';
+    return usable(rows[from]);
   }
   function move(from,to,action){
     if(!canMoveTo(from,to))return;
     const top=chosen===from&&!active.preview?$('#pieceDetails').scrollTop:0;
     const [piece]=rows.splice(from,1);rows.splice(to,0,piece);
     active.index=chosen=to;
-    shown=rows.map((r,i)=>i).filter(i=>active.all||isTask(rows[i])||rows[i].kind==='text');
+    shown=visible();
     renderRows(true);report();
     if(!active.preview)$('#pieceDetails').scrollTop=top;
     const focus=action&&$('[data-piece="'+action+'"]:not(:disabled)');
     (focus||$('[data-inspect="'+chosen+'"]'))?.focus({preventScroll:true});
   }
+  // HD-STUDIO-PRESET-TRIAL · 只更新当前岗位、当前副本最后一次试拼。
+  async function renderTrial(box,id){
+    try{
+      const setup=activeEnvelope(task,{preset:active.value,voice:task==='lead'?data('lead','voice').value:null,current:view});
+      const {messages,note,unsaved}=preview(task,setup);
+      const draft=unsaved?'<div class="pickUnsaved">试拼含未保存的'+esc(unsaved)+'。'+(unsaved==='预设'?'':'请到对应页分别保存。')+'</div>':'';
+      box.innerHTML=draft+'<small role="status">正在组装消息…</small>';
+      const result=messages?.length&&preparePreview?await preparePreview(task,messages):{messages};
+      if(id!==trialId||signal?.aborted)return;
+      const text=[note,result.note].filter(Boolean).join('　');
+      const listed=markPrefill(result.messages,messages);
+      box.innerHTML=draft+'<small>'+esc(text)+'</small>'+(listed?.length?messageList(listed,'try-'+task,result.post,result.processed):'');
+      restoreTrial(box,active.trials.get(viewKey()));
+    }catch(e){
+      if(id===trialId&&!signal?.aborted)box.innerHTML='<p class="pickProblem" role="alert">'+esc(e.message)+'</p>';
+    }
+  }
   function renderDetails(){
+    trialId++;
     const row=rows[chosen],edit=active.value.mode==='picked',box=$('#pieceDetails');
-    const trial=active.preview&&readTrial(box);
+    const trial=readTrial(box);
+    if(trial)active.trials.set(viewKey(),trial);
     const tools=$('#pickActions');
     tools.innerHTML=toggle('inspect','当前块',!active.preview)+toggle('preview','试拼消息',active.preview)+
-      (edit&&!active.preview&&(isTask(row)||row.kind==='text')?'<span class="moves">'+
+      (!active.preview&&row.kind==='layer'?bare('resetLayer','恢复本块',active.value.layers?.[row.id]==null):'')+
+      (edit&&shown.length&&!active.preview&&movable(row)?'<span class="moves">'+
         bare('up',icon('up',15)+'上移',!canMoveTo(chosen,neighbor(-1)))+
         bare('down',icon('down',15)+'下移',!canMoveTo(chosen,neighbor(1)))+'</span>':'');
     box.scrollTop=0;
-    if(active.preview){
-      try{
-        const setup=activeEnvelope(task,{preset:active.value,voice:task==='lead'?data('lead','voice').value:null,current:live});
-        const {messages,note,unsaved}=preview(task,setup);
-        box.innerHTML=(unsaved?'<div class="pickUnsaved">试拼含未保存的'+esc(unsaved)+'。'+(unsaved==='预设'?'':'请到对应页分别保存。')+'</div>':'')+
-          '<small>'+esc(note)+'</small>'+(messages?messageList(messages,'try-'+task):'');
-        restoreTrial(box,trial);
-      }catch(e){box.innerHTML='<p class="pickProblem">'+esc(e.message)+'</p>';}
+    box.classList.toggle('layerEditor',!active.preview&&row.kind==='layer');
+    box.classList.toggle('copyEditor',!!shown.length&&!active.preview&&edit&&row.kind==='text');
+    if(active.preview)return renderTrial(box,trialId);
+    if(!shown.length){box.replaceChildren();return;}
+    if(row.kind==='layer')return renderLayer(box,row);
+    if(edit&&row.kind==='text')return renderCopy(box,row);
+    if(row.kind==='slot'){
+      const slot=slotText(row);
+      const desc=!slot?'本岗不使用这个槽位。':'已用宏插入的内容不在这里重复。关闭槽位后，其余资料仍在对话前发送。';
+      box.innerHTML='<div class="pieceTitle">'+esc(rowName(row))+'</div>'+
+        (slot?'<small>'+esc(slot)+'</small>'+(edit?'<div class="pieceOptions"></div>':'<small> · '+esc(positionText(row))+(row.depth!=null?' · 同层优先级 '+row.order:'')+'</small>'):'')+
+        '<div class="pieceText">'+desc+'</div>';
+      if(slot&&edit)renderOptions(box.querySelector('.pieceOptions'),row);
       return;
     }
-    const summary={rules:'按当前分工放入任务规则和交回格式。'+(task==='lead'?'如果选了说话人格，它只随统筹发出。':'按每单实际要填的栏位加入对应写法。'),
-      input:task==='lead'?'这里放工程现状、拍板、选用的资料和本次提问。要补查时，结果也放在这里。':'这里放写手这一单的资料、要求和待填清单。',
+    const summary={rules:view.native?'没有单独安排位置的资料槽在这里补入。任务规则随角色描述或对应的宏发送。':
+        '按当前分工放入任务规则和交回格式。'+(task==='lead'?'如果选了说话人格，它只随统筹发出。':'按每单实际要填的栏位加入对应写法。'),
+      input:task==='lead'?'这里放本次讨论的历史问答和最后的提问。补查时再附结果。':'这里放写手这一单的清单和交稿样式。',
       external:'这个位置属于主聊天。制作台只使用本次选定的资料。',empty:'这个块没有文字。'}[row.kind];
-    const label=[row.kind==='text'&&rowRole[row.role],!row.initial&&row.kind==='text'&&edit?'原预设停用':'',row.enabled?'本次使用':'本次不发'].filter(Boolean).join(' · ');
-    box.innerHTML='<div class="pieceTitle">'+esc(row.name)+'</div><small>'+esc(label)+'</small>'+
+    const label=[row.kind==='text'&&rowTip(row),row.depth!=null&&'同层优先级 '+(row.order??100),
+      row.enabled?'本次使用':'本次不发'].filter(Boolean).join(' · ');
+    box.innerHTML='<div class="pieceTitle">'+esc(rowName(row))+'</div><small>'+esc(label)+'</small>'+
       '<div class="pieceText">'+esc(summary||row.content)+'</div>';
+  }
+  function fillEditor(field,row){
+    const key=viewKey();
+    if(!active.layerPositions.has(key))active.layerPositions.set(key,new Map());
+    const positions=active.layerPositions.get(key),pos=positions.get(row.id);
+    field.value=row.content;
+    if(pos){
+      field.setSelectionRange(pos.start,pos.end);
+      field.scrollTop=pos.top;
+    }
+    const remember=()=>positions.set(row.id,{start:field.selectionStart,end:field.selectionEnd,top:field.scrollTop});
+    field.addEventListener('scroll',remember);
+    field.addEventListener('blur',remember);
+  }
+  function renderCopy(box,row){
+    const macros=view.native?materialMacros(task):[];
+    const buttons=macros.map(name=>'<button type="button" data-piece="insertMaterial" data-material="'+esc(name)+'" title="插入 {{'+esc(name)+'}}，同份资料只发送一次">'+esc(name)+'</button>').join('');
+    const names=taskMacros(task);
+    const group=(title,list)=>'<optgroup label="'+title+'">'+list.map(name=>'<option value="'+esc(name)+'">'+esc(name)+'</option>').join('')+'</optgroup>';
+    const more='<select id="taskMacro" aria-label="插入核对分项或交付说明"><option value="">分项与交付</option>'+
+      group('核对分项',names.filter(name=>name.startsWith('核对')))+
+      group('任务与交付',names.filter(name=>!name.startsWith('核对')))+'</select>';
+    box.innerHTML='<div class="promptLabel"><label for="pieceContent" title="'+esc(row.name)+'">'+esc(row.name)+'</label>'+
+      '<small id="copyState"></small>'+(row.originalContent!=null?bare('resetText','恢复原文'):'')+'</div>'+
+      '<div class="pieceOptions"></div><textarea id="pieceContent" spellcheck="false" placeholder="留空不发送"></textarea>'+
+      (buttons?'<div class="pieceMacros" role="group" aria-label="插入本岗资料宏"><span>插入</span>'+buttons+more+'</div>':'');
+    renderOptions(box.querySelector('.pieceOptions'),row);
+    const field=$('#pieceContent');
+    fillEditor(field,row);
+    $('#taskMacro')?.addEventListener('change',e=>{
+      if(e.target.value)insertMacro(e.target.value);
+      e.target.value='';
+    });
+    function status(){
+      const edited=row.originalContent!=null&&row.content!==row.originalContent;
+      const reset=$('[data-piece="resetText"]');
+      if(reset)reset.disabled=!edited;
+      $('#copyState').textContent=[edited?'已改':'',row.triggered===false?'普通对话不触发':!row.enabled?'未勾选':!row.content.trim()?'空块':''].filter(Boolean).join(' · ');
+    }
+    status();
+    field.addEventListener('input',()=>{
+      row.content=field.value;
+      status();refreshTip(row);refreshCount();report();
+    });
+  }
+  function insertMacro(name){
+    const field=$('#pieceContent');
+    field.setRangeText('{{'+name+'}}',field.selectionStart,field.selectionEnd,'end');
+    field.dispatchEvent(new Event('input'));
+    field.focus({preventScroll:true});
+  }
+  // HD-STUDIO-LAYER-EDIT · 只留本分工改过的块，试拼与保存共用同一份草稿。
+  function renderLayer(box,row){
+    const original=studioRows(task).find(r=>r.id===row.id).content;
+    box.innerHTML='<div class="promptLabel"><label for="layerText">'+esc(row.name)+'</label>'+
+      '<small>留空沿用原文</small></div><textarea id="layerText" spellcheck="false"></textarea>';
+    const field=box.querySelector('textarea');
+    fillEditor(field,row);
+    field.addEventListener('input',()=>changeLayer(row,field.value.trim()?field.value:original,original));
+    field.addEventListener('blur',()=>{if(!field.value.trim())field.value=original;});
+  }
+  function changeLayer(row,content,original){
+    const value=active.value;
+    row.content=content;
+    if(content!==original)(value.layers??={})[row.id]=content;
+    else if(value.layers){
+      delete value.layers[row.id];
+      if(!Object.keys(value.layers).length)delete value.layers;
+    }
+    $('[data-piece="resetLayer"]').disabled=content===original;
+    refreshTip(row);
+    report();
+  }
+  function renderOptions(box,row){
+    box.innerHTML='<label>角色<select name="pieceRole">'+Object.entries(rowRole).map(([id,name])=>
+      '<option value="'+id+'"'+(row.role===id?' selected':'')+'>'+name+'</option>').join('')+'</select></label>'+
+      '<label>绝对深度<input name="pieceDepth" type="number" min="0" step="1" placeholder="相对位置"></label>'+
+      '<label>同层优先级<input name="pieceOrder" type="number" step="1"></label>';
+    const role=box.querySelector('select'),[depth,order]=box.querySelectorAll('input');
+    const sync=()=>{
+      depth.value=row.depth??'';
+      order.disabled=row.depth==null;
+      order.value=order.disabled?'':row.order??100;
+    };
+    sync();
+    role.addEventListener('change',()=>{
+      row.role=role.value;
+      refreshTip(row);
+      report();
+    });
+    for(const field of [depth,order]){
+      field.addEventListener('input',()=>{
+        if(!field.validity.valid||field.value&&!Number.isSafeInteger(field.valueAsNumber))return;
+        if(field===depth){
+          if(depth.value===''){
+            delete row.depth;delete row.order;
+          }else{
+            row.depth=depth.valueAsNumber;row.order??=100;
+          }
+          order.disabled=row.depth==null;
+          order.value=row.order??'';
+          refreshTip(row);
+        }else row.order=field.value===''?100:field.valueAsNumber;
+        report();
+      });
+      field.addEventListener('change',()=>{
+        const invalid=!field.validity.valid||field.value&&!Number.isSafeInteger(field.valueAsNumber);
+        sync();
+        if(invalid)report(field===depth?'深度请填非负整数或留空。':'同层优先级请填整数。',true);
+      });
+    }
   }
   function inspect(i){
     chosen=active.index=i;active.preview=false;
     for(const b of pane.querySelectorAll('[data-inspect]'))b.setAttribute('aria-pressed',String(+b.dataset.inspect===i));
     renderDetails();
   }
+  function setFollow(ids){
+    const v=active.value;
+    if(ids.size)v.followDisabled={...v.followDisabled,[view.name]:[...ids].sort()};
+    else if(v.followDisabled){
+      delete v.followDisabled[view.name];
+      if(!Object.keys(v.followDisabled).length)delete v.followDisabled;
+    }
+  }
+  function checkRows(list,on){
+    const v=active.value;
+    const skip=new Set(v.followDisabled&&Object.hasOwn(v.followDisabled,view.name)?v.followDisabled[view.name]:[]);
+    for(const r of list){
+      r.enabled=on;
+      if(on)skip.delete(r.id);else skip.add(r.id);
+    }
+    if(v.mode==='live')setFollow(skip);
+  }
   function prepareDrag(){
     const box=$('#pieceRows');
-    if(active.value.mode!=='picked')return;
+    if(!['picked','live'].includes(active.value.mode))return;
     box.addEventListener('change',e=>{
       if(!e.target.hasAttribute('data-include'))return;
       const i=+e.target.dataset.include;
-      rows[i].enabled=e.target.checked;
+      checkRows([rows[i]],e.target.checked);
       active.index=chosen=i;
       renderRows();report();
       $('[data-include="'+i+'"]')?.focus({preventScroll:true});
     });
+    if(active.value.mode!=='picked')return;
     let start=null,frame=0,line;
     function clear(){
       cancelAnimationFrame(frame);frame=0;
@@ -317,27 +677,55 @@ export function promptPages({root,preview,changed}){
     else if(Object.hasOwn(modes,piece)){
       if(active.value.mode===piece)return;
       savePosition();
-      active.value.mode=piece;active.index=-1;live=null;render();
-    }else if(piece==='reload'){
+      active.value.mode=piece;active.index=-1;
+      active.preview=active.positions.get(piece==='picked'?piece+':'+copyKey(active.value.picked):piece)?.preview||false;
+      library=null;render();
+    }else if(piece==='copyCurrent'||piece==='replaceCurrent'||piece==='fillRole'){
+      try{
+        if(piece==='fillRole')fillRole();
+        else copyCurrent(piece==='replaceCurrent');
+      }catch(e){report(e.message,true);}
+    }else if(piece==='cancelCopy'){
+      $('.replaceCopy').remove();$('.pickNote').hidden=false;
+    }else if(piece==='insertMaterial')insertMacro(target.dataset.material);
+    else if(piece==='resetText'){
+      const field=$('#pieceContent');
+      field.value=rows[chosen].originalContent;field.setSelectionRange(0,0);field.scrollTop=0;
+      field.dispatchEvent(new Event('input'));
+      field.focus({preventScroll:true});
+    }else if(piece==='resetLayer'){
+      const row=rows[chosen],original=studioRows(task).find(r=>r.id===row.id).content;
+      changeLayer(row,original,original);
+      const field=$('#layerText');
+      field.value=original;field.setSelectionRange(0,0);field.scrollTop=0;field.focus({preventScroll:true});
+    }else if(piece==='reload'||piece==='replaceSaved'){
       try{
         savePosition();
-        library=live=null;
-        if(active.value.mode==='picked')readSaved(active.value.picked?.name);
-        render(active.value.mode==='picked'?'已按酒馆原顺序重读，保存后生效。':'已重新读取当前预设。');
+        library=null;
+        if(active.value.mode==='picked'&&!readSaved(copyKey(active.value.picked),true,piece==='replaceSaved'))return;
+        render(active.value.mode==='picked'?'已按原顺序重读，保存后生效。':'已重新读取当前预设。');
       }catch(e){report(e.message,true);}
+    }else if(piece==='followDefault'){
+      setFollow(new Set());
+      refreshLive();
     }else if(piece==='checked'||piece==='unchecked'){
-      for(const r of rows)if(r.kind==='text')r.enabled=piece==='checked';
+      checkRows(shown.map(i=>rows[i]).filter(r=>r.kind==='text'&&usable(r)),piece==='checked');
       renderRows();report();
     }else if(piece==='up'||piece==='down')move(chosen,neighbor(piece==='up'?-1:1),piece);
-    else if(piece==='inspect'||piece==='preview'){active.preview=piece==='preview';renderDetails();}
+    else if(piece==='inspect'||piece==='preview'){
+      active.preview=piece==='preview';
+      if(active.preview&&active.value.mode==='live')refreshLive();
+      else renderDetails();
+    }
   }
   function save(){
     try{
       const {value:v}=active;
-      if(section==='preset'&&v.mode!=='none')validatePreset(view);
+      if(section==='preset'&&['picked','live'].includes(v.mode))validatePreset(view);
       if(section==='voice'&&v.voice!=='plain'&&!v[v.voice].trim())return report();
       savePreference(task,section,v);
       active.saved=JSON.stringify(v);
+      if(section==='preset'&&v.mode==='picked'&&active.beforeApply.delete(copyKey(v.picked)))refreshCount();
       if(section==='preset'&&active.preview)renderDetails();
       report('已保存'+label(active)+'，下次发送生效。');
     }catch(e){report(e.name==='QuotaExceededError'?'浏览器剩余空间不足，这次没有保存。':e.message,true);}
@@ -348,10 +736,14 @@ export function promptPages({root,preview,changed}){
       v.bird=bird;
       render('已还原小山雀原文'+(dirty(active)?'，保存后生效。':'。'));
     }else if(section==='preset'&&!dirty(active)){
-      active.value=newPreference('preset');active.index=-1;active.preview=false;active.positions.clear();
-      render('保存后将停用预设并清除本分工的精选副本。');
+      savePosition();
+      active.value.mode=newPreference('preset').mode;active.index=-1;active.preview=false;
+      render('保存后切回制作台预设，已改内容和精选副本保留。');
     }else{
-      active.value=JSON.parse(active.saved);active.index=-1;active.preview=false;active.positions.clear();
+      savePosition();
+      active.value=JSON.parse(active.saved);active.index=-1;active.preview=false;
+      active.copies.clear();
+      active.beforeApply.clear();
       render('已撤销本项修改。');
     }
   }

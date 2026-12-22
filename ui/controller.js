@@ -399,6 +399,13 @@ ui.tryMaterial = async params=>{
   const trigger=$$('[data-story-peek-toggle]').find(el=>el.getClientRects().length);
   await toggleStoryPeek(trigger);
   if(!isStoryPeekOpen())return;
+  if(params.local){
+    const {place,ids}=params.local;
+    const origin={nodeId:params.node.id,fragmentId:params.piece?.fragment.id};
+    await startMaterialTrial({area:params.local,name:params.node.name,place,ids,origin,fragment:params.piece?.fragment || params.node.environmentSubject.base || params.node.environmentSubject.slices[0]?.fragment,
+      note:place.name});
+    return;
+  }
   const target=trialSelection(ui,params,calendarSettings,bridge.guideHost?.document || window.parent.document);
   target.origin={nodeId:params.node.id,fragmentId:params.piece?.fragment.id};
   const ticket=calendarOpening;
@@ -583,7 +590,7 @@ function renderStoryPeek() {
   const repair=failed && canRepairTrial(target);
   const actionText=failed ? (repair?'修改':'返回')+(target.origin.fragmentId?'本片':'词条') : '查看诊断';
   const refreshLabel=target?.word && target.fragment ? (target.inputTrial?'按片段条件试算':'按输入试算') : '试算当前聊天';
-  const refresh=failed && !target.word?'':`<button type="button" class="lj-button" data-story-peek-action="refresh" ${storyPeekBusy ? 'disabled' : ''}>${storyPeekBusy ? '正在试算…' : '↻ '+refreshLabel}</button>`;
+  const refresh=target?.area || failed && !target.word?'':`<button type="button" class="lj-button" data-story-peek-action="refresh" ${storyPeekBusy ? 'disabled' : ''}>${storyPeekBusy ? '正在试算…' : '↻ '+refreshLabel}</button>`;
   // LJ-PAPER-CALENDAR: keep the live source visible and the exit within thumb reach.
   const back=storyCalendar.trial || view?`<div class="lj-peek-trial"><span>${storyCalendar.trial?'沙盘试算中':readOnly?'仅查看':'日历试算'}<small> · 不改聊天实况</small></span><button type="button" class="lj-cal-return lj-nav-back-accent" data-cal-return>退回实况</button></div>`:`<span class="lj-peek-badge ${badgeClass}">${esc(badgeText)}</span>`;
   renderPeekParts([
@@ -711,10 +718,16 @@ document.addEventListener('change',event=>{
   if(event.target.matches('[data-cal-weather]'))storyCalendar.changeWeather(event.target.value).catch(error=>ui.notify(error.message,'error'));
 });
 document.addEventListener('click',async event=>{
-  const n=event.target.closest('button');if(!n)return;
+  const n=event.target.closest('button,a[data-env-fragment]');if(!n)return;
   try{
     if(event.defaultPrevented)return;
     if(headerQuick.handleClick(event,n))return;
+    if(n.dataset.envFragment && storyCalendar.material?.area){
+      event.preventDefault();
+      const {locateFragment}=storyCalendar.material.area;
+      closeStoryPeek();
+      await locateFragment(n.dataset.envFragment);return;
+    }
     if(n.dataset.storyPeekToggle){await toggleStoryPeek(n);return;}
     if(n.hasAttribute('data-cal-presets')){
       const open=n.getAttribute('aria-expanded')!=='true';

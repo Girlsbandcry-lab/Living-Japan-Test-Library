@@ -1,0 +1,100 @@
+// HD-STUDIO-NATIVE-SLOTS · 按原预设位置放本次工作的资料，不读主聊天的人物、世界书或变量。
+import {expandPresetRows} from './preset-variables.mjs';
+
+export const nativeSlots={
+  worldInfoBefore:'世界书前',charDescription:'角色描述',charPersonality:'角色性格',
+  personaDescription:'用户人格',scenario:'场景',worldInfoAfter:'世界书后',dialogueExamples:'对话示例'
+};
+export const reviewMacros={task:'核对任务',source:'核对依据',craft:'核对写法',review:'核对复查',format:'核对格式'};
+const taskKeys=['职责','资料调用机制','任务规则','本单写法','交回格式',...Object.values(reviewMacros),
+  '本轮信息索引','制作核对','本次交付','交付提醒'];
+export const taskMacros=role=>role==='sort'?[]:taskKeys.filter(k=>k!==(role==='lead'?'本单写法':'资料调用机制'));
+const groups={
+  worldInfoBefore:['worldInfoBefore','参考资料','世界与历法','随单资料'],
+  charDescription:['charDescription',...taskKeys],charPersonality:['charPersonality'],
+  personaDescription:['personaDescription'],scenario:['scenario','工程'],
+  worldInfoAfter:['worldInfoAfter','拍板','目录','已拍板','工作要求']
+};
+export const materialMacros=role=>role==='sort'?[]:role==='lead'
+  ?['工程','参考资料','拍板','目录']:['世界与历法','已拍板','随单资料','工作要求'];
+
+function formatted(id,value,settings,chat){
+  if(!value||id==='charDescription'||id==='personaDescription')return value;
+  const key=id==='charPersonality'?'personality':id==='scenario'?'scenario':'wi';
+  const format=settings[key+'_format'];
+  if(!format)return value;
+  const place=key==='wi'?/\{0\}/g:new RegExp('\\{\\{\\s*'+key+'\\s*\\}\\}','gi');
+  if(!format.match(place))return value;
+  const frame=format.replace(/\{\{\s*(char|user)\s*\}\}/gi,(_,name)=>chat[name.toLowerCase()]);
+  let used=false;
+  return frame.replace(place,()=>{if(used)return '';used=true;return value;});
+}
+
+// HD-LEAD-XML · 统筹预设的同名宏与完整 XML 共同指定本段的内容和位置。
+function leadSlots(rows,remaining,aliases){
+  const keys=new Set([...Object.values(reviewMacros),'资料调用机制','任务规则','制作核对']),used=new Set();
+  return rows.map(row=>{
+    if(row.kind!=='text')return row;
+    const match=/^\s*\{\{\s*([^{}\s]+)\s*\}\}\s*(<\1>([\s\S]+)<\/\1>)\s*$/.exec(row.content);
+    if(!match||!keys.has(match[1])||!match[3].trim())return row;
+    const [,key,content]=match;
+    if(used.has(key))throw Error('统筹预设重复指定了「'+key+'」，请只保留一处。');
+    used.add(key);
+    remaining.delete(key);
+    aliases.set(key,'');
+    return {...row,content};
+  });
+}
+
+export function nativeRows(preset,parts,chat,role){
+  const settings=preset.native.settings||{};
+  // 在变量流转时只传位置。原文在实际输出时替入一次，未读出的赋值不会吞掉资料。
+  const aliases=new Map();
+  for(const [slot,keys] of Object.entries(groups)){
+    const markers=[];
+    for(const key of keys){
+      const marker=parts[key]?'\uFDD0'+key+'\uFDD1':'';
+      aliases.set(key.toLowerCase(),marker);
+      if(marker&&(slot!=='charDescription'||key===slot||key==='职责'))markers.push(marker);
+    }
+    aliases.set(slot.toLowerCase(),markers.join('\n'));
+  }
+  aliases.set('description',aliases.get('chardescription'));
+  aliases.set('personality',aliases.get('charpersonality'));
+  aliases.set('persona',aliases.get('personadescription'));
+  const remaining=new Map(Object.entries(parts));
+  const take=(key,explicit=false)=>{
+    const value=remaining.get(key)||'';
+    remaining.delete(key);
+    return typeof value==='string'?value:explicit?value.raw:value.block;
+  };
+  const active=preset.rows.filter(r=>r.enabled&&r.triggered!==false);
+  const entries=role==='lead'?leadSlots(active,remaining,aliases):active;
+  const rows=expandPresetRows(entries,chat.char,chat,aliases);
+  const explicit=[];
+  for(const row of rows){
+    if(row.kind!=='text'){explicit.push(row);continue;}
+    const content=row.content.replace(/\uFDD0([^\uFDD1]+)\uFDD1/g,(_,key)=>take(key,true));
+    if(content.trim())explicit.push({...row,content});
+  }
+  const tail=remaining.get('本次交付')?.tail?take('本次交付'):'';
+  const filled=[];
+  function place(id,row){
+    if(id==='dialogueExamples'){
+      for(const sample of parts.dialogueExamples||[])if(sample.content)filled.push({...row,...sample});
+      return;
+    }
+    const value=groups[id].map(key=>take(key)).filter(Boolean).join('\n');
+    if(value)filled.push({kind:'slot',id,name:nativeSlots[id],enabled:true,role:'system',
+      ...row,content:formatted(id,value,settings,chat)});
+  }
+  const present=new Set(explicit.filter(r=>r.kind==='slot').map(r=>r.id));
+  for(const row of explicit){
+    if(row.kind==='slot')place(row.id,row);
+    else{
+      filled.push(row);
+      if(row.kind==='rules')for(const id of Object.keys(groups))if(!present.has(id))place(id);
+    }
+  }
+  return {rows:filled,tail};
+}

@@ -226,7 +226,7 @@ export function detailMarkup({node,model,summary:s,ui,author,desktop,esc,switchH
       if(at>=0)labels[at]=name(months[0])+'至'+name(months.at(-1));
     }
     if (c.weatherTypes?.length>1) {
-      const start=labels.length-c.weatherTypes.length-(c.excludedWeatherTypes?.length || 0);
+      const start=labels.length-c.weatherTypes.length;
       const values=labels.splice(start,c.weatherTypes.length);
       labels.splice(start,0,values.join('／'));
     }
@@ -273,7 +273,7 @@ export function detailMarkup({node,model,summary:s,ui,author,desktop,esc,switchH
     const mention=enabledWords.length>3 ? wordsInSentence([sample])+'等词':phrase(enabledWords);
     const pieces=targets.map(p=>p.fragment.conditions || {});
     const by=[pieces.some(c=>c.startDate || c.months?.length || c.seasons?.length || c.weekdays?.length) && '日期',
-      pieces.some(c=>c.startTime) && '时段',pieces.some(c=>c.weatherTypes?.length || c.excludedWeatherTypes?.length) && '天气'].filter(Boolean);
+      pieces.some(c=>c.startTime) && '时段',pieces.some(c=>c.weatherTypes?.length) && '天气'].filter(Boolean);
     const choose=by.length>1?by.slice(0,-1).join('、')+'和'+by.at(-1):by[0] || '各片条件';
     const limit=when?chip(when,'period')+'，':'';
     const action=same?'才会带出对应内容':'按'+choose+'选取对应切片';

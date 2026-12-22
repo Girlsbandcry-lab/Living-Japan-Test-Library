@@ -1,5 +1,7 @@
 import {logo,icon} from './map.mjs';
-import {flowText} from './delivery.mjs';
+import {exchange} from './discussion.mjs';
+import {displayAnswer} from './lead-reply.mjs';
+import {flowText,dialogue} from './delivery.mjs';
 import {sitePanel,projectFields,blankPanel,sitesOf} from './sites.mjs';
 import {projectClocks} from './calendars.mjs';
 import {selected,receivedAs} from './models.mjs';
@@ -25,9 +27,9 @@ export const header=(p=null)=>`<header class="top">${headHome()}${p?`<div class=
 <div class="righthead">${p?btn('trial','试用','ghost mini')+(p.comparison?'':btn('pack','打包','outline mini')):''}${btn('prompts','提示词','ghost mini')+btn('models','模型连接','ghost mini')}${themeBtn()}</div></header>`;
 export const projects=(list,env)=>list.map(p=>btn('open',`${icon('folder',21)}<span><strong>${esc(p.title)}</strong><small>${p.comparison?'对照 · ':p.amends?'增补 · ':''}${when(p.at)} · ${esc(p.boardName||'日本')} · 已建 ${env.current(p).length} · 待做 ${todo(p).length} · ${esc(p.id.slice(-4))}</small></span>${icon('next')}`,'projRow',p.id)).join('');
 export const defaultGoal='想在金町站附近建一所联合学院，几部作品的角色共用一个校园。';
-export function entryChoices(sample,hasGoal){
+export function entryChoices(sample,hasGoal,needsParent=false){
   const skip=sample?'不带示例和意向新建':'不带意向新建';
-  const start=sample?'用示例新建':'新建并进入';
+  const start=needsParent?'先选默认所属':sample?'用示例新建':'新建并进入';
   return (sample||hasGoal?btn('skip',skip,'ghost','','title="保留工程名称和自己选择的位置"'):'<span class="meta">问卷都可跳过</span>')+
     '<button class="primary wide" type="submit">'+start+' '+icon('arrow')+'</button>';
 }
@@ -136,12 +138,12 @@ function leadTerms(p){
   return lines.length?textBlock('工程分类与词条',lines.join('')):'';
 }
 export function leadView(env,p){
-  const v=coordinator(env,p),locations=siteSummary(env,p),clockFor=projectClocks(p);
+  const v=coordinator(env,p,n=>displayAnswer(n,p.outgoing)),locations=siteSummary(env,p),clockFor=projectClocks(p);
   return `<div class="labelLine"><div class="roleTitle">${icon('eye')} 统筹可见</div>${btn('leadPreview','查看要发的消息','bare')}</div>`+
     textBlock('当前任务',line('分清已定、待定和本轮要做的工作，交给作者确认。'))+
     textBlock(v.title,line(v.goal||'尚未填写构想'))+
     (v.decisions.length?textBlock('已确认',v.decisions.map(line).join('')):'')+
-    (v.notes.length?textBlock('讨论中',v.notes.map(line).join('')):'')+
+    (v.notes.length?textBlock('讨论中',v.notes.map(dialogue).join('')):'')+
     textBlock('工程地点',leadTree(env,p,v)+env.current(p).filter(r=>r.realmOverride).map(r=>line(r.name+' · '+clockFor(r.id).label)).join(''))+
     leadTerms(p)+textBlock('选址',locations.map(r=>line(r.位置+' · 所属地区或地点　'+r.直接上级+(r.附近地标==='未选'?'':'\n附近地标　'+r.附近地标))).join(''))+
     ((p.lookups||[]).length?textBlock('查过的目录',lookupView(currentLookups(env,p))):'')+
@@ -158,6 +160,12 @@ export function workerView(inputs,single='',title='写手将收到',run=null){
   const common=items.length?items[0].facts.filter(t=>items.every(j=>j.facts.includes(t))):[];
   return `<div class="roleTitle">${icon('eye')} ${esc(title)} · ${items.length} 项</div>`+
     textBlock('这次只做',line(inputs.instruction))+
+    (items.length&&inputs.goal?'<details><summary>作者创作意向</summary>'+line(inputs.goal)+'</details>':'')+
+    (inputs.parents||[]).map(row=>{
+      const codes=items.filter(j=>row.codes.includes(j.code)).map(j=>j.code);
+      return codes.length?'<details><summary>直属上级 · '+esc(row.name)+'　'+esc(codes.join('、'))+'</summary>'+
+        [row.summary,row.body].filter(Boolean).map(line).join('')+'</details>':'';
+    }).join('')+
     (common.length?textBlock('共同决定',common.map(line).join('')):'')+
     (shared.length?textBlock('共同原文',refsView(shared)):'')+
     items.map((j,i)=>textBlock((j.code||String(i+1).padStart(2,'0'))+'　'+j.name,
@@ -189,26 +197,50 @@ function adviceLine(p,n,j,i){
   const scope=actual.parentLabel?.split(' / ').at(-1);
   return '<div><b>'+esc(workLabel(actual))+'</b>　'+esc(actual.name)+(scope&&scope!==actual.name?'　·　'+esc(scope):'')+'　'+adviceStatus(p,n,i)+'</div>';
 }
-export function journalView(p){
+function questionView(p,n,time,state){
+  const {a,lock,linked}=exchange(p,n.id);
+  const edit=state.edit?.id===n.id&&(!lock||linked&&state.edit.keep)?state.edit:null;
+  const changing=n.change?.pending;
+  const removing=state.removing===n.id&&!lock;
+  const action=(name,label,cls='bare mini')=>btn(name,label,cls,n.id);
+  const prior=n.versions?.length?action('versions','旧版'):'';
+  const tools=changing?'<span>正在重答</span>':edit||removing?'':lock?
+    '<span class="meta">'+esc(lock)+'</span>'+(linked?action('editQuestion','重问'):''):
+    action('editQuestion','编辑')+action('removeQuestion','删除');
+  const head='<div class="noteLabel"><strong>你'+(n.follows?' · 重问':'')+'</strong>'+time+'<div class="questionTools">'+prior+tools+'</div></div>';
+  const draft=edit?.text??n.change?.text??n.text;
+  const editor='<textarea name="rewrite" aria-label="编辑提问" rows="4">'+esc(draft)+'</textarea>'+
+    '<div class="questionActions">'+action('redoQuestion','重新回复','primary mini')+action('previewQuestion','发送预览')+action('cancelQuestion','取消')+'</div>'+
+    '<div class="meta">'+(linked?'新问答接在原答下方，拍板和工作单不变。':'接着此前讨论重答，保留现有拍板、工程和后文。')+'</div>';
+  const confirm=removing?'<div class="leadQuestion">'+(a?'删掉这组问答和未采用的建议？':'删掉这次提问？')+' 转交记录仍可查。</div><div class="questionActions">'+action('deleteQuestion','确认删除','outline mini')+action('keepQuestion','取消')+'</div>':'';
+  const failed=n.change?.failed||n.failed;
+  const receipt=n.change?n.change.receipt:n.receipt;
+  const notice=failed&&!changing&&!removing?'<div class="leadQuestion">'+esc(typeof failed==='string'?failed:'这次没有收到完整答复。')+'</div>'+
+    (!edit&&!lock?(n.change?action('editQuestion','查看修改稿'):action('retryQuestion','重新提问')):'')+(receipt?btn('receipt','查看回件','bare mini',receipt):''):'';
+  return '<article class="note questionLine" data-question="'+esc(n.id)+'">'+head+
+    (changing?dialogue(n.change.text):edit?editor:dialogue(n.text))+confirm+notice+'</article>';
+}
+export function journalView(p,state={}){
   const notes=p.notes.map(n=>{
     const time=`<time title="${when(n.time)}">${clock(n.time)}</time>`;
-    if(n.status==='question')return `<article class="note questionLine"><div class="noteLabel"><strong>你</strong>${time}</div>${line(n.text)}${n.failed?'<div class="leadQuestion">'+esc(typeof n.failed==='string'?n.failed:'这次没有收到完整答复。')+'</div>'+btn('retryQuestion','重新提问','bare',n.id)+(n.receipt?btn('receipt','查看回件','bare mini',n.receipt):''):''}</article>`;
+    if(n.status==='question')return questionView(p,n,time,state);
     if(n.status==='lead'){
       const summary=!n.confirmed?btn('reviewDecision',n.decision?'核对总结':'补充拍板','outline mini',n.id):'';
       const linked=n.confirmed&&p.notes.some(t=>t.id===n.confirmed&&t.status==='decision');
       const jobs=!linked&&remainingAdvice(n)?btn('reviewJobs','核对并派发 · '+remainingAdvice(n),'primary mini',n.id):'';
-      return `<article class="note leadReply"><div class="noteLabel"><strong>${remainingAdvice(n)?'统筹建议 · 待核对':'统筹'}</strong>${time}${n.receipt?btn('receipt','回件','bare mini',n.receipt):''}${n.titles?.length||n.readings?.length||n.paths?.length?btn('readLog',n.readings?.length||n.paths?.length?(n.titles?.length?'资料 '+n.titles.length+' · ':'')+'目录 '+((n.readings?.length||0)+(n.paths?.length||0)):'已读 '+n.titles.length+' 条','bare',n.id):''}</div>
-      ${line(n.displayText??n.text)}${n.open?(n.confirmed?'<details><summary>当时的待定事项</summary><p class="copy">'+esc(n.open)+'</p></details>':'<p class="leadQuestion">待定　'+esc(n.open)+'</p>'):''}
+      const revising=p.notes.some(q=>(q.change?.pending||state.edit?.id===q.id)&&(n.questionId?n.questionId===q.id:n.receipt&&n.receipt===q.receipt));
+      return `<article class="note leadReply" data-answer="${esc(n.id)}"><div class="noteLabel"><strong>${remainingAdvice(n)?'统筹建议 · 待核对':'统筹'}</strong>${time}${n.receipt?btn('receipt','回件','bare mini',n.receipt):''}${n.titles?.length||n.readings?.length||n.paths?.length?btn('readLog',n.readings?.length||n.paths?.length?(n.titles?.length?'资料 '+n.titles.length+' · ':'')+'目录 '+((n.readings?.length||0)+(n.paths?.length||0)):'已读 '+n.titles.length+' 条','bare',n.id):''}</div>
+      ${revising?'<div class="meta">原回复 · 重答完成前保留原稿</div>':''}${dialogue(displayAnswer(n,p.outgoing))}${n.open?(n.confirmed?'<details><summary>当时的待定事项</summary><p class="copy">'+esc(n.open)+'</p></details>':'<p class="leadQuestion">待定　'+esc(n.open)+'</p>'):''}
       ${n.jobs?.length?'<div class="rvAdvice">'+n.jobs.map((j,i)=>adviceLine(p,n,j,i)).join('')+'</div>':''}
-      ${summary||jobs?'<div class="tools">'+summary+jobs+'</div>':''}</article>`;
+      ${!revising&&(summary||jobs)?'<div class="tools">'+summary+jobs+'</div>':''}</article>`;
     }
-    if(n.status==='memo')return `<article class="note memo">${time}${line(n.text)}${btn('decide',icon('flag',14)+'拍板','bare',n.id,'title="将这条手记确认为决定"')}</article>`;
+    if(n.status==='memo')return `<article class="note memo">${time}${dialogue(n.text)}${btn('decide',icon('flag',14)+'拍板','bare',n.id,'title="将这条手记确认为决定"')}</article>`;
     const agreed=n.status==='decision',original=agreed&&p.notes.find(x=>x.confirmed===n.id);
     const outstanding=original&&remainingAdvice(original);
     return `<article class="note ${n.status}">
       <div class="noteLabel"><strong>${agreed?'已拍板':'已撤回'}</strong>${time}
       ${agreed?`<select class="decisionScope" data-decision="${n.id}" aria-label="决定的使用范围">${jobOptions(p,n.scope)}</select>${btn('retire','撤回决定','bare',n.id)}`:''}</div>
-      ${line(n.text)}
+      ${dialogue(n.text)}
       ${n.open&&agreed?'<p class="leadQuestion">留待讨论　'+esc(n.open)+'</p>':''}
       ${original?'<div class="tools">'+btn('reviewDecision','修改拍板','bare mini',original.id)+
         (outstanding?btn('reviewJobs','核对并派发 · '+outstanding,'primary mini',original.id):
@@ -226,7 +258,7 @@ export function rightPane(env,p,state){
   ${[['notes','讨论与手记'],['lead','统筹视角'],['work','工作视角']].map(([k,t])=>btn('tab',t,'',k,'aria-pressed="'+(view===k)+'"')).join('')}</div>
   </div>
   ${view==='work'&&list.length?`<div class="viewTools"><select aria-label="查看指定工作" id="peek">${opt('','本单全部',key)}${list.map((j,i)=>opt(j.job,(i+1)+' · '+j.name+' / '+j.path.at(-1),key)).join('')}</select></div>`:''}
-  <div class="scroller reading" data-scroll="${view}">${view==='notes'?journalView(p):view==='lead'?leadView(env,p):workerView(inputs,key,inputs===run?.inputs?'确认的工作单':'写手将收到',inputs===run?.inputs?run:null)}</div>
+  <div class="scroller reading" data-scroll="${view}">${view==='notes'?journalView(p,state):view==='lead'?leadView(env,p):workerView(inputs,key,inputs===run?.inputs?'确认的工作单':'写手将收到',inputs===run?.inputs?run:null)}</div>
   ${view==='notes'?`<div id="leadStatus" role="status" hidden><span></span>${btn('receipt','查看接收','bare mini','','hidden')}</div><form id="memo" class="composer"><textarea aria-label="手记内容" name="memo" rows="2" placeholder="问统筹，或记下留给下次讨论…" required>${esc(state.memo)}</textarea><div class="actions"><div>${btn('decision',icon('flag',15)+' 拍板','ghost mini')}<button class="ghost mini">${icon('edit',15)} 记下手记</button></div>${btn('models',receivedAs('lead')==='stream'?'流式':'非流式','bare mini leadMode','lead','title="设置统筹接收方式"')}${btn('consult',icon('send',15)+' 问统筹','primary mini','','title="'+esc(selected('lead')||'先选择统筹连接')+'"')}</div></form>`:''}
   </section>`;
 }

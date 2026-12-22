@@ -75,7 +75,7 @@ function* searchCandidates(catalog, query) {
   }
 }
 
-export function createRegionalPlaceStore({spec,read,project,adminNodes=[]}) {
+export function createRegionalPlaceStore({spec,read,project,adminNodes=[],peekTable}) {
   const tables = new Map((spec.placeTables || []).map(table=>[table.path,table]));
   const categories=placeTypeDirectory(spec.categories);
   const districts = new Map(), pending = new Map();
@@ -180,10 +180,15 @@ export function createRegionalPlaceStore({spec,read,project,adminNodes=[]}) {
     if (!pending.has(path)) {
       onFileRead?.('spatial');
       const generation = epoch;
-      const request = Promise.all([read(path),getRevisions()]).then(([value,updates])=>{
+      // 已整理的公开底表已应用过修订，不能再次套用。候补表仍按行解码。
+      const load = () => Promise.all([read(path),getRevisions()]);
+      const source = peekTable && !table.reserve
+        ? Promise.resolve(peekTable(path)).then(rows=>rows ? [null,null,rows] : load())
+        : load();
+      const request = source.then(([value,updates,borrowed])=>{
         // Keep unchanged reserve rows encoded until a directory, owner or search actually uses them.
-        const decode = value.encoding === 'district-templates-v1' && !updates.byId.size ? districtRowDecoder(value) : null;
-        const rows = decode ? value.rows.slice() : revisedTableRows(value,table,updates);
+        const decode = value?.encoding === 'district-templates-v1' && !updates.byId.size ? districtRowDecoder(value) : null;
+        const rows = borrowed || (decode ? value.rows.slice() : revisedTableRows(value,table,updates));
         const byId = new Map();
         for (let i=0; i<rows.length; i++) byId.set(decode ? rows[i][0] : rows[i].id,i);
         function rawAt(i) {
@@ -192,6 +197,7 @@ export function createRegionalPlaceStore({spec,read,project,adminNodes=[]}) {
         }
         const prepared = new Uint8Array(rows.length);
         let preparedCount = 0;
+        if (borrowed) { prepared.fill(1); preparedCount = rows.length; }
         function rowAt(index) {
           if (index === undefined || !rows[index]) return null;
           if (!prepared[index]) {
@@ -518,6 +524,8 @@ export function createRegionalPlaceStore({spec,read,project,adminNodes=[]}) {
   }
 
   return {
+    // 仅借已读的公开资料。区表行已完成地区修订，不能再交给原表解码。
+    peekPublic(path){return path ? cache.get(path)?.rows : locators;},
     has: path=>tables.has(path), readTable:tableAt, reference, resolve, resolveActivationOwner, activationParents, reserveStatus, memberIds, activationVocabulary,filterAvailableIds,resolveReserveInScope,reserveAreaCandidates,reserveVenueCandidates,searchIdsByTable,resolvePlaceAliases,
     clear() { epoch++; pending.clear(); cache.clear(); searchable.clear(); locators = revisions = vocabulary = undefined; },
   };

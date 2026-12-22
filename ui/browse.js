@@ -29,9 +29,10 @@ import {placeMaterialDestination} from './place-material-navigation.js';
 import {mountRegionGroups,regionGroupLinks} from './region-groups.js';
 import {regionMember} from '../src/region-groups.js';
 import {paintMemberPaths} from './region-member-picker.js';
-import {areaWeather,weatherSummary} from './area-weather.js';
+import {areaWeather,weatherAreaForPlace,weatherPath,weatherSummary} from './area-weather.js';
+import {areaHint} from '../src/area-environment.js';
 import {placeBindingPlan,placeBindingStatus,previewRegionIds} from './material-preview.js';
-import {showChange} from './guide-feedback.js';
+import {showChange,pointNext} from './guide-feedback.js';
 import {chooseCreation} from './creation-menu.js';
 import {bindingDisplayName} from './material-reading-labels.js';
 import { materialBindingTarget } from '../src/material-subject-targets.js';
@@ -116,6 +117,7 @@ export function mountBrowser(ui) {
   let request = 0, locateRequest = 0, treeRequest = 0, modifiedPackages = new Set(), completedSearch = null, initialization;
   let detailVariantKey = '', detailCompareOriginal = false, lastDetailEntityId = null;
   let lastLedger;
+  let weatherPointed=false;
   const foldedCards = new Set(), crumbBars = new Map();
   // LJ-REGION-TREE-COLLAPSE: each layout's header follows the tree it controls.
   const collapseTreeButton = $('[data-action="browse-collapse-tree"]');
@@ -371,6 +373,12 @@ export function mountBrowser(ui) {
     return raw;
   }
 
+  function weatherMark(e) {
+    if (e.browseOnly || ui.state.regionGroupView || interfaceMode(ui)!=='author') return '';
+    const hint=areaHint(ui.engine.data,e.id);
+    return hint ? `<span class="lj-weather-change" title="${esc(hint)}">${esc(hint)}</span>` : '';
+  }
+
   function row(e) {
     const inGroup=Boolean(ui.state.regionGroupView);
     const isAdmin = admin(e), action = query && !linkedRows && !inGroup ? 'data-result' : 'data-select';
@@ -402,7 +410,7 @@ export function mountBrowser(ui) {
     const rowFav = ui.state.regionGroupView?.borrowed ? '' : favoriteButton(subject, true, stats);
     const rowHid = isHid && !ui.state.regionGroupView?.borrowed ? hiddenButton(subject, true) : '';
     const weather = isAdmin && areaWeather(ui.engine.data,subject);
-    const badges = rowBadgesHTML(subject, stats, isPersonalPlace(subject))+(weather?.local ? '<span class="lj-row-badge is-bound" title="本地设有天气与环境词条">环境</span>' : '');
+    const badges = rowBadgesHTML(subject, stats, isPersonalPlace(subject))+(weatherMark(subject) || (weather?.local ? '<span class="lj-row-badge is-bound" title="本地设有天气与环境词条">环境</span>' : ''));
     const name = e.name || e.label;
     const favCell = rowFav || '<span class="lj-fav-slot-spacer" aria-hidden="true"></span>';
     const member=ui.state.regionGroupView?.only && regionMember(ui.engine.data,e.id);
@@ -519,7 +527,7 @@ export function mountBrowser(ui) {
         const subTag = (inSubSpatial && e.id === activeAdminId && current !== e.id) ? '<small class="lj-tree-subtag" title="中栏正在浏览此行政区下辖空间层级">浏览下辖</small>' : '';
         const countBadge = e.childCount > 0 ? `<small class="lj-tree-count">${e.childCount}</small>` : '';
         const navAttr = (e.hasChildren || isTreeAdminEntry(e, depth)) ? `data-tree-enter="${esc(e.id)}"` : `data-tree-select="${esc(e.id)}"`;
-        const badges=desktop && subTag ? `<span class="lj-tree-badges">${subTag}${countBadge}</span>` : subTag+countBadge;
+        const badges=weatherMark(e)+(desktop && subTag ? `<span class="lj-tree-badges">${subTag}${countBadge}</span>` : subTag+countBadge);
         html += `<div class="lj-row${isCurrentAdmin ? ' selected' : ''}${inSubSpatial && e.id === activeAdminId ? ' is-sub-browsing' : ''}" data-tree-depth="${depth}" style="--depth:${Math.min(4,depth)}">${treeDisclosure(e,canExpand,open,`data-expand="${esc(e.id)}" ${attrs}`)}${groups.checkbox(e,true)}<button type="button" class="lj-namebutton" ${navAttr} ${attrs}><span class="lj-name">${esc(e.name || e.label)}</span></button>${badges}</div>`;
         if (canExpand && open && !parentPath.includes(e.id)) html += await walk(e.id, childPath, depth + 1);
       }
@@ -974,7 +982,10 @@ export function mountBrowser(ui) {
     const actionsBar = inGroup ? (!selecting && isAdminNode && editBtn?'<div class="lj-inline lj-detail-actions">'+editBtn+'</div>':'') :
       `<div class="lj-inline lj-detail-actions">${button('＋追加名称', 'browse-append', `data-id="${esc(e.id)}" class="lj-button is-accent"`)}${mapJumpBtn}${areaDrawButton(e)}${isAdminNode ? editBtn+favoriteButton(e)+(desktop?'':master) : ''}${deleteBtn}</div>`;
     const bindingsCard = !isAdminNode ? bindingsCardMarkup(e, simple, hasIndependent,{regionIds:previewRegionIds(e,ui.engine.data),reading},plan) : '';
-    const weatherInfo=(isAdminNode ? weatherSummary(areaWeather(ui.engine.data,e)) : '')+(inGroup?'':regionGroupLinks(ui.engine.data,e));
+    const authorWeather=!simple && !selecting && !bulk.active && !ui.state.linkedMaterial;
+    const path=authorWeather && weatherPath(ui,e,trails[0] || []);
+    const scope=authorWeather ? areaWeather(ui.engine.data,path.at(-1),path) : isAdminNode && areaWeather(ui.engine.data,e);
+    const weatherInfo=weatherSummary(scope,authorWeather && ui.engine.data,inGroup)+(inGroup?'':regionGroupLinks(ui.engine.data,e));
     const adminKey = adminPauseKey(e);
     const adminEnabled = adminKey && ui.engine.normalizeSettings(ui.bridge.store.read().livingJapanSettings).groups[adminKey] !== false;
     const adminSwitch = adminKey ? `<button type="button" class="lj-button" data-action="browse-admin-switch" data-id="${esc(e.id)}" aria-pressed="${adminEnabled}">${board ? '本区域' : '本行政区'}地点正文与专属词条 · ${adminEnabled ? '已开启' : '已暂停'}</button>` : '';
@@ -1075,6 +1086,14 @@ export function mountBrowser(ui) {
       marks.set(key,value);
     }
     lastLedger={id:e.id,marks};
+    if (!weatherPointed && !ui.state.regionGroupView && activeLayout && ui.state.page==='region' && root.querySelector('[data-weather-place]')) {
+      requestAnimationFrame(()=>{
+        const entry=root.querySelector('[data-weather-place] [data-weather-area]');
+        if (weatherPointed || ui.state.regionGroupView || !entry?.getClientRects().length) return;
+        weatherPointed=true;
+        pointNext(entry);
+      });
+    }
     mountRelated(e);
     list.querySelectorAll('[data-entity-row]').forEach(n => n.classList.toggle('selected', n.dataset.entityRow === id));
     const syncBar = list.querySelector('[data-map-sync-bar]');
@@ -1212,7 +1231,7 @@ export function mountBrowser(ui) {
       list.replaceChildren();
       if(!selectedId)emptyDetail();
       renderCrumbBar(desktop?'loc10ListHead':'regionCrumb','members:'+view.id,
-        '<button type="button" class="lj-button lj-nav-back-accent" data-rg="only">← 返回目录</button><span>已勾成员 · '+ids.length+' 处</span>',true);
+        '<button type="button" class="lj-button lj-nav-back-accent" data-rg="only">← 选其他成员</button><span>已勾成员 · '+ids.length+' 处</span>',true);
       const head=crumbBars.get(desktop?'loc10ListHead':'regionCrumb');
       head.filters?.replaceChildren();
       head.capsule.hidden=true;
@@ -1546,7 +1565,10 @@ export function mountBrowser(ui) {
           if (nodeId) {
             const returnSnap = snapshot();
             const area=n.hasAttribute('data-weather-area') && (known(selectedId) || await resolveNode(selectedId));
-            const ok = await ui.locateMaterialNode(nodeId,area ? {weatherArea:areaWeather(ui.engine.data,area)} :
+            const member=area && ui.state.regionGroupView;
+            const scope=area && (n.closest('[data-weather-place]') ? await weatherAreaForPlace(ui,area) : areaWeather(ui.engine.data,area));
+            if (scope && selectedId!==area.id) return;
+            const ok = await ui.locateMaterialNode(nodeId,area ? {weatherArea:scope} :
               n.dataset.preferredRegion ? {preferredRegionId:n.dataset.preferredRegion} : undefined);
             if (ok && ui.state.page === 'package') {
               ui.pushContextReturn?.({
@@ -1555,7 +1577,19 @@ export function mountBrowser(ui) {
                 label: `返回地区${placeName ? `：${placeName}` : ''}`,
                 targetName: placeName,
                 note: area ? '查看适用本地区的天气与环境' : '从点位关联词条跳转至此',
-                onReturn: async () => { if (!(await ui.showPage('region'))) return false; await restore(returnSnap); return true; },
+                onReturn: async () => {
+                  if (!(await ui.showPage('region'))) return false;
+                  if(member && ui.state.regionGroupView===member && groups.render(true))return true;
+                  await restore(returnSnap);
+                  if (area) {
+                    const row=root.querySelector('[data-weather-place]');
+                    if (row?.dataset.weatherPlace===area.id) {
+                      row.scrollIntoView({block:'nearest'});
+                      showChange(row.querySelector('.lj-weather-change') || row);
+                    }
+                  }
+                  return true;
+                },
               });
             }
           }

@@ -28,7 +28,7 @@ export function savedShortcutIds(state) {
 export function savedNumberReferences(state) {
   const ids = new Set(), settings=state.livingJapanSettings || {}, library=state.materialLibrary || {};
   const add=id=>{if(isOfficialPlaceNumber(id) && !Object.hasOwn(state.placeEdits?.created || {},id)) ids.add(id);};
-  for (const table of [state.personalPlaces,state.placeEdits?.overrides,state.placeEdits?.created,
+  for (const table of [state.environmentBook?.areas,state.personalPlaces,state.placeEdits?.overrides,state.placeEdits?.created,
     state.placeBodyOverrides,state.placeProseChoices,state.placeExclusiveEntries,state.placeExclusiveOrder,library.places,settings.placeSwitches])
     for (const [id,row] of entries(table)) {
       add(id);
@@ -63,6 +63,7 @@ export function projectSavedNumbers(state,aliases) {
   }
   const out={...state}, settings=state.livingJapanSettings, library=state.materialLibrary;
   if (state.placeEdits) out.placeEdits={...state.placeEdits,overrides:keyed(state.placeEdits.overrides),created:keyed(state.placeEdits.created)};
+  if (state.environmentBook) out.environmentBook={...state.environmentBook,areas:keyed(state.environmentBook.areas,row=>row)};
   if (state.personalPlaces) out.personalPlaces=keyed(state.personalPlaces);
   if (state.placeBodyOverrides) out.placeBodyOverrides=keyed(state.placeBodyOverrides,branches=>values(branches,record));
   if (state.placeProseChoices) out.placeProseChoices=keyed(state.placeProseChoices);

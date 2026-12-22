@@ -117,7 +117,7 @@ export function createSceneWeatherReader(packages,normalize) {
       }
       const types=civil && declared && token==='heavy_rain' && word==='雷雨' && builtinWeather('thunder',spec) ? [token,'thunder'] : [token];
       for(const type of types){
-        if(civil && type==='breeze' && builtinWeather('typhoon',spec) && hits.some(h=>h.type==='typhoon'))continue;
+        if(type==='breeze' && hits.some(h=>h.type==='typhoon') && !compatibleWeather('typhoon',type,spec))continue;
         hits=hits.filter(h=>h.type!==type && compatibleWeather(h.type,type,spec));
         previous={type,index:start,end};
         hits.push(previous);

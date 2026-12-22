@@ -182,7 +182,7 @@ export function createRegionService({ index, baseUrl, fetcher = globalThis.fetch
     return new Response(stream.pipeThrough(new DecompressionStream('gzip'))).json();
   }
   const districtStore = index.canonicalPlaces?.placeTables?.length ? createRegionalPlaceStore({
-    spec:index.canonicalPlaces,read:readFile,adminNodes:index.adminNodes,project:point=>projectCoordinates(point,projection),
+    spec:index.canonicalPlaces,read:readFile,peekTable:fetcher.peekTable,adminNodes:index.adminNodes,project:point=>projectCoordinates(point,projection),
   }) : null;
   const read = (path,bundled=false) => !bundled && districtStore?.has(path)
     ? districtStore.readTable(path) : readFile(path,bundled);
@@ -1127,6 +1127,7 @@ export function createRegionService({ index, baseUrl, fetcher = globalThis.fetch
     },
     canonicalPeerDetails: (ids, owners) => canonical?.peerDetails(ids, owners) || [],
     canonicalPeerAreaRows: owner => canonical?.peerAreaRows(owner) || [],
+    peekPublic: path => districtStore?.peekPublic(path),
     reserveStatus: id => districtStore?.reserveStatus(id) || null,
     resolvePlaceAliases: (ids,carried) => districtStore?.resolvePlaceAliases(ids,carried) || {},
     async reserveVenueCandidates(names) {
@@ -1836,13 +1837,13 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
         for (const row of baseData.mapRegions) { remember(row); districts.set(row.id, row); }
       }
       const stationNames = buildStationNameRules(baseData);
-      const composingEditor = startupThread?.editorOnly && !warmChatNames;
-      if (useWorker && !composingEditor && typeof Worker !== 'undefined' && (fetcher === globalThis.fetch || packSnapshot)) {
+      // 工程只读本体借出的公开资料；另起检索线程会重新读取同一批地区包。
+      if (useWorker && !startupThread?.editorOnly && typeof Worker !== 'undefined' && (fetcher === globalThis.fetch || packSnapshot)) {
         const names = { stationNames, placeMetadata: baseData.placeMetadata, metroNames: currentMetroNames() };
         remote = workerClient(index, String(baseUrl || new URL('../', import.meta.url).href), names, packSnapshot, publishSearchUpdate, onChunkError, startupThread);
         await remote.ready;
         // Prime only the installed chat dictionary. A concurrent send joins its pending load.
-        if (warmChatNames && !startupThread?.editorOnly && index.canonicalPlaces?.placeActivationPaths?.length) {
+        if (warmChatNames && index.canonicalPlaces?.placeActivationPaths?.length) {
           void remote.call('activationCandidates', []).catch(() => {}); // A failed read is retried by the next send.
         }
         if (packSnapshot && placeCacheFormat) {
@@ -1873,7 +1874,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
   const runRemembered = async (method, ...args) => {
     await loadIndex();
     const read = () => readMemory ? readMemory.through(method, args, () => remote.call(method, ...args)) : run(method, ...args);
-    const rows = method === 'canonicalResolve' && startupThread?.publicRows;
+    const rows = method === 'canonicalResolve' && (!warmChatNames || startupThread?.editorOnly) && startupThread?.publicRows;
     if (!rows) return read();
     const id = args[0];
     if (rows.has(id)) return structuredClone(rows.get(id));
@@ -2925,6 +2926,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
       }
       supplementVersion++; directoryVersion = -1;
     },
+    peekPublic: path => remote || local ? dispatch('peekPublic',path) : undefined,
     async reserveStatus(id, options) {
       if (options?.anchorFormalOnly) {
         const lane = anchorSourceLane(await (await getDirectory()).node(id));

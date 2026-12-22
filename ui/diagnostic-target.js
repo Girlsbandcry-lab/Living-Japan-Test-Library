@@ -84,7 +84,7 @@ function recordReason(evidence,kind,actual,storyState){
     const {automatic,conflict,subject,conditions,conditionReason}=evidence.spatial;
     const route=automatic?'同类补充':'本处手挂';
     if(conflict)return route+' · '+conflict;
-    const mismatch=conditionReason==='weather_excluded' || conditionReason?.endsWith('_mismatch') && !['region_mismatch','keyword_mismatch'].includes(conditionReason);
+    const mismatch=conditionReason?.endsWith('_mismatch') && !['region_mismatch','keyword_mismatch'].includes(conditionReason);
     const owner=mismatch?(subject?'整条条件':'本片条件'):'';
     const reason=({calendar_mismatch:'日期或日照时段不符',period_mismatch:'时段不符',season_mismatch:'季节不符'})[conditionReason] ||
       recordReason({reason:conditionReason,conditionReason,conditions},kind,actual,storyState);

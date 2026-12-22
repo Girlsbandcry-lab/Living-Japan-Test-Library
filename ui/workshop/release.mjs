@@ -1,5 +1,5 @@
 import {amendment} from './lineage.mjs';
-import {ownsDraft,releaseStamp,issueNumber} from './identity.mjs';
+import {ownsDraft,releaseStamp,issueNumber,withPlaceOrigins} from './identity.mjs';
 import {isStockBoard,supportsTerms,prepareMaterials} from './materials.mjs';
 import {createSharedMaterials} from '../../src/shared-materials.js';
 // HD-WORK-RELEASE · 只使用工作帧的作品出口，试用不切换任何已打开的本体。
@@ -51,7 +51,7 @@ export async function sourceArchive(bridge,bundle){
 }
 async function publish(bridge,target,p){
   const {json}=await bridge.workshop.export(target.key);
-  const source=JSON.parse(json);
+  const source=withPlaceOrigins(JSON.parse(json),bridge.board,p);
   if(source.mapId!==bridge.board.mapId||p&&(!ownsDraft(p,source)||source.mapId!==p.mapId))
     throw Error('工程已切换，请重新打包。');
   if(source.basedOn&&source.credits)source.credits=source.credits.map(item=>item.startsWith('署名　')?'原作'+item:item);

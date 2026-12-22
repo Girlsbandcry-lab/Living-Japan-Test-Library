@@ -1,12 +1,13 @@
 // HD-WORKSHOP-LEAD · 讨论、工作建议和生效的拍板各自记录。
+import {decodeReply,answerText} from './lead-reply.mjs';
 import {pathOf,todo,visibleScope,sharedDiscussion,opLabels,isSlice,categoryName} from './ledger.mjs';
 import {sitesOf,directoryRows} from './sites.mjs';
 import {supportsTerms,projectMaterials,checkTerm} from './materials.mjs';
 import {termNames,termRole,termLocation,termTitle,termSummary,eventReading,termCalendar,isTerm} from './term-work.mjs';
 import {projectClocks} from './calendars.mjs';
-import {buildMessages,promptFor,block,indent,quoteLines,referenceLines} from './prompts.mjs';
-import {assemble} from './envelope.mjs';
-import {calendarWeekChoices,validateConditions} from '../../src/material-conditions.js';
+import {buildMessages,promptFor,block,indent,referenceLines} from './prompts.mjs';
+import {assemble,discussionSetup} from './envelope.mjs';
+import {activeConditions,calendarWeekChoices,validateConditions} from '../../src/material-conditions.js';
 import {weatherCalendar,calendarWeatherLabels,builtinWeather} from '../../src/gregorian-preset.js';
 import {calendarSeasons} from '../../src/calendar-seasons.js';
 import {exclusiveEntryConditionText} from '../../src/place-exclusive-entries.js';
@@ -48,23 +49,37 @@ const numbered=(ids,letter)=>new Map(ids.map((id,i)=>[id,letter+(i+1)]));
 const sourceOf=(r,alias,scope)=>({id:r.id,alias,title:r.title,text:r.text,book:r.origin?.book,uid:r.origin?.uid,scope,
   modified:r.origin?.sourceText!==undefined&&(r.origin.sourceText!==r.text||r.origin.sourceTitle!==r.title)});
 
-function historyLines(p,sources,locations,question){
+function historyMessages(p,sources,locations,question){
   const rows=[],ref=id=>sources.find(r=>r.id===id),place=id=>locations.find(r=>r.id===id);
   const decisions=new Map(p.notes.filter(n=>n.status==='decision').map(n=>[n.id,n]));
   const discussion=sharedDiscussion(p),current=clean(question);
-  const repeated=new Set(discussion.filter(n=>current&&n.status==='question'&&n.receipt&&clean(n.text)===current).map(n=>n.receipt));
+  const suppressed=new Set();
+  for(const a of discussion){
+    if(a.status!=='lead')continue;
+    const q=discussion.find(n=>n.status==='question'&&(a.questionId?a.questionId===n.id:a.receipt&&a.receipt===n.receipt));
+    if(a.confirmed||current&&q&&clean(q.text)===current){
+      suppressed.add(a);
+      if(q)suppressed.add(q);
+    }
+  }
   for(const n of discussion){
-    if(n.status==='memo'){rows.push('作者手记 · 供讨论\n'+indent(n.text));continue;}
-    if(n.status==='question'){rows.push(block('旧提问',quoteLines(n.text)));continue;}
+    if(n.status==='memo'){rows.push({role:'system',label:'作者手记 · 供讨论',content:block('作者手记',n.text)});continue;}
+    if(n.status==='question'){
+      rows.push(suppressed.has(n)?{role:'system',label:'旧问备查',content:block('旧问备查',n.text)}:
+        {role:'user',label:'此前提问',content:n.text});
+      continue;
+    }
     // HD-STUDIO-REVIEWED · 已核对的回复保留原记录；提问时只取作者保留的待定，空串表示已清空。
     const decision=decisions.get(n.confirmed);
     const open=n.confirmed?(decision?decision.open??n.open:''):n.open;
     // 同一句重问时不把原回答再当范文。历史、待定和具体建议仍在，换个问题可照旧回看。
-    const parts=n.confirmed||repeated.has(n.receipt)?[]:[block('旧答复引文',quoteLines(n.displayText??n.text))];
+    const answer=suppressed.has(n)?'':n.displayText??n.text;
+    if(answer)rows.push({role:'assistant',label:'统筹答复',content:answer});
+    const parts=[];
     if(n.decision&&!n.confirmed)parts.push('尚未拍板的总结\n'+indent(n.decision));
     if(open)parts.push((decision&&Object.hasOwn(decision,'open')?'作者保留的待定':'当时待定')+'\n'+indent(open));
     if(n.instruction&&!n.confirmed)parts.push('当时建议的共同写法\n'+indent(n.instruction));
-    const prose=[...parts,...values(n.jobs).flatMap(j=>[j.brief,j.basis])].join('\n');
+    const prose=[answer,...parts,...values(n.jobs).flatMap(j=>[j.brief,j.basis])].join('\n');
     for(const [i,j] of values(n.jobs).entries()){
       const where=!isTerm(j)&&place(j.targetId||j.parentId);
       const status=n.queued||n.added?.includes(i)?'曾加入工作单':'仅建议';
@@ -83,10 +98,11 @@ function historyLines(p,sources,locations,question){
       if(!now||now.alias!==code)parts.push('当时的 '+code+'  '+(now?'本轮为 '+now.alias+' '+now.title:'本轮未选或无对照，勿套用同号资料'));
     }
     if(!n.aliases&&/\bP[1-9]\d*\b/.test(prose))parts.push('旧讨论中的 P 号无当次对照，不能按本轮同号理解。');
-    const label=n.confirmed?'核对后的记录'+(n.jobs?.length?' · 旧清单只供指代':''):'统筹当时的建议';
-    if(parts.some(Boolean))rows.push(label+'\n'+indent(parts.filter(Boolean).join('\n')));
+    const label=n.confirmed?(decision?'已核对的记录':'已撤回的拍板'):'统筹当时的建议';
+    if(parts.length||n.confirmed)rows.push({role:'system',label,content:block('讨论记录',
+      [label+(n.jobs?.length?' · 旧清单只供指代':''),...parts].join('\n'))});
   }
-  return rows.join('\n\n');
+  return rows;
 }
 
 function mentionedPlaces(env,p,question,rows){
@@ -122,7 +138,7 @@ function calendarLines(clock,book){
 function sliceLines(s,clock,full){
   const {entry,alias}=s;
   const extras=[entry.enabled===false?'已停用':'',entry.activationKeywords?.length?'场内词 '+entry.activationKeywords.join('、'):''];
-  if(Object.keys(entry.conditions||{}).length)
+  if(Object.keys(activeConditions(entry.conditions)||{}).length)
     extras.push(exclusiveEntryConditionText({conditions:entry.conditions},{calendarSpec:clock.active.calendarSpec}));
   return ['片名  '+entry.title,'派单代号  '+alias,...extras].filter(Boolean).join('  ')+(full&&entry.body?'\n'+indent(entry.body):'');
 }
@@ -236,7 +252,7 @@ export function leadData(env,p,current,question=''){
     位置:siteSummary(env,p),默认直接上级:locations.find(x=>x.id===(p.parent||null))?.alias||'未选',
     正在查看的地点:current&&(project.has(current)||env.basePlace(current))?labelFor(env,p,current):'',
     有效决定:p.notes.filter(n=>n.status==='decision').map(n=>({适用:visibleScope(env,p,n.scope),决定:n.text})),
-    讨论记录:historyLines(p,sources,locations,question),查过的目录:lookups,
+    讨论记录:historyMessages(p,sources,locations,question),查过的目录:lookups,
     工作单:todo(p).map(j=>[j.held?'暂不派':'待完成',termNames[j.op]||opLabels[j.op||'place'],isTerm(j)?j.parentLabel:labelFor(env,p,j.parentId),j.name].filter(Boolean).join('  '))
   };
   const areas=area.filter(r=>env.districtById?.has(r.id)).map(r=>labelFor(env,p,r.id));
@@ -244,19 +260,19 @@ export function leadData(env,p,current,question=''){
   return {data,locations,sources,paths,calendars,addLocation,areas,book,canLookup:!!(area.length||built.length||book?.types.length||book?.terms.length)};
 }
 function replyStyle(setup){
-  return (setup?.tone?'只有答复按本轮〈说话人格〉表达。':'以中性编辑口吻直接给结论，不用角色自称、称呼、口癖或拟声词。')+
-    '只回答所问。作者要求按对象分行时，答复数组每个对象一项，同一行写完它的结论和依据。不要把补充信息另列一行。';
+  return (setup?.tone?'只有答复按本轮〈说话人格〉表达。':setup?.preset?.builtin==='lead'?'按山雀预设的口吻回答作者。': '以中性编辑口吻直接给结论，不用角色自称、称呼、口癖或拟声词。')+
+    '在 <content> 与 </content> 之间自然换段。分述几个重点时段间空一行，短答不用凑段。作者要求按对象分行时，每个对象一行，结论和依据同一行。';
 }
 function leadFinish(canLookup,canAssign,setup,book){
   if(book&&canAssign)return [
     '先看〈作者本次原话〉。已明确交办就按原顺序逐项填单，答复只概括待核对的建议，尚未派发。只讨论就直接答复。',
     '地点看归属与 P 号。分类、环境、活动各用〈词条分工〉里的一个操作。目录已有资料直接使用，空目录不必补查。',
-    replyStyle(setup),'只做一次目标与字段核对。满足要求即输出一个 JSON 对象，结束。'
+    replyStyle(setup),'核对目标与字段。只有需要交给制作台的操作才按〈交回格式〉另附操作块。'
   ].join('\n');
   const check=canLookup?'只在所需资料缺失且位于〈可查范围〉时，合并查询词交一次查询，到此暂停。':'没有地点可补查。点位分类按需查一次。';
   return [check,'讨论时先回答作者提出的问题，按作者要求的句数和举例数作答。问从哪开始时给能先做的一步。'+
     (canAssign?'只有明确交办才按〈明确交办时〉列出本轮工作。':'本轮不列工作单。'),
-    replyStyle(setup),'对照〈交回格式〉一次，立即交出一个 JSON 对象并结束。'].join('\n');
+    replyStyle(setup),'按〈交回格式〉交付，答复之外的操作与查询各用专用标签。'].join('\n');
 }
 export function leadMessages(snapshot,question,config=promptFor('lead'),unwrapped=false){
   const {data:d,locations,sources,paths,calendars,canLookup=true,areas=[],book}=snapshot;
@@ -320,30 +336,10 @@ export function lookupLocal(env,p,queries,previous=[]){
   }
   return look;
 }
-// HD-STUDIO-LEAD-REPLY · 仅补正文字符串里的换行和结尾逗号，不猜缺失字段或拼合半张清单。
-function decodeReply(raw){
-  const start=raw.indexOf('{'),end=raw.lastIndexOf('}');
-  if(start<0||end<=start)return;
-  const source=raw.slice(start,end+1);
-  try{return JSON.parse(source);}catch{}
-  let quoted=false,escaped=false,cleaned='';
-  for(let i=0;i<source.length;i++){
-    const c=source[i];
-    if(quoted){
-      if(escaped)escaped=false;
-      else if(c==='\\')escaped=true;
-      else if(c==='"')quoted=false;
-      else if(c==='\n'||c==='\r'||c==='\t'){cleaned+=JSON.stringify(c).slice(1,-1);continue;}
-    }else if(c==='"')quoted=true;
-    else if(c===','&&/^\s*[\]}]/.test(source.slice(i+1)))continue;
-    cleaned+=c;
-  }
-  try{return JSON.parse(cleaned);}catch{}
-}
 const conditionNames={
   月份:'months',上中下旬:'monthParts',每月日期:'daysOfMonth',星期:'weekdays',循环日:'weekdays',
   开始月日:'startDate',结束月日:'endDate',开始时刻:'startTime',结束时刻:'endTime',
-  天气:'weatherTypes',排除天气:'excludedWeatherTypes',作品时段:'periodIds',季节:'seasons'
+  天气:'weatherTypes',作品时段:'periodIds',季节:'seasons'
 };
 function nativeConditions(raw,clock,{term=false}={}){
   if(raw==null||raw==='')return {};
@@ -354,13 +350,13 @@ function nativeConditions(raw,clock,{term=false}={}){
     return {id,name,aliases:row?.aliases};
   });
   const options={
-    weatherTypes:weather,excludedWeatherTypes:weather,periodIds:spec?.customPeriods||[],
+    weatherTypes:weather,periodIds:spec?.customPeriods||[],
     seasons:calendarSeasons(spec),monthParts:['上旬','中旬','下旬'].map((name,id)=>({id,name})),
     weekdays:calendarWeekChoices(spec).map(([id,name])=>({id,name}))
   };
   const result={};
-  for(const [label,value] of Object.entries(raw)){
-    if(value===''||Array.isArray(value)&&!value.length)continue;
+  for(const [label,value] of Object.entries(activeConditions(raw))){
+    if(label==='排除天气'||value===''||Array.isArray(value)&&!value.length)continue;
     const key=Object.hasOwn(conditionNames,label)?conditionNames[label]:Object.values(conditionNames).includes(label)?label:'';
     if(!key||Object.hasOwn(result,key))throw Error('请核对条件「'+label+'」');
     if(active.missingCalendar||active.calendarConflicts||(!term&&active.calendarBase==='free'&&!spec))
@@ -379,7 +375,6 @@ function nativeConditions(raw,clock,{term=false}={}){
       return choices[0].id;
     }));
   }
-  if(result.weatherTypes?.some(id=>result.excludedWeatherTypes?.includes(id)))throw Error('同一天气同时列入和排除');
   validateConditions(result,spec);
   return result;
 }
@@ -474,7 +469,7 @@ function readJob(row,snapshot){
   if(!target)throw Error('请核对所属地区或地点');
   if(op!=='place'&&!target.built)throw Error('要改的地点不在本工程里');
   const piece=isSlice({op});
-  if(!piece&&(row.场内词?.length||Object.keys(row.条件||{}).length||/切片/.test(clean(row.点位分类))))
+  if(!piece&&(row.场内词?.length||Object.keys(activeConditions(row.条件)||{}).some(k=>k!=='排除天气')||/切片/.test(clean(row.点位分类))))
     throw Error('请先确认要写地点还是专属切片');
   const entry=op==='editSlice'?target.pieces.find(s=>s.alias===clean(row.片号).toUpperCase())?.entry:null;
   if(op==='editSlice'&&!entry||op!=='editSlice'&&clean(row.片号))throw Error('原切片与所属地点需要核对');
@@ -493,7 +488,7 @@ function readJob(row,snapshot){
   if(piece){
     if(row.场内词!=null&&(!Array.isArray(row.场内词)||row.场内词.some(v=>!clean(v))))throw Error('请逐个核对场内词');
     job.keywords=entry?values(entry.activationKeywords):distinct(values(row.场内词).map(clean));
-    job.conditions=entry?entry.conditions||{}:nativeConditions(row.条件,target.clock);
+    job.conditions=entry?activeConditions(entry.conditions)||{}:nativeConditions(row.条件,target.clock);
     if(!entry&&!job.keywords.length&&!Object.keys(job.conditions).length)
       throw Error('还需确认场内词或适用条件');
     if(Object.keys(job.conditions).length)
@@ -502,7 +497,7 @@ function readJob(row,snapshot){
   job.refs=jobReferences(row,snapshot);
   return job;
 }
-function parseLead(raw,snapshot){
+export function parseLead(raw,snapshot){
   const o=decodeReply(raw);
   if(!o||typeof o!=='object'||Array.isArray(o)){
     if(!/^\s*(?:\x60{3}|\{|\[)/.test(raw))return {text:raw.trim(),jobs:[],queries:[]};
@@ -513,7 +508,7 @@ function parseLead(raw,snapshot){
     try{jobs.push(readJob(row||{},snapshot));}
     catch(e){pending.push((clean(row?.名称||row?.表面名)||'第 '+(index+1)+' 项')+' · '+e.message);}
   }
-  const reply={text:text(o.答复),decision:text(o.总结),open:pending.filter(Boolean).join('\n'),jobs,
+  const reply={text:answerText(o.答复),decision:text(o.总结),open:pending.filter(Boolean).join('\n'),jobs,
     instruction:text(o.工作要求),queries:values(o.查目录).map(keyword).filter(Boolean)};
   if(!reply.text&&!reply.decision&&!reply.open&&!jobs.length&&!reply.queries.length)throw Error('没有读到答复，请让统筹直接回答当前问题。');
   if(!reply.text&&(reply.decision||jobs.length||reply.open))reply.text=reply.decision||(jobs.length?'有一份工作建议等你核对。':'还有待确认的项目。');
@@ -537,8 +532,12 @@ export async function consult({env,p,current,question,ask,onStage,onReply}){
   const snapshot=leadData(env,p,current,question);
   const config=promptFor('lead');
   const core=leadMessages(snapshot,question,config,true);
+  const setup=discussionSetup(core,config.setup);
+  let wantsChecklist;
   async function turn(lookup=false){
-    const raw=await ask(assemble('lead',core,config.setup),lookup);
+    const messages=assemble('lead',core,setup,undefined,lookup);
+    wantsChecklist=messages[0]?.studioPreset?messages[0].studioChecklist:config.setup?.mode!=='none';
+    const raw=await ask(messages,lookup);
     let reply;
     try{reply=parseLead(raw,snapshot);}
     catch(e){await onReply?.(null,raw);throw e;}
@@ -558,9 +557,14 @@ export async function consult({env,p,current,question,ask,onStage,onReply}){
       }
       const result=extra.length?lookupLines(extra,snapshot.locations,true):'请用已查过的目录回答。';
       const finish=['补查已经结束。把本次结果并入〈工程现状〉，无匹配时指出缺口。回看〈作者本次原话〉，只交要求的数量和内容，不照抄下辖名单，不再查目录。',
-        replyStyle(config.setup),'按原话区分讨论和交办，按〈交回格式〉交一个 JSON 对象。'].join('\n');
-      const content=block('补查目录',result)+'\n\n'+block('本次交付',finish);
-      core.push({role:'assistant',label:'统筹的查询',content:raw},{role:'user',label:'补查结果与交付',content});
+        replyStyle(config.setup),wantsChecklist?'查完先交〈制作核对〉，再交正式成果。':'',
+        '按原话区分讨论和交办。先答复，确有操作再按〈交回格式〉另附一份操作。'].filter(Boolean).join('\n');
+      const slots=core[0].studioSlots;
+      const delivery=block('本次交付',finish);
+      if(slots)slots.本次交付={raw:finish,block:delivery};
+      const content=block('补查目录',result)+(slots?'':'\n\n'+delivery);
+      core.push({role:'assistant',label:'统筹的查询',content:raw},
+        {role:'user',label:slots?'补查目录':'补查结果与交付',content});
       ({reply}=await turn(true));
       if(!reply.text)throw Error('统筹只交回了查阅要求，没有给出答复。可指定一个地点再问。');
     }
