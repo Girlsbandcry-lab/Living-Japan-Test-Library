@@ -1,4 +1,5 @@
 // HD-STUDIO-NATIVE · 制作台只保存生成参数。连接和就绪事件只在宿主临时请求内处理。
+import {macroText,macroScope} from './preset-variables.mjs';
 import {thoughtTitles,studioLock,writerLock} from './roles.mjs';
 const formats=['wi_format','personality_format','scenario_format','new_chat_prompt','new_example_chat_prompt','assistant_prefill'];
 // 缺项使用宿主默认值，不沿用另一份主聊天正在使用的采样或前置文字。
@@ -46,27 +47,52 @@ export function nativePreset(name,source={},live){
   return {name,settings,...(history?{history}:{})};
 }
 
-// 正则只在选中且已获许可的预设中查。试包占位符，不把作者引文交给正则或酒馆宏。
+// 只收集获准的预设包裹。动态规则等到拼装时再处理，检查预设是否变化时不抽签。
 export function inputWrapper(engine,name,preset,depth){
-  const applied=[],skipped=[];
-  let before='',after='';
-  if(!name||!engine?.isPresetScriptsAllowed?.('openai',name))return {before,after,applied,skipped};
-  const token='HD_WORKSHOP_INPUT_'+crypto.randomUUID();
-  let value=token;
+  const rules=[],skipped=[],empty={before:'',after:'',applied:[],skipped};
+  if(!name||!engine?.isPresetScriptsAllowed?.('openai',name))return empty;
   for(const rule of preset?.extensions?.regex_scripts||[]){
     if(rule.disabled||!rule.promptOnly||!rule.placement?.includes(engine.regex_placement.USER_INPUT))continue;
     if((rule.minDepth!=null&&depth<rule.minDepth)||(rule.maxDepth!=null&&rule.maxDepth>=0&&depth>rule.maxDepth))continue;
     const label=rule.scriptName||'输入处理';
-    if([rule.findRegex,rule.replaceString,...(rule.trimStrings||[])].some(s=>/\{\{|<%|<script\b/i.test(String(s||'').replace(/\{\{match\}\}/gi,'')))){
-      skipped.push(label);continue;
-    }
+    const {findRegex,substituteRegex,replaceString='',trimStrings=[]}=rule;
+    if(!findRegex||[findRegex,replaceString,...trimStrings].some(s=>/<%|<script\b/i.test(s))){skipped.push(label);continue;}
+    rules.push({label,findRegex,substituteRegex,replaceString,trimStrings});
+  }
+  if(!rules.length)return empty;
+  const wrapper={...empty,applied:rules.map(r=>r.label),rules};
+  if(rules.some(r=>[r.findRegex,r.replaceString,...r.trimStrings].some(s=>/\{\{|<(?:user|bot|char|group|charifnotgroup)>/i.test(s.replace(/\{\{match\}\}/gi,'')))))return wrapper;
+  return resolveInput(wrapper,{},macroScope());
+}
+
+// 酒馆正则的查找、裁剪和替换都会经过主聊天。这里只处理一个占位符，最后才贴回作者输入。
+export function resolveInput(wrapper,chat,scope=macroScope()){
+  if(!wrapper.rules)return {...wrapper,before:macroText(wrapper.before,chat,scope),after:macroText(wrapper.after,chat,scope)};
+  const token='HD_WORKSHOP_INPUT_'+crypto.randomUUID(),applied=[],skipped=[...wrapper.skipped];
+  let value=token;
+  for(const {label,findRegex,substituteRegex,replaceString,trimStrings} of wrapper.rules){
     try{
-      const next=engine.runRegexScript(rule,value);
+      const trial={...scope,local:new Map(scope.local),global:new Map(scope.global)};
+      const expression=Number(substituteRegex)?macroText(findRegex,chat,trial,Number(substituteRegex)===2):findRegex;
+      const re=/^\/([\s\S]*)\/([a-z]*)$/.exec(expression);
+      const regex=re?new RegExp(re[1],re[2]):new RegExp(expression);
+      const next=value.replace(regex,(...args)=>{
+        const trim=trimStrings.map(s=>macroText(s,chat,trial));
+        const template=replaceString.replace(/\{\{match\}\}/gi,'$0');
+        const groups=[];
+        const frame=template.replace(/\$(\d+)|\$<([^>]+)>/g,(_,num,key)=>{
+          let text=num?args[Number(num)]:args.at(-1)?.[key];
+          if(typeof text!=='string')return '';
+          for(const str of trim)text=text.replaceAll(str,'');
+          return '\uFDD6'+(groups.push(text)-1)+'\uFDD7';
+        });
+        return macroText(frame,chat,trial).replace(/\uFDD6(\d+)\uFDD7/g,(_,i)=>groups[i]);
+      });
       if(next.split(token).length!==2){skipped.push(label);continue;}
-      if(next!==value){applied.push(label);value=next;}
+      if(next!==value){applied.push(label);value=next;Object.assign(scope,trial);}
     }catch{skipped.push(label);}
   }
-  [before,after]=value.split(token);
+  const [before,after]=value.split(token);
   return {before,after,applied,skipped};
 }
 
@@ -97,6 +123,7 @@ function squashSystem(messages){
 
 function frameHistory(messages,frame,chat){
   const rows=[];
+  const scope=macroScope(chat.lastUserMessage||''),separator=macroText(frame.separator,chat,scope);
   let floor=0;
   for(const m of messages){
     let {role,content}=m;
@@ -104,15 +131,14 @@ function frameHistory(messages,frame,chat){
     if(!content.trim())continue;
     if(m.studioHistory&&frame.type==='squash_into_one'){
       floor++;
-      const [before,after]=frame[role].map(t=>t.replaceAll('${floor}',String(floor))
-        .replace(/\{\{(char|user)\}\}/gi,(_,name)=>chat[name.toLowerCase()]??''));
+      const [before,after]=frame[role].map(t=>macroText(t.replaceAll('${floor}',String(floor)),chat,scope));
       if(!content.includes(before))content=before+content;
       if(!content.includes(after))content+=after;
       role=frame.role;
     }
     const prev=rows.at(-1);
     if(prev?.role===role){
-      prev.content+=frame.separator+content;
+      prev.content+=separator+content;
       if(m.studioPrefill)prev.studioPrefill=true;
       if(m.label&&!prev.label?.endsWith(m.label))prev.label=[prev.label,m.label].filter(Boolean).join(' · ');
     }else rows.push({...m,role,content});
@@ -127,6 +153,7 @@ async function ready(ctx,data,chat,messages){
   const nonce=crypto.randomUUID(),literals=[];
   const protect=s=>s.replace(/\{\{|\}\}|<%|%>|<(?:user|bot|char|group|charifnotgroup)>/gi,t=>'\uE000'+nonce+':'+(literals.push(t)-1)+'\uE001');
   const recover=new RegExp('\uE000'+nonce+':(\\d+)\uE001','g');
+  if(data.assistant_prefill)data.assistant_prefill=protect(data.assistant_prefill);
   const original=messages.map(m=>protect(m.content));
   data.messages=messages.map(({role},i)=>({role,content:original[i],[nonce]:i}));
   const bypass=globalThis.EjsTemplate?.requestScopedBypassSymbol;
@@ -186,8 +213,7 @@ async function convert(ctx,item,options,preset,payload){
   const locked={...fields,model,secret_id:item['secret-id'],stream,max_tokens:limit,custom_prompt_post_processing:post,
     user_name:chat.user||'作者',char_name:chat.char||'制作台',group_names:[],type:'normal',...payload};
   if(source==='claude'&&settings.assistant_prefill){
-    locked.assistant_prefill=settings.assistant_prefill.replace(/\{\{\s*(user|char|lastUserMessage|lastCharMessage|lastMessage)\s*\}\}/g,
-      (raw,k)=>chat[k]??raw);
+    locked.assistant_prefill=preset.prefill??macroText(settings.assistant_prefill,chat);
   }
   const arranged=settings.squash_system_messages?squashSystem(options.messages):options.messages;
   const messages=publicMessages(preset.history?frameHistory(arranged,preset.history,chat):arranged);
@@ -204,12 +230,13 @@ async function convert(ctx,item,options,preset,payload){
 // HD-QUIET-CHECK · 关思考的预览和实发共用一份自检槽副本，保留原五项与作者资料。
 const heading='(?:'+thoughtTitles.join('|')+')';
 const firstLine=new RegExp('^- 思考第一行直接以 .{0,3}'+heading+'.{0,3} 起手，','gm');
+const nativeIntro=new RegExp('(?:If native reasoning is enabled, (?:make one pass|work through the five steps of planning and checking once) in concise Chinese starting with|When enabled, use the native reasoning channel in Chinese, beginning with) '+heading+'\\. ','g');
 const beginning=new RegExp('(?:, beginning with| starting with) '+heading,'g');
 function quietCheck(row){
   if(!studioLock(row.studioCheck))return row;
   const writer=writerLock(row.studioCheck);
-  const content=row.content.replace(firstLine,'- ').replace(beginning,'')
-    .replace(/^若当前模型开启了原生思考区，请在原生思考区内严格执行以下五步单向造景与自检闭环（[^）]+）：/m,'以下五项只需默检。')
+  const content=row.content.replace(firstLine,'- ').replace(nativeIntro,'').replace(beginning,'')
+    .replace(/^若当前模型开启了原生思考区，请在原生思考区内严格执行以下五步单向(?:造景与自检闭环|构思与(?:自检闭环|核对))（[^）]+）：/m,'以下五项只需默检。')
     .replace(/^关闭思考时直接按本轮交付格式作答。若当前模型开启了原生思考区，请在原生思考区内严格执行以下单向推演（[^）]+）：/m,'以下五项只需默检。');
   const direct='本次连接已关闭思考。以上检查只在落笔前默过，回复不写检查标题、过程或说明。'+
     (writer?'从交稿模板的首个实际编号直接起笔，严格按本单指定的篇幅和栏位交稿。':'直接按本次交付格式答复或补查。');

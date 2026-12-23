@@ -1334,7 +1334,7 @@ async function fromShelf(id){
   const choice=cardId;
   const data=await host.read(id);
   if(sheetName!=='pickSource'||choice!==cardId)return;
-  return offerBook({...catalogue(data,data.name),kind:row.kind,source:row.id,card:choice});
+  return offerBook({...catalogue(data,data.name),kind:row.kind,source:row.id,card:choice,cardName:data.cardName});
 }
 async function chooseBook(book){
   const owner=p.id;
@@ -1475,8 +1475,9 @@ function resumedAttachments(resume){
   const total=p.refs.filter(r=>ids.has(r.id)&&(r.scope==='all'||r.scope?.split(' ').some(id=>jobs.has(id)))).length;
   return total?' · 恢复后仍随单 '+total+' 条':'';
 }
-function applicationLabel({add,resume,pause}){
-  return [add.length?'新增 '+add.length:'',resume.length?'恢复 '+resume.length:'',pause.length?'停用 '+pause.length:''].filter(Boolean).join(' · ');
+function applicationLabel({add,resume,pause,restoreNames}){
+  return [add.length?'新增 '+add.length:'',resume.length?'恢复 '+resume.length:'',pause.length?'停用 '+pause.length:'',
+    restoreNames.length?'补回卡名 '+restoreNames.length:''].filter(Boolean).join(' · ');
 }
 function paintBook(toTop=false){
   const b=bookState;
@@ -1573,8 +1574,9 @@ async function adoptBook(checked=false){
   const result=[label,extra.length?'另存 '+extra.length+' 条，已暂停':'',empty.length?'空白原文 '+empty.length+' 条':'',
     changes.length>extra.length?'保留工程现稿':''].filter(Boolean).join('。');
   if(label||extra.length)await revise(n=>{
-    const use=new Set(resume),stop=new Set(pause);
+    const use=new Set(resume),stop=new Set(pause),restore=new Set(summary.restoreNames);
     for(const ref of n.refs){
+      if(restore.has(ref.id))ref.origin.cardName=book.cardName;
       if(use.has(ref.id))ref.selected=true;
       else if(stop.has(ref.id))ref.selected=false;
     }

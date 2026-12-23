@@ -1,8 +1,9 @@
-import {studioLock} from './roles.mjs';
+import {studioLock,termRole} from './roles.mjs';
 import {builtinNames,builtinEdits,editedBuiltin} from './builtin-presets.mjs';
 import {presetRows} from './builtin-source.mjs';
 export {presetRows};
-import {expandPresetRows} from './preset-variables.mjs';
+import {resolveInput} from './native-request.mjs';
+import {expandPresetRows,macroText,macroScope} from './preset-variables.mjs';
 import {nativeRows,nativeSlots} from './native-slots.mjs';
 export {nativeSlots,materialMacros,taskMacros} from './native-slots.mjs';
 // HD-STUDIO-ENVELOPE · 每个分工独立选预设。仅统筹有说话人格。
@@ -21,7 +22,13 @@ export function preference(role,kind){
   const {picked,alternate,overrides,...rest}=value;
   const copies=[picked,alternate].filter(Boolean);
   const builtin=copies.find(p=>p.builtin===role);
-  const mode=value.mode==='studio'?defaultMode(role):value.mode==='picked'&&picked?.builtin?'builtin':value.mode;
+  // HD-BUILTIN-FIVE · 原来没有内置稿的三岗只迁移空选择。作者保存后记住主动停用。
+  let mode=value.mode;
+  if(mode==='studio')mode=termRole(role)&&!builtin?'none':defaultMode(role);
+  if(mode==='picked'&&picked?.builtin)mode='builtin';
+  if(mode==='none'&&termRole(role)&&!value.builtinInstalled&&!copies.length&&
+      !Object.values(value.layers||{}).some(s=>s?.trim())&&!Object.keys(overrides||{}).length&&
+      !Object.keys(value.followDisabled||{}).length)mode='builtin';
   return {...rest,mode,picked:copies.find(p=>!p.builtin)??null,
     builtin:editedBuiltin(role,overrides??builtinEdits(role,builtin))};
 }
@@ -36,6 +43,7 @@ export function savePreference(role,kind,value){
     return;
   }
   const {builtin,...data}=value;
+  if(termRole(role))data.builtinInstalled=true;
   const edits=builtinEdits(role,builtin);
   if(edits)data.overrides=edits;
   if(data.mode===defaultMode(role)&&!data.picked&&!edits&&!data.layers&&!data.followDisabled)
@@ -132,8 +140,10 @@ export function discussionSetup(core,setup){
   });
   return {...setup,wraps};
 }
-function wrapInput(message,wrap){
-  if(!wrap?.applied?.length||message.role!=='user')return message;
+function wrapInput(message,wrapper,chat,scope){
+  if(!wrapper?.applied?.length||message.role!=='user')return message;
+  const wrap=resolveInput(wrapper,chat,scope);
+  if(!wrap.applied.length)return message;
   return {...message,label:[message.label,...wrap.applied].filter(Boolean).join(' · '),content:wrap.before+message.content+wrap.after};
 }
 function reminder(role,lookup){
@@ -164,12 +174,13 @@ export function assemble(role,core,setup,title=role==='lead'?'问卷与统筹':'
     lastMessage:setup.chat?.lastMessage??speech.at(-1)?.content??'',
     ...(setup.chat?.outlets?{outlets:setup.chat.outlets}:{})
   };
+  const scope=macroScope(role+'\n'+recent.lastUserMessage);
   const parts=rules[0]?.studioSlots;
   if(parts)rules.shift();
   const check=!!core[0]?.studioChecklist;
   const data=check?{...parts,交付提醒:reminder(role,lookup)}:parts;
-  const {rows,tail}=preset.native?nativeRows(preset,data||{},recent,role):
-    {rows:expandPresetRows(preset.rows.filter(r=>r.enabled),title,recent)};
+  const {rows,tail}=preset.native?nativeRows(preset,data||{},recent,role,scope):
+    {rows:expandPresetRows(preset.rows.filter(r=>r.enabled),title,recent,[],scope)};
   if(tail&&turn.length){
     const last=turn.at(-1);
     turn[turn.length-1]={...last,content:[last.content,tail].filter(Boolean).join('\n\n')};
@@ -180,11 +191,11 @@ export function assemble(role,core,setup,title=role==='lead'?'问卷与统筹':'
     if(!live&&depth!==0&&!setup.chat)return;
     const wrap=setup.wraps?setup.wraps[depth]:!live?presetHost()?.inputAt?.(0,preset.name):
       depth===0?preset.input:depth===2?preset.earlier:presetHost()?.inputAt?.(depth);
-    turn[at]=wrapInput(turn[at],wrap);
+    turn[at]=wrapInput(turn[at],wrap,recent,scope);
   });
   const opener=preset.native?.settings?.new_chat_prompt;
   if(opener){
-    const [start]=expandPresetRows([{kind:'text',content:opener}],title,recent);
+    const [start]=expandPresetRows([{kind:'text',content:opener}],title,recent,[],scope);
     if(start)turn.unshift({role:'system',label:'新聊天提示',content:start.content,studioAddon:true});
   }
   const ordered=sequence({rows},true,turn.length,chatPositions(turn)),out=[];
@@ -207,6 +218,7 @@ export function assemble(role,core,setup,title=role==='lead'?'问卷与统筹':'
     if(!preset.native)out.splice(at,0,{role:'user',label:'交付提醒',content:reminder(role,lookup).block});
   }
   if(preset.native&&out.length)out[0]={...out[0],arrangement:core[0].arrangement,...(check?{studioChecklist:true}:{}),
-    studioPreset:{...preset.native,chat:recent}};
+    studioPreset:{...preset.native,chat:recent,...(preset.native.settings?.assistant_prefill?
+      {prefill:macroText(preset.native.settings.assistant_prefill,recent,scope)}:{})}};
   return out;
 }

@@ -4,7 +4,7 @@ import {validateConditions} from '../../src/material-conditions.js';
 import {freshId,authorForCreation,newNumbers,workKey} from './identity.mjs';
 // HD-STUDIO-LEDGER · 每次提交只落一个工程，地点与本次收稿状态共同保存。
 import {projectClocks} from './calendars.mjs';
-import {isTerm,isWriter,termNames,writerRole,termItem,termLocation,termColumns,validTerm,termStamp,delivered,beingEdited} from './term-work.mjs';
+import {termPlan,isTerm,isWriter,termNames,writerRole,termItem,termLocation,termColumns,validTerm,termStamp,delivered,beingEdited} from './term-work.mjs';
 import {saveMaterial} from './materials.mjs';
 export const ns='huodian-studio:drafts:1';
 const uid=freshId;
@@ -133,7 +133,13 @@ export function newStamp(p,job){
 function workFacts(p,j){
   return p.notes.filter(n=>n.status==='decision' && accompanies(n.scope,j.id)).map(n=>n.text);
 }
+export function referenceCard(origin){
+  if(origin?.kind!=='card')return {};
+  const cardName=origin.cardName||(origin.source&&globalThis.parent?.huodianStudio?.cardNameForSource?.(origin.source));
+  return cardName?{cardName}:{};
+}
 const sourceText=r=>({title:r.title,text:r.text,...(r.origin?{book:r.origin.book,uid:r.origin.uid,
+  ...referenceCard(r.origin),
   modified:r.origin.sourceText!==undefined&&(r.text!==r.origin.sourceText||r.title!==r.origin.sourceTitle)}:{})});
 export function visibleScope(env,p,scope){
   if(scope==='all')return '统筹与全部工作';
@@ -225,8 +231,8 @@ function parentBackground(env,p,j,places=env.current(p)){
   return {id,name:parent.name,summary:parent.summary||'',body:parent.body||''};
 }
 export function packet(env,p,jobs=nextBatch(p).jobs){
-  const clocks=projectClocks(p);
-  const items=jobs.map((j,i)=>({...onePacket(env,p,j,clocks),code:idTag(i)}));
+  const clocks=projectClocks(p),{view}=termPlan(p,jobs);
+  const items=jobs.map((j,i)=>({...onePacket(env,view,j,clocks),code:idTag(i)}));
   // 派发时留存作者构想和直属上级的背景。专属片和词条已有各自的所属原稿。
   const places=env.current(p),parents=new Map();
   for(const [i,job] of jobs.entries()){
@@ -244,9 +250,9 @@ export function packet(env,p,jobs=nextBatch(p).jobs){
   }
   // HD-STUDIO-CONFIRMED-CONDITIONS · 按这次确认的单子逐项回填。旧回件仍按派发时的格式补收。
   const confirmations={};
-  for(const [i,item] of items.entries()){
-    if(!isSlice(item)&&(!isTerm(item)||item.op==='category'&&!jobs[i].term.baseId))continue;
-    const label=isSlice(item)||item.op==='category'?'场内词':'激活词';
+  for(const item of items){
+    if(item.op==='category'||!isSlice(item)&&!isTerm(item))continue;
+    const label=isSlice(item)?'场内词':'激活词';
     confirmations[item.code]={[label]:[...(item.keywords||[])],适用条件:item.conditionLabel||'不限'};
   }
   return {goal:p.goal||'',parents:[...parents.values()],instruction:authorRequest(jobs[0]?.request??p.instruction),items,confirmations,groups:[...groups.values()]};
@@ -395,15 +401,15 @@ function dependencies(env,p,j){
     j.sliceId?target.exclusiveEntries?.find(e=>e.id===j.sliceId):null];
   return JSON.stringify([p.mapId,j.request??p.instruction,j.held||false,newStamp(p,j),chain,subject]);
 }
-export function checkAssignment(env,p,jobs){
+export function checkAssignment(env,p,jobs,plan=termPlan(p,jobs)){
   const attached=new Map(),types=new Set(),edits=new Set();
   for(const job of jobs){
-    validateJob(env,p,job);
+    validateJob(env,plan.view,job);
     if(!isTerm(job))continue;
     const t=job.term;
     if(t.id&&edits.has(t.id))throw Error('「'+job.name+'」原稿在本单出现两次，请只选一份。');
     if(t.id)edits.add(t.id);
-    if(t.kind!=='category'||t.baseId)continue;
+    if(t.kind!=='category')continue;
     const ref=t.typeId||t.layer+'/'+t.typeName.normalize('NFKC');
     if(types.has(ref))throw Error('「'+job.name+'」在本单有两份分类常驻，请只选一份。');
     types.add(ref);
@@ -448,11 +454,20 @@ function sameDependencies(env,p,j,stamp){
   before[5][4]=today;
   return JSON.stringify(before)===current;
 }
+function orderedBase(p,run,j){
+  if(!isTerm(j)||!j.term.baseId)return;
+  const base=p.jobs.find(job=>job.op===j.op&&job.term.id===j.term.baseId&&run.entries.some(e=>e.job===job.id));
+  return base&&!delivered(base)?base:undefined;
+}
+function waitsForBase(p,run,j){
+  const parent=orderedBase(p,run,j);
+  return parent?.op==='event'&&parent.term.leadDays!==p.materials.terms.find(t=>t.id===parent.term.id)?.leadDays;
+}
 function sameOrder(env,p,run,code){
   if(run.owner!==p.id||p.run?.id!==run.id)return false;
   const entry=run.entries.find(e=>e.code===code);
   const j=p.jobs.find(t=>t.id===entry?.job);
-  if(!j||delivered(j)||!sameDependencies(env,p,j,entry.stamp))return false;
+  if(!j||delivered(j)||!sameDependencies(env,p,j,entry.afterBase?.stamp??entry.stamp))return false;
   const original=run.inputs?.items?.find(item=>item.code===code);
   if(!original)return false;
   if(Object.hasOwn(run.inputs,'goal')&&run.inputs.goal!==(p.goal||''))return false;
@@ -463,13 +478,28 @@ function sameOrder(env,p,run,code){
     if(!now||['id','name','summary','body'].some(key=>background[key]&&background[key]!==now[key]))return false;
   }
   const {group,code:order,...sent}=original;
-  return JSON.stringify(onePacket(env,p,j))===JSON.stringify(sent);
+  const base=orderedBase(p,run,j);
+  const current=onePacket(env,base?termPlan(p,[base]).view:p,j);
+  if(entry.afterBase)sent.existing=entry.afterBase.existing;
+  // 旧发件没有记录卡名。只忽略在核对时新找回的名字，仍逐条比对出处、编号和原文。
+  current.sources.forEach((src,i)=>{if(!Object.hasOwn(sent.sources?.[i]||{},'cardName'))delete src.cardName;});
+  return JSON.stringify(current)===JSON.stringify(sent);
+}
+export function receiptStatus(record,run,interrupted=''){
+  const total=record.codes.length,saved=record.codes.filter(c=>run.committed.includes(c)).length;
+  const count='已保存 '+saved+' / '+total+' 项';
+  return interrupted?interrupted+' · '+count:count+(saved<total?'，余项待核':'');
 }
 export function markIssue(p,code,reason){
   const run=p.run,entry=run.entries.find(e=>e.code===code);
   if(!entry||run.issues[code]||run.committed.includes(code))return;
   run.issues[code]=reason;
   log(p,entry.name+' · '+reason);
+}
+function changedOrder(p,entry,part){
+  const reason='派发后，内容、归属或随单资料有变化';
+  p.conflicts.push({runId:p.run.id,job:entry.job,name:entry.name,oldPath:entry.path,reason,time:now(),part});
+  markIssue(p,entry.code,reason+'，来稿已留作比对');
 }
 // HD-STUDIO-RECEIPT · 到齐一项就用本体的规则保存。已手改的稿件仅作对照。
 export async function receiveOne(env,p,runId,part,editing){
@@ -480,13 +510,13 @@ export async function receiveOne(env,p,runId,part,editing){
   const check=checkPart(run,entry,part);
   if(check.issue)return markIssue(p,part.code,check.issue);
   const j=p.jobs.find(t=>t.id===entry.job);
-  if(!unchanged(env,p,run,part.code)){
-    const reason='派发后，内容、归属或随单资料有变化';
-    p.conflicts.push({runId:run.id,job:entry.job,name:entry.name,oldPath:entry.path,reason,time:now(),part});
-    markIssue(p,part.code,reason+'，来稿已留作比对');return;
-  }
+  if(!unchanged(env,p,run,part.code))return changedOrder(p,entry,part);
   if(beingEdited(j,editing))return markIssue(p,part.code,'来稿时这一项正在编辑。原稿已保留在回件里。');
-  await storePart(env,p,j,part.code,check.fields);
+  if(waitsForBase(p,run,j)){
+    entry.waiting={baseId:j.term.baseId,part};
+    return markIssue(p,part.code,'已收到，待同单活动主稿确认预热天数');
+  }
+  await storePart(env,p,j,part.code,check.fields,editing);
 }
 function checkConfirmation(expected,raw){
   if(!expected)return raw==null?'':'工作单没有要求回填条件，请核对回件';
@@ -504,7 +534,7 @@ function checkPart(run,entry,part){
   if(part.name&&part.name!==entry.name)return {issue:'回件名称不符，请核对后续做'};
   if(part.issue)return {issue:part.issue};
   const item=run.inputs.items.find(x=>x.code===part.code);
-  const mismatch=checkConfirmation(run.inputs.confirmations?.[part.code],part.confirmation);
+  const mismatch=checkConfirmation(item.op==='category'?null:run.inputs.confirmations?.[part.code],part.confirmation);
   if(mismatch)return {issue:mismatch};
   if(isTerm(item)){
     if(part.termField!==termColumns[item.op]||!part.termBody?.trim()||part.body||part.sliceBody||part.summary)
@@ -524,14 +554,40 @@ function checkPart(run,entry,part){
   }
   return {fields};
 }
-async function storePart(env,p,j,code,fields){
+async function storePart(env,p,j,code,fields,editing){
   if(isTerm(j)){
     validTerm(p,j);
+    // HD-TERM-RECEIPT · 仅更新本次母稿成功写入前仍与发件相符的附片核对依据。原发件不动。
+    const run=p.run,followers=[];
+    if(j.term.id&&!j.term.baseId&&j.op!=='category'){
+      for(const entry of run.entries){
+        const child=p.jobs.find(t=>t.id===entry.job);
+        if(child?.op===j.op&&child.term.baseId===j.term.id&&sameOrder(env,p,run,entry.code))
+          followers.push({entry,child});
+        else if(entry.waiting?.baseId===j.term.id)followers.push({entry});
+      }
+    }
     const saved=await saveMaterial(p,{...j.term,body:fields.termBody});
     if(!saved?.id||!p.materials.terms.some(t=>t.id===saved.id&&t.body===fields.termBody))throw Error('请核对「'+j.name+'」的词条回件。');
     j.materialId=saved.id;j.method='model';j.version++;
     p.run.committed.push(code);
     log(p,'已收存 · '+workLabel(j)+' · '+j.name);
+    for(const {entry,child} of followers){
+      if(child)entry.afterBase={stamp:dependencies(env,p,child),existing:termItem(p,child).existing};
+      if(!entry.waiting)continue;
+      const {part}=entry.waiting;
+      delete entry.waiting;
+      delete run.issues[entry.code];
+      if(!child){changedOrder(p,entry,part);continue;}
+      if(beingEdited(child,editing)){
+        markIssue(p,entry.code,'来稿时这一项正在编辑。原稿已保留在回件里。');
+        continue;
+      }
+      // 仅联动先已结算的正常回执。中断、报错和原始回复保留原状。
+      const receipts=(p.outgoing||[]).filter(r=>r.runId===run.id&&r.codes?.includes(entry.code)&&r.status===receiptStatus(r,run));
+      await storePart(env,p,child,entry.code,{termBody:part.termBody.trim()},editing);
+      for(const r of receipts)r.status=receiptStatus(r,run);
+    }
     return;
   }
   const api=await env.session(p);
@@ -561,6 +617,7 @@ export function recheckParts(env,p,record,parsed,onlyCode){
     if(p.conflicts.some(c=>c.job===entry.job&&c.runId===run.id))continue;
     const matches=parsed.complete.filter(part=>part.code===code);
     if(matches.length!==1||parsed.partial===code||!sameOrder(env,p,run,code))continue;
+    if(waitsForBase(p,run,p.jobs.find(t=>t.id===entry.job)))continue;
     const check=checkPart(run,entry,matches[0]);
     if(!check.issue)available.push({entry,fields:check.fields});
   }
@@ -572,7 +629,7 @@ export async function acceptRechecked(env,p,record,parsed,code,editing){
   const run=p.run,j=p.jobs.find(t=>t.id===item.entry.job);
   validateJob(env,p,j);
   if(beingEdited(j,editing))throw Error('请先保存或退出这一项的编辑，再核对原稿。');
-  await storePart(env,p,j,code,item.fields);
+  await storePart(env,p,j,code,item.fields,editing);
   (record.rechecks??=[]).push({at:now(),code,name:j.name,previous:record.status,reason:run.issues[code]});
   delete run.issues[code];
   if(run.partial===code)run.partial='';

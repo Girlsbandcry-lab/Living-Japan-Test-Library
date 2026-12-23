@@ -1,6 +1,6 @@
 // HD-WORKSHOP-HOST · 只读所选卡的资料，独立调用作者指定的连接。
 import {isWriter,leadTitle,thoughtTitles} from './roles.mjs';
-import {decodeReply,exampleIntro} from './lead-reply.mjs';
+import {decodeReply,exampleIntro,leadBoundary} from './lead-reply.mjs';
 import {nativePreset,nativeRequests,PreparationError,publicMessages,postName,inputWrapper,presetText} from './native-request.mjs';
 const context = () => globalThis.SillyTavern.getContext();
 const text = value => typeof value === 'string' ? value : '';
@@ -62,15 +62,18 @@ function finishedDraft(source,codes){
   }
   return codes&&seen.size!==codes.length?'':source.slice(start);
 }
-function splitReturn(raw,partial,role,canFinish,codes){
+function splitReturn(raw,partial,role,canFinish,codes,separate){
   const parts=[],body=raw.trimStart().replace(/^\x60+/,'');
   const headed=thoughtTitles.find(title=>body.startsWith(title));
   if(partial&&raw.trim()&&thoughtTitles.some(title=>title.startsWith(body)))return {reply:''};
   const first=/<(\/?)(?:think|thinking|reasoning)>/i.exec(raw);
+  const lead=role==='lead';
+  if(lead&&partial&&separate&&!first&&!headed&&!/^\s*[\[{]|<(?:content|操作|查询|制作核对)>/i.test(raw))return {reply:''};
   let source=raw;
   if(first?.[1]){
     const prefix=source.slice(0,first.index);
-    if(headed||!/<(?:content|操作|查询)>|【\s*\d+\s*】/i.test(prefix)){
+    const literal=lead&&(/^\s*[\[{]/.test(prefix)||/[“「『‘"'\x60]\s*$/.test(prefix)&&/^\s*[”」』’"'\x60]/.test(source.slice(first.index+first[0].length)));
+    if(headed||!literal&&!/<(?:content|操作|查询)>|【\s*\d+\s*】/i.test(prefix)){
       parts.push(prefix);source=source.slice(first.index+first[0].length);
     }
   }else if(headed&&!first){
@@ -88,6 +91,7 @@ function splitReturn(raw,partial,role,canFinish,codes){
     const at=reply.lastIndexOf('<');
     if(at>=0&&thoughtTags.some(tag=>tag.startsWith(reply.slice(at).toLowerCase())))reply=reply.slice(0,at);
   }
+  if(lead&&parts.length)reply=leadBoundary(reply,partial);
   return {reply,thought:parts.filter(Boolean).join('\n')};
 }
 function closedDelivery(value,ordinary=false){
@@ -194,7 +198,7 @@ async function ask(options,binding,prepare) {
   const layered=role!=='sort'&&(!!start||!!useNative||messages.some(m=>m.lesson));
   let checklist,workRecord,inlineThought='';
   const response=(raw,partial=false)=>{
-    const split=splitReturn(raw,partial,role,!stopped||stopped==='stop',options.codes);
+    const split=splitReturn(raw,partial,role,!stopped||stopped==='stop',options.codes,thought);
     inlineThought=split.thought||'';
     let result=split.reply;
     if(!partial&&role==='lead'&&!result.trim()&&(!stopped||stopped==='stop'))
@@ -454,8 +458,8 @@ function presetReader(){
       input:inputAt(0,name),earlier:inputAt(2,name)};
   }
   function macros(){
-    const {parser,cstWalker,engine}=globalThis.SillyTavern?.getContext?.()?.macros||{};
-    return {parser,cstWalker,trimContent:engine?.trimScopedContent?.bind(engine)};
+    const {parser,cstWalker,engine,registry}=globalThis.SillyTavern?.getContext?.()?.macros||{};
+    return {parser,cstWalker,engine,registry,trimContent:engine?.trimScopedContent?.bind(engine)};
   }
   return {list,saved,live,snapshot,inputAt,macros};
 }
@@ -539,7 +543,11 @@ export function hostAdapter() {
     selectedCard(context(), avatar);
     if (inventory.get(id) !== source) throw Error('资料列表已更新，请重新选择。');
     if (!entries.length) throw Error('所选资料没有可读取的条目。');
-    return { name, entries };
+    return { name, entries, ...(kind==='card'?{cardName:current.name||current.data?.name||''}:{}) };
   }
-  return { presets:presetReader(), profiles: () => [...available().keys()], profileId: name=>available().get(name)?.id, route: (name,role,mode)=>routeOf(available().get(name),role,mode).info, checkConnections:focus=>checkConnections(focus,prepare), preview,cards,sources,read };
+  // 旧工程只记录卡内书的来源编号，严格按原编号取名。
+  function cardNameForSource(source){
+    return globalThis.SillyTavern?.getContext?.()?.characters?.find(c=>c?.avatar&&'card:'+encodeURIComponent(c.avatar)+':'===source)?.name||'';
+  }
+  return { presets:presetReader(), cardNameForSource, profiles: () => [...available().keys()], profileId: name=>available().get(name)?.id, route: (name,role,mode)=>routeOf(available().get(name),role,mode).info, checkConnections:focus=>checkConnections(focus,prepare), preview,cards,sources,read };
 }

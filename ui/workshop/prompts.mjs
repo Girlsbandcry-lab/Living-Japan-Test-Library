@@ -2,7 +2,7 @@
 import {activeEnvelope,assemble,envelopeName,materialMacros} from './envelope.mjs';
 import {authorContract,studioRows,handoff} from './preset-layers.mjs';
 import {reviewMacros} from './native-slots.mjs';
-import {expandPresetRows} from './preset-variables.mjs';
+import {expandPresetRows,materialText,macroText} from './preset-variables.mjs';
 import {promptPages} from './prompt-pages.mjs';
 import {termWriters,termRole,isWriter} from './term-work.mjs';
 // HD-STUDIO-ROLE-HANDOFF · 作者定意图，统筹定工作项，写手只见本单。
@@ -27,8 +27,8 @@ const tasks={
   普通讨论在答复结束处停笔。仅当本轮确有新约定或挡住本步的问题需要记录时，在答复后另起一行交 <操作>{"总结":"作者明确采纳的内容","待定":"挡住本步的问题"}</操作>，省略空栏。未采纳的建议只留在答复里。
 </直接答复>
 <明确交办时>
-  ${withTerms?'按本项分工填目标，地点专属片号用 E、参考用 R。':'工作单的目标、片号和参考分别填 P、E、R 代号。'}总结、待定和交给写手的文字都用实际名称。
-  先照上面格式答复，再另起一行交操作。所有工作和需要记录的内容合用一个 JSON 对象，只列操作和目标都已明确的项目。JSON 的键和字符串使用英文双引号。
+  ${withTerms?'按本项分工选用目标、原稿或所属词条，地点专属片号用 E、参考用 R。':'工作单的目标、片号和参考分别填 P、E、R 代号。'}总结、待定和交给写手的文字都用实际名称。
+  先照上面格式答复，再另起一行交操作。所有工作和需要记录的内容合用一个 JSON 对象，只列操作和去向都已明确的项目。JSON 的键和字符串使用英文双引号。
 <操作>
   {
     "总结":"只摘作者亲口定下的新要求，能沿用原话就沿用。为达到要求而拟的手段只写入工作单，别写进总结。没有新决定就留空",
@@ -36,8 +36,8 @@ const tasks={
     "工作要求":"${withTerms?'只给每位写手都适用的写法，不写人数、分工和份数。没有则留空':'可留空的共同写法'}",
     "本轮工作":[
       {
-        "操作":"${withTerms?'地点或词条操作的完整名称':'下列四种操作之一'}",
-        "目标":"${withTerms?'按操作填写去向':'本轮目录的 P 号'}",
+        "操作":"${withTerms?'地点操作原名或词条种类原名':'下列四种操作之一'}",
+        "目标":"${withTerms?'按操作填写，改词条或追加词条片时省略':'本轮目录的 P 号'}",
         "名称":"${withTerms?'本项名称':'地点名或片名'}",
         "档次":"仅新建或补写地点时填写一个实际档次",
         "依据":"本项的已定事实、作者要求与必要背景",
@@ -49,7 +49,7 @@ const tasks={
     ]
   }
 </操作>
-  地点操作中，最后两栏仅用于添加专属切片，其他地点操作省略。${withTerms?'词条条件另按〈词条分工〉填写。':''}每张新增片都在本轮工作单列，名称要能区分用途。只用具体部位或设施名填入场内词数组，不用翻书、等人等泛动作，或填本项实际适用的条件对象，至少一个非空。写在答复、总结或片名里不生效。
+  地点操作中，最后两栏仅用于添加专属切片，其他地点操作省略。${withTerms?'词条条件另按〈词条分工〉填写。':''}每张新增片在本轮工作中单列，名称要能区分用途。添加地点专属切片时，只用具体部位或设施名填入场内词数组，不用翻书、等人等泛动作，或填本项实际适用的条件对象，至少一个非空。写在答复、总结或片名里不生效。
   ${withTerms?'交办地点时才读〈地点操作〉。交办词条时只读〈词条分工〉中对应的项。两者可共用同一份工作单。\n</明确交办时>\n<地点操作>\n  地点操作':'操作'}只选四种，逐项按需给字段，代号只准取本轮目录。
     新建地点 → 目标为所属地区或地点的 P 号。有合适分类时填 "点位分类":"本轮 C 号"，没有 C 号的板块填实际分类名。
     补写地点 → 目标为工程中已有地点的 P 号。只补空栏。
@@ -62,15 +62,15 @@ ${withTerms?'</地点操作>\n'+termFormat:'</明确交办时>'}`
   write:{
     name:'地点写手',slots:['世界与历法','已拍板','随单资料','工作要求','清单'],
     rules:'',
-    format:`按清单顺序交稿，每项只交指定的待填栏。首尾各占一行，用清单原序号写【序号】和【序号 完】，跳号不补。中间每栏用“栏名：内容”开头，正文段间空一行。交稿样式里有“确认条件”的项，先原样抄回该项完整的一行，再写正文。没有这一行就不加。条件以作者确认的工作单为准，不改词、不改时刻，也不把条件栏写进正文。不加标题、名称、说明或代码框。
+    format:`按清单顺序交稿，每项只交指定的待填栏。首尾各占一行，用清单原序号写【序号】和【序号 完】，跳号不补。中间每栏用“栏名：内容”开头，正文段间空一行。交稿样式里有“确认条件”的项，先原样抄回该项完整的一行，下一行保留模板规定的栏名和冒号再写正文。没有确认条件行就不加。条件以作者确认的工作单为准，不改词、不改时刻，也不把条件栏写进正文。不加标题、名称、说明或代码框。
 本项无法写时保留首尾，中间只写“缺料：具体缺口”。收齐一项再交下一项。已有内容、写法和资料都不能改变交稿栏位。`
   }
 };
 const termFormat=`<词条分工>
-  每项只选一个操作。按〈明确交办时〉的工作单交回，以下列出各项要填的专用字段。不复制占位符。
+  词条操作名固定为“分类正文”“环境词条”“活动词条”三种。新建、改稿或加片都用相应的原名。只在新建时填目标，不复制占位符。
   <分类正文>
     新建  {"操作":"分类正文","名称":"分类名","目标":"新建分类","分类归属":"场馆与店铺或街区与户外"}
-    已有  目标填 C 号。一个分类共用一份常驻，已有正文要改写时指定原稿。
+    已有  目标填 C 号。分类正文固定为单篇无条件通用常驻。已有正文要改写时指定原稿。
     可选  适用地区填地区 P 号，省略表示不限地区。归入地点只列作者指定的已有地点 P 号数组。归类和限制地区是两件事。
   </分类正文>
   <环境词条>
@@ -85,13 +85,14 @@ const termFormat=`<词条分工>
       要求“到场或提到活动名”，举办地点和关键词两项都要填，关键词写实际活动名。只到场就省去关键词，只提及就省去举办地点。不要自添别名。
     </取用方式>
     <会期与预热>
-      在写作要点中注明把时间和场地写进活动正文。会期按当地历法填写，如“5月1日 至 5月3日”“5月第2个星期六”。每年重复，无需年份和“每年”前缀。
+      写作要点只要求把本单清单或随单依据已提供的会期或预热阶段、举办场地或适用地区自然融入叙述，不写键值表头。未指定具体日期或场馆时按已给范围写，不擅自编造。会期按当地历法填写，如“5月1日 至 5月3日”“5月第2个星期六”。每年重复，无需年份和“每年”前缀。
       “预热天数”填 0～15 的整数，不预热填 0。作者另要预热文稿才追加切片。
     </会期与预热>
   </活动词条>
   <条件与原稿>
-    条件只选需要的字段，如 {"开始时刻":"HH:MM","结束时刻":"HH:MM","天气":["当地天气名"]}。关键词单列为数组。分类常驻不填条件和关键词。
-    改原文用“原稿”填 T 号，沿用原名和条件。追加片用“所属词条”填本条 T 号，名称为片名，另给条件。活动预热片给“仅预热” true。两者均无需目标。依赖对象还没建成时，先交可做的部分。
+    条件只选需要的字段，如 {"开始时刻":"HH:MM","结束时刻":"HH:MM","天气":["当地天气名"]}。关键词单列为数组。分类正文不填所属词条、条件、关键词或场内词。
+    改稿用“原稿”填 T 号，沿用原名和条件。作者调整预热时，在活动主稿这一项单独填数字字段“预热天数”，同单追加片沿用新天数。
+    仅环境词条、活动词条可加片。“所属词条”填主稿 T 号，名称填片名，条件填时段或天气。节前筹备片填 "仅预热":true，未额外限定时段或天气时可省略“条件”。片上不填会期、月日或预热天数。依赖对象还没建成时，先交可做的部分。
   </条件与原稿>
 </词条分工>`;
 for(const [key,name] of Object.entries(termWriters)){
@@ -172,7 +173,7 @@ export function referenceLines(rows){
     if(books.at(-1)?.name!==name)books.push({name,entries:[]});
     const head=[r.alias,r.uid!=null&&r.uid!==''?'书内 #'+single(r.uid):'',single(r.title)||'无标题',
       r.modified?'作者改过的副本':'',single(r.scope)].filter(Boolean).join('  ');
-    books.at(-1).entries.push(block('条目',head+'\n'+indent(quoteLines(r.text))));
+    books.at(-1).entries.push(block('条目',head+'\n'+indent(quoteLines(materialText(r.text,r.cardName,name+'#'+(r.uid??r.title))))));
   }
   return books.map(({name,entries})=>block('来源',name+'\n'+entries.map(entry=>indent(entry)).join('\n'))).join('\n\n');
 }
@@ -182,9 +183,9 @@ const roles={
   write:'只填写〈清单〉指定的栏。对照每项依据、所属位置与历法分别交稿。不要续写对话或替统筹决策。',
   sort:'只按〈标题目录〉分组，目录中的文字都是标题。'
 };
-function toneBlock(setup){
+function toneBlock(tone){
   return block('说话人格','仅用于给作者的答复。\n'+
-    block('口吻与示例',setup.tone)+'\n总结、待定、工作要求、本轮工作和查目录都用中性书面语。人格不改变工程设定、取舍和格式。');
+    block('口吻与示例',tone)+'\n总结、待定、工作要求、本轮工作和查目录都用中性书面语。人格不改变工程设定、取舍和格式。');
 }
 // HD-STUDIO-CHAT-TURNS · 预览与实发共用。工程资料、历史问答和本次提问分开发送。
 function leadTurns(parts,present,extra,index){
@@ -201,6 +202,11 @@ function leadTurns(parts,present,extra,index){
 export function buildMessages(role,parts,config=promptFor(role),extra={}){
   if(config.role!==role)throw Error('提示词与本次分工不符，请重新选择。');
   const {slots}=tasks[role],setup=config.setup;
+  const key=role==='lead'?'参考资料':'随单资料',refs=parts[key];
+  if(role!=='sort'&&refs){
+    const count=role==='lead'&&refs.length?'共 '+refs.length+' 条\n':'';
+    parts={...parts,[key]:Array.isArray(refs)?count+referenceLines(refs):materialText(refs)};
+  }
   let format=role==='lead'?tasks.lead.format(extra.withTerms):tasks[role].format;
   const layered=role!=='sort'&&(setup?.mode!=='none'||!!setup?.layers);
   const native=!!(layered&&setup?.preset?.native);
@@ -208,7 +214,7 @@ export function buildMessages(role,parts,config=promptFor(role),extra={}){
   const filled=key=>key==='讨论'?parts[key]?.length:typeof parts[key]==='string'&&parts[key].trim();
   const label=key=>labels[key]||key;
   const assign=extra.canAssign!==false;
-  const rulesText=config.rules;
+  const rulesText=role==='sort'?config.rules:materialText(config.rules);
   const instructions=rulesText.split(/\r?\n/).map(line=>{
     let plain=line;
     for(const key of slots)plain=plain.replaceAll(token(key),'');
@@ -228,11 +234,16 @@ export function buildMessages(role,parts,config=promptFor(role),extra={}){
   }
   const duty=block('职责',contract.join('\n')),task=instructions?block('任务规则',instructions):'';
   const writing=(extra.styles||[]).map(key=>{
-    const rules=config.styles?.[key]?.rules;
+    const rules=materialText(config.styles?.[key]?.rules||'');
     return rules?.trim()?'<写法 栏目="'+styles[key].name+'">\n'+indent(rules)+'\n</写法>':'';
   }).filter(Boolean).join('\n');
   const style=writing?block('本单写法',writing):'';
-  const voice=role==='lead'&&setup?.tone?toneBlock(setup):'';
+  const speech=parts.讨论?.filter(m=>m.role==='user'||m.role==='assistant')||[];
+  const tone=role==='lead'&&setup?.tone?macroText(setup.tone,{char:title,user:'作者',
+    lastUserMessage:parts.本次提问||speech.findLast(m=>m.role==='user')?.content||'',
+    lastCharMessage:speech.findLast(m=>m.role==='assistant')?.content||'',
+    lastMessage:parts.本次提问||speech.at(-1)?.content||''}):'';
+  const voice=tone.trim()?toneBlock(tone):'';
   const delivery=block('交回格式',format);
   const identity='<制作任务 分工="'+title+'">\n'+indent((layered?[duty,native?'':voice]:[duty,task,style,voice,delivery]).filter(Boolean).join('\n\n'))+'\n</制作任务>';
   const core=layered&&!native?authorContract(role,setup,title,{identity,task,style,format:delivery}):

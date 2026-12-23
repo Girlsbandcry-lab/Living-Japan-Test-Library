@@ -1,6 +1,6 @@
 // HD-STUDIO-NATIVE-SLOTS · 按原预设位置放本次工作的资料，不读主聊天的人物、世界书或变量。
 import {isWriter,writerLock,writerArchive} from './roles.mjs';
-import {expandPresetRows} from './preset-variables.mjs';
+import {expandPresetRows,macroText} from './preset-variables.mjs';
 
 export const nativeSlots={
   worldInfoBefore:'世界书前',charDescription:'角色描述',charPersonality:'角色性格',
@@ -19,16 +19,17 @@ const groups={
 export const materialMacros=role=>role==='sort'?[]:role==='lead'
   ?['工程','参考资料','拍板','目录']:['世界与历法','已拍板','随单资料','工作要求'];
 
-function formatted(id,value,settings,chat){
+function formatted(id,value,settings,chat,scope){
   if(!value||id==='charDescription'||id==='personaDescription')return value;
   const key=id==='charPersonality'?'personality':id==='scenario'?'scenario':'wi';
   const format=settings[key+'_format'];
   if(!format)return value;
   const place=key==='wi'?/\{0\}/g:new RegExp('\\{\\{\\s*'+key+'\\s*\\}\\}','gi');
   if(!format.match(place))return value;
-  const frame=format.replace(/\{\{\s*(char|user)\s*\}\}/gi,(_,name)=>chat[name.toLowerCase()]);
+  const marker='\uFDD4frame\uFDD5';
+  const frame=macroText(format.replace(place,marker),chat,scope);
   let used=false;
-  return frame.replace(place,()=>{if(used)return '';used=true;return value;});
+  return frame.includes(marker)?frame.replaceAll(marker,()=>{if(used)return '';used=true;return value;}):value;
 }
 
 // 同名宏与完整标签指定本段内容和位置。各写手自带的职责与核对不再重复补齐。
@@ -52,7 +53,7 @@ function roleSlots(rows,remaining,aliases,locked){
   });
 }
 
-export function nativeRows(preset,parts,chat,role){
+export function nativeRows(preset,parts,chat,role,scope){
   const settings=preset.native.settings||{};
   // 在变量流转时只传位置。原文在实际输出时替入一次，未读出的赋值不会吞掉资料。
   const aliases=new Map();
@@ -77,7 +78,10 @@ export function nativeRows(preset,parts,chat,role){
   const active=preset.rows.filter(r=>r.enabled&&r.triggered!==false);
   const writer=isWriter(role),locked=writer&&active.some(r=>writerLock(r.id));
   const entries=role==='lead'||writer?roleSlots(active,remaining,aliases,locked):active;
-  const rows=expandPresetRows(entries,chat.char,chat,aliases);
+  const rows=expandPresetRows(entries,chat.char,chat,aliases,scope);
+  // 预设变量可供后续包裹使用，资料占位符只在本表内兑现一次。
+  if(scope)for(const vars of [scope.local,scope.global])
+    for(const [key,value] of vars)vars.set(key,value.replace(/\uFDD0[^\uFDD1]+\uFDD1/g,''));
   const explicit=[];
   for(const row of rows){
     if(row.kind!=='text'){explicit.push(row);continue;}
@@ -97,7 +101,7 @@ export function nativeRows(preset,parts,chat,role){
     }
     const value=groups[id].map(key=>take(key)).filter(Boolean).join('\n');
     if(value)filled.push({kind:'slot',id,name:nativeSlots[id],enabled:true,role:'system',
-      ...row,content:formatted(id,value,settings,chat)});
+      ...row,content:formatted(id,value,settings,chat,scope)});
   }
   const present=new Set(explicit.filter(r=>r.kind==='slot').map(r=>r.id));
   for(const row of explicit){

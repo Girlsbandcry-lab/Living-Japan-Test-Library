@@ -1,5 +1,5 @@
-// HD-STUDIO-SHELF · 点位分类与各类词条分开编辑，已存词条可继续改稿或追加切片。
-import {projectMaterials,saveMaterial,supportsTerms,checkTerm} from './materials.mjs';
+// HD-STUDIO-SHELF · 分类只写通用正文，环境和活动可追加条件片。
+import {archivedCategory,projectMaterials,saveMaterial,supportsTerms,checkTerm} from './materials.mjs';
 import {termFields,mountTermFields} from './term-controls.mjs';
 import {termNames,termWriters} from './term-work.mjs';
 import {draftOf,projectClocks} from './calendars.mjs';
@@ -71,12 +71,12 @@ function jumpActions(kind,source,r){
     const own=source.terms.find(t=>t.kind==='category'&&t.typeId===r.id&&!t.baseId);
     return button('prose',own?'查看通用正文':'写通用正文','class="bare"');
   }
+  if(kind==='category')return '';
   if(r.baseId)return button('row:'+r.baseId,'返回整条','class="bare"');
-  if(kind==='category'&&source.types.some(t=>t.parentId===r.typeId))return '';
   return button('append',icon('plus',16)+' 追加切片','class="bare"');
 }
 function writingFields(project,row){
-  const hint=row.baseId?'只写这条切片生效时的变化':row.kind==='category'?'写同类场所共有的格局与陈设':row.kind==='nature'?'写当地能看到、听到或感受到的变化':'写活动现场的布置与人群动线';
+  const hint=row.baseId?'只写这条切片生效时的变化':row.kind==='category'?'单篇通用常驻，写同类场所共有的格局与陈设':row.kind==='nature'?'写当地能看到、听到或感受到的变化':'写活动现场的布置与人群动线';
   return '<div class="termControls">'+termFields(project,row)+'</div>'+
     '<label class="matBody"><span>正文 <small>手填保存时必填，交给写手时可留空</small></span>'+
     '<textarea name="body" aria-label="正文" rows="6" placeholder="'+hint+'">'+esc(row.body)+'</textarea></label>';
@@ -108,7 +108,9 @@ export function materialView({modal,read,env,revise,close,orderTerm}){
     const scroll=box.querySelector('.matEntries')?.scrollTop||0;
     if(full&&form?.isConnected)offsets.set(kind,scroll);
     full=supportsTerms(p);
-    kind=target;current=id;source=projectMaterials(p);next=null;
+    kind=target;source=projectMaterials(p);next=null;
+    source.terms=source.terms.filter(t=>!archivedCategory(t));
+    current=id;
     parents.clear();weatherNames.clear();
     const type=kind==='type';
     const items=type?source.types:full?source.terms.filter(t=>t.kind===kind):source.terms;
@@ -178,7 +180,7 @@ export function materialView({modal,read,env,revise,close,orderTerm}){
       else if(k==='prose'){
         const existing=source.terms.find(t=>t.kind==='category'&&t.typeId===current&&!t.baseId);
         go(()=>show('category',existing?.id,'','',{typeId:current}));
-      }else if(k==='append')go(()=>show(kind,'','','',{baseId:current}));
+      }else if(k==='append'&&kind!=='category')go(()=>show(kind,'','','',{baseId:current}));
       else if(k.startsWith('row:'))go(()=>show(kind,k.slice(4)));
       else if(k.startsWith('suggest:'))go(()=>show('type','',k.slice(8)));
       else if(k==='always'){

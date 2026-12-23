@@ -1,7 +1,7 @@
 import {writerChecklist} from './host.mjs';
-import {receivedAnswer,displayAnswer} from './lead-reply.mjs';
+import {receivedAnswer,displayAnswer,leadBoundary} from './lead-reply.mjs';
 import {readReply} from './writer.mjs';
-import {isSlice,workLabel,accompanies} from './ledger.mjs';
+import {isSlice,workLabel,accompanies,receiptStatus} from './ledger.mjs';
 import {isTerm,termWriters,isWriter,writerRole} from './term-work.mjs';
 // HD-STUDIO-DELIVERY · 确认稿看当时的清单，转交记录只读当次提交的消息。
 const entities = {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;', '\r':'&#13;'};
@@ -98,10 +98,8 @@ export function closeReceipt(record,run,interrupted='',reply=''){
     record.status=interrupted||'已收到回复';
     return;
   }
-  const total=record.codes.length,saved=record.codes.filter(c=>run.committed.includes(c)).length;
-  const count='已保存 '+saved+' / '+total+' 项';
-  record.status=interrupted?interrupted+' · '+count:count+(saved<total?'，余项待核':'');
-  if(reply&&!record.reply&&saved<total)record.unread=reply;
+  record.status=receiptStatus(record,run,interrupted);
+  if(reply&&!record.reply&&record.codes.some(c=>!run.committed.includes(c)))record.unread=reply;
 }
 export function receiptBody(record){
   const {id,role,profile,stream,maxTokens,at,ended,thought,reason,finish,usage,model}=record;
@@ -117,7 +115,7 @@ export function receiptBody(record){
   const hasParams=typeof stream==='boolean';
   const returned=thought?.trim()?'已收到思考内容':ended?usage?.thinking>0?'仅收到思考用量':'未收到独立思考内容':'';
   const thinking=hasParams?['思考',record.thinkingMode||'按渠道默认',returned].filter(Boolean).join(' · '):'';
-  const answer=role==='lead'&&reply&&!record.unread?receivedAnswer(reply,stream&&!ended):'';
+  const answer=role==='lead'&&reply&&!record.unread?receivedAnswer(thought?leadBoundary(reply,stream&&!ended):reply,stream&&!ended):'';
   const preview=answer?'<details open class="dl-full"'+fold('d-answer-'+id)+'><summary>统筹答复</summary>'+
     '<div class="dl-text dl-answer" role="group" aria-label="统筹答复">'+dialogue(displayAnswer({text:answer,preserve:true}))+'</div></details>':'';
   const noun=checklist?(role==='lead'?'统筹正式回复':'写手正式回复'):role==='lead'?'统筹原回复':isWriter(role)?'写手原回复':'分拣原回复';
@@ -216,8 +214,8 @@ function placeView(item, run, key, delivered) {
     (isTerm(item)?subtitle(item.action+'　·　'+parent):subtitle(workLabel(item) + '　·　' + (isSlice(item)?'所属地点':'所属地区或地点')+'　'+parent)) +
     (!isSlice(item)&&!isTerm(item)?subtitle('点位分类　' + (kind || '未分类')):'') +
     (item.placeNames?.length?subtitle('归入分类　'+item.placeNames.join('、')):'') +
-    (item.keywords?.length?subtitle((isTerm(item)&&item.op!=='category'?'激活词　':'场内词　')+item.keywords.join('、')):'')+
-    (item.conditionLabel?subtitle('限定　'+item.conditionLabel):'')+
+    (item.op!=='category'&&item.keywords?.length?subtitle((isTerm(item)?'激活词　':'场内词　')+item.keywords.join('、')):'')+
+    (item.conditionLabel?subtitle((item.op==='category'?'分类与地区　':'限定　')+item.conditionLabel):'')+
     (item.brief?subtitle('写作要点　'+item.brief):'')+
     (item.lengthBrief?subtitle('篇幅　'+item.lengthBrief):'')+
     (item.basis?subtitle('沿用的设定　'+item.basis):'')+

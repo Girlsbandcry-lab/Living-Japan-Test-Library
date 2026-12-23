@@ -11,5 +11,7 @@ export const thoughtTitles=[leadTitle,...Object.values(writerTitles)];
 const writerIds=suffix=>new Set(Object.keys(writerTitles).map(k=>'hd-'+k+'-'+suffix));
 const locks=writerIds('cot-lock'),archives=writerIds('archived-host');
 export const writerLock=id=>locks.has(id);
-export const studioLock=id=>id==='hd-lead-cot-lock'||writerLock(id);
+// 山雀糙版保留原有 44 个条目的编号。
+const leadLocks=new Set(['hd-lead-cot-lock','1f1070d0-8eeb-4e74-88c2-7ab1e77356fb']);
+export const studioLock=id=>leadLocks.has(id)||writerLock(id);
 export const writerArchive=id=>archives.has(id);

@@ -10,7 +10,24 @@ export const isTerm=j=>termRole(j?.op);
 export const writerRole=j=>isTerm(j)?j.op:'write';
 export const delivered=j=>isTerm(j)?!!j.materialId:!!j?.placeId;
 export const termTitle=t=>String(t?.sliceLabel||t?.title||t?.typeName||'').trim();
-export const jobScope=t=>t.baseId||t.typeId||t.typeName||t.venueId||t.regionId||'@any';
+const parentTerm=(t,rows)=>t.kind!=='category'&&t.baseId?rows.find(r=>r.id===t.baseId):null;
+export const jobScope=t=>t.kind==='category'?t.typeId||t.typeName:t.baseId||t.venueId||t.regionId||'@any';
+
+// HD-TERM-ORDER · 只在本次核对和派发中预演已选主稿的预热天数，原稿收到后才写入。
+export function termPlan(p,jobs){
+  const days=new Map();
+  for(const {op,term} of jobs)if(op==='event'&&term?.id&&!term.baseId)
+    days.set(term.id,term.leadDays);
+  const source=p.materials;
+  const terms=days.size&&source?source.terms.map(t=>days.has(t.id)?{...t,leadDays:days.get(t.id)}:t):source?.terms;
+  const view=terms===source?.terms?p:{...p,materials:{...source,terms}};
+  function inherit(t){
+    if(t.kind!=='event'||!t.baseId)return t;
+    const parent=terms?.find(r=>r.id===t.baseId);
+    return parent?{...t,leadDays:parent.leadDays}:t;
+  }
+  return {view,inherit,days};
+}
 
 function findPath(rows,id){
   const path=[],seen=new Set();
@@ -24,7 +41,7 @@ function findPath(rows,id){
 }
 export function termLocation(p,t){
   const src=projectMaterials(p);
-  const base=t.baseId&&src.terms.find(v=>v.id===t.baseId);
+  const base=parentTerm(t,src.terms);
   const area=base||t;
   const region=area.regionId&&area.regionId!=='@any'?(src.regions.find(x=>x.id===area.regionId)?.path.join(' / ')||'重选地区'):'不限地区';
   const name=area.kind==='category'?
@@ -43,7 +60,7 @@ export function eventReading(t){
 }
 export function termSummary(p,t,clocks=projectClocks(p)){
   const src=projectMaterials(p),places=draftOf(p).places;
-  const old=t.id&&src.terms.find(r=>r.id===t.id),base=t.baseId&&src.terms.find(r=>r.id===t.baseId);
+  const old=t.id&&src.terms.find(r=>r.id===t.id),base=parentTerm(t,src.terms);
   const parent=base||t;
   const region=parent.regionId||'@any',where=parent.venueId||region;
   const clock=clocks(where==='@any'?null:where);
@@ -59,27 +76,27 @@ export function termSummary(p,t,clocks=projectClocks(p)){
     t.kind==='event'&&parent.schedule&&'会期 '+parent.schedule.replaceAll('\n','、'),
     t.kind==='event'&&parent.schedule&&(+parent.leadDays>0?'提前 '+parent.leadDays+' 天预热':'不预热'),
     t.kind==='event'&&eventReading(parent),
-    t.leadOnly&&'仅节前预热',
-    t.weatherTypes?.length&&'天气 '+t.weatherTypes.map(id=>weather.find(v=>v.id===id)?.name||'需重选').join('、'),
-    (t.startTime||t.endTime)&&'时段 '+(t.startTime||'不限')+' 至 '+(t.endTime||'不限')
+    t.kind==='event'&&t.leadOnly&&'仅节前预热',
+    t.kind!=='category'&&t.weatherTypes?.length&&'天气 '+t.weatherTypes.map(id=>weather.find(v=>v.id===id)?.name||'需重选').join('、'),
+    t.kind!=='category'&&(t.startTime||t.endTime)&&'时段 '+(t.startTime||'不限')+' 至 '+(t.endTime||'不限')
   ].filter(Boolean);
   return {path:termLocation(p,t),realm:termCalendar(clock,true),realmId:clock.id,conditionLabel:labels.join(' · '),
     kind:termNames[t.kind]+(base?' · 条件片':t.kind==='category'?' · 通用':''),
-    keywords:(t.kind==='category'?t:parent).keywords||[],baseTitle:base?.title||'',placeNames,folder:type?.spatialKind==='folder',
+    keywords:t.kind==='category'?[]:parent.keywords||[],baseTitle:base?.title||'',placeNames,folder:type?.spatialKind==='folder',
     existing:[base?.body&&'本条原有正文\n'+base.body,old?.body&&'原稿\n'+old.body,
       t.body&&t.body!==old?.body&&'作者草稿\n'+t.body].filter(Boolean).join('\n')};
 }
 export function termItem(p,j,clocks){
   return {job:j.id,op:j.op,name:j.name,...termSummary(p,j.term,clocks),
     wanted:[termColumns[j.op]],brief:j.brief||'',basis:j.basis||'',lengthBrief:j.lengthBrief||'',
-    action:j.term.id?'改写原稿':j.term.baseId?'追加条件片':j.op==='category'&&!j.term.typeId?'新建分类并写正文':'新增正文'};
+    action:j.term.id?'改写原稿':j.op==='category'?(j.term.typeId?'新增正文':'新建分类并写正文'):j.term.baseId?'追加条件片':'新增正文'};
 }
 export function validTerm(p,j){
   if(!supportsTerms(p)||j.op!==j.term?.kind)throw Error('请核对本单词条的板块和分工。');
   checkTerm(p,j.term);
 }
 export function termStamp(p,j){
-  const t=j.term,rows=p.materials?.terms||[],base=rows.find(r=>r.id===t.baseId);
+  const t=j.term,rows=p.materials?.terms||[],base=parentTerm(t,rows);
   const targets=new Set([...(t.placeIds||[]),t.venueId||base?.venueId].filter(Boolean));
   const typeId=t.typeId||base?.typeId;
   const category=p.materials?.types?.find(v=>v.id===typeId);

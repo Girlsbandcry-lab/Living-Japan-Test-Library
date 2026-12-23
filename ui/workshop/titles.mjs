@@ -89,7 +89,7 @@ export function openBook(p,book,sig,storage=globalThis.localStorage){
   return state;
 }
 export function selection(p,book,chosen,index=bookIndex(p,book),preview=false){
-  const add=[],changes=[],empty=[],duplicates=[],resume=[],pause=[];
+  const add=[],changes=[],empty=[],duplicates=[],resume=[],pause=[],restoreNames=[];
   for(const row of book.rows){
     const old=index.linked.get(row.no);
     if(!chosen.has(row.no)){
@@ -97,17 +97,20 @@ export function selection(p,book,chosen,index=bookIndex(p,book),preview=false){
       continue;
     }
     if(old&&!old.selected)resume.push(old.id);
+    if(book.kind==='card'&&book.cardName&&book.source&&old?.origin.kind==='card'&&old.origin.source===book.source&&!old.origin.cardName)
+      restoreNames.push(old.id);
     const text=book.read(row.no);
     if(!text.trim()){empty.push(row.no);continue;}
     const title=row.title||'无标题 #'+(row.uid||row.no);
     const same=index.byUid.get(row.uid)||[];
     if(same.some(r=>original(r,row,text)||r.title===title&&r.text===text)){duplicates.push(row.no);continue;}
     const ref=preview?null:reference(title,text);
-    if(ref)ref.origin={book:book.book,uid:row.uid,sourceTitle:row.title,source:book.source||book.book,kind:book.kind||'book'};
+    if(ref)ref.origin={book:book.book,uid:row.uid,sourceTitle:row.title,source:book.source||book.book,kind:book.kind||'book',
+      ...(book.kind==='card'&&book.cardName?{cardName:book.cardName}:{})};
     if(same.length||!stable(row))changes.push({row,ref,old:old||same[0]});
     else add.push(preview?row.no:ref);
   }
-  return {add,changes,empty,duplicates,resume,pause};
+  return {add,changes,empty,duplicates,resume,pause,restoreNames};
 }
 // HD-STUDIO-FLASH · 只发临时流水号和标题。归类建议没有写入权限。
 export async function catalogueStamp(book){

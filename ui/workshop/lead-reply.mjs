@@ -41,7 +41,17 @@ export function exampleIntro(text){
   // 单独的示例标题也算引句。“已核对了示例”“本次不是模板”是普通说明。
   return /(?:^|[\n\r，,。！？!?；;】])\s*(?:(?:这|这里|以下|下面)(?:是|为)(?:一份|一个)?|下面|以下|(?:我)?先|只是|仅作|仅供|仅|给个)?(?:格式|操作|交稿)?$/u.test(text.slice(0,end.index));
 }
+// HD-LEAD-DOUBLE-END · 已分出思考后，只认首个操作边界的重复尾标。原件、引文和操作内容不动。
+const extraEnd=/<\/(?:think|thinking|reasoning)>(?=\s*$)/i;
+export function leadBoundary(text,live=false){
+  const at=text.indexOf('<操作>');
+  if(at<0&&!live||/^\s*[\[{]/.test(text))return text;
+  const head=at<0?text.replace(/<操?作?$/,''):text.slice(0,at);
+  if(/<content>/i.test(head)&&!/<\/content>/i.test(head))return text;
+  return head.replace(extraEnd,'')+text.slice(head.length);
+}
 function quotedAction(prefix,tail){
+  prefix=prefix.replace(extraEnd,'').trimEnd();
   const opener=prefix.at(-1);
   const close={'“':'”','「':'」','『':'』','‘':'’','"':'"',"'":"'","\x60":"\x60"}[opener];
   const end=close&&[...tail.matchAll(/<\/(?:操作|operation)>/gi)].at(-1);
@@ -152,8 +162,16 @@ export function receivedAnswer(raw,live=false){
 }
 
 // HD-STUDIO-LEAD-READING · 旧稿只重排显示。只有文字一致才借回原件的段界。
+export function savedAnswer(entry,records=[]){
+  const value=entry.displayText??entry.text;
+  if(!entry.receipt||typeof value!=='string'||!extraEnd.test(value))return value;
+  const r=records.find(row=>row.id===entry.receipt);
+  if(!r?.thought||!r.reply||r.role!=='lead'||receivedAnswer(r.reply)!==value.trim())return value;
+  const clean=leadBoundary(r.reply);
+  return clean===r.reply?value:receivedAnswer(clean)||value;
+}
 export function displayAnswer(entry,records=[]){
-  let value=answerText(entry.displayText??entry.text);
+  let value=answerText(savedAnswer(entry,records));
   if(!value.includes('\n')&&entry.receipt){
     const raw=records.find(r=>r.id===entry.receipt)?.reply;
     const source=raw&&receivedAnswer(raw);

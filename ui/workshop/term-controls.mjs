@@ -25,12 +25,11 @@ const linkedLabel=r=>r.venueId||r.keywords?.length?eventReading({...r,eventAcces
 const typeOf=(source,r)=>source.typeById.get(r.typeId);
 function prepare(source,clocks,t){
   const r={regionId:all,weatherTypes:[],keywords:[],startTime:'',endTime:'',...t};
-  if(r.baseId){
+  if(r.baseId&&r.kind!=='category'){
     const base=source.terms.find(b=>b.id===r.baseId&&b.kind===r.kind&&!b.baseId);
     if(base){
       r.regionId=base.regionId||all;
-      if(r.kind==='category'){r.typeId=base.typeId;delete r.typeName;delete r.layer;}
-      else r.keywords=[...base.keywords||[]];
+      r.keywords=[...base.keywords||[]];
       if(r.kind==='event'){
         for(const key of ['venueId','schedule','leadDays','eventAccess'])r[key]=base[key];
       }
@@ -100,9 +99,8 @@ function accessFields(r,places,clock){
   return (seasonal&&!r.schedule?venue:pair(venue,access)+pair(schedule,days));
 }
 function slicePick(source,r,places){
-  const bases=source.terms.filter(b=>b.kind===r.kind&&!b.baseId&&
-    (r.kind!=='category'||typeOf(source,b)?.spatialKind!=='folder'));
-  const options=bases.map(b=>[b.id,(r.kind==='category'&&typeOf(source,b)?typeLabel(typeOf(source,b)):b.title)+' · '+formatRegion(source,b.regionId)]);
+  const bases=source.terms.filter(b=>b.kind!=='category'&&b.kind===r.kind&&!b.baseId);
+  const options=bases.map(b=>[b.id,b.title+' · '+formatRegion(source,b.regionId)]);
   const base=label('所属词条',select('baseId',r.baseId,options,'原词条已变化，请重选',!!r.id));
   const name=label('切片名',input('sliceLabel',r.sliceLabel,'例如 雨后','aria-label="切片名"'),'必填');
   const links=[];
@@ -112,7 +110,7 @@ function slicePick(source,r,places){
     links.push(eventReading(r));
     if(+r.leadDays>0)links.push('预热 '+r.leadDays+' 天');
   }
-  if(r.kind!=='category'&&r.keywords.length)links.push('激活词 '+r.keywords.join('、'));
+  if(r.keywords.length)links.push('激活词 '+r.keywords.join('、'));
   return pair(base,name)+(links.length?'<small class="tcInherited">'+links.map(line=>'<span>'+esc(line)+'</span>').join(' · ')+'</small>':'');
 }
 function timeSummary(source,r,clock){
@@ -121,7 +119,6 @@ function timeSummary(source,r,clock){
   if(r.startTime||r.endTime)conditions.push((r.startTime||'…')+' 至 '+(r.endTime||'…'));
   if(r.weatherTypes.length)conditions.push(r.weatherTypes.map(k=>keys.get(k)||'待重选').join('、'));
   if(!conditions.length&&r.baseId&&!r.leadOnly){
-    if(r.kind==='category')return r.keywords.length?'不限':'场内词、时段、天气至少填一项';
     if(r.kind==='event'&&+r.leadDays>0)return '请选择时段、天气或仅预热';
     return '时段或天气至少选一项';
   }
@@ -141,21 +138,24 @@ function timeFields(source,r,clock){
 }
 function fields(project,source,clocks,r){
   const category=r.kind==='category',event=r.kind==='event';
-  const places=category&&!r.baseId||event?placesOf(project):[];
+  const places=category||event?placesOf(project):[];
   const clock=clocks(r.regionId===all?null:r.regionId);
   const region=label('适用地区',select('regionId',r.regionId,source.regions.map(t=>[t.id,formatRegion(source,t.id)]),'原地区已变化，请重选'));
+  if(category){
+    const type=typePick(source,r);
+    const reach=(r.regionId===all?'本历法适用范围':'所选地区及下辖')+' · '+termCalendar(clock);
+    return (r.typeId?pair(type,region):type+region)+'<div class="tcReach"><small>'+esc(reach)+'</small></div>'+typePlaces(r,places);
+  }
   const name=label(event?'活动名称':'词条标题',input('title',r.title,event?'例如 河灯会':'例如 河岸夜雾','aria-label="'+(event?'活动名称':'词条标题')+'"'),'必填');
   const area=esc((r.baseId?'沿用整条 · '+formatRegion(source,r.regionId):r.regionId===all?'本历法适用范围':'所选地区及下辖')+' · '+termCalendar(clock));
-  const intro=r.baseId?slicePick(source,r,places):category?(r.typeId?pair(typePick(source,r),region):typePick(source,r)+region):pair(name,region);
+  const intro=r.baseId?slicePick(source,r,places):pair(name,region);
   const notes=event&&!r.baseId?eventNote(r,clock):'';
-  const keywords=category?label('场内词',input('keywords',r.keywords.join('、'),'多个词用顿号隔开'),'到这类地点后再提到'):
-    label('激活词',input('keywords',r.keywords.join('、'),'多个词用顿号隔开'),event?'要点名触发，请填活动名或别称，仍受地区和条件限制':'可留空，仍按地区和条件带出');
+  const keywords=label('激活词',input('keywords',r.keywords.join('、'),'多个词用顿号隔开'),event?'要点名触发，请填活动名或别称，仍受地区和条件限制':'可留空，仍按地区和条件带出');
   const lead=event&&r.baseId&&(+r.leadDays>0||r.leadOnly)?
     '<label class="check"><input type="checkbox" '+mark('leadOnly')+check(r.leadOnly)+'>仅在预热期带出</label>':'';
   return intro+'<div class="tcReach"><small>'+area+'</small>'+(event&&!r.baseId?'<small data-term-note'+(notes?'':' hidden')+'>'+notes+'</small>':'')+'</div>'+
     (event&&!r.baseId?accessFields(r,places,clock):'')+
-    ((category?!!r.baseId:!r.baseId)?keywords:'')+lead+
-    (category&&!r.baseId?typePlaces(r,places):timeFields(source,r,clock));
+    (r.baseId?'':keywords)+lead+timeFields(source,r,clock);
 }
 export function termFields(p,term){
   if(!supportsTerms(p))return '';

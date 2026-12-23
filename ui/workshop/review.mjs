@@ -4,7 +4,7 @@ import {esc,btn,opt,paths,sourceName} from './layout.mjs';
 import {textPreview} from './delivery.mjs';
 import {termFields,mountTermFields} from './term-controls.mjs';
 import {checkTerm} from './materials.mjs';
-import {isTerm,termWriters,termTitle,termLocation,termRole,jobScope} from './term-work.mjs';
+import {termPlan,isTerm,termWriters,termTitle,termLocation,termRole,jobScope} from './term-work.mjs';
 import {writerRoutes,modesFor} from './writer-routes.mjs';
 const labels={pass:'路过 · 只补介绍',regular:'常去',main:'主舞台'};
 const getPlace=(env,p,id)=>env.current(p).find(r=>r.id===id);
@@ -44,7 +44,7 @@ export function prepareReview(env,p,key,editing=false){
   return state;
 }
 const sameKey=r=>isTerm(r)?JSON.stringify([r.op,...(r.term.id?[r.term.id]:
-  r.op==='category'&&!r.term.baseId?[jobScope(r.term),r.term.layer]:
+  r.op==='category'?[jobScope(r.term),r.term.layer]:
   [jobScope(r.term),termTitle(r.term),r.term.regionId,r.term.schedule,r.term.leadOnly,r.term.startTime,r.term.endTime,r.term.weatherTypes,r.term.keywords])]):JSON.stringify([r.op||'place',r.op==='editSlice'?r.sliceId:r.op==='edit'?r.targetId:r.op==='slice'?r.targetId:r.parentId,
   ['edit','editSlice'].includes(r.op)?'':r.name.trim()]);
 function duplicate(env,p,r,seen){
@@ -73,15 +73,20 @@ function workRow(env,p,r,s){
     adviceId:s.editing?r.adviceId:s.key,adviceIndex:s.editing?r.adviceIndex:r.index,
     orderId:s.orderId,request:s.instruction.trim(),summary:r.summary||'',body:r.body||''});
 }
+function reviewedTerms(p,s){
+  const rows=s.rows.filter(r=>r.include);
+  if(s.editing)rows.push(...todo(p).filter(j=>j.id!==s.key&&!j.held&&j.orderId===s.orderId));
+  return termPlan(p,rows);
+}
 export function applyReview(env,n,s,preview=false){
   const rows=s.rows.filter(r=>r.include);
   if(!rows.length)throw Error('请勾选本次要做的项目。');
   if(n.id!==s.owner)throw Error('请回到原工程核对。');
   const source=s.direct?{jobs:s.rows}:s.editing?todo(n).find(j=>j.id===s.key):n.notes.find(t=>t.id===s.key);
   if(!source||source.queued)throw Error('这份清单已经处理。');
-  const jobs=[],seen=new Set();
+  const jobs=[],seen=new Set(),plan=reviewedTerms(n,s);
   for(const r of rows){
-    const job=workRow(env,n,isTerm(r)?{...r,term:checkTerm(n,r.term)}:r,s);
+    const job=workRow(env,n,isTerm(r)?{...r,term:checkTerm(plan.view,plan.inherit(r.term))}:r,s);
     const prior=s.editing?source:s.direct?undefined:source.jobs[r.index];
     const before=authorRequest((s.editing?source.request:source.instruction)??n.instruction);
     const changed=['request','brief','basis','lengthBrief'].filter(key=>
@@ -90,7 +95,7 @@ export function applyReview(env,n,s,preview=false){
     const recent=r.recent||[];
     reviseFields(job,[...changed.filter(k=>!recent.includes(k)),...recent.filter(k=>changed.includes(k))]);
     const why=duplicate(env,n,r,seen);
-    if(why&&(['edit','editSlice'].includes(r.op)&&!preview||isTerm(r)&&(r.term.id||r.op==='category'&&!r.term.baseId)))throw Error('「'+r.name+'」已在待做清单里，请修改原单。');
+    if(why&&(['edit','editSlice'].includes(r.op)&&!preview||isTerm(r)&&(r.term.id||r.op==='category')))throw Error('「'+r.name+'」已在待做清单里，请修改原单。');
     if(!preview&&why&&r.op!=='place'&&s.approved!==JSON.stringify(rows.map(sameKey))){
       s.approved=JSON.stringify(rows.map(sameKey));
       throw Error('「'+r.name+'」'+why+'。若要分别保留，请再确认一次。');
@@ -115,7 +120,13 @@ export function applyReview(env,n,s,preview=false){
       ref.scope=[...ids].join(' ')||'lead';
     }
   }
-  checkAssignment(env,n,jobs);
+  checkAssignment(env,n,jobs,plan);
+  if(s.editing&&jobs[0].op==='event'&&jobs[0].term.id&&!jobs[0].term.baseId){
+    for(const job of todo(n)){
+      if(!job.held&&job.op==='event'&&job.orderId===s.orderId&&job.term.baseId===jobs[0].term.id)
+        job.term=checkTerm(plan.view,plan.inherit(job.term));
+    }
+  }
   if(!s.editing)source.queued=source.added.length===source.jobs.length;
   if(!preview)log(n,(s.editing?'已调整':'已核对')+'工作单 · '+jobs.length+' 项');
   return jobs;
@@ -153,7 +164,7 @@ export function reviewPanel({project,context,modal,mode,previewOrder,orderNote})
       btn('clearLimits','清除条件','bare mini',String(r.index),Object.keys(r.conditions).length?'':'hidden')+'</div>':'';
     const choices=notes.map(t=>'<div class="rvDoc"><input type="checkbox" name="attach" value="'+esc(t.id)+'" aria-label="随单附上 '+esc(sourceName(t,p.refs))+'" '+(r.attached.includes(t.id)?'checked':'')+'>'+textPreview(t)+'</div>').join('');
     const heading=isTerm(r)?'<div class="rvLine">'+checkbox+'<strong>'+esc(workLabel(r))+'</strong><b data-term-heading>'+esc(termTitle(r.term))+'</b></div>'+
-      '<details class="rvScope" '+(s.rows.length===1?'open':'')+'><summary>修改归属与条件</summary><div class="termControls">'+termFields(p,r.term)+'</div></details>':
+      '<details class="rvScope" '+(s.rows.length===1?'open':'')+'><summary>'+(r.op==='category'?'修改分类与地区':'修改归属与条件')+'</summary><div class="termControls">'+termFields(p,r.term)+'</div></details>':
       '<div class="rvLine">'+checkbox+
       (s.editing?'<strong>'+esc(workLabel(r))+'</strong>':'<select aria-label="工作类型" name="op">'+optionList(p.amends?amendOps:opLabels,r.op)+'</select>')+
       makeName()+'<label class="rvTo"><span>'+label+'</span><select name="'+(r.op==='place'?'parentId':'targetId')+'">'+selector+'</select></label>'+
@@ -182,6 +193,7 @@ export function reviewPanel({project,context,modal,mode,previewOrder,orderNote})
       if(button)button.title=button.textContent=config.label||'选择写手';
     }
     const seen=new Set();
+    const plan=reviewedTerms(p,s);
     let docs=0,total=0;
     for(const elem of node.querySelectorAll('section[data-number]')){
       const r=rs(elem.dataset.number);
@@ -193,7 +205,17 @@ export function reviewPanel({project,context,modal,mode,previewOrder,orderNote})
       const mark=elem.querySelector('.rvDocTitle');
       if(mark)mark.textContent='另附原文　'+r.attached.length+' / '+attached.length;
       const dest=elem.querySelector('.rvFacts');
-      const j=workRow(env,p,r,s),info=itemDetails(env,p,j);
+      if(r.op==='event'&&r.term.baseId){
+        const host=elem.querySelector('.termControls'),days=String(plan.inherit(r.term).leadDays??'');
+        if(host&&host.dataset.days!==days){
+          const timing=host.querySelector('.tcTiming')?.open;
+          host.innerHTML=termFields(plan.view,r.term);
+          if(timing)host.querySelector('.tcTiming').open=true;
+          mountTermFields(host,plan.view,r.term,t=>{r.term=t;r.name=termTitle(t);paint();});
+          host.dataset.days=days;
+        }
+      }
+      const j=workRow(env,p,r,s),info=itemDetails(env,plan.view,j);
       const warn=duplicate(env,p,r,seen);
       if(r.include)seen.add(sameKey(r));
       const where=info.path.slice(-2).join(' / ')||'未选择位置';
@@ -203,7 +225,7 @@ export function reviewPanel({project,context,modal,mode,previewOrder,orderNote})
         const include=elem.querySelector('[name=include]');if(include)include.setAttribute('aria-label','派发 '+j.name);
       }
       const parts=isTerm(j)?[info.action+' · '+info.path.slice(2).join(' / '),info.conditionLabel,
-        info.keywords?.length?(j.op==='category'?'场内词 ':'激活词 ')+info.keywords.join('、'):'',
+        j.op!=='category'&&info.keywords?.length?'激活词 '+info.keywords.join('、'):'',
         info.placeNames.length?'归入 '+info.placeNames.join('、'):'',clock,warn]:[isSlice(j)?'只写入「'+(info.path.at(-1)||'未选地点')+'」的专属切片':info.wanted.join('、')||'这处已写齐',
         isSlice(j)?info.conditionLabel||(!r.keywords.length?'未设场内词和条件':''):r.op==='place'&&r.typeMode==='manual'&&p.existingBoard&&env.types.length?'':info.kind,clock,warn];
       dest.innerHTML=parts.filter(Boolean).map(v=>'<span class="'+(v===warn||v.startsWith('未设')?'rvWarn':'')+'" title="'+esc(where)+'">'+esc(v)+'</span>').join('');
@@ -225,7 +247,8 @@ export function reviewPanel({project,context,modal,mode,previewOrder,orderNote})
     try{
       const n=structuredClone(project()),env=context();
       const jobs=applyReview(env,n,s,true);
-      previewOrder(el,packet(env,n,jobs),config,s.mode);
+      const view=s.editing?reviewedTerms(n,s).view:n;
+      previewOrder(el,packet(env,view,jobs),config,s.mode);
     }catch(e){el.textContent=e.message;}
   }
   function render(){

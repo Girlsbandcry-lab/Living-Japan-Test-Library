@@ -230,12 +230,27 @@ function eventFields(row,fields,scope,current){
   row.schedule=datesText(calendar,current.calendarSpec);
 }
 
+// HD-CATEGORY-RESIDENT · 旧包中的附片只读保留，制作台只编辑一篇分类常驻。
+export const archivedCategory=t=>t?.kind==='category'&&!!(t.baseId||t.sliceLabel||t.startTime||t.endTime||
+  t.weatherTypes?.length||t.keywords?.length||t.leadOnly||t.activationKeywords?.length);
+export function categoryFields(row,proposal=false){
+  const aliases=['所属词条','片号','切片名','条件','适用条件','确认条件','开始时刻','结束时刻','天气','关键词','场内词','激活词','触发词',
+    '仅预热','预热天数','conditions','activationKeywords'];
+  if(proposal)aliases.push('baseId','keywords','weatherTypes','startTime','endTime','sliceLabel','leadOnly');
+  if(archivedCategory(row)||aliases.some(k=>Object.hasOwn(row,k)))
+    throw Error('分类正文只写一篇无条件通用常驻。局部变化可写地点专属切片，地区变化可写环境词条。');
+}
+
 function normalizeTerm(scope,source,change){
   const {types,terms}=source;
   const {id,kind}=change,old=id&&terms.find(t=>t.id===id);
   if(!['category','nature','event'].includes(kind))throw Error('请先选择要写的词条种类。');
   if(id&&old?.kind!==kind)throw Error('这篇原稿已经变化，请重新选择。');
   const fields={...old,...change},baseId=clean(fields.baseId);
+  if(kind==='category'){
+    if(archivedCategory(old))throw Error('原包中的分类附片只保留原文，不能修改。');
+    categoryFields(fields);
+  }
   const base=baseId&&terms.find(t=>t.id===baseId);
   if(baseId&&(!base||base.kind!==kind||base.baseId||base.id===id))throw Error('请为切片选择同一类词条的原稿。');
   if(old&&baseId!==old.baseId)throw Error('原稿的归属已变化，请重新选择。');
@@ -243,7 +258,7 @@ function normalizeTerm(scope,source,change){
   const row={kind,...(id&&{id}),title:clean(fields.title),body:typeof fields.body==='string'?fields.body:'',
     regionId:subject.regionId||all,weatherTypes:listOf(fields.weatherTypes,'适用天气'),
     startTime:clean(fields.startTime),endTime:clean(fields.endTime),
-    keywords:listOf(kind==='category'?fields.keywords:subject.keywords,'激活词'),
+    keywords:listOf(subject.keywords,'激活词'),
     baseId,sliceLabel:baseId?clean(fields.sliceLabel)||clean(fields.title):''};
   if(baseId)row.title||=row.sliceLabel;
   const limited=!!(row.startTime||row.endTime||row.weatherTypes.length);
@@ -251,9 +266,8 @@ function normalizeTerm(scope,source,change){
     const typeId=clean(subject.typeId),type=types.find(t=>t.id===typeId);
     if(typeId&&!type)throw Error('这个点位分类已变化，请重新选择。');
     if(type){
-      if(!baseId&&terms.some(t=>t.kind===kind&&!t.baseId&&t.typeId===typeId&&t.id!==id))
-        throw Error('这个分类已有常驻，请选择修改原稿或追加分类切片。');
-      if(baseId&&types.some(t=>t.parentId===typeId))throw Error('有下级的分类只写通用常驻，请在具体细类下添加切片。');
+      if(terms.some(t=>t.kind===kind&&!t.baseId&&t.typeId===typeId&&t.id!==id))
+        throw Error('这个分类已有通用常驻，请选择修改原稿。');
       row.typeId=type.id;row.layer=type.layer;
     }else{
       const typeName=clean(subject.typeName),layer=subject.layer;
@@ -261,8 +275,7 @@ function normalizeTerm(scope,source,change){
       checkTypeName(types,{name:typeName,layer});
       row.typeName=typeName;row.layer=layer;
     }
-    row.title||=baseId?'':type?.name||row.typeName;
-    if(!baseId&&(limited||row.keywords.length))throw Error('分类常驻不设条件，请把时段、天气或场内词写在分类切片里。');
+    row.title||=type?.name||row.typeName;
     if(change.placeIds!==undefined){
       row.placeIds=listOf(change.placeIds,'归入分类的地点');
       for(const pid of row.placeIds){
@@ -278,8 +291,7 @@ function normalizeTerm(scope,source,change){
     row.leadOnly=fields.leadOnly===true;
     eventFields(row,subject,scope,current);
   }
-  if(baseId&&!limited&&!row.leadOnly&&!(kind==='category'&&row.keywords.length))
-    throw Error(kind==='category'?'请给分类切片填写场内词、天气或时段。':'请给这条切片设置适用条件。');
+  if(baseId&&!limited&&!row.leadOnly)throw Error('请给这条切片设置适用条件。');
   return row;
 }
 
@@ -290,9 +302,7 @@ export function checkTerm(p,change){
   const row=normalizeTerm(scope,source,change);
   if(row.baseId){
     if(change.regionId&&change.regionId!==row.regionId)throw Error('切片沿用所属词条的适用地区，请重新核对。');
-    if(row.kind==='category'){
-      if(row.placeIds?.length||change.typeId&&change.typeId!==row.typeId)throw Error('切片沿用所属分类。如需归入地点，请在分类中设置。');
-    }else if(change.keywords?.length&&!samePublicationContent(listOf(change.keywords,'激活词'),row.keywords))
+    if(change.keywords?.length&&!samePublicationContent(listOf(change.keywords,'激活词'),row.keywords))
       throw Error('切片沿用整条的激活词，请在所属词条中设置。');
     if(row.kind==='event'){
       const spec=scope.clock(row.regionId).calendarSpec;
@@ -343,7 +353,7 @@ export async function saveMaterial(next,change){
     else{
       materials.terms[index]=item;
       const scope=scopes({...file,places});
-      for(const row of materials.terms)if(row.baseId===id)Object.assign(row,normalizeTerm(scope,materials,row));
+      for(const row of materials.terms)if(row.baseId===id&&!archivedCategory(row))Object.assign(row,normalizeTerm(scope,materials,row));
     }
   }else if(change.kind==='nature'&&!isStockBoard(next.mapId))id=changeNature(materials.terms,change);
   else throw Error('请选择点位分类或环境词条。');
@@ -363,7 +373,7 @@ function authorFile(source,header,scope){
   const categories=spatialTypes(source.types),fragments=[],regions=new Map();
   const stock=isStockBoard(header.mapId);
   for(const raw of source.terms){
-    const term=stock?normalizeTerm(scope,source,raw):raw;
+    const term=stock&&!archivedCategory(raw)?normalizeTerm(scope,source,raw):raw;
     const {id,title,body,regionId,kind,baseId}=term;
     const current=stock?scope.clock(regionId):localClock(scope,term);
     for(let key=regionId;key&&key!==all&&!regions.has(key);){

@@ -1,11 +1,17 @@
 import lead from '../../assets/workshop/山雀统筹（制作台内置）.json' with {type:'json'};
 import write from '../../assets/workshop/无头地点写手（制作台内置）.json' with {type:'json'};
+import category from '../../assets/workshop/无头分类写手（制作台内置）.json' with {type:'json'};
+import nature from '../../assets/workshop/无头环境写手（制作台内置）.json' with {type:'json'};
+import event from '../../assets/workshop/无头活动写手（制作台内置）.json' with {type:'json'};
 
 import {nativeSlots} from './native-slots.mjs';
 
 export const builtinSources={
   lead:{name:'山雀统筹',source:lead},
-  write:{name:'无头地点写手',source:write}
+  write:{name:'无头地点写手',source:write},
+  category:{name:'无头分类写手',source:category},
+  nature:{name:'无头环境写手',source:nature},
+  event:{name:'无头活动写手',source:event}
 };
 
 const rulesRow=()=>({kind:'rules',name:'任务规则与交回格式',role:'system',enabled:true});

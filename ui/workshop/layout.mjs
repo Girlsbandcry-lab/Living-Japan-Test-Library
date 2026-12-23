@@ -170,7 +170,7 @@ export function workerView(inputs,single='',title='写手将收到',run=null){
     (shared.length?textBlock('共同原文',refsView(shared)):'')+
     items.map((j,i)=>textBlock((j.code||String(i+1).padStart(2,'0'))+'　'+j.name,
       trail(j.path)+line((isTerm(j)?termWriters[j.op]+' · '+j.action:workLabel(j)+(isSlice(j)?'':'　·　'+j.kind))+(j.realm?'　·　'+j.realm:''))+
-      (j.wanted?.length?line('待填　'+j.wanted.join('、')):'')+(j.keywords?.length?line((isTerm(j)&&j.op!=='category'?'激活词　':'场内词　')+j.keywords.join('、')):'')+
+      (j.wanted?.length?line('待填　'+j.wanted.join('、')):'')+(j.op!=='category'&&j.keywords?.length?line((isTerm(j)?'激活词　':'场内词　')+j.keywords.join('、')):'')+
       (j.placeNames?.length?line('归入分类　'+j.placeNames.join('、')):'')+
       [j.conditionLabel,j.brief,j.basis,j.lengthBrief].filter(Boolean).map(line).join('')+
       (j.existing?'<details><summary>已有内容</summary>'+line(j.existing)+'</details>':'')+(run?line(run.committed.includes(j.code)?'已收存':!run.requested?'未收存':run.requested.includes(j.code)?'已请求，未收存':'尚未请求'):
