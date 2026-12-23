@@ -2,7 +2,7 @@
 const formats=['wi_format','personality_format','scenario_format','new_chat_prompt','new_example_chat_prompt','assistant_prefill'];
 // 缺项使用宿主默认值，不沿用另一份主聊天正在使用的采样或前置文字。
 const defaults={temperature:1,frequency_penalty:0,presence_penalty:0,top_p:1,top_k:0,top_a:0,min_p:0,repetition_penalty:1,seed:-1};
-const sampling=[...Object.keys(defaults),'include_reasoning','reasoning_effort','verbosity','use_sysprompt'];
+const sampling=[...Object.keys(defaults),'verbosity','use_sysprompt'];
 const postNames={merge:'合并相邻消息',merge_tools:'合并相邻消息和工具',claude:'合并相邻消息',semi:'部分整理',
   semi_tools:'部分整理和工具',strict:'严格整理',strict_tools:'严格整理和工具',single:'合为一条'};
 export const postName=mode=>Object.hasOwn(postNames,mode)?postNames[mode]:!mode||mode==='none'?'不额外整理':mode;
@@ -180,7 +180,7 @@ async function convert(ctx,item,options,preset,payload){
   const limit=Number(options.maxTokens),stream=!!options.stream;
   const presetData={...defaults,reasoning_effort:'auto',verbosity:'auto',use_sysprompt:false,show_thoughts:true,...settings};
   const override={...fields,[(source==='makersuite'?'google':source)+'_model']:model,assistant_prefill:'',assistant_impersonation:'',
-    openai_max_tokens:limit,stream_openai:stream,custom_include_body:'',custom_exclude_body:'',custom_include_headers:'',
+    openai_max_tokens:limit,stream_openai:stream,custom_include_body:payload.custom_include_body||'',custom_exclude_body:'',custom_include_headers:'',
     custom_prompt_post_processing:post,enable_web_search:false,function_calling:false,request_images:false,n:1};
   const locked={...fields,model,secret_id:item['secret-id'],stream,max_tokens:limit,custom_prompt_post_processing:post,
     user_name:chat.user||'作者',char_name:chat.char||'制作台',group_names:[],type:'normal',...payload};
@@ -200,10 +200,25 @@ async function convert(ctx,item,options,preset,payload){
   return {data:{...params,...locked,messages:request.messages},post:postName(post),messages:listed};
 }
 
+// HD-QUIET-CHECK · 关思考的预览和实发共用一份自检槽副本，保留原五项与作者资料。
+function quietCheck(row){
+  if(!row.studioCheck)return row;
+  const writer=row.studioCheck==='hd-writer-cot-lock';
+  const content=row.content
+    .replace(/^- 思考第一行直接以 .{0,3}【(?:造景师空间构思|山雀统筹推演)】.{0,3} 起手，/gm,'- ')
+    .replace(/(?:, beginning with| starting with) 【(?:造景师空间构思|山雀统筹推演)】/g,'')
+    .replace(/^若当前模型开启了原生思考区，请在原生思考区内严格执行以下五步单向造景与自检闭环（[^）]+）：/m,'以下五项只需默检。')
+    .replace(/^关闭思考时直接按本轮交付格式作答。若当前模型开启了原生思考区，请在原生思考区内严格执行以下单向推演（[^）]+）：/m,'以下五项只需默检。');
+  const direct='本次连接已关闭思考。以上检查只在落笔前默过，回复不写检查标题、过程或说明。'+
+    (writer?'从交稿模板的首个实际编号直接起笔，严格按本单指定的篇幅和栏位交稿。':'直接按本次交付格式答复或补查。');
+  return {...row,content:content.trimEnd()+'\n'+direct};
+}
+
 // 一次预览对应一次派发。不同工程、岗位、资料及连接各自保留，页面关闭即释放。
 export function nativeRequests(){
   const pending=new Map();
-  return async function prepare(ctx,item,options,payload,consume){
+  return async function prepare(ctx,item,options,payload,consume,mode){
+    if(mode==='off')options={...options,messages:options.messages.map(quietCheck)};
     const {scope,profile,role,messages,maxTokens,stream}=options;
     const preset=role!=='sort'&&messages[0]?.studioPreset;
     if(!preset)return null;

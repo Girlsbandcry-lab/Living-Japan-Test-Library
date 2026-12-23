@@ -1,8 +1,5 @@
-// HD-STUDIO-LEAD-REPLY · 仅补正文字符串里的换行和结尾逗号，不猜缺失字段或拼合半张清单。
-function decodeObject(raw){
-  const start=raw.indexOf('{'),end=raw.lastIndexOf('}');
-  if(start<0||end<=start)return;
-  const source=raw.slice(start,end+1);
+// HD-STUDIO-LEAD-REPLY · 只修引号外能确定的标点和未转义的控制字符。
+function decodeObject(source){
   try{return JSON.parse(source);}catch{}
   let quoted=false,escaped=false,cleaned='';
   for(let i=0;i<source.length;i++){
@@ -12,16 +9,20 @@ function decodeObject(raw){
       else if(c==='\\')escaped=true;
       else if(c==='"')quoted=false;
       else if(c==='\n'||c==='\r'||c==='\t'){cleaned+=JSON.stringify(c).slice(1,-1);continue;}
-    }else if(c==='"')quoted=true;
+    }else if(c==='"'){
+      if(/\s/.test(source[i-1])&&/(?:["\]}0-9]|true|false|null)\s+$/.test(cleaned)&&
+        /^"(?:[^"\\]|\\.)*"\s*[:：]/.test(source.slice(i)))cleaned+=',';
+      quoted=true;
+    }else if(c==='：'&&/"\s*$/.test(cleaned)){cleaned+=':';continue;}
     else if(c===','&&/^\s*[\]}]/.test(source.slice(i+1)))continue;
     cleaned+=c;
   }
   try{return JSON.parse(cleaned);}catch{}
 }
 
-// HD-LEAD-CONTENT · 作者读自然段。只有答复外独立封好的操作或查询能交给制作台。
+// HD-LEAD-CONTENT · 人读的自然段与末尾操作分开核对，正文引用、第二个命令和半张清单都不派单。
 function tagged(raw){
-  return !/^\s*(?:\{|\[)/.test(raw)&&/<\/?(?:content|操作|查询)(?:[>\s]|$)/i.test(raw);
+  return !/^\s*(?:\{|\[)/.test(raw)&&/<\/?(?:content|操作|查询|operation|query)(?:[>\s]|$)/i.test(raw);
 }
 function invalid(){
   throw Error('统筹回件的答复、操作或查询格式不完整。原清单未变，可在「资料速览 → 转交记录」查看原件。');
@@ -33,48 +34,107 @@ function command(body){
   if(!value||Array.isArray(value))invalid();
   return value;
 }
+export function exampleIntro(text){
+  const end=/(举例|示例|示范|样例|例如|比如|模板|example)\s*(如下)?\s*([:：。.]?)\s*[“「『‘"'\x60]?\s*$/i.exec(text);
+  if(!end)return false;
+  if(end[2]||/[:：]/.test(end[3])||/^(例如|比如)$/.test(end[1]))return true;
+  // 单独的示例标题也算引句。“已核对了示例”“本次不是模板”是普通说明。
+  return /(?:^|[\n\r，,。！？!?；;】])\s*(?:(?:这|这里|以下|下面)(?:是|为)(?:一份|一个)?|下面|以下|(?:我)?先|只是|仅作|仅供|仅|给个)?(?:格式|操作|交稿)?$/u.test(text.slice(0,end.index));
+}
+function quotedAction(prefix,tail){
+  const opener=prefix.at(-1);
+  const close={'“':'”','「':'」','『':'』','‘':'’','"':'"',"'":"'","\x60":"\x60"}[opener];
+  const end=close&&[...tail.matchAll(/<\/(?:操作|operation)>/gi)].at(-1);
+  return exampleIntro(prefix)||(end&&tail.slice(end.index+end[0].length).trimStart().startsWith(close));
+}
+function terminal(source,name){
+  const close='</'+name+'>',body=source.trimStart();
+  if(!body.startsWith('{'))invalid();
+  // 先读完整对象。字符串里引用的引号、括号和结束标签都属于原文。
+  let quoted=false,escaped=false,depth=0;
+  for(let i=0;i<body.length;i++){
+    const c=body[i];
+    if(quoted){
+      if(escaped)escaped=false;
+      else if(c==='\\')escaped=true;
+      else if(c==='"')quoted=false;
+    }else if(c==='"')quoted=true;
+    else if(c==='{')depth++;
+    else if(c==='}'&&--depth===0){
+      const rest=body.slice(i+1).trimStart();
+      // 旧服务偶尔在完整对象后直接切进下一段模板。
+      const boundary=name==='操作'&&(!rest||/^<\/(?:think|thinking|reasoning)>\s*\/name\b/i.test(rest));
+      const translated=name==='操作'?/^<\/operation>\s*$/i:/^<\/query>\s*$/i;
+      if(translated.test(rest))return command(body.slice(0,i+1));
+      if(!rest.startsWith(close)&&!boundary)invalid();
+      if(/<\/?(?:操作|查询|operation|query|content)(?:[>\s]|$)/i.test(rest.slice(boundary?0:close.length)))invalid();
+      return command(body.slice(0,i+1));
+    }
+  }
+  invalid();
+}
 export function decodeReply(raw){
   const source=(/^\s*\x60{3}(?:json|xml|text)?\s*\n([\s\S]*?)\n\x60{3}\s*$/i.exec(raw)?.[1]??raw).trim();
+  if(/^<tool_call\b/i.test(source))invalid();
   if(!tagged(source)){
     if(source.startsWith('{')&&source.endsWith('}'))return decodeObject(source);
+    const notes=/\n\s*(\{\s*"(?:总结|待定)"\s*[:：][\s\S]*\})$/.exec(source);
+    if(notes&&notes.index>0){
+      const value=decodeObject(notes[1]);
+      if(value&&Object.keys(value).every(k=>['总结','待定'].includes(k)))return {...value,答复:source.slice(0,notes.index).trim()};
+    }
     return;
   }
-  const query=/^<查询>([\s\S]*?)<\/查询>$/.exec(source);
-  if(query){
-    const value=command(query[1]);
+  if(source.startsWith('<查询>')){
+    const value=terminal(source.slice(4),'查询');
     if(Object.keys(value).length!==1||!Array.isArray(value.查目录)||!value.查目录.length)invalid();
     return value;
   }
   const content=/^<content>([\s\S]*?)<\/content>([\s\S]*)$/i.exec(source);
-  if(!content||!content[1].trim()||/<content>/i.test(content[1]))invalid();
-  const answer=content[1].trim(),tail=content[2].trim();
-  if(!tail)return {答复:answer};
-  const action=/^<操作>([\s\S]*?)<\/操作>$/.exec(tail);
-  if(!action)invalid();
-  const data=command(action[1]);
+  let answer,tail;
+  if(content){
+    answer=content[1].trim();tail=content[2].trim();
+    if(!answer||/<content>/i.test(answer))invalid();
+    if(!tail||tail.startsWith('<操作>')&&exampleIntro(answer))return {答复:answer};
+  }else{
+    const at=source.indexOf('<操作>');
+    if(at<0)invalid();
+    answer=source.slice(0,at).replace(/^<content>/i,'').trim();
+    if(tagged(answer)||/<\/?制作核对>/.test(answer))invalid();
+    tail=source.slice(at);
+    if(quotedAction(answer,tail))return {答复:source.replace(/^<content>/i,'').trim()};
+  }
+  if(!tail.startsWith('<操作>'))invalid();
+  const data=terminal(tail.slice(4),'操作');
   const keys=Object.keys(data);
   if(!keys.length||keys.some(k=>!['总结','待定','工作要求','本轮工作'].includes(k))||
       ('本轮工作' in data&&!Array.isArray(data.本轮工作)))invalid();
   return {...data,答复:answer};
 }
 
-// HD-STUDIO-LEAD-RECEIVE · 流式预览只读完整的一段，不能从半张清单派单。
+// HD-STUDIO-LEAD-RECEIVE · 自然段逐字展示，进入操作或查询后留在最后一个字。
 export function answerText(value){
   return (Array.isArray(value)?value:[value]).filter(v=>typeof v==='string').map(v=>v.trim()).filter(Boolean).join('\n');
 }
+const borders=['<content>','</content>','<操作>','<查询>','<operation>','<query>','<tool_call>'];
 export function receivedAnswer(raw,live=false){
-  if(live&&raw.trimStart().startsWith('<')){
-    const part=/^\s*<content>([\s\S]*)$/i.exec(raw);
-    if(!part)return '';
-    const body=part[1],close=body.search(/<\/content>|<(?:操作|查询)>/i);
-    return body.slice(0,close>=0?close:Math.max(0,body.lastIndexOf('\n'))).trim();
+  if(live&&!/^\s*[\[{]/.test(raw)){
+    const body=raw.trimStart().replace(/^\x60{1,3}(?:[a-z]*\s*)?/i,'').replace(/^<content>/i,'');
+    const at=body.search(/<\/content>|<(?:操作|查询|operation|query|tool_call)>/i);
+    if(at>=0)return body.slice(0,at).trim();
+    const last=body.lastIndexOf('<');
+    if(last>=0&&borders.some(tag=>tag.startsWith(body.slice(last).toLowerCase())))return body.slice(0,last).trim();
+    const legacy=body.search(/(?:^|\n)\s*\{/);
+    if(legacy<0)return body.trim();
+    if(!/"答复"\s*:/.test(body.slice(legacy)))return body.slice(0,legacy).trim();
+    raw=body.slice(legacy);
   }
-  if(tagged(raw)){
+  if(tagged(raw)||/^\s*<tool_call\b/i.test(raw)){
     try{return answerText(decodeReply(raw)?.答复);}catch{return '';}
   }
   const decoded=decodeReply(raw);
   if(decoded)return answerText(decoded.答复);
-  if(!/^\s*(?:\x60{3}|\{|\[)/.test(raw)&&!(live&&raw.includes('{')))return raw.trim();
+  if(!/^\s*(?:\x60{3}|\{|\[)/.test(raw))return raw.trim();
   if(!live)return '';
   const start=/(?:\{|,)\s*"答复"\s*:\s*(\[)?/.exec(raw);
   if(!start)return '';

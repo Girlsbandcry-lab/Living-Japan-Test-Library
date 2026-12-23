@@ -1,4 +1,6 @@
 import {amendment} from './lineage.mjs';
+import {draftExclusiveFields} from '../../src/author-workshop.js';
+import {normalizePlaceExclusiveEntry} from '../../src/place-exclusive-entries.js';
 import {ownsDraft,releaseStamp,issueNumber,withPlaceOrigins} from './identity.mjs';
 import {isStockBoard,supportsTerms,prepareMaterials} from './materials.mjs';
 import {createSharedMaterials} from '../../src/shared-materials.js';
@@ -89,6 +91,15 @@ async function publish(bridge,target,p){
       const check=bridge.localWorks.validate(value);
       if(!check.valid)throw Error(check.errors.map(e=>e.message).join('、'));
     }
+  }
+  // HD-WORK-ZIP-SLICES · 仅在抽取变更后整理交付副本。沿用作者文件字段顺序，不带运行时归属。
+  const places=entries.find(([path])=>path==='places.json')[1];
+  for(const row of places.places)if(row.exclusiveEntries?.length){
+    row.exclusiveEntries=row.exclusiveEntries.map(entry=>{
+      const defaults=normalizePlaceExclusiveEntry(entry,row.id);
+      if(!defaults)throw Error('请核对「'+(row.name||row.id)+'」中的专属切片。');
+      return draftExclusiveFields({...defaults,supersededEventIds:[],...entry});
+    });
   }
   const stamp=await releaseStamp(entries.map(([,value])=>value));
   const version=issueNumber(p,source,stamp);

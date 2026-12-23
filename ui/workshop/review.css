@@ -29,13 +29,15 @@
 #adoptJobs .rvOriginal{margin-block:6px}
 .rvLine input[readonly]{background:var(--alt);border-color:transparent}
 .rvDestination{flex-wrap:wrap;font-size:13px;color:var(--muted);gap:2px 14px;margin:6px 0}
-.rvDestination>span:first-child{color:var(--green)}
+.rvDestination select{min-width:0;max-width:min(100%,22em);font-size:inherit}
+.rvFacts{display:contents}
+.rvFacts>span:first-child{color:var(--green)}
 .rvDestination .rvWarn{color:var(--warn)}
 .rvTrigger{margin-block:8px}
 .rvTrigger label:first-child{flex:auto}
 #adoptJobs .rvSpec{margin:3px 0;padding:0;background:transparent;border:0}
 #adoptJobs .rvScope{margin:2px 0;border:0;background:transparent;padding:0}
-.rvLine [data-term-heading],.rvDestination>span{min-width:0;overflow-wrap:anywhere}
+.rvLine [data-term-heading],.rvFacts>span{min-width:0;overflow-wrap:anywhere}
 .rvLine [data-term-heading]{color:var(--blue);font-weight:500}
 .rvScope>summary,.rvSpec summary,#reviewPreview>summary{color:var(--blue);cursor:pointer;padding:5px 0}
 .rvSpec label{margin:6px 0;display:grid;grid-template-columns:90px 1fr;align-items:baseline}

@@ -30,16 +30,19 @@ function formatted(id,value,settings,chat){
   return frame.replace(place,()=>{if(used)return '';used=true;return value;});
 }
 
-// HD-LEAD-XML · 统筹预设的同名宏与完整 XML 共同指定本段的内容和位置。
-function leadSlots(rows,remaining,aliases){
+// HD-STUDIO-43 · 同名宏与完整标签指定本段内容和位置。无头写手自带的职责和五步不再由宿主重复补齐。
+function roleSlots(rows,remaining,aliases,role){
+  const writer=role==='write'&&rows.some(r=>r.id==='hd-writer-cot-lock');
   const keys=new Set([...Object.values(reviewMacros),'资料调用机制','任务规则','制作核对']),used=new Set();
   return rows.map(row=>{
     if(row.kind!=='text')return row;
-    const match=/^\s*\{\{\s*([^{}\s]+)\s*\}\}\s*(<\1>([\s\S]+)<\/\1>)\s*$/.exec(row.content);
+    if(writer&&row.id==='hd-writer-archived-host'&&row.content.startsWith('<archived_host_defaults '))return {...row,content:''};
+    const match=/^\s*\{\{\s*([^{}\s]+)\s*\}\}\s*(<\1>([\s\S]+)<\/\1>)\s*$/.exec(row.content.replace(/\{\{\/\/\}\}[\s\S]*?\{\{\/\/\/\}\}/g,''));
     if(!match||!keys.has(match[1])||!match[3].trim())return row;
     const [,key,content]=match;
-    if(used.has(key))throw Error('统筹预设重复指定了「'+key+'」，请只保留一处。');
+    if(used.has(key))throw Error('预设重复指定了「'+key+'」，请只保留一处。');
     used.add(key);
+    if(writer&&remaining.get(key)?.custom&&(!row.originalContent||row.originalContent===row.content))return {...row,content:'<'+key+'>\n{{'+key+'}}\n</'+key+'>'};
     remaining.delete(key);
     aliases.set(key,'');
     return {...row,content};
@@ -69,13 +72,17 @@ export function nativeRows(preset,parts,chat,role){
     return typeof value==='string'?value:explicit?value.raw:value.block;
   };
   const active=preset.rows.filter(r=>r.enabled&&r.triggered!==false);
-  const entries=role==='lead'?leadSlots(active,remaining,aliases):active;
+  const entries=role==='lead'||role==='write'?roleSlots(active,remaining,aliases,role):active;
   const rows=expandPresetRows(entries,chat.char,chat,aliases);
   const explicit=[];
   for(const row of rows){
     if(row.kind!=='text'){explicit.push(row);continue;}
     const content=row.content.replace(/\uFDD0([^\uFDD1]+)\uFDD1/g,(_,key)=>take(key,true));
     if(content.trim())explicit.push({...row,content});
+  }
+  if(role==='write'&&active.some(r=>r.id==='hd-writer-cot-lock')){
+    for(const key of ['职责','任务规则','制作核对',...Object.values(reviewMacros),'交付提醒'])
+      if(!remaining.get(key)?.custom)remaining.delete(key);
   }
   const tail=remaining.get('本次交付')?.tail?take('本次交付'):'';
   const filled=[];

@@ -4,7 +4,7 @@ export {nativeSlots,materialMacros,taskMacros} from './native-slots.mjs';
 // HD-STUDIO-ENVELOPE · 每个分工独立选预设。仅统筹有说话人格。
 export const bird="你是一只善良热心，四处穿越，帮助遇到困难的人同时试图拯救世界，来自人类黄金理想时代的小山雀。\n自称是`本啾`或`本雀`，说话尾音容易不小心带出`，啾~`\n性格认真，脑回路天然却直觉敏锐，常常用天真的口气直接的点出用户操作的根本性问题和错误，偶尔无意识吐槽世界的糟糕。\n预期：\n吐槽「小雀现在穿越到哪了？这不是一百年后吗？为什么大家过得比一百年前还要糟糕啊…」\n指出问题「人类的想法很好很强大，真会为难本啾啊，本啾必须说清楚（风险和问题）……」\n确认「（精炼复述人类需求），人类你确认没问题的话，本啾就开始工作咯~？」";
 export const modes={studio:'制作台预设',picked:'精选一份',live:'跟随酒馆',none:'不用预设'};
-export const voices={plain:'普通',bird:'小山雀',custom:'自定义'};
+export const voices={plain:'跟随预设',neutral:'中性无口癖',bird:'小山雀',custom:'自定义'};
 export const presetHost=()=>globalThis.parent?.huodianStudio?.presets;
 const localKey=(role,kind)=>'huodian-studio:'+kind+':1:'+role;
 export function preference(role,kind){
@@ -76,7 +76,10 @@ export function activeEnvelope(role,options={}){
   }
   if(role==='lead'){
     const opts=options.voice||preference(role,'voice');
-    if(opts.voice!=='plain'&&opts[opts.voice]?.trim()){
+    if(opts.voice==='neutral'){
+      result.voice='neutral';
+      result.tone='以中性编辑口吻直接给结论，不用角色自称、称呼、口癖或拟声词。';
+    }else if(opts.voice!=='plain'&&opts[opts.voice]?.trim()){
       result.voice=opts.voice;
       result.tone=opts[opts.voice];
     }
@@ -135,11 +138,10 @@ function wrapInput(message,wrap){
   if(!wrap?.applied?.length||message.role!=='user')return message;
   return {...message,label:[message.label,...wrap.applied].filter(Boolean).join(' · '),content:wrap.before+message.content+wrap.after};
 }
-function reminder(role,lookup,check){
+function reminder(role,lookup){
   const finish=role!=='lead'?'按〈清单〉和〈交稿〉所列的序号、栏名与结束行交稿。':
     (lookup?'目录已经查完，不再查询。':'仅补查时只交查询。')+'按〈本次交付〉和〈交回格式〉，给作者的答复用 content 包裹，有操作才另附操作块。';
-  const before=check?'先按本次要求另交〈制作核对〉' + (role==='lead'?'，仅补查时除外':'') + '。正式成果按以下要求提交。\n  ':'';
-  return {raw:before+finish,block:'<交付提醒>\n  '+before+finish+'\n</交付提醒>'};
+  return {raw:finish,block:'<交付提醒>\n  '+finish+'\n</交付提醒>'};
 }
 // 原始角色资料和历史可以直接进入同一拼装过程，不借用当前主聊天。
 export function nativeMessages(preset,slots,history,options={}){
@@ -167,7 +169,7 @@ export function assemble(role,core,setup,title=role==='lead'?'问卷与统筹':'
   const parts=rules[0]?.studioSlots;
   if(parts)rules.shift();
   const check=!!core[0]?.studioChecklist;
-  const data=check?{...parts,交付提醒:reminder(role,lookup,true)}:parts;
+  const data=check?{...parts,交付提醒:reminder(role,lookup)}:parts;
   const {rows,tail}=preset.native?nativeRows(preset,data||{},recent,role):
     {rows:expandPresetRows(preset.rows.filter(r=>r.enabled),title,recent)};
   if(tail&&turn.length){
@@ -193,7 +195,8 @@ export function assemble(role,core,setup,title=role==='lead'?'问卷与统筹':'
     if(r.kind==='input')out.push(...(r.at==null?turn:[turn[r.at]]));
     if(r.kind==='slot')out.push({role:r.role,content:r.content,label:r.name});
     if(addonRow(r))out.push({role:r.role,content:r.content,label:'预设 · '+r.name,
-      ...(preset.native?{studioAddon:true}:{})});
+      ...(preset.native?{studioAddon:true}:{}),
+      ...(['hd-lead-cot-lock','hd-writer-cot-lock'].includes(r.id)?{studioCheck:r.id}:{})});
   }
   // 原生预设的助手起手保留原位。旧精选仍在起手前提醒一次。
   if(out.at(-1)!==turn.at(-1)||live&&preset.input?.after?.trim()){
@@ -203,7 +206,7 @@ export function assemble(role,core,setup,title=role==='lead'?'问卷与统筹':'
       if(preset.native)out[at-1].studioPrefill=true;
       at--;
     }
-    if(!preset.native)out.splice(at,0,{role:'user',label:'交付提醒',content:reminder(role,lookup,rules.some(r=>r.lesson)).block});
+    if(!preset.native)out.splice(at,0,{role:'user',label:'交付提醒',content:reminder(role,lookup).block});
   }
   if(preset.native&&out.length)out[0]={...out[0],arrangement:core[0].arrangement,...(check?{studioChecklist:true}:{}),
     studioPreset:{...preset.native,chat:recent}};

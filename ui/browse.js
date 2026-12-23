@@ -526,7 +526,8 @@ export function mountBrowser(ui) {
         const isCurrentAdmin = e.id === current || (inSubSpatial && e.id === activeAdminId);
         const subTag = (inSubSpatial && e.id === activeAdminId && current !== e.id) ? '<small class="lj-tree-subtag" title="中栏正在浏览此行政区下辖空间层级">浏览下辖</small>' : '';
         const countBadge = e.childCount > 0 ? `<small class="lj-tree-count">${e.childCount}</small>` : '';
-        const navAttr = (e.hasChildren || isTreeAdminEntry(e, depth)) ? `data-tree-enter="${esc(e.id)}"` : `data-tree-select="${esc(e.id)}"`;
+        // HD-STUDIO-TREE · 顶层的普通末级地点在所属列表打开，保留读稿位置。
+        const navAttr = (e.hasChildren || e.childCount > 0 || e.isNavigation || admin(e)) ? `data-tree-enter="${esc(e.id)}"` : `data-tree-select="${esc(e.id)}"`;
         const badges=weatherMark(e)+(desktop && subTag ? `<span class="lj-tree-badges">${subTag}${countBadge}</span>` : subTag+countBadge);
         html += `<div class="lj-row${isCurrentAdmin ? ' selected' : ''}${inSubSpatial && e.id === activeAdminId ? ' is-sub-browsing' : ''}" data-tree-depth="${depth}" style="--depth:${Math.min(4,depth)}">${treeDisclosure(e,canExpand,open,`data-expand="${esc(e.id)}" ${attrs}`)}${groups.checkbox(e,true)}<button type="button" class="lj-namebutton" ${navAttr} ${attrs}><span class="lj-name">${esc(e.name || e.label)}</span></button>${badges}</div>`;
         if (canExpand && open && !parentPath.includes(e.id)) html += await walk(e.id, childPath, depth + 1);

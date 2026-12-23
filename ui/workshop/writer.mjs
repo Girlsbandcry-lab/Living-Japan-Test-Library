@@ -1,5 +1,6 @@
 // HD-STUDIO-WRITER · 只按本单序号、原定栏位和本项依据收发。
 import {buildMessages,promptFor,indent,referenceLines} from './prompts.mjs';
+import {exampleIntro} from './lead-reply.mjs';
 import {isSlice,opLabels as operations} from './ledger.mjs';
 import {isTerm,termColumns,writerRole} from './term-work.mjs';
 
@@ -15,9 +16,12 @@ function columns(j){
 }
 const styleFor=(j,name)=>name==='切片正文'?'slice':name==='一句话介绍'?'summary':j.level==='main'?'main':'regular';
 // HD-STUDIO-LENGTH · 栏名和局部描写不抵消篇幅。只替换作者另有要求的栏。
-const lengthLabel=/(一句话介绍|简介|介绍|常驻正文|常驻|(?:专属)?切片(?:正文)?|正文)/g;
-const lengthHint=/(?:[0-9０-９一二三四五六七八九十百千两几多]+[余来个自然\s]*[段字句行](?=$|[\s，,。；;、/！!？?）)]|左右|以内|以上|以下|上下|为宜|即可|就够|为限)|(?:篇幅|字数)(?:不限|自定|不拘)|不限(?:篇幅|字数)|不计字数)/;
-const lengthColumn=label=>label.includes('切片')?'切片正文':/介绍|简介/.test(label)?'一句话介绍':'常驻正文';
+const fieldWords='一句话介绍|简介|介绍|常驻(?:正文)?|(?:专属)?切片(?:正文)?|正文';
+const numerals='[0-9０-９一二三四五六七八九十百千两几多]';
+const lengthLabel=new RegExp(fieldWords+'|每片|骨架','g');
+const lengthBreak=new RegExp(String.raw`[，,；;。/、\s]+(?=${fieldWords})|(?<=[字句行段])(?=(?:${fieldWords})(?:约|最多|为|共|写)?${numerals})`);
+const lengthHint=new RegExp(String.raw`${numerals}+[余来个自然\s]*[段字句行](?=\s*(?:的\s*)?((?:全局|全馆|整体)?(?:动线)?骨架|${fieldWords})|$|[\s，,。；;、/！!？?）)]|左右|以内|以上|以下|上下|为宜|即可|就够|为限)|(?:篇幅|字数)(?:不限|自定|不拘)|不限(?:篇幅|字数)|不计字数`);
+const lengthColumn=label=>label.includes('切片')||label==='每片'?'切片正文':/介绍|简介/.test(label)?'一句话介绍':'常驻正文';
 function lengths(j,config,common){
   if(isTerm(j)){
     if(j.lengthBrief)return j.lengthBrief;
@@ -29,12 +33,14 @@ function lengths(j,config,common){
   const custom=new Set(),lines=[];
   for(const [source,direct] of [[j.lengthBrief,true],[j.brief,false],[common,false]]){
     if(!source?.trim())continue;
-    for(const phrase of source.trim().split(/(?:[，,；;。/、\s]+|(?<=[字句行段]))(?=一句话介绍|简介|介绍|常驻|正文|(?:专属)?切片)/)){
+    const phrases=direct?[source.trim()]:source.trim().split(/[；;。\n]+|[，,]\s*(?=(?:作者(?:给定|要求|指定|希望|规定)?(?:的)?)?(?:篇幅|字数|骨架|全文|每片))/);
+    for(const sentence of phrases)for(const phrase of sentence.split(lengthBreak)){
       const hint=phrase.match(lengthHint);
       if(!direct&&!hint)continue;
       const prefix=phrase.slice(0,hint?.index);
-      const labels=prefix.match(lengthLabel)||[];
-      const scope=labels.length?labels.map(lengthColumn):j.wanted;
+      if(!direct&&!hint?.[1]&&/(?:刻|题|印|绣|写着|写有)[有着了上]?\s*$/.test(prefix))continue;
+      const labels=hint?.[1]?[hint[1]]:prefix.match(lengthLabel)||[];
+      const scope=labels.length?labels.map(lengthColumn):!direct&&j.wanted.includes('常驻正文')?['常驻正文']:j.wanted;
       if(!scope.some(name=>j.wanted.includes(name)))continue;
       for(const name of scope)custom.add(name);
       if(direct)lines.push(phrase);
@@ -58,7 +64,8 @@ function itemLines(j,config,common,shared,confirmation){
     add('本项用途',j.kind);
     add('适用条件',j.conditionLabel);
     add(j.op==='category'?'场内词':'激活词',j.keywords?.join('、'));
-    add('写入范围',j.baseTitle?'只写这一片相对原稿多出的内容':'只写本条。归属、编号和生效条件由制作台保存，不用写入正文');
+    add('写入范围',(j.baseTitle?'只写这一片相对原稿多出的内容':'只写本条。内部编号和条件字段不写入正文')+
+      (j.op==='event'?'。活动正文自然写明已给定的举办时间和场地，未指定的不编造。预热只写筹备。':''));
   }else if(isSlice(j)){
     add('写入范围',j.op==='editSlice'?'只改这一片的正文，保留其他内容':'只增这一片，所属地点原有内容不改');
     add('场内词',j.keywords?.join('、'));
@@ -124,8 +131,9 @@ function extraStructure(line,term=false){
     /^(?:表面名|名称|一句话介绍|常驻正文|切片正文|标题|编号|目标|字数|写作要点|资料来源|来源编号|[\p{L}\d]{0,10}(?:字段|栏位|栏名|正文)|地点名(?:称)?|切片名(?:称)?|所属地区|所属地点|上级|下辖|触发词|场内词|关键词|激活条件|生效条件|条件|分类|点位分类|工作要求|编者按|备注|补充说明|说明|待核|缺料|正文|简介|summary|body|sliceBody)\s*[:：]/iu.test(line);
 }
 export function readReply(text){
+  text=text.replace(/<\/(?:think|thinking|reasoning)>(?=【\s*\d+\s*(?:完)?\s*】)/gi,'\n');
   const complete=[];
-  let item,field='',seen,number=0;
+  let item,field='',seen,number=0,intro='';
   const issue=message=>{if(!item.issue)item.issue=message+'（回件第 '+number+' 行）';field='';};
   for(const raw of text.split(/\r\n?|\n/)){
     number++;
@@ -134,6 +142,8 @@ export function readReply(text){
     if(tag){
       const code=tag[1].padStart(2,'0');
       if(!tag[2]){
+        if(!item&&exampleIntro(intro))break;
+        intro='';
         item={code,name:'',summary:'',body:'',sliceBody:'',issue:''};
         seen=new Set();
       }else{
@@ -147,7 +157,7 @@ export function readReply(text){
       }
       field='';continue;
     }
-    if(!item)continue;
+    if(!item){if(line)intro=line;continue;}
     const confirmation=line.match(/^确认条件\s*[:：]\s*(.*)$/u);
     if(confirmation){
       if(seen.size){issue('确认条件应在本项开头只交一行');continue;}

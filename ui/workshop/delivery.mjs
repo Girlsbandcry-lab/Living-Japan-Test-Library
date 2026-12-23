@@ -1,6 +1,7 @@
 import {writerChecklist} from './host.mjs';
 import {receivedAnswer,displayAnswer} from './lead-reply.mjs';
-import {isSlice,workLabel} from './ledger.mjs';
+import {readReply} from './writer.mjs';
+import {isSlice,workLabel,accompanies} from './ledger.mjs';
 import {isTerm,termWriters,isWriter,writerRole} from './term-work.mjs';
 // HD-STUDIO-DELIVERY · 确认稿看当时的清单，转交记录只读当次提交的消息。
 const entities = {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;', '\r':'&#13;'};
@@ -150,7 +151,51 @@ function statusOf(run, code) {
   return '<span class="dl-state' + (issue ? ' dl-warn' : '') + '">' + state + '</span>';
 }
 
-function placeView(item, run, key) {
+// HD-DESK-REVIEW · 只在展示时对照本项随单原文，提醒不写入作品或交稿状态。
+const abbreviations=new Set('ic wi-fi wifi line app pc tv led usb cd dvd qr gps atm'.split(' '));
+const latin=text=>text.match(/[_/]*\p{Script=Latin}+(?:[-_]\p{Script=Latin}+)*/gu)||[];
+export function reviewHints(draft,sources=[]){
+  if(!draft)return [];
+  const text=[draft.summary,draft.body,draft.sliceBody,draft.termBody].filter(Boolean).join('\n');
+  const refs=new Set(sources.flatMap(s=>latin([s.title,s.text].join('\n'))).map(k=>k.toLowerCase()));
+  const words=latin(text).filter(k=>k.length>1&&!abbreviations.has(k.toLowerCase())&&!refs.has(k.toLowerCase()));
+  return [...new Set([...words,...text.match(/本页|上一页|那一页|上一条|本片/g)||[]])];
+}
+function reviewBadge(draft,sources){
+  const words=reviewHints(draft,sources);
+  if(!words.length)return '';
+  const brief=words.slice(0,2).map(w=>w.length>15?w.slice(0,14)+'…':w).join('、');
+  return '<mark class="draftHint" title="'+esc(words.join('、'))+'">请看一眼 · '+esc(brief)+(words.length>2?' 等':'')+'</mark>';
+}
+export function progressReviews(p,places){
+  const inputs=new Map(),current=new Map(),badges=new Map();
+  for(const run of [...p.history,p.run])for(const item of run?.inputs?.items||[]){
+    if(run.committed?.includes(item.code))inputs.set(item.job,item);
+  }
+  for(const j of p.jobs){
+    const row=isTerm(j)?p.materials?.terms.find(t=>t.id===j.materialId):places.get(j.placeId);
+    const draft=isSlice(j)?row?.exclusiveEntries?.find(e=>e.id===j.savedSliceId):row;
+    if(draft)current.set(draft,{j,draft});
+  }
+  for(const {j,draft} of current.values()){
+    const sources=inputs.get(j.id)?.sources||p.refs.filter(r=>r.selected&&accompanies(r.scope,j.id));
+    const badge=reviewBadge(draft,sources);
+    if(badge)badges.set(j.id,badge);
+  }
+  return badges;
+}
+function deliveredItems(run,records){
+  const parts=new Map();
+  if(run)for(const record of records){
+    if(record.runId!==run.id||!record.reply)continue;
+    for(const item of readReply(record.reply).complete){
+      if(!item.issue&&run.committed?.includes(item.code)&&record.codes?.includes(item.code))parts.set(item.code,item);
+    }
+  }
+  return parts;
+}
+
+function placeView(item, run, key, delivered) {
   const {code, name, path, kind, summary, body} = item;
   const fields = [['一句话介绍', summary], ['常驻正文', body]];
   const keep = fields.filter(([, text]) => text);
@@ -158,7 +203,7 @@ function placeView(item, run, key) {
   const parent = path?.length ? path.join(' › ') : '未指定';
   return '<section class="dl-place"><div class="dl-row">' +
     (code ? '<span class="dl-code">' + esc(code) + '</span>' : '') +
-    '<span class="dl-name">' + esc(name) + '</span>' + statusOf(run, code) + '</div>' +
+    '<span class="dl-name">' + esc(name) + '</span>' + statusOf(run, code) + reviewBadge(delivered,item.sources) + '</div>' +
     (isTerm(item)?subtitle(item.action+'　·　'+parent):subtitle(workLabel(item) + '　·　' + (isSlice(item)?'所属地点':'所属地区或地点')+'　'+parent)) +
     (!isSlice(item)&&!isTerm(item)?subtitle('点位分类　' + (kind || '未分类')):'') +
     (item.placeNames?.length?subtitle('归入分类　'+item.placeNames.join('、')):'') +
@@ -175,8 +220,8 @@ function placeView(item, run, key) {
     (run?.issues?.[code] ? '<div class="dl-warn">' + esc(run.issues[code]) + '</div>' : '') + '</section>';
 }
 
-export function deliveryView(inputs, {profile, run = null, config, mode, editable=false} = {}) {
-  const sheet = run?.inputs || inputs;
+export function deliveryView(inputs, {profile, run = null, records=[], config, mode, editable=false} = {}) {
+  const sheet = run?.inputs || inputs, delivered=deliveredItems(run,records);
   const items = sheet.items || [];
   if (!items.length) return subtitle(run ? '本单没有留存项目。' : '没有待派项目。');
   const planned = sheet.groups?.length > 0;
@@ -202,7 +247,7 @@ export function deliveryView(inputs, {profile, run = null, config, mode, editabl
       (clock ? '<span class="dl-clock">历法　' + esc(clock) + '</span>' : '') + '</summary>' +
       (name?subtitle(name):'') +
       (rules.length ? prose(rules.join('　'), '历法规则') : '') +
-      group.map((item, j) => placeView(item, run, prefix + '-' + j)).join('') +
+      group.map((item, j) => placeView(item, run, prefix + '-' + j, delivered.get(item.code))).join('') +
       (facts.length ? subtitle('已拍板') + facts.map(t => prose(t, '已拍板')).join('') : '') +
       (sources.length ? subtitle('随单原文') + sources.map((r, j) => referenceView(r, {}, prefix + '-ref-' + j)).join('') : '') +
       (editable && !run && planned ? '<details class="dl-full" data-send-group="'+i+'"' + fold(prefix + '-messages') +

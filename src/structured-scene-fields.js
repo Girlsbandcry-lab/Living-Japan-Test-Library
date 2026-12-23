@@ -127,16 +127,46 @@ export function semanticDestinationText(text) {
   return '';
 }
 
+// HD-OUTSIDE-ARRIVAL · 明说没到时，目标地址暂不作本轮位置证据，保留前后实际地点和原字位。
+const entrance = '(?:(?:大|馆)?门口?|入口)';
+const arrivalEnd = String.raw`呢?(?=[，,。！？!?；;\s]|$)`;
+const pendingDestination = new RegExp([
+  String.raw`[还尚仍并](?:没有?|未)(?:(?:推门|走|跨|迈)?进(?:大?门|去|馆)|入(?:场|内|馆)|抵达|到达|到${entrance}?${arrivalEnd})`,
+  `(?:距离|离)(?:${entrance}|目的地)还[有剩]`,
+  `连${entrance}[都也](?:还|尚)?(?:没有?|未)(?:到达?|进去?)${arrivalEnd}`,
+  String.raw`(?:前面|前方|中间)?(?:还|仍)(?:隔着?|剩下?|差|有)[ \t　]*[零一二两三四五六七八九十几百千万多\d]+[ \t　]*(?:[小大]?段路|条街|个路口|步路?|公里|米)(?:[才就][能会]?到达?${entrance}?了?)?${arrivalEnd}`
+].join('|'),'gu');
+
+function maskPendingDestination(text) {
+  if (!/[还尚仍并连]/u.test(text)) return text;
+  const blank = part => ' '.repeat(part.length);
+  let masked = text;
+  for (const match of text.matchAll(pendingDestination)) {
+    const after = text.slice(match.index + match[0].length).split(/[。！？!?；;\r\n]/u,1)[0];
+    if (/推门而入|进了门|[走跨迈踏]了?进(?:去|了?(?:馆里|门内|屋内))|(?:终于|已经|随后|后来)(?:抵达|进门|到了|入场)/u.test(after)) continue;
+    const lead = text.slice(0,match.index).replace(/(?:但是?|却)?(?:我们|我|他|她)?\s*$/u,'').replace(/[，,。 \t]+$/u,'');
+    const clause = lead.split(/[，,。！？!?；;\r\n]/u).at(-1);
+    const route = [...clause.matchAll(/朝着?|(?<!方)向着?|往/gu)].at(-1);
+    if (!route) continue;
+    const start = lead.length - clause.length + route.index;
+    masked = masked.slice(0,start) + blank(text.slice(start,lead.length)) + masked.slice(lead.length);
+  }
+  const distance = /(?:距离|离(?!开))[^，,。！？!?；;\r\n]{1,48}?(?=还(?:有|剩)(?:[零一二两三四五六七八九十几百\d]+|一小|一大))/gu;
+  const notThere = /[还尚仍并](?:没(?:有)?|未)(?:抵达|到达?|走进|进入|进(?!门|去))[^，,。！？!?；;\r\n]{1,48}?(?=又|就|却|便|转身|后来|随后|[，,。！？!?；;\s]|$)/gu;
+  return masked.replace(distance,blank).replace(notThere,blank);
+}
+
 // LJ-R42-PLACE-KEYS: only place values and prose participate in place matching; keep original offsets.
 export function placeScanText(text, fields = structuredSceneFields(text)) {
-  if (!fields.length) return text;
+  if (!fields.length) return maskPendingDestination(text);
   let masked = '', cursor = 0;
   for (const field of fields) {
     const stop = field.kind === 'location' || field.kind === 'destination' ? field.valueStart : field.end;
     masked += text.slice(cursor, field.start) + ' '.repeat(stop - field.start);
     cursor = stop;
   }
-  return masked + text.slice(cursor);
+  const prose=masked + text.slice(cursor);
+  return fields.some(f=>f.kind==='location'||f.kind==='destination') ? prose : maskPendingDestination(prose);
 }
 
 // LJ-QUEUE-1.2-ACTIVITY: the event channel keeps the activity; other local readers keep the original offsets.

@@ -8,17 +8,17 @@ import {district,coreRoot,regionKey} from './geo.mjs';
 import {reviewPanel,applyReview} from './review.mjs';
 import {displayAnswer} from './lead-reply.mjs';
 import {exchange,editable,beforeQuestion,removeExchange,replaceAnswer,addRevisit,stopQuestion} from './discussion.mjs';
-import {consult,leadData,leadMessages,rememberAliases} from './planning.mjs';
+import {consult,leadData,leadMessages} from './planning.mjs';
 import {openPrompts} from './prompts.mjs';
 import {supportsTerms} from './materials.mjs';
 import {isTerm,termRole,writerRole,isWriter,termLocation,delivered,beingEdited} from './term-work.mjs';
 import {writerRoutes,modesFor,receiveMode,modeText,syncReceiveMode} from './writer-routes.mjs';
-import {dialogue,textPreview,deliveryView,messageList,recordView,closeReceipt,receiptBody,responseFlow,flowText} from './delivery.mjs';
+import {dialogue,textPreview,deliveryView,progressReviews,messageList,recordView,closeReceipt,receiptBody,responseFlow,flowText} from './delivery.mjs';
 import {sitesOf,sitePanel,blankPanel,projectFields,locationData,sampleSites,chooseSite,bindSites,releasePicker,areasOf,requirePlaces,prepareSites,requireProjectPlaces,directoryRows} from './sites.mjs';
 import {editCalendars,draftOf,projectClocks} from './calendars.mjs';
 import {amendment} from './lineage.mjs';
 import {writingMessages,readReply} from './writer.mjs';
-import {host,roles,names as modelNames,configured,selected as selectedModel,saveChoices,model,receivedAs,defaultOutput,outputBudget,storeModes,sentAs,thinkingName} from './models.mjs';
+import {host,roles,names as modelNames,configured,selected as selectedModel,saveChoices,model,receivedAs,defaultOutput,outputBudget,storeModes,sentAs,thinkingName,thinkingMode} from './models.mjs';
 import {icon} from './map.mjs';
 import {catalogue,titleRanges,titleFilter,filteredGroups,catalogueStamp,toggleChoice,flashTask,selection} from './titles.mjs';
 import {isSlice,sameDraftSlice,workLabel,journal,memoDrafts,placeNameNotice,makeProject,savePlace,proposalType,newJob,note,reference,active,todo,nextBatch,log,pathOf,dispatch,packet,unchanged,markIssue,receiveOne,recheckParts,acceptRechecked,finish,stop} from './ledger.mjs';
@@ -427,17 +427,26 @@ async function showModels(check,role){
       <select name="${key}" id="model-${key}" title="${esc(picked||'不用模型')}"><option value="">不用模型</option>${missing}${options}</select>
       ${format}
       <input type="number" inputmode="numeric" step="1" min="1" name="${key}Limit" aria-label="${title}输出上限" value="${outputBudget(key,picked)}" placeholder="${defaultOutput}" ${picked?'':'disabled'}>
-      <span class="routeInfo" data-thinking>${picked?esc(thinkingName(sentAs(key,picked))):'—'}</span></div>`;
+      <select class="routeInfo" name="${key}Thinking" aria-label="${title}思考" data-thinking></select></div>`;
   }).join('');
   modal('models','模型连接',`<form id="models"><div class="routeLine routeHead"><span>分工</span><span>酒馆连接</span><span>默认接收</span><span>输出上限</span><span>思考</span></div>${fields}</form><p class="meta">上限留空恢复默认 ${defaultOutput.toLocaleString('zh-CN')} token。千帆的思考和答复共用上限。</p>`,'<button form="models" class="primary">保存选择</button>','modelSheet');
   for(const node of document.querySelectorAll('#models [data-route]')){
     const key=node.dataset.route,select=node.querySelector('select'),input=node.querySelector('input');
-    const drafts=new Map();let prior=select.value;
+    const thinking=node.querySelector('[data-thinking]'),drafts=new Map();
+    let prior=select.value;
+    const update=()=>{
+      const info=prior?sentAs(key,prior):{},draft=drafts.get(prior);
+      select.title=prior||'不用模型';input.disabled=!prior;
+      input.value=prior?draft?.limit??outputBudget(key,prior):'';
+      thinking.disabled=!prior||!!info.forced||!!info.plain;
+      const modes=!prior?{auto:'—'}:info.forced?{on:'千帆固定开启'}:info.plain?{auto:'默认'}:{auto:'默认',on:'开启思考',off:'关闭思考'};
+      thinking.replaceChildren(...Object.entries(modes).map(([value,label])=>new Option(label,value)));
+      thinking.value=draft?.mode||info.mode||'auto';
+    };
+    update();
     select.addEventListener('change',()=>{
-      if(prior)drafts.set(prior,input.value);
-      prior=select.value;select.title=prior||'不用模型';input.disabled=!prior;
-      input.value=prior?drafts.get(prior)??outputBudget(key,prior):'';
-      node.querySelector('[data-thinking]').textContent=prior?thinkingName(sentAs(key,prior)):'—';
+      if(prior)drafts.set(prior,{limit:input.value,mode:thinking.value});
+      prior=select.value;update();
     });
   }
   if(notice){
@@ -556,7 +565,7 @@ async function readySender(profile,role){
     await showModels(checked,role);
     return null;
   }
-  const owner=p.id,maxTokens=outputBudget(role,profile);
+  const owner=p.id,maxTokens=outputBudget(role,profile),thinking=thinkingMode(role,profile);
   let first=true;
   return async ({title,stamp,runId,...options})=>{
     const status=first?checked:await host.checkConnections(profile);
@@ -587,7 +596,7 @@ async function readySender(profile,role){
       if(record)refreshReceipt(record,content);
     };
     try{
-      result=await checked.ask({...options,scope:owner,role,maxTokens,profile,onStart,onReport});
+      result=await checked.ask({...options,scope:owner,role,maxTokens,profile,thinking,onStart,onReport});
       return result;
     }catch(err){failed=err;throw err;}
     finally{
@@ -911,7 +920,7 @@ function updatePaper(node,html){
 // HD-STUDIO-PREVIEW · 只在展开时试算。预设页、统筹与逐组派单共用发送前的酒馆处理。
 async function preparePreview(role,messages,mode=receivedAs(role),profile=selectedModel(role)){
   if(!profile)return {messages,note:'未选连接，当前显示组装稿。'};
-  return host.preview({scope:p.id,role,profile,messages,stream:mode==='stream',maxTokens:outputBudget(role,profile)});
+  return host.preview({scope:p.id,role,profile,thinking:thinkingMode(role,profile),messages,stream:mode==='stream',maxTokens:outputBudget(role,profile)});
 }
 async function showPrepared(node,key,prepare,state){
   node.textContent='正在准备预览…';
@@ -1080,11 +1089,9 @@ async function askLead(retry=''){
   if(!retry&&question!==ui.memo.trim())return toast('问题已改动，请重新点「问统筹」。');
   if(retry&&ui.edit?.id===retry&&ui.edit.text.trim()!==question)return toast('问题已改动，请重新发送。');
   const owner=p.id,snapshot=structuredClone(retry?beforeQuestion(p,retry,keep):p),current=leadPlace();
-  rememberAliases(env,snapshot);
   const own=retry?turn.q:{...note(question,'question'),pending:true};
   const original=ui.memo;
   await revise(n=>{
-    n.leadAliases=snapshot.leadAliases;
     if(retry)editable(n,retry,keep).q.change={text:question,pending:true};
     else n.notes.push(own);
   },{bottom:!retry});
@@ -1583,11 +1590,11 @@ async function adoptBook(checked=false){
 function runView(r){
   const requests=(p.outgoing||[]).filter(item=>item.runId===r.id);
   const sent=requests.length?requests.map(displayReceipt).join(''):'<p class="meta">'+(r.requested?.length?'当时未留存消息全文。':'这单还没有发送记录。')+'</p>';
-  return deliveryView(r.inputs,{run:r})+'<h3>实际交给酒馆</h3>'+sent;
+  return deliveryView(r.inputs,{run:r,records:p.outgoing})+'<h3>实际交给酒馆</h3>'+sent;
 }
 function records(){
   const list=[...(p.outgoing||[])].reverse().map(displayReceipt).join('');
-  const history=[...p.history,p.run].filter(Boolean).reverse().map(r=>`<details data-fold="run-${r.id}"><summary>${when(r.started)} · ${modeText[r.mode]} · 收存 ${r.committed.length}/${r.entries.length}</summary>${deliveryView(r.inputs,{run:r})}</details>`).join('');
+  const history=[...p.history,p.run].filter(Boolean).reverse().map(r=>`<details data-fold="run-${r.id}"><summary>${when(r.started)} · ${modeText[r.mode]} · 收存 ${r.committed.length}/${r.entries.length}</summary>${deliveryView(r.inputs,{run:r,records:p.outgoing})}</details>`).join('');
   return (list?'<h3>实际交给酒馆</h3>'+list:'<p class="meta">本工程还没有留存的消息全文。</p>')+(history?'<h3>确认过的工作单</h3>'+history:'');
 }
 function refreshTransmission(){
@@ -1666,7 +1673,7 @@ function showProgress(){
     return {seen:c.seen,body:`<section class="ref diff"><div class="labelLine"><b>${esc(c.name)}</b>${!c.seen?btn('seen','保留当前','outline mini',c.runId+'/'+c.job):pill('已保留当前','green')}</div>
      <p>${esc(c.reason)}</p> <small>来稿原属</small>${upperPath(c.oldPath)}<small>当前归属</small>${upperPath(path)}${c.part?'<details><summary>展开这份来稿</summary><p class="copy">'+esc(c.part.summary)+'</p><p class="copy">'+esc(c.part.termBody||c.part.sliceBody||c.part.body)+'</p></details>':''}</section>`};
   });
-  const current=[],queued=[],done=[];
+  const current=[],queued=[],done=[],badges=progressReviews(p,places);
   const batch=new Set(nextBatch(p).jobs.map(j=>j.id));
   for(const j of p.jobs){
     const row=isTerm(j)?p.materials?.terms.find(t=>t.id===j.materialId):places.get(j.placeId),entry=run?.entries.find(e=>e.job===j.id);
@@ -1680,7 +1687,7 @@ function showProgress(){
     const group=row?done:!j.held&&(collect||partial||compare||issue||available)?current:queued;
     const route=isTerm(j)?termLocation(p,row||j.term):pathOf(env,p,isSlice(j)?j.targetId:row?row.parentId:j.parentId);
     group.push(btn(row?(isTerm(j)?'openTerm':isSlice(j)?'openSlice':'details'):'proposal',`<span>${esc(workLabel(j))} · ${esc(isTerm(j)?row?.title||j.name:isSlice(j)?j.name:row?.name||j.name)}<small>${esc(route.slice(-2).join(' / '))}</small>${pendingType?'<small>未分类 · 建议「'+esc(j.hint)+'」</small>':''}${issue&&!row?'<small class="issue">'+esc(issue)+'</small>':''}</span>
-      ${pill(label,row?'green':group===current?'orange':'')}${icon('next',14)}`,'progressRow',isTerm(j)||isSlice(j)?j.id:row?.id||j.id));
+      ${badges.get(j.id)||''}${pill(label,row?'green':group===current?'orange':'')}${icon('next',14)}`,'progressRow',isTerm(j)||isSlice(j)?j.id:row?.id||j.id));
   }
   const reviewed=changes.filter(c=>c.seen),latest=run&&p.outgoing?.findLast(r=>r.runId===run.id&&(!active(p)||r.id===writerRun?.receipt));
   modal('progress','工程进度',`<div class="progressHead"><b>${progressCount(env,p)}${p.jobs.length?' 已完成':''}</b><span data-status>${recovery?'可补收 '+recovery.count+' 项':esc(liveStatus(p,writerRun))}</span></div>
@@ -1748,7 +1755,7 @@ async function writeBatch(task){
           tickWriter();
         }
       }
-      const result=await sendToWriter[role]({messages:writingMessages(inputs,codes,task.config),runId:id,title:inputs.items.filter(i=>codes.includes(i.code)).map(i=>i.name).join('、'),
+      const result=await sendToWriter[role]({messages:writingMessages(inputs,codes,task.config),codes,runId:id,title:inputs.items.filter(i=>codes.includes(i.code)).map(i=>i.name).join('、'),
         stream:mode==='stream',signal:controller.signal,onText:accept,
         onThinking:()=>{if(ownsRun(task)&&!task.words){task.thinking=true;tickWriter();}},
         stamp:(n,receipt)=>{

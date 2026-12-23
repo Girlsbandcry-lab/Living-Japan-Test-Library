@@ -18,13 +18,8 @@ function replacements(task){
   const sections=studioRows(task),questions=studioQuestions(task);
   const part=({id,name},index)=>'一二三四五'[index]+'、'+name+'：\n  A. '+questions[id]+
     '\n  B. '+(id==='source'?get('char_analysis'):'{{'+reviewMacros[id]+'}}');
-  const outline=original=>{
-    // 保留原条目启用的格式及其变量读取。去掉依赖角色扮演专用协议的行。
-    const [head]=original.split('```thinking_step');
-    const opening=head.split('\n').slice(1).filter(line=>line.trim()&&!line.includes('<meta>'));
-    return [...opening,'```thinking_step',...sections.map(part),get('addition_thinking'),'```',
-      '{{制作核对}}','{{交付提醒}}','</thought_of_chain>'].join('\n');
-  };
+  // 套入岗位时只保留本岗五项和交付协议，原稿仍可在编辑器恢复。
+  const outline=[...sections.map(part),'{{制作核对}}','{{交付提醒}}'].join('\n');
   const writing=['【最新输入】','<dreamer_input>','{{lastUserMessage}}','</dreamer_input>',get('qianghua'),
     '','【写作要求】','<writing_setting>',get('wenfeng'),get('juese'),get('rencheng'),get('ban_word'),
     get('zishu'),'</writing_setting>','','【'+sections[2].name+'】','<narrator>',get('tuijin'),'</narrator>',
@@ -49,7 +44,7 @@ function replacements(task){
     if(row.name==='变量初始化')return;
     const key=row.content.match(/^\{\{(setvar|addvar)::sleep_var_(\w+)::/)?.[2];
     if(key==='ban_word')return '{{addvar::sleep_var_ban_word::}}';
-    if(key==='thought_of_chain')return set(key,outline(row.originalContent??row.content));
+    if(key==='thought_of_chain')return set(key,outline);
     if(values.has(key))return set(key,values.get(key));
   };
 }

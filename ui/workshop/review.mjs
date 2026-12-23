@@ -63,11 +63,12 @@ function workRow(env,p,r,s){
   const piece=isSlice(r),loc=getPlace(env,p,r.targetId);
   const parentId=piece?r.targetId:r.op==='edit'?loc?.parentId??null:r.parentId;
   const prior=s.editing?p.jobs.find(j=>j.id===r.key):null;
-  const type=r.op==='place'?proposalType(env,p,prior,r):{};
+  const type=r.op!=='place'?{}:r.typeMode==='manual'?{typeId:r.typeId||'',typeMode:'manual'}:
+    proposalType(env,p,r.rematch?null:prior,r);
   return newJob({id:r.key,op:r.op,name:r.name.trim(),level:piece?'regular':r.level,
     parentId,parentLabel:pathOf(env,p,parentId).join(' / '),
     targetId:r.op==='place'?'':r.targetId,sliceId:r.op==='editSlice'?r.sliceId:'',
-    ...type,hint:r.op==='place'&&(!prior||prior.name===r.name.trim())?r.hint:'',keywords:piece?[...r.keywords]:[],conditions:piece?structuredClone(r.conditions):{},
+    ...type,hint:r.op==='place'&&r.typeMode!=='manual'&&(!prior||prior.name===r.name.trim())?r.hint:'',keywords:piece?[...r.keywords]:[],conditions:piece?structuredClone(r.conditions):{},
     brief:r.brief?.trim()||'',basis:r.basis?.trim()||'',lengthBrief:r.lengthBrief?.trim()||'',
     adviceId:s.editing?r.adviceId:s.key,adviceIndex:s.editing?r.adviceIndex:r.index,
     orderId:s.orderId,request:s.instruction.trim(),summary:r.summary||'',body:r.body||''});
@@ -138,6 +139,9 @@ export function reviewPanel({project,context,modal,mode,previewOrder,orderNote})
     const detail='<label>写作要点<textarea name="brief" rows="2" placeholder="只适用于这一项">'+esc(r.brief)+'</textarea></label>'+
       '<label>沿用的设定<textarea name="basis" rows="2" placeholder="本项可直接采用的事实">'+esc(r.basis)+'</textarea></label>'+
       '<label>篇幅<input name="lengthBrief" value="'+esc(r.lengthBrief)+'" placeholder="留空沿用提示词里的篇幅"></label>';
+    const category=r.op==='place'&&p.existingBoard&&env.types.length?
+      '<select name="typeId" aria-label="点位分类">'+opt('@auto','按名称匹配',r.typeMode==='manual'?r.typeId:'@auto')+
+      opt('','未分类',r.typeMode==='manual'?r.typeId:null)+env.types.map(t=>opt(t.id,t.pathNames.join(' / '),r.typeMode==='manual'?r.typeId:null)).join('')+'</select>':'';
     const triggers=piece?'<div class="rvTrigger"><label>场内词<input name="keywords" value="'+esc(r.keywords.join('、'))+'" placeholder="多个词用顿号隔开"></label>'+
       '<label>开始<input name="startTime" type="time" value="'+esc(r.conditions.startTime)+'"></label><label>结束<input name="endTime" type="time" value="'+esc(r.conditions.endTime)+'"></label>'+
       btn('clearLimits','清除条件','bare mini',String(r.index),Object.keys(r.conditions).length?'':'hidden')+'</div>':'';
@@ -149,7 +153,7 @@ export function reviewPanel({project,context,modal,mode,previewOrder,orderNote})
       makeName()+'<label class="rvTo"><span>'+label+'</span><select name="'+(r.op==='place'?'parentId':'targetId')+'">'+selector+'</select></label>'+
       (!piece?'<select name="level" aria-label="写法">'+optionList(labels,r.level)+'</select>':'')+'</div>'+
       (r.op==='editSlice'?'<label class="rvOriginal">原切片<select name="sliceId">'+opt('',pieces.length?'请选择原切片':'此处还没有切片',r.sliceId)+pieces.map(t=>opt(t.id,t.title+short(t.id,pieces.filter(x=>x.title===t.title))+' · '+t.body.slice(0,24),r.sliceId)).join('')+'</select></label>':'');
-    return heading+'<div class="rvDestination"></div>'+triggers+
+    return heading+'<div class="rvDestination">'+category+'<div class="rvFacts"></div></div>'+triggers+
       '<details class="rvSpec" '+(r.open?'open':'')+'><summary>写作要点与依据'+(r.brief||r.basis?' · 已填':'')+(r.lengthBrief?' · '+esc(r.lengthBrief):'')+'</summary>'+detail+'</details>'+
       (choices?'<div class="rvAttachments"><span class="rvDocTitle"></span>'+choices+'</div>':'');
   }
@@ -182,7 +186,7 @@ export function reviewPanel({project,context,modal,mode,previewOrder,orderNote})
       const clear=elem.querySelector('[data-do=clearLimits]');if(clear)clear.hidden=!Object.keys(r.conditions).length;
       const mark=elem.querySelector('.rvDocTitle');
       if(mark)mark.textContent='另附原文　'+r.attached.length+' / '+attached.length;
-      const dest=elem.querySelector('.rvDestination');
+      const dest=elem.querySelector('.rvFacts');
       const j=workRow(env,p,r,s),info=itemDetails(env,p,j);
       const warn=duplicate(env,p,r,seen);
       if(r.include)seen.add(sameKey(r));
@@ -195,7 +199,7 @@ export function reviewPanel({project,context,modal,mode,previewOrder,orderNote})
       const parts=isTerm(j)?[info.action+' · '+info.path.slice(2).join(' / '),info.conditionLabel,
         info.keywords?.length?(j.op==='category'?'场内词 ':'激活词 ')+info.keywords.join('、'):'',
         info.placeNames.length?'归入 '+info.placeNames.join('、'):'',clock,warn]:[isSlice(j)?'只写入「'+(info.path.at(-1)||'未选地点')+'」的专属切片':info.wanted.join('、')||'这处已写齐',
-        isSlice(j)?info.conditionLabel||(!r.keywords.length?'未设场内词和条件':''):info.kind,clock,warn];
+        isSlice(j)?info.conditionLabel||(!r.keywords.length?'未设场内词和条件':''):r.op==='place'&&r.typeMode==='manual'&&p.existingBoard&&env.types.length?'':info.kind,clock,warn];
       dest.innerHTML=parts.filter(Boolean).map(v=>'<span class="'+(v===warn||v.startsWith('未设')?'rvWarn':'')+'" title="'+esc(where)+'">'+esc(v)+'</span>').join('');
     }
     const totalEl=node.querySelector('#rvCount');totalEl.textContent='本单 '+count+' / '+s.rows.length;
@@ -255,6 +259,12 @@ export function reviewPanel({project,context,modal,mode,previewOrder,orderNote})
     const r=rs(section.dataset.number);
     if(field==='include')r.include=el.checked;
     else if(field==='attach')r.attached=[...section.querySelectorAll('[name=attach]:checked')].map(x=>x.value);
+    else if(field==='typeId'){
+      r.rematch=el.value==='@auto';
+      r.typeMode=r.rematch?'auto':'manual';
+      r.typeId=r.rematch?'':el.value;
+      r.hint='';
+    }
     else if(field==='keywords')r.keywords=parseWords(el.value);
     else if(field==='startTime'||field==='endTime'){
       if(el.value)r.conditions[field]=el.value;else delete r.conditions[field];

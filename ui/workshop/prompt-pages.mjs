@@ -9,7 +9,7 @@ import {postName} from './native-request.mjs';
 import {termWriters} from './term-work.mjs';
 const groupNames={lead:'问卷与统筹',write:'地点写手',...termWriters},sections={preset:'预设拼装',voice:'说话人格'};
 const rowRole={user:'用户',system:'系统',assistant:'助手'};
-const voiceHint={plain:'按任务直接回答',bird:'来自人类黄金理想时代的小山雀',custom:'自己写一份说话方式'};
+const voiceHint={plain:'沿用当前预设的语气',neutral:'直接回答，不用角色口癖',bird:'来自人类黄金理想时代的小山雀',custom:'自己写一份说话方式'};
 const isTask=row=>row.kind==='rules'||row.kind==='input';
 const slotContents={
   lead:{worldInfoBefore:'参考资料',charDescription:'统筹职责和规则',charPersonality:'说话人格',scenario:'工程',worldInfoAfter:'拍板和目录'},
@@ -77,7 +77,7 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
   }
   function report(message='',warn=false){
     const v=active.value;
-    const error=section==='voice'&&v.voice!=='plain'&&!v[v.voice].trim()?'请填写说话方式，或选普通。':
+    const error=section==='voice'&&['bird','custom'].includes(v.voice)&&!v[v.voice].trim()?'请填写说话方式，或选跟随预设。':
       section==='preset'&&v.mode!=='none'&&!view?'还没有可用的预设。':'';
     const edited=dirty(active),birdEdit=section==='voice'&&v.voice==='bird'&&v.bird!==bird;
     const presetReset=section==='preset'&&!edited&&v.mode!==newPreference('preset').mode;
@@ -131,13 +131,13 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
   }
   if(signal)window.addEventListener('focus',refreshLive,{signal});
   function renderVoice(){
-    const {value:v}=active,key=v.voice,plain=key==='plain';
+    const {value:v}=active,key=v.voice,plain=key==='plain'||key==='neutral';
     pane.innerHTML='<div class="voicePanel"><div class="voiceList" role="group" aria-label="选择统筹说话人格">'+
       Object.entries(voices).map(([id,name])=>'<button type="button" data-voice="'+id+'" aria-pressed="'+(key===id)+'"><span>'+name+
         '</span><small>'+voiceHint[id]+'</small></button>').join('')+
       '</div><div class="voiceField"><div class="promptLabel"><label for="talkText">'+voices[key]+
-      '</label><small>'+(plain?'不附加说话人格':key==='bird'&&v.bird===bird?'旧版原文 · 可以修改':'可编辑')+'</small></div>'+
-      (plain?'<div class="voicePlain">统筹沿用任务规则的语气。切回小山雀或自定义时，会保留你写的内容。</div>':
+      '</label><small>'+(plain?'固定选项':key==='bird'&&v.bird===bird?'旧版原文 · 可以修改':'可编辑')+'</small></div>'+
+      (plain?'<div class="voicePlain">'+(key==='neutral'?'统筹直接回答，不用自称、口癖或拟声词。':'沿用当前预设的语气。不用预设时按任务回答。')+'</div>':
         '<textarea id="talkText" spellcheck="false" placeholder="比如怎样称呼你、怎样指出问题，或写两句例子。">'+esc(v[key])+'</textarea>')+
       '<small>只影响统筹给你的答复。总结、工作单和写手正文保持原来的写法。</small></div></div>';
     $('#talkText')?.addEventListener('input',e=>{
@@ -293,7 +293,7 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
       wrap?.skipped.length?'未套用 · '+wrap.skipped.join('、'):''].filter(Boolean);
     const inputSummary=inputNotes.join('　');
     const noteInput=inputSummary.length>38?'输入包裹 '+wrap.applied.length+' 项'+(wrap.skipped.length?'，另有 '+wrap.skipped.length+' 项未套用':''):inputSummary;
-    const note=studio?'点选一块修改核对要求。精选和跟随也沿用这些修改。':
+    const note=studio?'点选一块修改核对要求。预设自带的分项在对应条目里改。':
       edit&&!view.native?'旧版副本沿用原排法。重新读取可使用酒馆槽位和资料宏，会替换本岗副本。':
       edit?(view.copiedCount!=null?'复制时酒馆启用 '+view.copiedCount+' 项。':'')+(builtinNames[task]?'内置和酒馆副本分开保存。':'只保存本岗选中的副本。')+'相对位置可拖动，绝对深度 0 在对话末尾。':
       follow?'勾选只影响本岗跟发。复制取酒馆当前全部开关。'+(noteInput?' '+noteInput+'。':''):
@@ -722,7 +722,7 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
     try{
       const {value:v}=active;
       if(section==='preset'&&['picked','live'].includes(v.mode))validatePreset(view);
-      if(section==='voice'&&v.voice!=='plain'&&!v[v.voice].trim())return report();
+      if(section==='voice'&&['bird','custom'].includes(v.voice)&&!v[v.voice].trim())return report();
       savePreference(task,section,v);
       active.saved=JSON.stringify(v);
       if(section==='preset'&&v.mode==='picked'&&active.beforeApply.delete(copyKey(v.picked)))refreshCount();

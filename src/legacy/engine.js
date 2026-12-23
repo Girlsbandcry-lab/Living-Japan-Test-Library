@@ -17,7 +17,7 @@ import { priorityReading, readChannelText, readingDetails, selectedMapId } from 
 import { captureDiagnosticEditions } from '../diagnostic-editions.js';
 import { maskSceneActivity, maskTimeLocChapters, placeScanText, structuredSceneFields } from '../structured-scene-fields.js';
 import { localDayPeriods, matchesWeatherType, weatherTypeIds } from '../material-conditions.js';
-import {createSceneWeatherReader} from '../scene-weather.js';
+import {activeSceneWeather,createSceneWeatherReader} from '../scene-weather.js';
 import {calendarSandboxTime,selectedCalendarWeather,calendarSceneReader} from '../calendar-sandbox.js';
 // LJ-EXT-LEGACY-ENGINE
 import { selectMaterialFragments, MATERIAL_ANY_REGION_ID, isPlaceBodyPackage } from '../material-library.js';
@@ -1206,7 +1206,8 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     const floors = storyDayFloors(entries,realm,placeMatch);
     const spec = realm?.calendarSpec;
     const sky=weatherCalendar(realm || DATA);
-    const readWeather=(text,declared=false)=>parseWeatherState(declared || !spec?text:withoutNamedPeriods(text,spec),declared,sky);
+    const endedWeather=new Set();
+    const readWeather=(text,declared=false)=>parseWeatherState(declared || !spec?text:withoutNamedPeriods(text,spec),declared,sky,endedWeather);
     const latest = floors[0];
     const state = {date:latest?.date ?? null, weekday:null, timeRange:null, clockEndpoint:null, weather:null};
     if (realm) Object.assign(state,{realmId:realm.realmId,calendarBase:realm.calendarBase,calendarSpec:spec,daylightProfile:realm.daylightProfile,
@@ -1306,7 +1307,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         }
         if(rank>weatherRank){
           weatherRank=rank;
-          state.weather=weather || null;
+          state.weather=activeSceneWeather(weather,endedWeather,sky);
           sources.weather=entry;
           const index=fieldOffset+(weather?.index ?? 0);
           const end=weather?.end!=null ? fieldOffset+weather.end : declaration?.end;
@@ -2281,7 +2282,10 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
   function locationEntry(entry) {
     if (entry.locationSceneStart !== undefined || entry.protectedDestination) return entry;
     const allFields = structuredSceneFields(entry.text);
-    if (!allFields.length) return entry;
+    if (!allFields.length) {
+      const text=placeScanText(entry.text,allFields);
+      return text===entry.text ? entry : {...entry,text,diagnosticText:entry.diagnosticText ?? entry.text};
+    }
     const fields = allFields.filter(field => field.kind === 'location' || field.kind === 'destination');
     if (!fields.length) return {...entry, text:placeScanText(entry.text, allFields), diagnosticText:entry.diagnosticText ?? entry.text, locationSceneStart:0};
     const last = fields.at(-1);

@@ -32,10 +32,17 @@ export function outputBudget(role,profile){
   if(Number.isSafeInteger(value)&&value>0)return value;
   return defaultOutput;
 }
+const thinkingKey=(role,profile)=>'huodian-studio:thinking:'+role+':'+host.profileId(profile);
+export function thinkingMode(role,profile){
+  const saved=profile&&globalThis.localStorage?.getItem(thinkingKey(role,profile));
+  return host.route?.(profile,role,saved)?.mode||'auto';
+}
 export function storeModes(fields){
   for(const role of Object.keys(roles)){
     if(role!=='sort'&&['whole','stream'].includes(fields[role+'Mode']))localStorage.setItem('huodian-studio:'+role+'-mode',fields[role+'Mode']);
     const profile=fields[role];
+    const thinking=fields[role+'Thinking'];
+    if(profile&&['auto','on','off'].includes(thinking))localStorage.setItem(thinkingKey(role,profile),thinking);
     const value=fields[role+'Limit'],v=Number(value);
     if(!profile||value==null)continue;
     const key=limitKey(role,profile);
@@ -43,10 +50,10 @@ export function storeModes(fields){
     else if(Number.isSafeInteger(v)&&v>0)localStorage.setItem(key,String(v));
   }
 }
-export const thinkingName=info=>info?.forced?'千帆固定开启':info?.quick?'请求关闭':
+export const thinkingName=info=>info?.forced?'千帆固定开启':info?.request==='disable'?'请求关闭':
   info?.request==='enable'?'请求开启':info?.request==='return'?'向酒馆请求返回':'按渠道默认';
 export function sentAs(role,profile){
-  return host.route?.(profile,role)||{};
+  return host.route?.(profile,role,thinkingMode(role,profile))||{};
 }
 export function model(role){
   const value=selected(role);

@@ -1,4 +1,5 @@
 // HD-WORKSHOP-HOST · 只读所选卡的资料，独立调用作者指定的连接。
+import {decodeReply,exampleIntro} from './lead-reply.mjs';
 import {nativePreset,nativeRequests,PreparationError,publicMessages,postName,inputWrapper,presetText} from './native-request.mjs';
 const context = () => globalThis.SillyTavern.getContext();
 const text = value => typeof value === 'string' ? value : '';
@@ -41,14 +42,70 @@ async function checkConnections(focus,prepare) {
   return { issues, notice, ask: options => ask(options, bindings.get(options.profile),prepare) };
 }
 
-function visible(value, partial = false) {
-  let out = text(value).replace(/<(think|thinking|reasoning)>(?:[\s\S]*?<\/\1>|[\s\S]*$)/gi, '');
-  if (partial) {
-    const i = out.lastIndexOf('<');
-    if (i >= 0 && ['<think>', '<thinking>', '<reasoning>'].some(tag => tag.startsWith(out.slice(i).toLowerCase())))
-      out = out.slice(0, i);
+// HD-DESK-REPLY-SPLIT · 只分离外部回传的思考栏。旧稿有时混用标签，或只剩结束标签。
+const thoughtTitles=['【山雀统筹推演】','【造景师空间构思】'];
+const thoughtTags=['think','thinking','reasoning'].flatMap(name=>['<'+name+'>','</'+name+'>']);
+// HD-MIXED-DRAFT · 只在普通回件收完后分出自检题头后的成稿，逐项的字段与条件仍由收稿处核对。
+function finishedDraft(source,codes){
+  const lines=[...source.matchAll(/^[ \t　]*【\s*(\d+)\s*(完)?\s*】[ \t　]*\r?$/gm)];
+  if(!lines.length||lines.length%2||source.slice(lines.at(-1).index+lines.at(-1)[0].length).trim())return '';
+  const start=lines[0].index,prefix=source.slice(0,start);
+  if(exampleIntro(prefix)||/^\s*(?:\x60{3}|~~~)/m.test(prefix))return '';
+  const seen=new Set();
+  for(let i=0;i<lines.length;i+=2){
+    const open=lines[i],close=lines[i+1],code=open[1].padStart(2,'0');
+    const block=source.slice(open.index+open[0].length,close.index).trimStart();
+    if(open[2]||!close[2]||close[1]!==open[1]||seen.has(code)||codes&&codes[i/2]!==code)return '';
+    if(!/^(?:确认条件|一句话介绍|常驻正文|切片正文|分类正文|环境正文|活动正文|缺料)\s*[:：]/u.test(block))return '';
+    if(i&&source.slice(lines[i-1].index+lines[i-1][0].length,open.index).trim())return '';
+    seen.add(code);
   }
-  return out;
+  return codes&&seen.size!==codes.length?'':source.slice(start);
+}
+function splitReturn(raw,partial,role,canFinish,codes){
+  const parts=[],body=raw.trimStart().replace(/^\x60+/,'');
+  const headed=thoughtTitles.some(title=>body.startsWith(title));
+  if(partial&&raw.trim()&&thoughtTitles.some(title=>title.startsWith(body)))return {reply:''};
+  const first=/<(\/?)(?:think|thinking|reasoning)>/i.exec(raw);
+  let source=raw;
+  if(first?.[1]){
+    const prefix=source.slice(0,first.index);
+    if(headed||!/<(?:content|操作|查询)>|【\s*\d+\s*】/i.test(prefix)){
+      parts.push(prefix);source=source.slice(first.index+first[0].length);
+    }
+  }else if(headed&&!first){
+    let reply='';
+    if(!partial&&canFinish){
+      if(role==='lead')reply=closedDelivery(source,true);
+      else if(['write','category','nature','event'].includes(role)&&body.startsWith(thoughtTitles[1]))reply=finishedDraft(source,codes);
+    }
+    return {reply,thought:reply?source.slice(0,source.lastIndexOf(reply)).trimEnd():source};
+  }
+  let reply=source.replace(/<(?:think|thinking|reasoning)>([\s\S]*?)(?:<\/(?:think|thinking|reasoning)>|$)/gi,(_,value)=>{
+    parts.push(value);return '';
+  });
+  if(partial){
+    const at=reply.lastIndexOf('<');
+    if(at>=0&&thoughtTags.some(tag=>tag.startsWith(reply.slice(at).toLowerCase())))reply=reply.slice(0,at);
+  }
+  return {reply,thought:parts.filter(Boolean).join('\n')};
+}
+function closedDelivery(value,ordinary=false){
+  const end=value.trimEnd();
+  const last=/<\/(content|操作|查询)>$/i.exec(end);
+  if(!last||last[1]==='查询'&&!ordinary)return '';
+  let at=end.toLowerCase().lastIndexOf('<'+last[1].toLowerCase()+'>');
+  if(at<0)return '';
+  if(last[1]==='操作'){
+    const before=end.slice(0,at).trimEnd();
+    const opening=before.toLowerCase().lastIndexOf('<content>');
+    if(opening>=0&&/<\/content>$/i.test(before))at=opening;
+  }
+  const prefix=end.slice(0,at);
+  if(!/(?:^|\n)[ \t　]*$/.test(prefix)||/<\/(?:操作|查询|operation|query|content)>\s*$/i.test(prefix)||exampleIntro(prefix))return '';
+  const result=end.slice(at);
+  try{if(decodeReply(result))return result;}catch{ /* 只使用末尾已经能独立验收的交付。 */ }
+  return '';
 }
 
 // HD-LEAD-WORK-RECORD · 只分出普通栏开头的完整山雀记录，正式答复仍由原解析器核对。
@@ -91,35 +148,33 @@ function splitChecklist(value,partial,lead){
   return {checklist:(at>=0&&close.startsWith(tail.slice(at))?tail.slice(0,at):tail).trim(),reply:''};
 }
 // HD-STUDIO-RESPONSE · 渠道返回的思考只供查看。交稿、追问和解析都只读答复。
-function routeOf(item,role) {
+// HD-DESK-THINK-MODE · 同一岗位的试拼、实发和记录共用这次连接的选择。
+function routeOf(item,role,preferred) {
   if(!item)return {};
   let hostname='';
   try{hostname=new URL(item['api-url']).hostname;}catch{}
-  const qianfan=hostname==='qianfan.baidubce.com';
-  // HD-STUDIO-TEST-REASONING · 仅分拣沿用快速设置。其他分工按宿主实际接口请求，不向正文加指令。
   const api=context().CONNECT_API_MAP?.[item.api];
   const source=api?.source||item.api;
-  const custom=source==='custom';
-  const deepseek=custom&&hostname==='api.deepseek.com';
-  const flash=deepseek&&/flash/i.test(item.model);
-  const forced=qianfan&&/^glm-5\.3(?:-flash)?$/i.test(item.model);
-  const quick=role==='sort'&&flash;
+  const custom=source==='custom',plain=api?.selected==='textgenerationwebui';
+  const flash=custom&&hostname==='api.deepseek.com'&&/flash/i.test(item.model);
+  const forced=hostname==='qianfan.baidubce.com'&&/^glm-5\.3(?:-flash)?$/i.test(item.model);
+  const known=custom&&(/(?:^|\.)(?:deepseek\.com|bigmodel\.cn|z\.ai)$/.test(hostname)||/(?:^|\/)(?:deepseek|glm)-/i.test(item.model));
+  const initial=role==='sort'?(flash?'off':'auto'):'on';
+  const mode=forced?'on':plain?'auto':(['on','off','auto'].includes(preferred)?preferred:initial);
   const payload={};
   let request='default';
-  if(quick)payload.custom_include_body=JSON.stringify({thinking:{type:'disabled'}});
-  else if(role!=='sort'&&api?.selected!=='textgenerationwebui'){
+  if(mode==='off'){
+    if(custom||['deepseek','zai'].includes(source))payload.custom_include_body=JSON.stringify({thinking:{type:'disabled'}});
+    request='disable';
+  }else if(mode==='on'){
     payload.include_reasoning=true;
     const effort=['claude','makersuite','google','vertexai','openrouter','openai','oai'].includes(source);
     if(effort)payload.reasoning_effort='medium';
-    if(deepseek)payload.custom_include_body=JSON.stringify({thinking:{type:'enabled'}});
-    request=deepseek||effort||['zai','moonshot','deepseek'].includes(source)?'enable':'return';
+    if(known&&!forced)payload.custom_include_body=JSON.stringify({thinking:{type:'enabled'}});
+    request=known||effort||['zai','moonshot','deepseek'].includes(source)?'enable':'return';
   }
-  const mode=item['prompt-post-processing'];
-  const post=postName(mode);
-  return {info:{model:text(item.model),post,flash,forced,quick,request},payload};
-}
-function returnedThought(value){
-  return Array.from(value.matchAll(/<(think|thinking|reasoning)>([\s\S]*?)(?:<\/\1>|$)/gi),m=>m[2]).join('\n');
+  const post=postName(item['prompt-post-processing']);
+  return {info:{model:text(item.model),post,flash,forced,plain,mode,request},payload};
 }
 async function ask(options,binding,prepare) {
   const {profile,messages,maxTokens,stream=false,signal,onText,onThinking,onStart,onReport,role}=options;
@@ -137,10 +192,15 @@ async function ask(options,binding,prepare) {
   const open=tail.lastIndexOf('<制作核对>');
   const start=open>tail.lastIndexOf('</制作核对>')?tail.slice(open):'';
   const layered=role!=='sort'&&(!!start||!!useNative||messages.some(m=>m.lesson));
-  let checklist,workRecord;
+  let checklist,workRecord,inlineThought='';
   const response=(raw,partial=false)=>{
-    const result=visible(raw,partial);
+    const split=splitReturn(raw,partial,role,!stopped||stopped==='stop',options.codes);
+    inlineThought=split.thought||'';
+    let result=split.reply;
+    if(!partial&&role==='lead'&&!result.trim()&&(!stopped||stopped==='stop'))
+      result=closedDelivery(thought)||closedDelivery(inlineThought)||result;
     if(!layered)return result;
+    if(partial&&role!=='lead'&&!/【\s*\d+\s*】|<制作核对>|【制作核对】/.test(result))return '';
     const body=result.trimStart();
     const prefix=start&&!/^(?:<制作核对>|<查询>|<content>|【|\{)/i.test(body)&&!(partial&&'<制作核对>'.startsWith(body))?start:'';
     let normal=prefix+result;
@@ -165,19 +225,19 @@ async function ask(options,binding,prepare) {
   signal?.addEventListener('abort', cancel, { once: true });
   let value = '', callbackError, stopped;
   let received=false, thinking=false, raw='',thought='',usage;
-  const {info,payload}=routeOf(item,role);
+  const {info,payload}=routeOf(item,role,options.thinking);
   const metadata={...info,stream:!!stream,maxTokens:limit};
   if(useNative)metadata.post=postName(useNative.settings?.custom_prompt_post_processing);
   let next=0;
   const report=(done=false)=>{
     if(!onReport||(!done&&Date.now()<next))return;
     next=Date.now()+350;
-    onReport({...metadata,thought:thought||(raw.includes('<')?returnedThought(raw):''),reply:value,...(workRecord?{workRecord}:{}),...(checklist?{checklist}:{}),
+    onReport({...metadata,thought:[...new Set([thought,inlineThought].filter(Boolean))].join('\n'),reply:value,...(workRecord?{workRecord}:{}),...(checklist?{checklist}:{}),
       finish:stopped,usage,ended:done?Date.now():0});
   };
   try {
     controller.signal.throwIfAborted();
-    const native=useNative?await prepare(context(),locked,options,payload,true):null;
+    const native=useNative?await prepare(context(),locked,options,payload,true,info.mode):null;
     controller.signal.throwIfAborted();
     if(native){
       const latest=available().get(profile);
@@ -228,7 +288,7 @@ async function ask(options,binding,prepare) {
         }
       }
       value=response(raw);
-      thinking=!!thought||(!value.trim()&&!!returnedThought(raw));
+      thinking=!!(thought||inlineThought);
     }
     controller.signal.throwIfAborted();
   } catch (error) {
@@ -404,8 +464,8 @@ export function hostAdapter() {
   const prepare=nativeRequests();
   async function preview(options){
     const {profile,role,messages}=options,item=available().get(profile);
-    const {info,payload}=routeOf(item,role);
-    const native=await prepare(context(),item,options,payload,false);
+    const {info,payload}=routeOf(item,role,options.thinking);
+    const native=await prepare(context(),item,options,payload,false,info.mode);
     const view=native?{...info,post:native.post,messages:publicMessages(native.messages)}:{...info,messages};
     if(!item)return {...view,note:'连接已变更，当前显示组装稿。'};
     // 酒馆的整理预览和生成共用同一个处理器。只给整理器消息和称呼，不改留给实发的原件。
@@ -481,5 +541,5 @@ export function hostAdapter() {
     if (!entries.length) throw Error('所选资料没有可读取的条目。');
     return { name, entries };
   }
-  return { presets:presetReader(), profiles: () => [...available().keys()], profileId: name=>available().get(name)?.id, route: (name,role)=>routeOf(available().get(name),role).info, checkConnections:focus=>checkConnections(focus,prepare), preview,cards,sources,read };
+  return { presets:presetReader(), profiles: () => [...available().keys()], profileId: name=>available().get(name)?.id, route: (name,role,mode)=>routeOf(available().get(name),role,mode).info, checkConnections:focus=>checkConnections(focus,prepare), preview,cards,sources,read };
 }
