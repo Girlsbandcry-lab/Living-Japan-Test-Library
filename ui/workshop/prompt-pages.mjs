@@ -1,4 +1,4 @@
-import {modes,voices,bird,activeEnvelope,newPreference,preference,savePreference,presetHost,presetRows,livePreset,addonRow,validatePreset,nativeSlots,materialMacros,taskMacros} from './envelope.mjs';
+import {modes,voices,bird,activeEnvelope,defaultMode,preference,savePreference,presetHost,presetRows,livePreset,addonRow,nativeSlots,materialMacros,taskMacros} from './envelope.mjs';
 import {builtinNames,builtinPreset} from './builtin-presets.mjs';
 import {canApplyRole,applyRole} from './role-preset.mjs';
 import {studioRows} from './preset-layers.mjs';
@@ -47,7 +47,9 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
   const usable=row=>row.triggered!==false&&(row.kind==='text'||row.kind==='slot'&&!!slotText(row));
   const movable=row=>isTask(row)||usable(row);
   const copyKey=p=>p?.builtin?'builtin':'file:'+(p?.name||'');
-  const viewKey=()=>active.value.mode==='picked'||active.value.mode==='live'?active.value.mode+':'+copyKey(view):active.value.mode;
+  const editing=()=>!active.personal&&['builtin','picked'].includes(active.value.mode);
+  const viewKey=()=>active.personal?'personal':active.value.mode==='picked'||active.value.mode==='live'?active.value.mode+':'+copyKey(view):active.value.mode;
+  const selected=()=>active.value.mode==='builtin'?active.value.builtin:active.value.picked;
   const query=()=>active.filters.get(viewKey())?.trim().toLocaleLowerCase()||'';
   function visible(){
     const q=query();
@@ -62,7 +64,7 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
     if(!states.has(key)){
       const value=preference(role,kind);
       states.set(key,{key,role,kind,value,saved:JSON.stringify(value),index:-1,all:false,preview:false,
-        positions:new Map(),trials:new Map(),layerPositions:new Map(),copies:new Map(),filters:new Map(),beforeApply:new Map()});
+        positions:new Map(),trials:new Map(),layerPositions:new Map(),copies:new Map((value.savedCopies||[]).map(p=>[p.name,p])),filters:new Map(),beforeApply:new Map()});
     }
     return states.get(key);
   };
@@ -73,14 +75,14 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
     if(role==='sort')return '只发送标题目录';
     if(section==='preset')return role==='lead'?voices[data(role,'voice').value.voice]:'';
     const v=data(role,'preset').value;
-    return [modes[v.mode],v.mode==='picked'&&v.picked?.name,role==='lead'&&voices[data(role,'voice').value.voice]].filter(Boolean).join(' · ');
+    return [modes[v.mode],v.mode==='builtin'?v.builtin?.name:v.mode==='picked'&&v.picked?.name,role==='lead'&&voices[data(role,'voice').value.voice]].filter(Boolean).join(' · ');
   }
   function report(message='',warn=false){
     const v=active.value;
     const error=section==='voice'&&['bird','custom'].includes(v.voice)&&!v[v.voice].trim()?'请填写说话方式，或选跟随预设。':
       section==='preset'&&v.mode!=='none'&&!view?'还没有可用的预设。':'';
     const edited=dirty(active),birdEdit=section==='voice'&&v.voice==='bird'&&v.bird!==bird;
-    const presetReset=section==='preset'&&!edited&&v.mode!==newPreference('preset').mode;
+    const presetReset=section==='preset'&&!edited&&v.mode!==defaultMode(task);
     const status=message||error||(edited?label(active)+'未保存':label(active));
     changed({dirty:edited,canSave:!error,canReset:edited||birdEdit||presetReset,
       save:section==='voice'?'保存说话人格':'保存'+groupNames[task]+'预设',
@@ -151,24 +153,30 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
     return library??=presetHost().list();
   }
   function selectCopy(found){
-    const v=active.value,prior=v.picked;
-    if(prior&&!!prior.builtin!==!!found.builtin){
-      if(v.alternate&&!v.alternate.builtin&&v.alternate.name!==found.name)active.copies.set(v.alternate.name,v.alternate);
-      v.alternate=prior;
+    const v=active.value;
+    if(found.builtin)v.builtin=found;
+    else{
+      if(v.picked&&v.picked.name!==found.name)active.copies.set(v.picked.name,v.picked);
+      v.picked=found;
+      active.copies.delete(found.name);
+      if(active.copies.size)v.savedCopies=[...active.copies.values()];
+      else delete v.savedCopies;
     }
-    else if(prior&&!prior.builtin&&prior.name!==found.name)active.copies.set(prior.name,prior);
-    v.picked=found;
-    if(!found.builtin)active.copies.delete(found.name);
     active.index=-1;
   }
   function readSaved(key,reload=false,replace=false){
-    const {current,names}=getLibrary();
-    const built=key==='builtin'||!key&&!!builtinNames[task];
-    const chosenName=key?key.slice(5):(names.includes(current)?current:names[0]);
-    if(!built&&!chosenName)throw Error('酒馆还没有聊天补全预设。');
-    const other=active.value.alternate;
-    const saved=other&&copyKey(other)===key?other:!built&&active.copies.get(chosenName);
-    const found=(!reload&&saved)||(built?builtinPreset(task):presetRows(presetHost().saved(chosenName)));
+    const built=key==='builtin';
+    let found;
+    if(built)found=builtinPreset(task);
+    else{
+      let name=key?.slice(5);
+      if(!name){
+        const {current,names}=getLibrary();
+        name=names.includes(current)?current:names[0];
+      }
+      if(!name)throw Error('酒馆还没有聊天补全预设。');
+      found=(!reload&&active.copies.get(name))||presetRows(presetHost().saved(name));
+    }
     if(reload&&!replace&&view&&JSON.stringify(view)!==JSON.stringify(found)){
       confirmReplace('replaceSaved',(built?'重读内置原稿':'重读酒馆存档')+'会替换本岗内容、顺序和开关。');
       return false;
@@ -185,7 +193,7 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
   function copyCurrent(replace=false){
     const source=presetHost().snapshot(),copy=presetRows(source);
     if(copy.name!==view.name){render('酒馆已切换预设，请核对后再复制。',true);return;}
-    const prior=[active.value.picked,active.value.alternate].find(p=>p&&!p.builtin&&p.name===copy.name)||active.copies.get(copy.name);
+    const prior=active.value.picked?.name===copy.name?active.value.picked:active.copies.get(copy.name);
     if(prior&&!replace&&JSON.stringify(prior)!==JSON.stringify(copy))
       return confirmReplace('replaceCurrent','本岗已有同名副本，替换会放弃这份副本的修改。');
     savePosition();
@@ -235,37 +243,42 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
     render('已套入 '+count+' 块，保存后生效。');
   }
   function renderPreset(){
-    const v=active.value,edit=v.mode==='picked',follow=v.mode==='live',studio=v.mode==='studio';
+    const v=active.value,edit=editing(),follow=v.mode==='live'&&!active.personal;
     let controls='',error='';
     view=null;
     try{
-      if(studio){
-        view={name:modes.studio,rows:studioRows(task,v.layers)};
+      if(active.personal){
+        view={name:'我的分项',rows:studioRows(task,v.layers).filter(r=>active.personal.includes(r.id))};
+        controls=bare('personal','返回预设');
       }else if(edit){
-        if(!v.picked)readSaved();
-        view=v.picked;
-        const {names}=getLibrary(),saved=view.builtin||names.includes(view.name);
-        const source=view.builtin?v.alternate:view;
-        const choices=new Set([...(source?[source.name]:[]),...names,...active.copies.keys()]);
-        const built=builtinNames[task];
-        const own=built?'<optgroup label="制作台内置"><option value="builtin"'+(view.builtin?' selected':'')+'>'+esc(built)+'</option></optgroup>':'';
-        controls='<select id="presetFile" aria-label="选择本岗预设">'+own+'<optgroup label="酒馆预设">'+[...choices].map(n=>{
-          const copy=n===source?.name?source:active.copies.get(n);
-          const tag=copy?(copy.native?'本岗副本':'旧版副本'):'';
-          return '<option value="file:'+esc(n)+'"'+(!view.builtin&&n===view.name?' selected':'')+'>'+esc(n)+(tag?' · '+tag:'')+'</option>';
-        }).join('')+'</optgroup></select>';
+        if(v.mode==='picked'&&!v.picked)readSaved();
+        view=selected();
+        let saved=true;
+        if(!view.builtin){
+          let names=[];
+          try{names=getLibrary().names;}catch(e){error='正在用本岗已存副本。'+e.message;}
+          saved=names.includes(view.name);
+          const choices=new Set([view.name,...names,...active.copies.keys()]);
+          controls='<select id="presetFile" aria-label="选择本岗酒馆预设">'+[...choices].map(n=>{
+            const copy=n===view.name?view:active.copies.get(n);
+            const tag=copy?(copy.native?'本岗副本':'旧版副本'):'';
+            return '<option value="file:'+esc(n)+'"'+(n===view.name?' selected':'')+'>'+esc(n)+(tag?' · '+tag:'')+'</option>';
+          }).join('')+'</select>';
+        }
         const post=view.native?.settings.custom_prompt_post_processing;
         if(post&&post!=='none')controls+='<select id="pickPost" aria-label="本岗消息整理" title="只改本岗副本。需要保留中途的系统消息时，选不额外整理。">'+
           '<option value="preset">预设 · '+esc(postName(post))+'</option><option value="keep"'+(view.keepRoles?' selected':'')+'>不额外整理</option></select>';
-        controls+=bare('reload',icon('reset',15)+(view.copiedCount!=null?'重读存档':'重新读取'),!saved);
+        controls+=bare('reload',icon('reset',15)+(view.builtin?'重读内置原稿':view.copiedCount!=null?'重读存档':'重新读取'),!saved);
       }else if(follow){
         view=livePreset(v.followDisabled);
         controls='<span class="followName" title="'+esc(view.name)+'">'+esc(view.name)+'</span>'+bare('reload',icon('reset',15)+'刷新')+
           bare('copyCurrent',icon('edit',15)+'复制到本岗');
       }else view=presetRows({name:'',rows:[]});
     }catch(e){error=e.message;controls=bare('reload','重新读取');}
+    if(!active.personal&&v.layers&&Object.values(v.layers).some(text=>text?.trim()))controls+=bare('personal','我的分项');
     pane.innerHTML='<div class="pickHeader"><div class="pickModes" role="group" aria-label="选择预设用法">'+
-      Object.entries(modes).map(([id,name])=>toggle(id,name,v.mode===id)).join('')+'</div>'+controls+'</div>';
+      Object.entries(modes).filter(([id])=>id!=='builtin'||builtinNames[task])
+        .map(([id,name])=>toggle(id,id==='builtin'?name+' · '+builtinNames[task]:name,v.mode===id)).join('')+'</div>'+controls+'</div>';
     if(!view){
       pane.insertAdjacentHTML('beforeend','<div class="pickProblem" role="alert">'+esc(error)+'</div>');
       return;
@@ -293,13 +306,13 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
       wrap?.skipped.length?'未套用 · '+wrap.skipped.join('、'):''].filter(Boolean);
     const inputSummary=inputNotes.join('　');
     const noteInput=inputSummary.length>38?'输入包裹 '+wrap.applied.length+' 项'+(wrap.skipped.length?'，另有 '+wrap.skipped.length+' 项未套用':''):inputSummary;
-    const note=studio?'点选一块修改核对要求。预设自带的分项在对应条目里改。':
+    const note=active.personal?'以前保存的自定分项。清空后保存就不再发送。':
       edit&&!view.native?'旧版副本沿用原排法。重新读取可使用酒馆槽位和资料宏，会替换本岗副本。':
-      edit?(view.copiedCount!=null?'复制时酒馆启用 '+view.copiedCount+' 项。':'')+(builtinNames[task]?'内置和酒馆副本分开保存。':'只保存本岗选中的副本。')+'相对位置可拖动，绝对深度 0 在对话末尾。':
+      edit?(view.builtin?'原稿随制作台更新，保留你的修改。':'本岗单独保存副本。')+'相对位置可拖动，绝对深度 0 在对话末尾。':
       follow?'勾选只影响本岗跟发。复制取酒馆当前全部开关。'+(noteInput?' '+noteInput+'。':''):
-        '直接发送任务规则和本次资料。';
+        '只发本次资料、自定要求和交回格式。';
     pane.insertAdjacentHTML('beforeend','<div class="pickNote" title="'+esc(inputSummary)+'">'+esc(error||note)+'<span id="macroNote"></span></div>'+
-      '<div class="pickColumns'+(studio?' studioLayers':'')+'"><div class="pickSide"><div class="pickTools"><span id="pickCount"></span>'+
+      '<div class="pickColumns'+(active.personal?' personalLayers':'')+'"><div class="pickSide"><div class="pickTools"><span id="pickCount"></span>'+
       (edit||follow?bare('checked','全选文字')+bare('unchecked','取消文字'):'')+
       (edit?'<label><input type="checkbox" id="showSkipped" '+(active.all?'checked':'')+'>显示空块与未用槽</label>':'')+
       (follow?bare('followDefault','按酒馆当前开关'):'')+'</div>'+
@@ -345,14 +358,14 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
       none.textContent=filtering?'取消匹配文字':'取消文字';
       all.disabled=!text.some(r=>!r.enabled);none.disabled=!text.some(r=>r.enabled);
     }
-    $('#pickCount').textContent=active.value.mode==='studio'?groupNames[task]+' · '+rows.length+' 块':
+    $('#pickCount').textContent=active.personal?groupNames[task]+' · '+rows.length+' 块':
       active.value.mode==='none'?'发送顺序':filtering?'匹配 '+shown.length:'启用文字 '+count+' 块';
   }
   function renderRows(bring=false,details=true){
-    const edit=active.value.mode==='picked',box=$('#pieceRows'),top=box.scrollTop;
+    const edit=editing(),box=$('#pieceRows'),top=box.scrollTop;
     refreshCount();
     box.innerHTML=shown.map(i=>{
-      const row=rows[i],name=rowName(row),taskRow=isTask(row),canPick=(edit||active.value.mode==='live')&&usable(row),canMove=edit&&movable(row);
+      const row=rows[i],name=rowName(row),taskRow=isTask(row),canPick=(edit||active.value.mode==='live'&&!active.personal)&&usable(row),canMove=edit&&movable(row);
       const unused=row.triggered===false||row.kind==='slot'&&!slotText(row);
       const pencil=edit&&row.kind==='text'?icon('edit',14):'';
       return '<div class="pieceRow'+(taskRow?' fixed':'')+(!row.enabled||unused?' muted':'')+'" data-row="'+i+'"'+(canMove?' data-movable':'')+'>'+
@@ -411,7 +424,7 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
   // HD-STUDIO-PRESET-TRIAL · 只更新当前岗位、当前副本最后一次试拼。
   async function renderTrial(box,id){
     try{
-      const setup=activeEnvelope(task,{preset:active.value,voice:task==='lead'?data('lead','voice').value:null,current:view});
+      const setup=activeEnvelope(task,{preset:active.value,voice:task==='lead'?data('lead','voice').value:null,current:active.personal?undefined:view});
       const {messages,note,unsaved}=preview(task,setup);
       const draft=unsaved?'<div class="pickUnsaved">试拼含未保存的'+esc(unsaved)+'。'+(unsaved==='预设'?'':'请到对应页分别保存。')+'</div>':'';
       box.innerHTML=draft+'<small role="status">正在组装消息…</small>';
@@ -427,12 +440,12 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
   }
   function renderDetails(){
     trialId++;
-    const row=rows[chosen],edit=active.value.mode==='picked',box=$('#pieceDetails');
+    const row=rows[chosen],edit=editing(),box=$('#pieceDetails');
     const trial=readTrial(box);
     if(trial)active.trials.set(viewKey(),trial);
     const tools=$('#pickActions');
     tools.innerHTML=toggle('inspect','当前块',!active.preview)+toggle('preview','试拼消息',active.preview)+
-      (!active.preview&&row.kind==='layer'?bare('resetLayer','恢复本块',active.value.layers?.[row.id]==null):'')+
+      (!active.preview&&row.kind==='layer'?bare('resetLayer','清空本项',active.value.layers?.[row.id]==null):'')+
       (edit&&shown.length&&!active.preview&&movable(row)?'<span class="moves">'+
         bare('up',icon('up',15)+'上移',!canMoveTo(chosen,neighbor(-1)))+
         bare('down',icon('down',15)+'下移',!canMoveTo(chosen,neighbor(1)))+'</span>':'');
@@ -453,7 +466,7 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
       return;
     }
     const summary={rules:view.native?'没有单独安排位置的资料槽在这里补入。任务规则随角色描述或对应的宏发送。':
-        '按当前分工放入任务规则和交回格式。'+(task==='lead'?'如果选了说话人格，它只随统筹发出。':'按每单实际要填的栏位加入对应写法。'),
+        '按当前分工放入任务规则和交回格式。'+(task==='lead'?'如果选了说话人格，它只随统筹发出。':'只附本单用到的自定写法。'),
       input:task==='lead'?'这里放本次讨论的历史问答和最后的提问。补查时再附结果。':'这里放写手这一单的清单和交稿样式。',
       external:'这个位置属于主聊天。制作台只使用本次选定的资料。',empty:'这个块没有文字。'}[row.kind];
     const label=[row.kind==='text'&&rowTip(row),row.depth!=null&&'同层优先级 '+(row.order??100),
@@ -515,7 +528,7 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
   function renderLayer(box,row){
     const original=studioRows(task).find(r=>r.id===row.id).content;
     box.innerHTML='<div class="promptLabel"><label for="layerText">'+esc(row.name)+'</label>'+
-      '<small>留空沿用原文</small></div><textarea id="layerText" spellcheck="false"></textarea>';
+      '<small>留空不发送</small></div><textarea id="layerText" spellcheck="false"></textarea>';
     const field=box.querySelector('textarea');
     fillEditor(field,row);
     field.addEventListener('input',()=>changeLayer(row,field.value.trim()?field.value:original,original));
@@ -596,7 +609,7 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
   }
   function prepareDrag(){
     const box=$('#pieceRows');
-    if(!['picked','live'].includes(active.value.mode))return;
+    if(!editing()&&(active.personal||active.value.mode!=='live'))return;
     box.addEventListener('change',e=>{
       if(!e.target.hasAttribute('data-include'))return;
       const i=+e.target.dataset.include;
@@ -605,7 +618,7 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
       renderRows();report();
       $('[data-include="'+i+'"]')?.focus({preventScroll:true});
     });
-    if(active.value.mode!=='picked')return;
+    if(!editing())return;
     let start=null,frame=0,line;
     function clear(){
       cancelAnimationFrame(frame);frame=0;
@@ -674,9 +687,14 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
       active.value.voice=voice;
       render();if(voice==='custom')$('#talkText')?.focus();
     }else if(id!=null)inspect(+id);
-    else if(Object.hasOwn(modes,piece)){
-      if(active.value.mode===piece)return;
+    else if(piece==='personal'){
       savePosition();
+      active.personal=active.personal?null:Object.keys(active.value.layers);
+      active.index=-1;active.preview=false;render();
+    }else if(Object.hasOwn(modes,piece)){
+      if(active.value.mode===piece&&!active.personal)return;
+      savePosition();
+      active.personal=null;
       active.value.mode=piece;active.index=-1;
       active.preview=active.positions.get(piece==='picked'?piece+':'+copyKey(active.value.picked):piece)?.preview||false;
       library=null;render();
@@ -702,8 +720,8 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
       try{
         savePosition();
         library=null;
-        if(active.value.mode==='picked'&&!readSaved(copyKey(active.value.picked),true,piece==='replaceSaved'))return;
-        render(active.value.mode==='picked'?'已按原顺序重读，保存后生效。':'已重新读取当前预设。');
+        if(editing()&&selected()&&!readSaved(copyKey(selected()),true,piece==='replaceSaved'))return;
+        render(editing()?'已按原顺序重读，保存后生效。':'已重新读取当前预设。');
       }catch(e){report(e.message,true);}
     }else if(piece==='followDefault'){
       setFollow(new Set());
@@ -721,12 +739,14 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
   function save(){
     try{
       const {value:v}=active;
-      if(section==='preset'&&['picked','live'].includes(v.mode))validatePreset(view);
+      if(section==='preset'&&v.mode!=='none')activeEnvelope(task,{preset:v,voice:{voice:'plain'}});
       if(section==='voice'&&['bird','custom'].includes(v.voice)&&!v[v.voice].trim())return report();
       savePreference(task,section,v);
       active.saved=JSON.stringify(v);
       if(section==='preset'&&v.mode==='picked'&&active.beforeApply.delete(copyKey(v.picked)))refreshCount();
-      if(section==='preset'&&active.preview)renderDetails();
+      if(section==='preset'&&active.personal){
+        active.personal=null;active.index=-1;active.preview=false;render();
+      }else if(section==='preset'&&active.preview)renderDetails();
       report('已保存'+label(active)+'，下次发送生效。');
     }catch(e){report(e.name==='QuotaExceededError'?'浏览器剩余空间不足，这次没有保存。':e.message,true);}
   }
@@ -737,12 +757,13 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
       render('已还原小山雀原文'+(dirty(active)?'，保存后生效。':'。'));
     }else if(section==='preset'&&!dirty(active)){
       savePosition();
-      active.value.mode=newPreference('preset').mode;active.index=-1;active.preview=false;
-      render('保存后切回制作台预设，已改内容和精选副本保留。');
+      active.value.mode=defaultMode(task);active.index=-1;active.preview=false;active.personal=null;
+      render('保存后切回'+(builtinNames[task]||'不用预设')+'，保留原有修改。');
     }else{
       savePosition();
       active.value=JSON.parse(active.saved);active.index=-1;active.preview=false;
-      active.copies.clear();
+      active.personal=null;
+      active.copies=new Map((active.value.savedCopies||[]).map(p=>[p.name,p]));
       active.beforeApply.clear();
       render('已撤销本项修改。');
     }

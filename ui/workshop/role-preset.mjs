@@ -1,5 +1,5 @@
 // HD-STUDIO-ROLE-SLOTS · 只套用已识别的 V5 条目。保留小铅笔的身份、深度、开关和恢复原文。
-import {studioRows,studioQuestions} from './preset-layers.mjs';
+import {studioRows} from './preset-layers.mjs';
 import {reviewMacros} from './native-slots.mjs';
 
 const editable=row=>row.kind==='text'&&row.enabled&&row.triggered!==false;
@@ -15,14 +15,12 @@ const get=k=>'{{getvar::sleep_var_'+k+'}}';
 const set=(k,v)=>'{{setvar::sleep_var_'+k+'::\n'+v+'\n}}';
 function replacements(task){
   const lead=task==='lead';
-  const sections=studioRows(task),questions=studioQuestions(task);
-  const part=({id,name},index)=>'一二三四五'[index]+'、'+name+'：\n  A. '+questions[id]+
-    '\n  B. '+(id==='source'?get('char_analysis'):'{{'+reviewMacros[id]+'}}');
-  // 套入岗位时只保留本岗五项和交付协议，原稿仍可在编辑器恢复。
-  const outline=[...sections.map(part),'{{制作核对}}','{{交付提醒}}'].join('\n');
+  const sections=studioRows(task);
+  const outline=[...sections.map(({id})=>id==='source'?get('char_analysis'):'{{'+reviewMacros[id]+'}}'),
+    '{{制作核对}}','{{交付提醒}}'].join('\n');
   const writing=['【最新输入】','<dreamer_input>','{{lastUserMessage}}','</dreamer_input>',get('qianghua'),
-    '','【写作要求】','<writing_setting>',get('wenfeng'),get('juese'),get('rencheng'),get('ban_word'),
-    get('zishu'),'</writing_setting>','','【'+sections[2].name+'】','<narrator>',get('tuijin'),'</narrator>',
+    '',get('wenfeng'),get('juese'),get('rencheng'),get('ban_word'),
+    get('zishu'),'',get('tuijin'),
     '','【格式要求】','<交回格式>','{{交回格式}}','</交回格式>',
     lead?'<本次交付>':'<交稿>','{{本次交付}}',lead?'</本次交付>':'</交稿>','',get('thought_of_chain')].join('\n');
   const named=new Map([
@@ -36,7 +34,7 @@ function replacements(task){
   // 沿用原赋值位置。原来只服务角色扮演的设置在副本中留空。
   const values=new Map([
     ['wenfeng',lead?'':'{{本单写法}}'],['juese',''],['rencheng',''],['qianghua',''],
-    ['tuijin','<任务规则>\n{{任务规则}}\n</任务规则>'],['zishu',''],['NPC',''],
+    ['tuijin','{{任务规则}}'],['zishu',''],['NPC',''],
     ['char_analysis','{{核对依据}}']
   ]);
   return row=>{

@@ -63,7 +63,7 @@ dialog.promptDesk{
 .pickUnsaved{font-size:13px;color:var(--warn);margin-bottom:4px}
 dialog.promptDesk:has(#promptExtras:not([hidden]) .voicePlain){height:min(432px,calc(100dvh - 36px))}
 .pickColumns,.voicePanel{flex:1;display:grid;min-height:0;gap:17px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.pickColumns.studioLayers{grid-template-columns:minmax(0,.58fr) minmax(0,1fr)}
+.pickColumns.personalLayers{grid-template-columns:minmax(0,.58fr) minmax(0,1fr)}
 .pickSide{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;min-width:0}
 .pickSide:has(.pieceSearch){grid-template-rows:auto auto minmax(0,1fr)}
 .pieceSearch{padding:6px 4px 6px 3px}
@@ -130,7 +130,7 @@ dialog.promptDesk:has(#promptExtras:not([hidden]) .voicePlain){height:min(432px,
   .pickHeader,.pickColumns,.voicePanel{gap:9px}
   .pickHeader{gap:6px}
   .pickHeader button{font-size:13px;padding-inline:6px}
-  .pickColumns.studioLayers{grid-template-columns:minmax(0,.68fr) minmax(0,1fr)}
+  .pickColumns.personalLayers{grid-template-columns:minmax(0,.68fr) minmax(0,1fr)}
   .pickSide+.pickSide{padding-left:10px}
   .pickTools label,.pieceRow small{font-size:13px}
   .pickTools label{gap:4px}

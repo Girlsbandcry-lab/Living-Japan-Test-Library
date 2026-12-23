@@ -1,0 +1,15 @@
+// HD-STUDIO-WRITERS · 各岗共用同一组预设标识和回件题头，不依赖工程资料。
+export const termNames={category:'分类正文',nature:'环境词条',event:'活动词条'};
+export const termRole=role=>Object.hasOwn(termNames,role);
+export const isWriter=role=>role==='write'||termRole(role);
+
+const writerTitles={
+  writer:'【造景师空间构思】',category:'【分类造景构思】',nature:'【天象物候构思】',event:'【节俗现场构思】'
+};
+export const leadTitle='【山雀统筹推演】';
+export const thoughtTitles=[leadTitle,...Object.values(writerTitles)];
+const writerIds=suffix=>new Set(Object.keys(writerTitles).map(k=>'hd-'+k+'-'+suffix));
+const locks=writerIds('cot-lock'),archives=writerIds('archived-host');
+export const writerLock=id=>locks.has(id);
+export const studioLock=id=>id==='hd-lead-cot-lock'||writerLock(id);
+export const writerArchive=id=>archives.has(id);

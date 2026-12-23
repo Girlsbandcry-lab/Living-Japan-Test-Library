@@ -10,6 +10,33 @@ export const ns='huodian-studio:drafts:1';
 const uid=freshId;
 const now=()=>Date.now();
 export const todo=p=>p.jobs.filter(t=>!delivered(t));
+// HD-ORDER-REVISION · 只记录作者改动字段的先后，原话不拆分、不推断数量。
+const retiredRequests=new Set(['只写每项列出的待填栏。需要核实的关键信息单独说明。',
+  '按已确认的归属和资料，逐处写一句话介绍和常驻正文。只写稳定的地点设定，资料不足的地方单独列出。']);
+export const authorRequest=value=>retiredRequests.has(value)?'':value??'';
+const requestLabels={request:'工作要求',brief:'本项要点',lengthBrief:'篇幅',basis:'依据'};
+export function reviseFields(job,fields){
+  const order=new Set(job.revisions||[]);
+  for(const field of fields){order.delete(field);order.add(field);}
+  if(order.size)job.revisions=[...order];
+}
+export function priorityText(job,request=job.request){
+  const order=(job.revisions||[]).filter(k=>k==='request'?request:job[k]);
+  if(!order.length)return '';
+  const names=order.reverse().map(k=>requestLabels[k]);
+  return '作者改动从新到旧为「'+names.join('」「')+'」。冲突处以最新改动为准，其他要求保留。';
+}
+export function updateOrder(p,orderId,value){
+  for(const j of todo(p)){
+    if(j.orderId!==orderId||value===authorRequest(j.request??p.instruction))continue;
+    j.request=value;
+    reviseFields(j,['request']);
+  }
+}
+export function previewOrderRequest(inputs,value){
+  if(inputs.instruction!==value)for(const item of inputs.items)reviseFields(item,['request']);
+  inputs.instruction=value;
+}
 // HD-STUDIO-QUEUE · 续做只取上一单的未收项。暂不派和新添的地点仍留在树里。
 export function nextBatch(p){
   const remaining=todo(p).filter(j=>!j.held);
@@ -17,7 +44,7 @@ export function nextBatch(p){
   const missing=remaining.filter(j=>previous.has(j.id));
   const pool=missing.length?missing:remaining;
   const jobs=pool.filter(j=>j.orderId===pool[0].orderId&&j.request===pool[0].request);
-  return {jobs,resume:missing.length>0,instruction:jobs[0]?.request||p.instruction};
+  return {jobs,resume:missing.length>0,instruction:authorRequest(jobs[0]?.request??p.instruction)};
 }
 export const active=p=>p?.run?.state==='running';
 const names=['学生会室','琴房','天文部室','弓道场'];
@@ -165,7 +192,7 @@ export function itemDetails(env,p,j,clocks=projectClocks(p)){
     existing,wanted,summary,body};
 }
 function onePacket(env,p,j,clocks=projectClocks(p)){
-  return {...itemDetails(env,p,j,clocks),facts:workFacts(p,j),sources:workSources(p,j)};
+  return {...itemDetails(env,p,j,clocks),...(j.revisions?{revisions:[...j.revisions]}:{}),facts:workFacts(p,j),sources:workSources(p,j)};
 }
 export function validateJob(env,p,j){
   if(isTerm(j))return validTerm(p,j);
@@ -222,7 +249,7 @@ export function packet(env,p,jobs=nextBatch(p).jobs){
     const label=isSlice(item)||item.op==='category'?'场内词':'激活词';
     confirmations[item.code]={[label]:[...(item.keywords||[])],适用条件:item.conditionLabel||'不限'};
   }
-  return {goal:p.goal||'',parents:[...parents.values()],instruction:jobs[0]?.request||p.instruction,items,confirmations,groups:[...groups.values()]};
+  return {goal:p.goal||'',parents:[...parents.values()],instruction:authorRequest(jobs[0]?.request??p.instruction),items,confirmations,groups:[...groups.values()]};
 }
 export const sharedDiscussion=p=>p.notes.filter(n=>n.status==='memo'||n.status==='lead'||n.status==='question'&&!n.failed&&!n.pending);
 export function coordinator(env,p,display=n=>n.displayText??n.text){
@@ -250,7 +277,7 @@ export async function projectSeed({title,goal='',parent='',anchor='',otherSites=
   const {id,workId}=newNumbers(list,creator.id);
   const p={id,authorId:creator.id,authorName:creator.name,workId,mapId:fiction?'board-'+workId:'japan',title:title.trim()||'未命名工程',goal:goal.trim(),anchor,parent,otherSites,
     sample,at:now(),version:0,files:{},notes:[],jobs:[],refs:[],events:[],history:[],run:null,conflicts:[],
-    instruction:'只写每项列出的待填栏。需要核实的关键信息单独说明。'};
+    instruction:''};
   if(existingBoard && existingBoard.id!=='japan'){
     Object.assign(p,{existingBoard:true,mapId:existingBoard.id,boardName:existingBoard.name,parent:null,anchor:'',otherSites:[]});
   }else if(fiction){
@@ -356,7 +383,7 @@ export async function savePlace(env,p,fields,jobId='',mode='save'){
 }
 
 function dependencies(env,p,j){
-  if(isTerm(j))return JSON.stringify([p.mapId,j.request||p.instruction,j.held||false,j.id,j.version,termStamp(p,j)]);
+  if(isTerm(j))return JSON.stringify([p.mapId,j.request??p.instruction,j.held||false,j.id,j.version,termStamp(p,j)]);
   const chain=[];
   let at=j.parentId;
   const rows=env.current(p);
@@ -366,7 +393,7 @@ function dependencies(env,p,j){
   const target=j.targetId&&rows.find(r=>r.id===j.targetId);
   const subject=target&&[target.name,target.parentId,target.body,target.summary,
     j.sliceId?target.exclusiveEntries?.find(e=>e.id===j.sliceId):null];
-  return JSON.stringify([p.mapId,j.request||p.instruction,j.held||false,newStamp(p,j),chain,subject]);
+  return JSON.stringify([p.mapId,j.request??p.instruction,j.held||false,newStamp(p,j),chain,subject]);
 }
 export function checkAssignment(env,p,jobs){
   const attached=new Map(),types=new Set(),edits=new Set();

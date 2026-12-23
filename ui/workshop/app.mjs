@@ -21,7 +21,7 @@ import {writingMessages,readReply} from './writer.mjs';
 import {host,roles,names as modelNames,configured,selected as selectedModel,saveChoices,model,receivedAs,defaultOutput,outputBudget,storeModes,sentAs,thinkingName,thinkingMode} from './models.mjs';
 import {icon} from './map.mjs';
 import {catalogue,titleRanges,titleFilter,filteredGroups,catalogueStamp,toggleChoice,flashTask,selection} from './titles.mjs';
-import {isSlice,sameDraftSlice,workLabel,journal,memoDrafts,placeNameNotice,makeProject,savePlace,proposalType,newJob,note,reference,active,todo,nextBatch,log,pathOf,dispatch,packet,unchanged,markIssue,receiveOne,recheckParts,acceptRechecked,finish,stop} from './ledger.mjs';
+import {isSlice,sameDraftSlice,workLabel,journal,memoDrafts,placeNameNotice,makeProject,savePlace,proposalType,newJob,note,reference,active,todo,nextBatch,log,pathOf,dispatch,packet,updateOrder,previewOrderRequest,unchanged,markIssue,receiveOne,recheckParts,acceptRechecked,finish,stop} from './ledger.mjs';
 import {home,entryChoices,workspace,projects,projectTools,projectCaption,placeTree,rightPane,journalView,dock,lookupView,sourceName,esc,when,clock,btn,pill,trail,paths,workerView,liveStatus,writerPhase,receiving,progressCount,jobOptions} from './layout.mjs';
 const app=document.querySelector('#app'), dialog=document.querySelector('#sheet'), hint=document.querySelector('#toast');
 const $=s=>document.querySelector(s),formData=form=>Object.fromEntries(new FormData(form));
@@ -876,13 +876,13 @@ function showBatch(){
 }
 // HD-STUDIO-ORDER-NOTE · 同单分次和续做沿用本单要求。
 function writingBrief(value){
-  return `<label><span>本单给写手的要求 <small>分次派发和续做都沿用，不带到新单</small></span><textarea name="instruction" aria-label="本单给写手的要求" rows="3" required>${esc(value)}</textarea></label>`;
+  return `<label><span>本单给写手的要求 <small>分次派发和续做都沿用，不带到新单</small></span><textarea name="instruction" aria-label="本单给写手的要求" rows="3">${esc(value)}</textarea></label>`;
 }
 const orderKey=batch=>batch.jobs[0]?.orderId||'initial';
 function saveOrder(n,instruction){
   const batch=nextBatch(n);
-  if(!instruction||!batch.jobs.length)throw Error('请核对本单内容。');
-  for(const j of todo(n))if(j.orderId===batch.jobs[0].orderId)j.request=instruction;
+  if(!batch.jobs.length)throw Error('请核对本单内容。');
+  updateOrder(n,batch.jobs[0].orderId,instruction);
 }
 function orderActions(batch,times){
   if(!batch.jobs.length)return btn('close','返回工程','outline');
@@ -964,7 +964,7 @@ function orderPreview(){
   if(!node)return;
   const inputs=packet(env,p);
   const dirty=ui.orderDrafts.has(orderKey(nextBatch(p)));
-  inputs.instruction=orderDraft();
+  previewOrderRequest(inputs,orderDraft());
   if(dirty!==ui.orderDrafts.has(orderKey(nextBatch(p)))){
     ui.recovery=availableOriginals();
     if($('#orderReturn'))$('#orderReturn').innerHTML=pauseInfo(p.run);
@@ -1794,11 +1794,11 @@ async function send(mode,instruction=''){
   }
   const sendToWriter=await readyWriters(config);
   if(!sendToWriter)return;
-  if(instruction&&instruction!==orderDraft())
+  if(instruction!==orderDraft())
     throw new DOMException('工作要求已改动，请重新确认派发。','InvalidStateError');
   const currentOrder=orderKey(nextBatch(p));
   await startWriter({mode,profile,config,sendToWriter},n=>{
-    if(instruction)saveOrder(n,instruction);
+    saveOrder(n,instruction);
   });
   ui.orderDrafts.delete(currentOrder);
 }
@@ -1850,7 +1850,7 @@ async function click(action,key,button){
         const inputs=packet(env,p);
         if(!inputs.items.length)return {note:'当前没有待派项目。核对工作单时也能查看实际要发的全文。'};
         const batch=nextBatch(p);
-        inputs.instruction=ui.orderDrafts.get(orderKey(batch))??batch.instruction;
+        previewOrderRequest(inputs,ui.orderDrafts.get(orderKey(batch))??batch.instruction);
         const index=inputs.groups.findIndex(codes=>writerRole(inputs.items.find(i=>i.code===codes[0]))===task);
         if(index<0)return {note:'下一单没有交给'+roles[task]+'的任务。'};
         return {messages:writingMessages(inputs,inputs.groups[index],config),note:'下一单的第 '+(index+1)+' 次发送 · 只预览'};
@@ -2040,7 +2040,6 @@ async function click(action,key,button){
     }
     case 'sendNow':{
       const choice=$('#confirmMode').value,instruction=orderDraft();
-      if(!instruction)throw Error('请填写本次要求。');
       return send(choice,instruction);
     }
     case 'progress':return showProgress();
@@ -2100,7 +2099,6 @@ async function submit(form,intent){
       return sources();
     }
     case 'order':
-      if(!data.instruction.trim())throw Error('请填写本次要求。');
       await revise(n=>saveOrder(n,data.instruction.trim()));ui.orderDrafts.delete(form.dataset.batch);
       close();toast('工作指令已更新，尚未派发');return;
   }

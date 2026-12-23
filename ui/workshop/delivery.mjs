@@ -106,7 +106,7 @@ export function closeReceipt(record,run,interrupted='',reply=''){
 export function receiptBody(record){
   const {id,role,profile,stream,maxTokens,at,ended,thought,reason,finish,usage,model}=record;
   const raw=record.unread||record.reply||'';
-  const saved=role==='write'&&!record.checklist&&writerChecklist(raw);
+  const saved=isWriter(role)&&!record.checklist&&writerChecklist(raw);
   const reply=saved?.reply??raw,checklist=record.checklist||saved?.checklist;
   const format=n=>Number(n).toLocaleString('zh-CN');
   const title=[profile,model&&model!==profile?model:'',typeof stream==='boolean'?(stream?'流式':'非流式'):'',
@@ -153,13 +153,22 @@ function statusOf(run, code) {
 
 // HD-DESK-REVIEW · 只在展示时对照本项随单原文，提醒不写入作品或交稿状态。
 const abbreviations=new Set('ic wi-fi wifi line app pc tv led usb cd dvd qr gps atm'.split(' '));
+const reviewReference=/^(?:的|中|里|已|曾|提|写|说|设定|正文|说明|内容|回[复答]|答复|记录|要求|条目|命令|编辑|交代|继续|原文|往下|指令|所(?:述|写|说|提|示)|续写|展开|补充|再写|改写|重写|接着|进行)/u;
 const latin=text=>text.match(/[_/]*\p{Script=Latin}+(?:[-_]\p{Script=Latin}+)*/gu)||[];
 export function reviewHints(draft,sources=[]){
   if(!draft)return [];
   const text=[draft.summary,draft.body,draft.sliceBody,draft.termBody].filter(Boolean).join('\n');
   const refs=new Set(sources.flatMap(s=>latin([s.title,s.text].join('\n'))).map(k=>k.toLowerCase()));
   const words=latin(text).filter(k=>k.length>1&&!abbreviations.has(k.toLowerCase())&&!refs.has(k.toLowerCase()));
-  return [...new Set([...words,...text.match(/本页|上一页|那一页|上一条|本片/g)||[]])];
+  // HD-REVIEW-QUANTITY · 逐处辨别“焊上＋一条腿”，同稿中的“详见上一条”仍提醒。
+  for(const hit of text.matchAll(/本页|上一页|那一页|上一条|本片/g)){
+    if(hit[0]==='上一条'&&/[焊钉挂缝铺贴扣绑系拴缠嵌画刻刷拉搭架接墙桌柜台地窗板门梁路顶岸]/u.test(text[hit.index-1])){
+      const next=text.slice(hit.index+hit[0].length);
+      if(/^\p{Script=Han}/u.test(next)&&!reviewReference.test(next)&&!/(?:承|紧|衔|续)接$/u.test(text.slice(0,hit.index)))continue;
+    }
+    words.push(hit[0]);
+  }
+  return [...new Set(words)];
 }
 function reviewBadge(draft,sources){
   const words=reviewHints(draft,sources);

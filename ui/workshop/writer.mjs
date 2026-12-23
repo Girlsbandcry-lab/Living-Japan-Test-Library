@@ -1,10 +1,9 @@
 // HD-STUDIO-WRITER · 只按本单序号、原定栏位和本项依据收发。
 import {buildMessages,promptFor,indent,referenceLines} from './prompts.mjs';
 import {exampleIntro} from './lead-reply.mjs';
-import {isSlice,opLabels as operations} from './ledger.mjs';
+import {isSlice,opLabels as operations,authorRequest,priorityText} from './ledger.mjs';
 import {isTerm,termColumns,writerRole} from './term-work.mjs';
 
-const oldDefault='按已确认的归属和资料，逐处写一句话介绍和常驻正文。只写稳定的地点设定，资料不足的地方单独列出。';
 const fields={'一句话介绍':'summary','常驻正文':'body','切片正文':'sliceBody'};
 function columns(j){
   if(isTerm(j))return [termColumns[j.op]];
@@ -15,43 +14,14 @@ function columns(j){
   return names;
 }
 const styleFor=(j,name)=>name==='切片正文'?'slice':name==='一句话介绍'?'summary':j.level==='main'?'main':'regular';
-// HD-STUDIO-LENGTH · 栏名和局部描写不抵消篇幅。只替换作者另有要求的栏。
-const fieldWords='一句话介绍|简介|介绍|常驻(?:正文)?|(?:专属)?切片(?:正文)?|正文';
-const numerals='[0-9０-９一二三四五六七八九十百千两几多]';
-const lengthLabel=new RegExp(fieldWords+'|每片|骨架','g');
-const lengthBreak=new RegExp(String.raw`[，,；;。/、\s]+(?=${fieldWords})|(?<=[字句行段])(?=(?:${fieldWords})(?:约|最多|为|共|写)?${numerals})`);
-const lengthHint=new RegExp(String.raw`${numerals}+[余来个自然\s]*[段字句行](?=\s*(?:的\s*)?((?:全局|全馆|整体)?(?:动线)?骨架|${fieldWords})|$|[\s，,。；;、/！!？?）)]|左右|以内|以上|以下|上下|为宜|即可|就够|为限)|(?:篇幅|字数)(?:不限|自定|不拘)|不限(?:篇幅|字数)|不计字数`);
-const lengthColumn=label=>label.includes('切片')||label==='每片'?'切片正文':/介绍|简介/.test(label)?'一句话介绍':'常驻正文';
-function lengths(j,config,common){
-  if(isTerm(j)){
-    if(j.lengthBrief)return j.lengthBrief;
-    if(lengthHint.test(j.brief||'')||lengthHint.test(common||''))return '';
-    if(j.op==='nature')return j.baseTitle||j.conditionLabel?'单段，1～3 句，约 35～110 字':'一段，1～2 句';
-    if(j.op==='event')return '1～3 段，共 80～320 字';
-    return j.baseTitle?'1～2 短段，60～160 字':j.folder?'2～3 短段，120～240 字':'1～3 段，120～350 字';
-  }
-  const custom=new Set(),lines=[];
-  for(const [source,direct] of [[j.lengthBrief,true],[j.brief,false],[common,false]]){
-    if(!source?.trim())continue;
-    const phrases=direct?[source.trim()]:source.trim().split(/[；;。\n]+|[，,]\s*(?=(?:作者(?:给定|要求|指定|希望|规定)?(?:的)?)?(?:篇幅|字数|骨架|全文|每片))/);
-    for(const sentence of phrases)for(const phrase of sentence.split(lengthBreak)){
-      const hint=phrase.match(lengthHint);
-      if(!direct&&!hint)continue;
-      const prefix=phrase.slice(0,hint?.index);
-      if(!direct&&!hint?.[1]&&/(?:刻|题|印|绣|写着|写有)[有着了上]?\s*$/.test(prefix))continue;
-      const labels=hint?.[1]?[hint[1]]:prefix.match(lengthLabel)||[];
-      const scope=labels.length?labels.map(lengthColumn):!direct&&j.wanted.includes('常驻正文')?['常驻正文']:j.wanted;
-      if(!scope.some(name=>j.wanted.includes(name)))continue;
-      for(const name of scope)custom.add(name);
-      if(direct)lines.push(phrase);
-    }
-  }
-  for(const name of j.wanted){
-    if(custom.has(name))continue;
-    const length=config.styles?.[styleFor(j,name)]?.length;
-    if(length)lines.push(j.wanted.length>1?name+' '+length:length);
-  }
-  return lines.join('\n');
+// HD-STUDIO-LENGTH · 本项原话完整随单，栏目自定篇幅仅在未单填时作参考。
+function lengths(j,config){
+  if(j.lengthBrief?.trim())return j.lengthBrief.trim();
+  if(isTerm(j))return '';
+  return j.wanted.map(name=>{
+    const length=config.styles?.[styleFor(j,name)]?.length?.trim();
+    return length&&name+' '+length;
+  }).filter(Boolean).join('\n');
 }
 function itemLines(j,config,common,shared,confirmation){
   const path=[...j.path,...(isSlice(j)?['专属切片']:[]),...(isTerm(j)&&j.path.at(-1)===j.name?[]:[j.name])];
@@ -64,8 +34,7 @@ function itemLines(j,config,common,shared,confirmation){
     add('本项用途',j.kind);
     add('适用条件',j.conditionLabel);
     add(j.op==='category'?'场内词':'激活词',j.keywords?.join('、'));
-    add('写入范围',(j.baseTitle?'只写这一片相对原稿多出的内容':'只写本条。内部编号和条件字段不写入正文')+
-      (j.op==='event'?'。活动正文自然写明已给定的举办时间和场地，未指定的不编造。预热只写筹备。':''));
+    add('写入范围',j.baseTitle?'只写这一片相对原稿多出的内容':'只写本条。内部编号和条件字段不写入正文');
   }else if(isSlice(j)){
     add('写入范围',j.op==='editSlice'?'只改这一片的正文，保留其他内容':'只增这一片，所属地点原有内容不改');
     add('场内词',j.keywords?.join('、'));
@@ -82,7 +51,8 @@ function itemLines(j,config,common,shared,confirmation){
   }
   if(!shared.basis)add('已核对的依据',j.basis);
   add('本项要点',j.brief);
-  if(!shared.length)add('篇幅',lengths(j,config,common));
+  if(!shared.length)add(j.lengthBrief?.trim()?'篇幅':'自定篇幅（本次要求优先）',lengths(j,config));
+  add('要求更新',priorityText(j,common));
   return '<工作项>\n'+indent(lines.join('\n'))+'\n</工作项>';
 }
 export function writingMessages(inputs,codes,config){
@@ -96,10 +66,10 @@ export function writingMessages(inputs,codes,config){
   config=config?.writers?.[role]?.prompt??config??promptFor(role);
   const variants=isTerm(first)?new Set():new Set(items.flatMap(j=>j.wanted.map(name=>styleFor(j,name))));
   if([...variants].some(k=>k!=='summary'))variants.add('scene');
-  const common=inputs.instruction===oldDefault?'':inputs.instruction;
+  const common=authorRequest(inputs.instruction);
   const same=fn=>items.length>1&&items.every(j=>fn(j)===fn(first))?fn(first):'';
   const shared={basis:same(j=>j.basis),existing:same(j=>j.targetId)?same(j=>j.existing):'',
-    length:same(j=>lengths(j,config,common))};
+    length:same(j=>j.lengthBrief?.trim())};
   const parents=(inputs.parents||[]).flatMap(parent=>{
     const included=parent.codes.filter(code=>codes.includes(code));
     const text=[parent.name,parent.summary,parent.body].filter(Boolean).join('\n');
@@ -107,9 +77,8 @@ export function writingMessages(inputs,codes,config){
   });
   const list=[...parents,shared.existing&&'所属地点已有内容\n'+indent(shared.existing),shared.basis&&'共同依据\n'+indent(shared.basis),
     shared.length&&'每项篇幅\n'+indent(shared.length),...items.map(j=>itemLines(j,config,common,shared,inputs.confirmations?.[j.code]))].filter(Boolean);
-  const missing=role==='write'?'未定的场景按本单创作。仅关键约定缺失或冲突且无法完成时':'关键依据不足时';
   const labels=items.some(j=>j.wanted.includes('一句话介绍'))?'原样保留下方每个序号、栏名和结束行，只在相应栏名的冒号后填内容。有「一句话介绍」栏时务必保留「一句话介绍」五个字，不能简称。':'按下列顺序逐项核对并填写。';
-  const finish=labels+missing+'这一项中间只交“缺料：具体原因”。写完最后一个结束行立即收笔。\n\n'+
+  const finish=labels+'本项确实无法交稿时，这一项中间只交“缺料：具体原因”。写完最后一个结束行立即收笔。\n\n'+
     items.map(j=>{
       const confirmation=inputs.confirmations?.[j.code];
       return ['【'+j.code+'】',...(confirmation?['确认条件：'+JSON.stringify(confirmation)]:[]),

@@ -1,6 +1,6 @@
 // HD-WORKSHOP-LEAD · 讨论、工作建议和生效的拍板各自记录。
 import {decodeReply,answerText} from './lead-reply.mjs';
-import {pathOf,todo,visibleScope,sharedDiscussion,opLabels,isSlice,categoryName} from './ledger.mjs';
+import {pathOf,todo,authorRequest,priorityText,visibleScope,sharedDiscussion,opLabels,isSlice,categoryName} from './ledger.mjs';
 import {sitesOf,directoryRows} from './sites.mjs';
 import {supportsTerms,projectMaterials,checkTerm} from './materials.mjs';
 import {termNames,termRole,termLocation,termTitle,termSummary,eventReading,termCalendar,isTerm} from './term-work.mjs';
@@ -41,7 +41,48 @@ const numbered=(ids,letter)=>new Map(ids.map((id,i)=>[id,letter+(i+1)]));
 const sourceOf=(r,alias,scope)=>({id:r.id,alias,title:r.title,text:r.text,book:r.origin?.book,uid:r.origin?.uid,scope,
   modified:r.origin?.sourceText!==undefined&&(r.origin.sourceText!==r.text||r.origin.sourceTitle!==r.title)});
 
+// HD-STUDIO-PROSE-CODES · 五个文字栏和旧讨论共用。仅在有指代依据时认号，不改设施编号和专名。
+const realPrefix=/(?:地下|地上|负|第|国道|省道|县道|都道|维生素|停车场|车库|车位|航站楼|候机楼|展区|出入口|出口|入口|站台|月台|分级|等级|线路|型号|编号)[ \t]*$/u;
+const realSuffix=/^[ \t]*(?:[-.+－—]|[a-zA-Z]|层|楼|栋|座|号|区|馆|室|厅|口|出口|入口|出入口|航站楼|候机楼|站台|月台|车库|停车场|车位|展厅|展区|看台|通道|连廊|线|路|大道|国道|省道|分级|级|禁)/u;
+const referenceBefore=/(?:挂在|挂到|挂入|挂靠|归入|归到|位于|所属|上级|目标|原稿|片号|参考|资料|依据|沿用|保留|核对|引用|查阅|补写|修改|选用|取用|绑定|代号|分类|地点|词条|切片|照|按|参见|以|对照|根据|来自|使用|查)[：:为是用]?[ \t]*$/u;
+const referenceAfter=/^[ \t]*(?:下(?:[，。,.、\s]|$|面|辖)|分类|词条|切片|作为|的(?:下辖|下级|资料|内容|常驻|切片|正文|要求|原稿)|所辖)/u;
+const groupsByLetter=new Map(Array.from('PERCT',letter=>{
+  const gap='(?:[ \\t]*[/／、和与及至-][ \\t]*|[ \\t]+)',token=letter+'[1-9]\\d*';
+  return [letter,[new RegExp('(?:\\b'+token+gap+')+$'),new RegExp('^(?:'+gap+token+'\\b)+')]];
+}));
+function* proseCodes(source,labels,nameFor){
+  const protectedNames=labels.filter(v=>/\b[PERCT][1-9]\d*\b/.test(v));
+  const tokens=/（([PERCT][1-9]\d*)）|\(([PERCT][1-9]\d*)\)|\b([PERCT][1-9]\d*)\b(?:[（(]([^()（）\n]+)[）)])?/g;
+  for(const match of source.matchAll(tokens)){
+    const [tag,wide,half,bare,label]=match,code=wide||half||bare,at=match.index;
+    const pos=at+tag.indexOf(code);
+    if(protectedNames.some(s=>s.includes(code)&&source.startsWith(s,pos-s.indexOf(code))))continue;
+    const left=source.slice(0,at),right=source.slice(at+tag.length);
+    const name=nameFor(code);
+    const adjacent=name&&(left.trimEnd().endsWith(name)||right.trimStart().startsWith(name));
+    if(label&&name!==label)continue;
+    if(!label&&(bare||!adjacent)){
+      // 将「地下 P1 / P2」「T1、T2 航站楼」作为一组看前后文。
+      const [previous,next]=groupsByLetter.get(code[0]);
+      const before=left.replace(previous,''),after=right.replace(next,'');
+      const list=/(?:^|\n)[ \t]*(?:[PERCT][1-9]\d*[ \t]+)*$/.test(before)
+        &&/^(?:[ \t]+[PERCT][1-9]\d*)*[ \t]*(?:$|\n|[，。；,;])/.test(after);
+      if(!list&&(realPrefix.test(before)||realSuffix.test(after)||/^R(?:15|16|18|21)$/.test(code)&&/^[ \t]*内容/.test(after)))continue;
+      if(bare&&!list&&!adjacent&&!referenceBefore.test(before)&&!referenceAfter.test(after))continue;
+    }
+    yield {code,tag,at,name,adjacent};
+  }
+}
+function mentionedCodes(source,labels,nameFor){
+  return distinct(Array.from(proseCodes(source,labels,nameFor),m=>m.code));
+}
+
 function historyMessages(p,sources,locations,question,book){
+  const pending=new Map();
+  for(const j of todo(p))if(j.adviceId){
+    if(!pending.has(j.adviceId))pending.set(j.adviceId,new Set());
+    pending.get(j.adviceId).add(j.adviceIndex);
+  }
   const currentById={
     R:new Map(sources.map(r=>[r.id,[r.alias,r.title]])),
     P:new Map(locations.map(r=>[r.id,[r.alias,r.path]])),
@@ -49,6 +90,7 @@ function historyMessages(p,sources,locations,question,book){
     C:new Map((book?.types||[]).map(r=>[r.id,[r.alias,r.name]])),
     T:new Map((book?.terms||[]).map(r=>[r.id,[r.alias,r.title]]))
   };
+  const names=roundNames({sources,locations,book}),labels=[...names.values()];
   const rows=[],ref=id=>sources.find(r=>r.id===id),place=id=>locations.find(r=>r.id===id);
   const decisions=new Map(p.notes.filter(n=>n.status==='decision').map(n=>[n.id,n]));
   const discussion=sharedDiscussion(p),current=clean(question);
@@ -78,9 +120,10 @@ function historyMessages(p,sources,locations,question,book){
     const parts=[];
     if(n.decision&&!n.confirmed)parts.push('尚未拍板的总结\n'+indent(n.decision));
     if(open)parts.push((decision&&Object.hasOwn(decision,'open')?'作者保留的待定':'当时待定')+'\n'+indent(open));
-    if(n.instruction&&!n.confirmed)parts.push('当时建议的共同写法\n'+indent(n.instruction));
+    if(n.instruction&&!n.confirmed&&!n.queued&&values(n.jobs).some((_,i)=>!n.added?.includes(i)))parts.push('未采用项目当时建议的共同写法\n'+indent(n.instruction));
     const prose=[questions.get(n),answer,...parts,...values(n.jobs).flatMap(j=>[j.brief,j.basis,j.kind])].join('\n');
     for(const [i,j] of values(n.jobs).entries()){
+      if(pending.get(n.id)?.has(i))continue;
       const where=!isTerm(j)&&place(j.targetId||j.parentId);
       const status=n.queued||n.added?.includes(i)?'曾加入工作单':'仅建议';
       const info=[status,termNames[j.op]||opLabels[j.op]||'旧单未区分地点和片',j.name,
@@ -91,8 +134,15 @@ function historyMessages(p,sources,locations,question,book){
         refs.length?'本轮仍选用的参考  '+refs.join('、'):''].filter(Boolean);
       parts.push(info.join('  ')+(details.length?'\n'+indent(details.join('\n')):''));
     }
-    for(const code of distinct(prose.match(/\b[PERCT][1-9]\d*\b/g)||[])){
-      const id=n.aliases?n.aliases[code]:code[0]==='R'?n.read?.[Number(code.slice(1))-1]:undefined;
+    const priorId=code=>n.aliases?n.aliases[code]:code[0]==='R'?n.read?.[Number(code.slice(1))-1]:undefined;
+    const priorName=code=>{
+      const id=priorId(code);
+      const title=code[0]==='R'&&n.titles?.[n.read?.indexOf(id)];
+      return title?title.split('　·　')[0]:names.get(currentById[code[0]].get(id)?.[0]);
+    };
+    for(const code of mentionedCodes(prose,[...labels,...values(n.jobs).map(j=>j.name)],priorName)){
+      const id=priorId(code);
+      if(id===undefined)continue;
       const now=currentById[code[0]].get(id);
       if(!now||now[0]!==code)parts.push('当时的 '+code+'  '+(now?'本轮为 '+now.join(' '):'本轮未选或无对照，勿套用同号资料'));
     }
@@ -200,9 +250,12 @@ function termDirectory(p,aliases,locations,question,lookups){
   const areaNames=regions.filter(r=>r.id!=='@any'&&r.location).map(r=>r.location.alias+' '+line(r.path));
   const kindInfo=r=>[r.alias,r.layer==='EX'?'街区与户外':'场馆与店铺',line(r.pathNames),
     terms.some(v=>v.typeId===r.id&&!v.baseId)?'已写常驻':'仅分类'].join('  ');
-  const mentioned=new Set();
+  const mentioned=new Set(),labels=[...types.map(t=>t.name),...terms.map(t=>t.title),...locations.map(r=>r.parts.at(-1))];
   for(const n of sharedDiscussion(p))if(n.aliases){
-    for(const code of (n.text||'').match(/\bC[1-9]\d*\b/g)||[])mentioned.add(n.aliases[code]);
+    const priorName=code=>source.typeById.get(n.aliases[code])?.name;
+    for(const code of mentionedCodes(n.text||'',[...labels,...values(n.jobs).map(j=>j.name)],priorName)){
+      if(code[0]==='C')mentioned.add(n.aliases[code]);
+    }
   }
   const typeList=types.filter(r=>matches(r.name)||/列出.*分类|所有分类|分类目录/.test(question)||
     mentioned.has(r.id)||terms.some(v=>v.typeId===r.id));
@@ -225,6 +278,21 @@ function termDirectory(p,aliases,locations,question,lookups){
     '点位分类 '+types.length+' 项。按需查名称，未列出不等于不存在。',...typeList.map(r=>indent(kindInfo(r))),
     '已收词条及切片 '+terms.length+' 项',...terms.map(r=>indent(termInfo(r,matches(r.title))))];
   return {p,types,terms,regions,shown,includeLookup,lines:lines.join('\n'),kindInfo,termInfo};
+}
+// HD-CURRENT-ORDER · 讨论以已核对的工作单为准，保留原回复供追溯。
+function pendingWork(env,p){
+  const orders=new Map();
+  return todo(p).map(j=>{
+    const request=authorRequest(j.request??p.instruction);
+    const key=JSON.stringify([j.orderId,request]);
+    const first=!orders.has(key);
+    if(first)orders.set(key,orders.size+1);
+    const line=['第'+orders.get(key)+'单',j.held?'暂不派':'待完成',termNames[j.op]||opLabels[j.op||'place'],
+      isTerm(j)?j.parentLabel:labelFor(env,p,j.parentId),j.name].filter(Boolean).join('  ');
+    const details=[first&&request&&'本单工作要求  '+request,j.basis&&'依据  '+j.basis,
+      j.brief&&'本项要点  '+j.brief,j.lengthBrief&&'篇幅  '+j.lengthBrief,priorityText(j,request)].filter(Boolean);
+    return line+(details.length?'\n'+indent(details.join('\n')):'');
+  });
 }
 export function leadData(env,p,current,question=''){
   const built=env.current(p),area=directoryRows(env,p),clocks=projectClocks(p);
@@ -262,23 +330,22 @@ export function leadData(env,p,current,question=''){
     正在查看的地点:current&&(project.has(current)||env.basePlace(current))?labelFor(env,p,current):'',
     有效决定:p.notes.filter(n=>n.status==='decision').map(n=>({适用:visibleScope(env,p,n.scope),决定:n.text})),
     讨论记录:historyMessages(p,sources,locations,question,book),查过的目录:lookups,
-    工作单:todo(p).map(j=>[j.held?'暂不派':'待完成',termNames[j.op]||opLabels[j.op||'place'],isTerm(j)?j.parentLabel:labelFor(env,p,j.parentId),j.name].filter(Boolean).join('  '))
+    工作单:pendingWork(env,p)
   };
   const areas=area.filter(r=>env.districtById?.has(r.id)).map(r=>labelFor(env,p,r.id));
   return {data,locations,sources,paths,calendars,addLocation,areas,book,aliases,canLookup:!!(area.length||built.length||book?.types.length||book?.terms.length)};
 }
 function replyStyle(setup){
-  return (setup?.tone?'只有答复按本轮〈说话人格〉表达。':setup?.preset?'跟随当前预设口吻。':'直接回应作者。')+
-    '在 <content> 与 </content> 之间自然换段。分述几个重点时段间空一行，短答不用凑段。作者要求按对象分行时，每个对象一行，结论和依据同一行。';
+  return (setup?.tone?'答复按本轮〈说话人格〉表达。':'')+'答复用一对 <content> 与 </content> 包裹。作者本轮原话优先，待做工作以当前工作单为准，旧建议仅供追溯。';
 }
 function leadFinish(canLookup,canAssign,setup,book){
   if(book&&canAssign)return [
-    '先看〈作者本次原话〉。已明确交办就按原顺序逐项填单，答复只概括待核对的建议，尚未派发。只讨论就直接答复。',
+    '先看〈作者本次原话〉。已明确交办就按原顺序逐项填单，工作单待核对，尚未派发。只讨论就直接答复。',
     '地点看归属与 P 号。分类、环境、活动各用〈词条分工〉里的一个操作。已有资料直接使用。需要核实已建内容或匹配分类时，合并名称补查一次。',
     replyStyle(setup),'核对目标与字段。只有需要交给制作台的操作才按〈交回格式〉另附操作块。'
   ].join('\n');
   const check=canLookup?'只在所需资料缺失且位于〈可查范围〉时，合并查询词交一次查询，到此暂停。':'没有地点可补查。点位分类按需查一次。';
-  return [check,'讨论时先回答作者提出的问题，按作者要求的句数和举例数作答。问从哪开始时给能先做的一步。'+
+  return [check,'讨论时回答作者本次提问。'+
     (canAssign?'只有明确交办才按〈明确交办时〉列出本轮工作。':'本轮不列工作单。'),
     replyStyle(setup),'按〈交回格式〉交付，答复之外的操作与查询各用专用标签。'].join('\n');
 }
@@ -524,16 +591,18 @@ function roundNames(snapshot){
 // 只给操作中的文字栏换回当轮名称。作者输入、原始回件与真正的专名保持原样。
 function namedFields(snapshot,rows){
   const names=roundNames(snapshot);
-  const labels=[...names.values(),...rows.map(r=>clean(r?.名称||r?.表面名))].filter(s=>/\b[PERCT][1-9]\d*\b/.test(s));
-  const types={P:'地点',E:'专属切片',R:'参考资料',C:'点位分类',T:'通用词条'};
-  return (value,field)=>text(value).replace(/\b([PERCT][1-9]\d*)[（(]([^()（）\n]+)[）)]/g,
-    (tag,code,label)=>names.get(code)===label&&!labels.includes(tag)?label:tag).replace(/（([PERCT][1-9]\d*)）|\(([PERCT][1-9]\d*)\)|\b([PERCT][1-9]\d*)\b/g,(tag,a,b,c,at,source)=>{
-    const code=a||b||c,name=names.get(code);
-    if(labels.some(s=>s.includes(tag)&&source.startsWith(s,at-s.indexOf(tag))))return tag;
-    if(!name)throw Error('「'+field+'」里的'+types[code[0]]+'代号本轮没有对应名称，请看原件核对');
-    if(source.slice(0,at).trimEnd().endsWith(name)||source.slice(at+tag.length).trimStart().startsWith(name))return '';
-    return name;
-  });
+  const labels=[...names.values(),...rows.flatMap(r=>[r?.名称,r?.表面名,r?.标题,r?.分类名称].map(clean))];
+  return value=>{
+    const source=text(value);
+    let result='',start=0;
+    for(const {tag,at,name,adjacent} of proseCodes(source,labels,code=>names.get(code))){
+      if(!name)continue;
+      const end=at+tag.length;
+      result+=source.slice(start,at)+(adjacent?'':name);
+      start=end;
+    }
+    return result+source.slice(start);
+  };
 }
 export function parseLead(raw,snapshot){
   const o=decodeReply(raw);
@@ -543,17 +612,13 @@ export function parseLead(raw,snapshot){
   }
   const rows=values(o.本轮工作??o.拟建),named=namedFields(snapshot,rows);
   const jobs=[],pending=[];
-  const shared=field=>{
-    try{return named(o[field],field);}
-    catch(e){pending.push(e.message);return '';}
-  };
-  const decision=shared('总结'),instruction=shared('工作要求');
-  pending.push(shared('待定'));
+  const decision=named(o.总结),instruction=named(o.工作要求);
+  pending.push(named(o.待定));
   for(const [index,row] of rows.entries()){
     try{
       const job=readJob(row||{},snapshot);
-      job.basis=named(job.basis,'依据');
-      job.brief=named(job.brief,'写作要点');
+      job.basis=named(job.basis);
+      job.brief=named(job.brief);
       jobs.push(job);
     }
     catch(e){pending.push((clean(row?.名称||row?.表面名)||'第 '+(index+1)+' 项')+' · '+e.message);}

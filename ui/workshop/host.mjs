@@ -1,4 +1,5 @@
 // HD-WORKSHOP-HOST · 只读所选卡的资料，独立调用作者指定的连接。
+import {isWriter,leadTitle,thoughtTitles} from './roles.mjs';
 import {decodeReply,exampleIntro} from './lead-reply.mjs';
 import {nativePreset,nativeRequests,PreparationError,publicMessages,postName,inputWrapper,presetText} from './native-request.mjs';
 const context = () => globalThis.SillyTavern.getContext();
@@ -43,7 +44,6 @@ async function checkConnections(focus,prepare) {
 }
 
 // HD-DESK-REPLY-SPLIT · 只分离外部回传的思考栏。旧稿有时混用标签，或只剩结束标签。
-const thoughtTitles=['【山雀统筹推演】','【造景师空间构思】'];
 const thoughtTags=['think','thinking','reasoning'].flatMap(name=>['<'+name+'>','</'+name+'>']);
 // HD-MIXED-DRAFT · 只在普通回件收完后分出自检题头后的成稿，逐项的字段与条件仍由收稿处核对。
 function finishedDraft(source,codes){
@@ -64,7 +64,7 @@ function finishedDraft(source,codes){
 }
 function splitReturn(raw,partial,role,canFinish,codes){
   const parts=[],body=raw.trimStart().replace(/^\x60+/,'');
-  const headed=thoughtTitles.some(title=>body.startsWith(title));
+  const headed=thoughtTitles.find(title=>body.startsWith(title));
   if(partial&&raw.trim()&&thoughtTitles.some(title=>title.startsWith(body)))return {reply:''};
   const first=/<(\/?)(?:think|thinking|reasoning)>/i.exec(raw);
   let source=raw;
@@ -77,7 +77,7 @@ function splitReturn(raw,partial,role,canFinish,codes){
     let reply='';
     if(!partial&&canFinish){
       if(role==='lead')reply=closedDelivery(source,true);
-      else if(['write','category','nature','event'].includes(role)&&body.startsWith(thoughtTitles[1]))reply=finishedDraft(source,codes);
+      else if(isWriter(role)&&headed!==leadTitle)reply=finishedDraft(source,codes);
     }
     return {reply,thought:reply?source.slice(0,source.lastIndexOf(reply)).trimEnd():source};
   }
@@ -215,7 +215,7 @@ async function ask(options,binding,prepare) {
         return '';
       }
     }
-    const parts=(role==='write'&&writerChecklist(normal,partial))||splitChecklist(normal,partial,role==='lead');
+    const parts=(isWriter(role)&&writerChecklist(normal,partial))||splitChecklist(normal,partial,role==='lead');
     checklist=parts.checklist;
     return parts.reply;
   };

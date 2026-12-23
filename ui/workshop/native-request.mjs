@@ -1,4 +1,5 @@
 // HD-STUDIO-NATIVE · 制作台只保存生成参数。连接和就绪事件只在宿主临时请求内处理。
+import {thoughtTitles,studioLock,writerLock} from './roles.mjs';
 const formats=['wi_format','personality_format','scenario_format','new_chat_prompt','new_example_chat_prompt','assistant_prefill'];
 // 缺项使用宿主默认值，不沿用另一份主聊天正在使用的采样或前置文字。
 const defaults={temperature:1,frequency_penalty:0,presence_penalty:0,top_p:1,top_k:0,top_a:0,min_p:0,repetition_penalty:1,seed:-1};
@@ -201,12 +202,13 @@ async function convert(ctx,item,options,preset,payload){
 }
 
 // HD-QUIET-CHECK · 关思考的预览和实发共用一份自检槽副本，保留原五项与作者资料。
+const heading='(?:'+thoughtTitles.join('|')+')';
+const firstLine=new RegExp('^- 思考第一行直接以 .{0,3}'+heading+'.{0,3} 起手，','gm');
+const beginning=new RegExp('(?:, beginning with| starting with) '+heading,'g');
 function quietCheck(row){
-  if(!row.studioCheck)return row;
-  const writer=row.studioCheck==='hd-writer-cot-lock';
-  const content=row.content
-    .replace(/^- 思考第一行直接以 .{0,3}【(?:造景师空间构思|山雀统筹推演)】.{0,3} 起手，/gm,'- ')
-    .replace(/(?:, beginning with| starting with) 【(?:造景师空间构思|山雀统筹推演)】/g,'')
+  if(!studioLock(row.studioCheck))return row;
+  const writer=writerLock(row.studioCheck);
+  const content=row.content.replace(firstLine,'- ').replace(beginning,'')
     .replace(/^若当前模型开启了原生思考区，请在原生思考区内严格执行以下五步单向造景与自检闭环（[^）]+）：/m,'以下五项只需默检。')
     .replace(/^关闭思考时直接按本轮交付格式作答。若当前模型开启了原生思考区，请在原生思考区内严格执行以下单向推演（[^）]+）：/m,'以下五项只需默检。');
   const direct='本次连接已关闭思考。以上检查只在落笔前默过，回复不写检查标题、过程或说明。'+

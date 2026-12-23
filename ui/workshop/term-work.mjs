@@ -2,13 +2,12 @@
 import {checkTerm,projectMaterials,supportsTerms} from './materials.mjs';
 import {draftOf,projectClocks} from './calendars.mjs';
 
-export const termNames={category:'分类正文',nature:'环境词条',event:'活动词条'};
+import {termNames,termRole} from './roles.mjs';
+export {termNames,termRole,isWriter} from './roles.mjs';
 export const termWriters={category:'分类写手',nature:'环境写手',event:'活动写手'};
 export const termColumns={category:'分类正文',nature:'环境正文',event:'活动正文'};
-export const termRole=role=>Object.hasOwn(termNames,role);
 export const isTerm=j=>termRole(j?.op);
 export const writerRole=j=>isTerm(j)?j.op:'write';
-export const isWriter=role=>role==='write'||termRole(role);
 export const delivered=j=>isTerm(j)?!!j.materialId:!!j?.placeId;
 export const termTitle=t=>String(t?.sliceLabel||t?.title||t?.typeName||'').trim();
 export const jobScope=t=>t.baseId||t.typeId||t.typeName||t.venueId||t.regionId||'@any';

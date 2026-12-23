@@ -1,5 +1,5 @@
 // HD-STUDIO-REVIEW · 从讨论到派发共用这张工作单。写入去向、随单原文与发送预览都取自勾选结果。
-import {opLabels,workLabel,isSlice,placeNameNotice,newJob,checkAssignment,proposalType,pathOf,todo,log,accompanies,packet,itemDetails} from './ledger.mjs';
+import {opLabels,workLabel,isSlice,placeNameNotice,newJob,checkAssignment,proposalType,pathOf,todo,log,accompanies,packet,itemDetails,authorRequest,reviseFields,updateOrder} from './ledger.mjs';
 import {esc,btn,opt,paths,sourceName} from './layout.mjs';
 import {textPreview} from './delivery.mjs';
 import {termFields,mountTermFields} from './term-controls.mjs';
@@ -32,7 +32,7 @@ export function prepareReview(env,p,key,editing=false){
   const item=editing?todo(p).find(j=>j.id===key):p.notes.find(n=>n.id===key);
   if(!item||!editing&&item.queued)throw Error('这份清单已处理，请重新打开。');
   const rows=(editing?[item]:item.jobs).map((j,i)=>draftRow(env,p,j,i,editing)).filter(r=>!item.added?.includes(r.index));
-  const state={owner:p.id,key,editing,rows,orderId:editing?item.orderId:crypto.randomUUID(),instruction:editing?item.request||p.instruction:item.instruction||p.instruction};
+  const state={owner:p.id,key,editing,rows,orderId:editing?item.orderId:crypto.randomUUID(),instruction:authorRequest((editing?item.request:item.instruction)??p.instruction)};
   if(!editing){
     const seen=new Set();
     for(const row of rows){
@@ -76,13 +76,19 @@ function workRow(env,p,r,s){
 export function applyReview(env,n,s,preview=false){
   const rows=s.rows.filter(r=>r.include);
   if(!rows.length)throw Error('请勾选本次要做的项目。');
-  if(!s.instruction.trim())throw Error('请写下本单的要求。');
   if(n.id!==s.owner)throw Error('请回到原工程核对。');
   const source=s.direct?{jobs:s.rows}:s.editing?todo(n).find(j=>j.id===s.key):n.notes.find(t=>t.id===s.key);
   if(!source||source.queued)throw Error('这份清单已经处理。');
   const jobs=[],seen=new Set();
   for(const r of rows){
     const job=workRow(env,n,isTerm(r)?{...r,term:checkTerm(n,r.term)}:r,s);
+    const prior=s.editing?source:s.direct?undefined:source.jobs[r.index];
+    const before=authorRequest((s.editing?source.request:source.instruction)??n.instruction);
+    const changed=['request','brief','basis','lengthBrief'].filter(key=>
+      (key==='request'?before:prior?.[key]||'')!==job[key]);
+    if(prior?.revisions)job.revisions=prior.revisions;
+    const recent=r.recent||[];
+    reviseFields(job,[...changed.filter(k=>!recent.includes(k)),...recent.filter(k=>changed.includes(k))]);
     const why=duplicate(env,n,r,seen);
     if(why&&(['edit','editSlice'].includes(r.op)&&!preview||isTerm(r)&&(r.term.id||r.op==='category'&&!r.term.baseId)))throw Error('「'+r.name+'」已在待做清单里，请修改原单。');
     if(!preview&&why&&r.op!=='place'&&s.approved!==JSON.stringify(rows.map(sameKey))){
@@ -93,7 +99,7 @@ export function applyReview(env,n,s,preview=false){
     if(s.editing){
       if(source.version!==r.version)throw Error('这项已变化，请重新打开。');
       Object.assign(source,job,{version:source.version+1});
-      for(const j of todo(n))if(j.orderId===source.orderId)j.request=job.request;
+      updateOrder(n,source.orderId,job.request);
     }else{
       if(source.added?.includes(r.index))throw Error('此项已存入工程。');
       (source.added??=[]).push(r.index);
@@ -138,7 +144,7 @@ export function reviewPanel({project,context,modal,mode,previewOrder,orderNote})
     const checkbox=s.editing?'':'<input type="checkbox" name="include" aria-label="派发 '+esc(r.name)+'" '+(r.include?'checked':'')+'>';
     const detail='<label>写作要点<textarea name="brief" rows="2" placeholder="只适用于这一项">'+esc(r.brief)+'</textarea></label>'+
       '<label>沿用的设定<textarea name="basis" rows="2" placeholder="本项可直接采用的事实">'+esc(r.basis)+'</textarea></label>'+
-      '<label>篇幅<input name="lengthBrief" value="'+esc(r.lengthBrief)+'" placeholder="留空沿用提示词里的篇幅"></label>';
+      '<label>篇幅<input name="lengthBrief" value="'+esc(r.lengthBrief)+'" placeholder="按本项需要填写，可留空"></label>';
     const category=r.op==='place'&&p.existingBoard&&env.types.length?
       '<select name="typeId" aria-label="点位分类">'+opt('@auto','按名称匹配',r.typeMode==='manual'?r.typeId:'@auto')+
       opt('','未分类',r.typeMode==='manual'?r.typeId:null)+env.types.map(t=>opt(t.id,t.pathNames.join(' / '),r.typeMode==='manual'?r.typeId:null)).join('')+'</select>':'';
@@ -233,7 +239,7 @@ export function reviewPanel({project,context,modal,mode,previewOrder,orderNote})
     const modePicker='<select name="mode" id="reviewMode" aria-label="接收方式"></select>';
     const send=s.editing?btn('reviewSave','保存修改','primary'):btn('reviewSave','只存清单，不派发','outline')+modePicker+btn('reviewSend','确认派发','primary');
     modal('jobs',s.editing?'调整工作单':s.direct?'核对并派发 · '+termWriters[s.rows[0].op]:'核对并派发', '<form id="adoptJobs" data-key="'+esc(key)+'">'+
-      '<label>'+(s.editing?'整单共用要求':'本单给写手的要求')+'<textarea name="instruction" rows="3" required>'+esc(s.instruction)+'</textarea></label>'+
+      '<label>'+(s.editing?'整单共用要求':'本单给写手的要求')+'<textarea name="instruction" rows="3">'+esc(s.instruction)+'</textarea></label>'+
       (shared.length?'<details><summary>每项固定收到 · 原文 '+fixed+' 条，拍板 '+(shared.length-fixed)+' 条</summary>'+shared.join('')+'</details>':'')+
       actions+s.rows.map(r=>'<section data-number="'+r.index+'">'+renderRow(r)+'</section>').join('')+
       '<details id="reviewPreview"><summary>查看写手将收到的内容</summary><div id="rvPaper"></div></details></form>',
@@ -254,7 +260,15 @@ export function reviewPanel({project,context,modal,mode,previewOrder,orderNote})
   function handle(event){
     const el=event.target,field=el.name,section=el.closest('section[data-number]');
     if(el.closest('.termControls'))return;
-    if(!section){if(field==='instruction'){s.instruction=el.value;paint();}return;}
+    const touch=(row,key)=>{row.recent=[...(row.recent||[]).filter(k=>k!==key),key];};
+    if(!section){
+      if(field==='instruction'&&s.instruction!==el.value){
+        s.instruction=el.value;
+        for(const row of s.rows)touch(row,'request');
+        paint();
+      }
+      return;
+    }
     if(!field||el.tagName==='SELECT'&&event.type==='input'||el.value==='_search'&&field==='parentId')return;
     const r=rs(section.dataset.number);
     if(field==='include')r.include=el.checked;
@@ -269,7 +283,10 @@ export function reviewPanel({project,context,modal,mode,previewOrder,orderNote})
     else if(field==='startTime'||field==='endTime'){
       if(el.value)r.conditions[field]=el.value;else delete r.conditions[field];
     }else if(field==='parentId'){r.parentId=el.value==='@root'?null:el.value;}
-    else if(['lengthBrief','brief','name','level','basis'].includes(field))r[field]=el.value;
+    else if(['lengthBrief','brief','name','level','basis'].includes(field)){
+      if(r[field]!==el.value)touch(r,field);
+      r[field]=el.value;
+    }
     else if(['op','targetId','sliceId'].includes(field)){
       const env=context(),p=project();
       if(field==='op'){
@@ -309,7 +326,15 @@ export function reviewPanel({project,context,modal,mode,previewOrder,orderNote})
     const p=project(),id=[p.id,key,editing].join('|');
     s=snapshots.get(id)??prepareReview(context(),p,key,editing);
     // HD-STUDIO-ORDER-DRAFT · 重进单项沿用同单最新要求，切模型返回时保留正在写的内容。
-    if(editing)s.instruction=orderNote?.(s.orderId)??(todo(p).find(j=>j.id===key)?.request||p.instruction);
+    if(editing){
+      const saved=authorRequest(todo(p).find(j=>j.id===key)?.request??p.instruction);
+      const current=orderNote?.(s.orderId)??saved;
+      if(current!==(s.requestSource??saved)){
+        s.instruction=current;
+        for(const row of s.rows)row.recent=[...(row.recent||[]).filter(k=>k!=='request'),'request'];
+      }
+      s.requestSource=current;
+    }
     s.mode??=mode();s.back=back;s.token=id;
     snapshots.set(id,s);
     render();
@@ -318,7 +343,7 @@ export function reviewPanel({project,context,modal,mode,previewOrder,orderNote})
     const p=project(),key=crypto.randomUUID(),refs=p.refs.filter(x=>x.selected).map(x=>x.id);
     const row=draftRow(context(),p,{name:termTitle(term),op:term.kind,term,refs},0,false);
     row.open=true;
-    s={direct:true,owner:p.id,key,rows:[row],orderId:key,instruction:p.instruction};
+    s={direct:true,owner:p.id,key,rows:[row],orderId:key,instruction:authorRequest(p.instruction)};
     render();
   }
   function snapshot(){

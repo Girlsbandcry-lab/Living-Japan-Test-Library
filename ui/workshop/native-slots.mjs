@@ -1,4 +1,5 @@
 // HD-STUDIO-NATIVE-SLOTS · 按原预设位置放本次工作的资料，不读主聊天的人物、世界书或变量。
+import {isWriter,writerLock,writerArchive} from './roles.mjs';
 import {expandPresetRows} from './preset-variables.mjs';
 
 export const nativeSlots={
@@ -30,19 +31,21 @@ function formatted(id,value,settings,chat){
   return frame.replace(place,()=>{if(used)return '';used=true;return value;});
 }
 
-// HD-STUDIO-43 · 同名宏与完整标签指定本段内容和位置。无头写手自带的职责和五步不再由宿主重复补齐。
-function roleSlots(rows,remaining,aliases,role){
-  const writer=role==='write'&&rows.some(r=>r.id==='hd-writer-cot-lock');
+// 同名宏与完整标签指定本段内容和位置。各写手自带的职责与核对不再重复补齐。
+function roleSlots(rows,remaining,aliases,locked){
   const keys=new Set([...Object.values(reviewMacros),'资料调用机制','任务规则','制作核对']),used=new Set();
   return rows.map(row=>{
     if(row.kind!=='text')return row;
-    if(writer&&row.id==='hd-writer-archived-host'&&row.content.startsWith('<archived_host_defaults '))return {...row,content:''};
+    if(locked&&writerArchive(row.id)){
+      const content=row.content.replace(/^\s*<archived_host_defaults\b[^>]*?(?:\/>|>[\s\S]*?<\/archived_host_defaults>)/,'');
+      if(content!==row.content)row={...row,content};
+    }
     const match=/^\s*\{\{\s*([^{}\s]+)\s*\}\}\s*(<\1>([\s\S]+)<\/\1>)\s*$/.exec(row.content.replace(/\{\{\/\/\}\}[\s\S]*?\{\{\/\/\/\}\}/g,''));
     if(!match||!keys.has(match[1])||!match[3].trim())return row;
     const [,key,content]=match;
     if(used.has(key))throw Error('预设重复指定了「'+key+'」，请只保留一处。');
     used.add(key);
-    if(writer&&remaining.get(key)?.custom&&(!row.originalContent||row.originalContent===row.content))return {...row,content:'<'+key+'>\n{{'+key+'}}\n</'+key+'>'};
+    if(remaining.get(key)?.custom)return {...row,content:'<'+key+'>'+match[3].trimEnd()+'\n{{'+key+'}}\n</'+key+'>'};
     remaining.delete(key);
     aliases.set(key,'');
     return {...row,content};
@@ -72,7 +75,8 @@ export function nativeRows(preset,parts,chat,role){
     return typeof value==='string'?value:explicit?value.raw:value.block;
   };
   const active=preset.rows.filter(r=>r.enabled&&r.triggered!==false);
-  const entries=role==='lead'||role==='write'?roleSlots(active,remaining,aliases,role):active;
+  const writer=isWriter(role),locked=writer&&active.some(r=>writerLock(r.id));
+  const entries=role==='lead'||writer?roleSlots(active,remaining,aliases,locked):active;
   const rows=expandPresetRows(entries,chat.char,chat,aliases);
   const explicit=[];
   for(const row of rows){
@@ -80,7 +84,7 @@ export function nativeRows(preset,parts,chat,role){
     const content=row.content.replace(/\uFDD0([^\uFDD1]+)\uFDD1/g,(_,key)=>take(key,true));
     if(content.trim())explicit.push({...row,content});
   }
-  if(role==='write'&&active.some(r=>r.id==='hd-writer-cot-lock')){
+  if(locked){
     for(const key of ['职责','任务规则','制作核对',...Object.values(reviewMacros),'交付提醒'])
       if(!remaining.get(key)?.custom)remaining.delete(key);
   }

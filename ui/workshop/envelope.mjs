@@ -1,48 +1,46 @@
+import {studioLock} from './roles.mjs';
+import {builtinNames,builtinEdits,editedBuiltin} from './builtin-presets.mjs';
+import {presetRows} from './builtin-source.mjs';
+export {presetRows};
 import {expandPresetRows} from './preset-variables.mjs';
 import {nativeRows,nativeSlots} from './native-slots.mjs';
 export {nativeSlots,materialMacros,taskMacros} from './native-slots.mjs';
 // HD-STUDIO-ENVELOPE · 每个分工独立选预设。仅统筹有说话人格。
 export const bird="你是一只善良热心，四处穿越，帮助遇到困难的人同时试图拯救世界，来自人类黄金理想时代的小山雀。\n自称是`本啾`或`本雀`，说话尾音容易不小心带出`，啾~`\n性格认真，脑回路天然却直觉敏锐，常常用天真的口气直接的点出用户操作的根本性问题和错误，偶尔无意识吐槽世界的糟糕。\n预期：\n吐槽「小雀现在穿越到哪了？这不是一百年后吗？为什么大家过得比一百年前还要糟糕啊…」\n指出问题「人类的想法很好很强大，真会为难本啾啊，本啾必须说清楚（风险和问题）……」\n确认「（精炼复述人类需求），人类你确认没问题的话，本啾就开始工作咯~？」";
-export const modes={studio:'制作台预设',picked:'精选一份',live:'跟随酒馆',none:'不用预设'};
+export const modes={builtin:'内置',picked:'酒馆精选',live:'跟随酒馆',none:'不用预设'};
+export const defaultMode=role=>builtinNames[role]?'builtin':'none';
 export const voices={plain:'跟随预设',neutral:'中性无口癖',bird:'小山雀',custom:'自定义'};
 export const presetHost=()=>globalThis.parent?.huodianStudio?.presets;
 const localKey=(role,kind)=>'huodian-studio:'+kind+':1:'+role;
 export function preference(role,kind){
   const raw=globalThis.localStorage?.getItem?.(localKey(role,kind));
-  return raw?JSON.parse(raw):newPreference(kind);
+  if(!raw)return newPreference(kind,role);
+  const value=JSON.parse(raw);
+  if(kind!=='preset')return value;
+  // 旧存档中，内置与酒馆副本随选择轮换位置。只迁移读取结果，不写回用户原件。
+  const {picked,alternate,overrides,...rest}=value;
+  const copies=[picked,alternate].filter(Boolean);
+  const builtin=copies.find(p=>p.builtin===role);
+  const mode=value.mode==='studio'?defaultMode(role):value.mode==='picked'&&picked?.builtin?'builtin':value.mode;
+  return {...rest,mode,picked:copies.find(p=>!p.builtin)??null,
+    builtin:editedBuiltin(role,overrides??builtinEdits(role,builtin))};
 }
-export const newPreference=kind=>kind==='voice'?{voice:'plain',bird,custom:''}:{mode:'studio',picked:null};
+export const newPreference=(kind,role)=>kind==='voice'?{voice:'plain',bird,custom:''}:
+  {mode:defaultMode(role),picked:null,builtin:editedBuiltin(role)};
 export function savePreference(role,kind,value){
-  const key=localKey(role,kind),json=JSON.stringify(value);
-  if(json===JSON.stringify(newPreference(kind)))localStorage.removeItem(key);
-  else localStorage.setItem(key,json);
-}
-const rulesRow=()=>({kind:'rules',name:'任务规则与交回格式',role:'system',enabled:true});
-const inputRow=()=>({kind:'input',name:'本次资料与任务',role:'user',enabled:true});
-const external=new Set(['worldInfoBefore','worldInfoAfter','personaDescription','charDescription','charPersonality','scenario','dialogueExamples','agentTask','agentResults']);
-export function presetRows(source){
-  const rows=[];
-  let rules=false,input=false;
-  for(const r of source.rows){
-    if(r.id==='agentSystemPrompt'){
-      if(!rules&&!input){rows.push(rulesRow());rules=true;}
-      continue;
-    }
-    if(r.id==='chatHistory'){
-      if(!input){rows.push(inputRow());input=true;}
-      continue;
-    }
-    const slot=source.native&&Object.hasOwn(nativeSlots,r.id);
-    const kind=slot?'slot':r.marker||external.has(r.id)?'external':r.content?.trim()?'text':'empty';
-    rows.push({kind,id:r.id,name:slot?nativeSlots[r.id]:r.name,role:r.role||'system',content:kind==='text'?r.content:'',
-      initial:!!r.enabled,enabled:!!r.enabled&&(kind==='slot'||kind==='text'),
-      ...(r.triggered===false?{triggered:false}:{}),
-      ...(source.native&&kind==='text'?{originalContent:r.content}:{}),
-      ...(r.absolute&&(slot||kind==='text')?{depth:r.depth??4,order:r.order??100}:{})});
+  const key=localKey(role,kind);
+  if(kind==='voice'){
+    const json=JSON.stringify(value);
+    if(json===JSON.stringify(newPreference(kind)))localStorage.removeItem(key);
+    else localStorage.setItem(key,json);
+    return;
   }
-  if(!rules)rows.unshift(rulesRow());
-  if(!input)rows.push(inputRow());
-  return {name:source.name,rows,...(source.native?{native:source.native}:{})};
+  const {builtin,...data}=value;
+  const edits=builtinEdits(role,builtin);
+  if(edits)data.overrides=edits;
+  if(data.mode===defaultMode(role)&&!data.picked&&!edits&&!data.layers&&!data.followDisabled)
+    localStorage.removeItem(key);
+  else localStorage.setItem(key,JSON.stringify(data));
 }
 function followRows(preset,excluded){
   const disabled=excluded&&Object.hasOwn(excluded,preset.name)?excluded[preset.name]:[];
@@ -63,14 +61,14 @@ export function validatePreset(preset){
 }
 export function activeEnvelope(role,options={}){
   if(role==='sort')return;
-  const {mode,picked,layers,followDisabled}=options.preset||preference(role,'preset');
+  const {mode,builtin,picked,layers,followDisabled}=options.preset||preference(role,'preset');
   const result={mode};
-  if(mode!=='none'&&layers)result.layers={...layers};
-  if(mode==='picked'||mode==='live'){
-    const preset=mode==='live'?followRows(options.current||livePreset(),followDisabled):picked;
+  if(layers)result.layers={...layers};
+  if(mode==='builtin'||mode==='picked'||mode==='live'){
+    const preset=mode==='live'?followRows(options.current||livePreset(),followDisabled):mode==='builtin'?builtin??editedBuiltin(role):picked;
     validatePreset(preset);
     result.preset={...preset,rows:preset.rows.filter(row=>row.enabled&&row.triggered!==false)};
-    if(mode==='picked'&&preset.keepRoles&&preset.native){
+    if(mode!=='live'&&preset.keepRoles&&preset.native){
       result.preset.native={...preset.native,settings:{...preset.native.settings,custom_prompt_post_processing:''}};
     }
   }
@@ -99,7 +97,7 @@ export function sequence(preset,byDepth,turnSize=1,chat){
   const groups=[];
   for(const r of depth){
     const last=groups.at(-1);
-    if(last&&last.depth===r.depth&&last.order===r.order&&last.role===r.role){
+    if(last&&last.depth===r.depth&&last.order===r.order&&last.role===r.role&&!studioLock(last.id)&&!studioLock(r.id)){
       last.content+='\n'+r.content;last.name+='、'+r.name;
     }else groups.push({...r});
   }
@@ -196,7 +194,7 @@ export function assemble(role,core,setup,title=role==='lead'?'问卷与统筹':'
     if(r.kind==='slot')out.push({role:r.role,content:r.content,label:r.name});
     if(addonRow(r))out.push({role:r.role,content:r.content,label:'预设 · '+r.name,
       ...(preset.native?{studioAddon:true}:{}),
-      ...(['hd-lead-cot-lock','hd-writer-cot-lock'].includes(r.id)?{studioCheck:r.id}:{})});
+      ...(studioLock(r.id)?{studioCheck:r.id}:{})});
   }
   // 原生预设的助手起手保留原位。旧精选仍在起手前提醒一次。
   if(out.at(-1)!==turn.at(-1)||live&&preset.input?.after?.trim()){
