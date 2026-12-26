@@ -4,10 +4,9 @@ import {host} from './models.mjs';
 import {todo,active} from './ledger.mjs';
 import {projectClocks} from './calendars.mjs';
 import {materialCounts} from './lineage.mjs';
-import {isStockBoard} from './materials.mjs';
 // HD-STUDIO-TERM-CONTENTS · 折叠清单只列压缩包实际读回的分类和词条。
 function materialTitles(file){
-  if(!file||!isStockBoard(file.mapId))return [];
+  if(!file)return [];
   const groups=new Map(file.categories.map(c=>[c.id,[]]));
   for(const f of file.fragments)groups.get(f.categoryId).push(f);
   return file.categories.map(c=>{
@@ -117,7 +116,7 @@ export function exportView({modal,read,places,current,districtFor,ready,closeShe
   const showTrial=async()=>{
     const api=await assert();
     const example=trialExample(api.selected(),false);
-    modal('trial',read().existingBoard&&read().materials?.terms?.length?'试用地点和词条':'试用地点',trialForm(example,false),(read().comparison?'':btn('pack','打包','outline'))+btn('close','回到工程','ghost'),'trialCheck');
+    modal('trial',read().materials?.terms?.length?'试用地点和词条':'试用地点',trialForm(example,false),(read().comparison?'':btn('pack','打包','outline'))+btn('close','回到工程','ghost'),'trialCheck');
     trackTrial();
   }
   async function compare(text){

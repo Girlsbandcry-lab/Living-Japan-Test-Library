@@ -1,3 +1,4 @@
+import {boardDetails} from '../../src/board-presentation.js';
 // HD-WORKSHOP-DOOR · 仅在本体横版作者模式挂接，关台交还原窗口。
 import {interfaceMode} from '../../src/ui-preferences.js';
 
@@ -28,8 +29,9 @@ function presentPackage({blob,name,title,version,rows,boardName,existingBoardNam
   name='活点地图_'+(titlePart||'未命名作品')+'_v'+version+(short?'_'+short:'')+'.zip';
   const mask=document.createElement('div');
   mask.className='hd-zip';mask.dataset.theme=theme;
-  const bundled=existingBoardName&&counts.length>0;
-  const heading=required?'打包地点增补':boardName?'打包独立板块':bundled?'打包已有板块作品':'打包地点作品';
+  const bundled=!boardName&&(!!existingBoardName||counts.length>0);
+  const edition=existingBoardName?'已有板块作品':'地点与词条';
+  const heading=required?'打包地点增补':boardName?'打包独立板块':bundled?'打包'+edition:'打包地点作品';
   mask.innerHTML=`<section role="dialog" aria-modal="true" aria-label="${heading}">
     <header>${heading}<button type="button" aria-label="关闭打包窗口">×</button></header>
     <div class="zipBody"><h3></h3><p class="board"></p><details><summary></summary><ol></ol></details>
@@ -39,13 +41,13 @@ function presentPackage({blob,name,title,version,rows,boardName,existingBoardNam
   </section>`;
   const part=s=>mask.querySelector(s);
   part('h3').textContent=title;
-  part('.board').textContent=(boardName?boardName+' · 独立板块':(existingBoardName||'日本')+(bundled?' · 已有板块作品':' · 地点补充包'))+' · 第 '+version+' 版 · '+(author||'作者 '+(authorId==='trial'?'旧试作':authorId.slice(-6)));
+  part('.board').textContent=(boardName?boardName+' · 独立板块':(existingBoardName||boardDetails({id:'japan'}).name)+(bundled?' · '+edition:' · 地点补充包'))+' · 第 '+version+' 版 · '+(author||'作者 '+(authorId==='trial'?'旧试作':authorId.slice(-6)));
   if(required||source){
     const ref=required||source,line=document.createElement('p');
     line.textContent=(required?'需要原作':'整套改编自')+'《'+ref.title+'》第 '+ref.version+' 版'+(required?'。试装时会先在临时本体载入原作。':'。载入时与原作择一。');
     part('.board').after(line);
     if(required){
-      part('.board').textContent=(editionBoard||'日本')+' · 地点增补 · 第 '+version+' 版 · '+(author||'作者 '+authorId.slice(-6));
+      part('.board').textContent=(editionBoard||boardDetails({id:'japan'}).name)+' · 地点增补 · 第 '+version+' 版 · '+(author||'作者 '+authorId.slice(-6));
       part('footer button').textContent='连同原作试装';
     }
   }

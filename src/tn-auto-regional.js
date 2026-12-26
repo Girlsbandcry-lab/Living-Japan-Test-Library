@@ -3,7 +3,8 @@ import {flattenPromptProse,promptItemLine} from './prompt-prose.js';
 import {materialPromptHeading} from './material-library.js';
 import {environmentSubjectKey} from './material-subject-targets.js';
 import {isEnvironmentBase} from './environment-material-subjects.js';
-import { METRO_TN_SUBJECTS } from './builtin-metro-tn-rules.js';
+import { JAPAN_WEATHER_CATEGORIES } from '../data/materials/japan-weather-seasons.js';
+const defaultWake = new Map(JAPAN_WEATHER_CATEGORIES.map(row=>[row.id,row.wakeMode]));
 // LJ-QUEUE-3.2-WAKE: a regional subject shares its wake mode across all of its condition slices.
 export {tnWakeModes};
 
@@ -13,7 +14,7 @@ export function tnWakeMode(category,sourceRegionId,focusRegionPath) {
   const override = overrides?.[closest ?? sourceRegionId] ?? category?.wakeMode;
   if (tnWakeModes.includes(override)) return override;
   const id = category?.canonicalId || category?.id;
-  return METRO_TN_SUBJECTS[id]?.wakeMode || 'keyword_or_bound';
+  return defaultWake.get(id) || 'keyword_or_bound';
 }
 
 export function tnNeedsKeyword(category,fragment,focusRegionPath) {

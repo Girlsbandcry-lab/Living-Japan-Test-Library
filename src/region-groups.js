@@ -1,4 +1,4 @@
-import {MATERIAL_REGIONS,prefectureCode,prefectureName} from './material-climate-region.js';
+import {MATERIAL_REGIONS,climateMunicipality,prefectureCode,prefectureName} from './material-climate-region.js';
 import {environmentSubjectKey,isEnvironmentDirectory} from './material-subject-targets.js';
 import {folderScope} from './environment-directory.js';
 import {boardContainerLevel} from './board-region-containers.js';
@@ -36,6 +36,7 @@ function geography(data) {
 }
 
 function officialMembers(data,group) {
+  if(group.municipalities)return Object.keys(group.municipalities);
   const {codes}=geography(data);
   const all=Array.from({length:47},(_,i)=>String(i+1).padStart(2,'0'));
   return (group.id==='jp'?all:group.prefectureCodes || []).map(code=>codes.get(code) || 'jp:pref:'+code);
@@ -80,7 +81,7 @@ export function regionMemberIncludesChildren(data,member) {
   if(row?.isAdministrative || row?.type==='行政区' || boardContainerLevel(row?.typeId) ||
      isLivingArea(row) || row?.kind==='life_area')return true;
   if(data.boardFolderRegions?.[id] && geo.ctx?.rows?.[id])return false;
-  return geo.nodes.has(id);
+  return geo.nodes.has(id) || !!climateMunicipality({id},data.materialLibrary);
 }
 
 export function regionMember(data,id) {
@@ -399,6 +400,8 @@ function placeRegionChain(data,entity,library,geo) {
   if(!moved){
     visit(entity.adminNodeId);
     for(const entry of entity.adminPath || entity.adminNodes || [])visit(keyOf(entry));
+    const city=climateMunicipality(entity,library);
+    if(city)visit(city.id);
   }
   const code=prefectureCode(moved ? administrative || data.placeEdits?.overrides?.[focus] : entity,library,data);
   if(code){
@@ -442,7 +445,8 @@ function matchingRegions(data,entity,library,matchedMembers,calendar) {
       if(matchedMembers && !Object.hasOwn(matchedMembers,id))matchedMembers[id]=key;
     }
   }
-  const result=[...scopes].sort((a,b)=>order.get(a)-order.get(b));
+  const cityRank=id=>Number(!!regions[id]?.municipalities && !regions[id].scopeKind);
+  const result=[...scopes].sort((a,b)=>order.get(a)-order.get(b) || cityRank(a)-cityRank(b));
   const appendBranch=id=>{
     const branch=[],seen=new Set();
     while(id && !seen.has(id)){
@@ -461,7 +465,7 @@ function matchingRegions(data,entity,library,matchedMembers,calendar) {
 // Only a real parent can supply a more local wake preference. Peer groups are independent.
 export function regionalWakePath(library,regionId,ids) {
   const custom=id=>['group','direct'].includes(library.regions?.[id]?.scopeKind);
-  const independent=id=>custom(id) || !library.isolatedBoard && !!library.regions?.[id]?.prefectureCodes;
+  const independent=id=>custom(id) || !library.isolatedBoard && !!(library.regions?.[id]?.prefectureCodes || library.regions?.[id]?.municipalities);
   if(independent(regionId))return [regionId];
   return ids.some(independent)?ids.filter(id=>!independent(id)):ids;
 }

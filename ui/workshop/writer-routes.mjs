@@ -4,22 +4,23 @@ import {selected,receivedAs,outputBudget,roles} from './models.mjs';
 import {promptFor} from './prompts.mjs';
 export function writerRoutes(rows){
   const writers={},labels=[],missing=[];
-  for(const role of new Set(rows.map(writerRole))){
+  for(const role of new Set(rows.filter(j=>!j.typeOnly).map(writerRole))){
     const profile=selected(role),mode=receivedAs(role);
     if(profile)labels.push(profile);else missing.push(roles[role]);
     writers[role]={profile,mode,limit:outputBudget(role,profile),prompt:promptFor(role)};
   }
   const group=Object.keys(writers);
   const names=[...new Set(labels)];
-  return {writers,profile:missing.length?'':names.join('、'),label:missing.length?'未选'+missing.join('、'):group.length>1?group.length+' 位写手 · '+names.join('、'):names[0],
+  return {writers,profile:missing.length?'':names.join('、'),label:missing.length?'未选'+missing.join('、'):group.length>1?group.length+' 位写手 · '+names.join('、'):names[0]||'仅建分类',
     mode:group.length>1?'separate':group.length?writers[group[0]].mode:'stream'};
 }
 export function syncReceiveMode(p,ui,batch){
-  if(!batch.jobs.length)return;
-  const roles=[...new Set(batch.jobs.map(writerRole))];
-  const key=JSON.stringify([batch.jobs.map(j=>j.id),batch.resume,roles.map(r=>[r,receivedAs(r)])]);
+  const jobs=batch.jobs.filter(j=>!j.typeOnly);
+  if(!jobs.length)return;
+  const roles=[...new Set(jobs.map(writerRole))];
+  const key=JSON.stringify([jobs.map(j=>j.id),batch.resume,roles.map(r=>[r,receivedAs(r)])]);
   if(ui.receiveKey===key)return;
-  const prior=(batch.resume&&p.run?.mode)||batch.jobs[0].receiveMode;
+  const prior=(batch.resume&&p.run?.mode)||jobs[0].receiveMode;
   ui.mode=prior&&(prior!=='separate'||roles.length>1)?prior:roles.length>1?'separate':receivedAs(roles[0]);
   ui.receiveKey=key;
 }

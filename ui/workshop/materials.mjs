@@ -1,6 +1,9 @@
+import {boardDetails} from '../../src/board-presentation.js';
 import {ownsDraft} from './identity.mjs';
 // HD-STUDIO-MATERIALS · 三类词条都先交给本体收取，按原稿编号读回并核对。
-import {BOARD_DEFINITIONS} from '../../src/boards.js';
+import {MATERIAL_REGIONS,inferClimateRegion} from '../../src/material-climate-region.js';
+import {JAPAN_SPATIAL_DIRECTORY} from '../../data/materials/japan-spatial-directory.js';
+import {placeSource} from './calendars.mjs';
 import {boardContainerLevel} from '../../src/board-region-containers.js';
 import {placeTypeChoices,searchPlaceTypes} from '../../src/place-type-choices.js';
 import {checkedBadgeText} from '../../src/spatial-category-badge.js';
@@ -13,18 +16,65 @@ import {materialNumber} from '../../src/material-numbers.js';
 import {samePublicationContent,validateComponentFile} from '../../src/portable-components.js';
 
 const all='@any';
-const stockBoards=new Set(BOARD_DEFINITIONS.filter(b=>b.id!=='japan').map(b=>b.id));
-export const isStockBoard=mapId=>stockBoards.has(mapId);
-export const supportsTerms=p=>!!p?.existingBoard&&!p.amends&&isStockBoard(p.mapId);
-const draft=p=>Object.values(p?.files||{}).find(f=>f?.format==='living-japan-author-places'&&f.mapId===p.mapId&&ownsDraft(p,f));
+// HD-STUDIO-ALL-BOARDS · 词条由工程持有，日本地区沿用官方树。
+export const supportsTerms=p=>!!p?.mapId&&!p.amends;
+export const mapName=p=>boardDetails(p).name||p.title||'本工程';
+export function overlayMaterials(publicRows,own){
+  const result=structuredClone(publicRows||{});
+  if(!own)return result;
+  // 与本体载入作品同序。先登记已收作品和本工程，最后放自带词条。
+  if(own.fragments){
+    const entries=Object.entries(result.fragments||{});
+    result.fragments=Object.fromEntries([
+      ...entries.filter(([,row])=>!row.bundledSource),
+      ...Object.entries(own.fragments),
+      ...entries.filter(([id,row])=>row.bundledSource&&!Object.hasOwn(own.fragments,id))
+    ]);
+  }
+  for(const field of ['categories','regions','bindings','places','calendarByRealm']){
+    if(own[field])Object.assign(result[field]||={},own[field]);
+  }
+  for(const [key,value] of Object.entries(own.numberBook||{})){
+    const book=result.numberBook||={};
+    book[key]=typeof value==='number'?Math.max(book[key]||0,value):value;
+  }
+  return result;
+}
 const uid=kind=>kind+'-'+crypto.randomUUID().replaceAll('-','');
 const clean=value=>String(value??'').trim();
 
-// 与独立板块的目录一致。顶层和地域容器才是适用地区，普通下辖地点沿用所在地区。
-function scopes(file){
+const climate=new Map(MATERIAL_REGIONS.map(row=>[row.id,row]));
+const climateAreas=MATERIAL_REGIONS.map(row=>{
+  const path=[];
+  for(let n=row;n;n=climate.get(n.parentId))path.unshift(n.name);
+  return {...row,path};
+});
+function climateOf(rows,id,env){
+  const seen=new Set();
+  let inJapan=false;
+  for(let key=id;key&&!seen.has(key);){
+    seen.add(key);
+    const place=rows.get(key),official=!place?.parentId&&env?.basePlace?.(key);
+    if(official){
+      inJapan=true;
+      const area=inferClimateRegion(official);
+      if(area)return area;
+    }
+    const row=place?.parentId?place:official||place;
+    key=row?.parentId||row?.related?.find(r=>r.kind==='within')?.id||row?.adminNodeId;
+  }
+  return inJapan?'jp':null;
+}
+export function climateForPlace(p,id,env){
+  if(p.mapId!=='japan')return null;
+  return climateOf(new Map(placeSource(p).places.map(r=>[r.id,r])),id,env);
+}
+function scopes(file,env){
   const places=file?.places||[],rows=new Map(places.map(row=>[row.id,row]));
   const regions=[{id:all,name:'不限地区',parentId:null,path:['不限地区']}];
-  const regional=row=>!row.parentId||boardContainerLevel(row.typeId);
+  const japan=file?.mapId==='japan';
+  if(japan)regions.push(...climateAreas);
+  const regional=row=>(!japan&&!row.parentId)||boardContainerLevel(row.typeId);
   for(const row of places){
     if(!regional(row))continue;
     const path=[],seen=new Set();
@@ -54,7 +104,7 @@ function scopes(file){
     if(!current||current.missingCalendar||current.calendarConflicts)return [];
     return Array.from(calendarWeatherLabels(weatherCalendar(current)),([id,name])=>({id,name}));
   }
-  return {regions,areas,rows,clock,weatherFor};
+  return {regions,areas,rows,clock,weatherFor,japan,env};
 }
 
 function datesText(calendar,spec){
@@ -75,7 +125,6 @@ export function unpackMaterials(file){
   const terms=file.fragments.map(f=>{
     const {id,title,body,regionId,conditions={}}=f;
     const row={id,title,body,regionId,weatherTypes:conditions.weatherTypes||[],startTime:conditions.startTime||'',endTime:conditions.endTime||''};
-    if(!isStockBoard(file.mapId))return row;
     const category=categories.get(f.categoryId),parent=parents.get(f.categoryId);
     if(!category||!parent)throw Error('这份词条缺少可还原的原稿或分类，请保留原包。');
     const kind=category.layer==='TN'?'nature':category.layer==='EV'?'event':'category';
@@ -98,26 +147,44 @@ function spatialTypes(rows){
     spatialKind:parents.has(id)?'folder':'leaf',...(parentId&&{parentId}),...(badgeText!==undefined&&{badgeText})}));
 }
 
+const officialTypes=new Map(JAPAN_SPATIAL_DIRECTORY.filter(t=>t.nodeRole==='place_type').map(t=>[t.id,t]));
+let officialChoices;
+function upperType(rows,id,japan){
+  return rows.find(t=>t.id===id)||(japan&&officialTypes.get(id));
+}
 export function projectMaterials(p){
-  const source=p?.mapId!=='japan'&&p?.materials;
+  const source=p?.materials;
   const rows=source?.types||[],numbers=new Map(rows.map(t=>[t.id,t.number]));
   const categories=Object.fromEntries(spatialTypes(rows).map(row=>[row.id,row]));
-  const types=placeTypeChoices(categories).map(t=>({...t,number:numbers.get(t.id)||''}));
+  const japan=p?.mapId==='japan',ancestors={};
+  if(japan)for(const row of rows){
+    for(let t=officialTypes.get(row.parentId);t&&!ancestors[t.id];t=officialTypes.get(t.parentId))ancestors[t.id]=t;
+  }
+  const types=placeTypeChoices({...ancestors,...categories}).filter(t=>numbers.has(t.id)).map(t=>({...t,number:numbers.get(t.id)||''}));
   const typeById=new Map(types.map(t=>[t.id,t]));
-  const {regions,weatherFor}=scopes(p?.mapId==='japan'?null:draft(p));
+  let parentTypes,parentById;
+  const {regions,weatherFor}=scopes(p?.mapId?placeSource(p):null);
   const searchTypes=query=>{
     const key=clean(query).replace(/^#/,'').toUpperCase();
     const exact=key&&types.find(t=>t.number===key);
     return exact?[exact]:searchPlaceTypes(types,query);
   };
-  return {types,typeById,searchTypes,regions,terms:structuredClone(source?.terms||[]),weatherFor};
+  return {categories,types,typeById,searchTypes,regions,terms:structuredClone(source?.terms||[]),weatherFor,
+    get parentTypes(){
+      if(!japan)return types;
+      officialChoices??=placeTypeChoices(Object.fromEntries(officialTypes));
+      return parentTypes??=[...types,...officialChoices];
+    },
+    get parentById(){return japan?(parentById??=new Map(this.parentTypes.map(t=>[t.id,t]))):typeById;}
+  };
 }
 
-function checkTypeName(rows,{id,name,layer,parentId=null}){
-  if(rows.some(t=>t.id!==id&&t.layer===layer&&(t.parentId||null)===parentId&&t.name.normalize('NFKC')===name.normalize('NFKC')))
+function checkTypeName(rows,{id,name,layer,parentId=null},japan){
+  const duplicate=t=>t.id!==id&&t.layer===layer&&(t.parentId||null)===parentId&&t.name.normalize('NFKC')===name.normalize('NFKC');
+  if(rows.some(duplicate)||japan&&JAPAN_SPATIAL_DIRECTORY.some(t=>t.nodeRole==='place_type'&&duplicate(t)))
     throw Error('此处已有同名分类，请选择已有分类或换个名称。');
 }
-function changeType(rows,places,change,stock=false){
+function changeType(rows,places,change,japan){
   const old=rows.find(t=>t.id===change.id);
   if(change.id&&!old)throw Error('此分类已变化，请重新选择。');
   const id=old?.id||uid('type'),name=clean(change.name);
@@ -125,10 +192,10 @@ function changeType(rows,places,change,stock=false){
   const parentId=(change.parentId===undefined?old?.parentId:change.parentId)||null;
   if(!name)throw Error('请填写点位分类名称。');
   if(!['IN','EX'].includes(layer))throw Error('请选择「场馆与店铺」或「街区与户外」。');
-  if((parentId&&rows.find(t=>t.id===parentId)?.layer!==layer)||rows.some(t=>t.parentId===id&&t.layer!==layer))
+  if((parentId&&upperType(rows,parentId,japan)?.layer!==layer)||rows.some(t=>t.parentId===id&&t.layer!==layer))
     throw Error('请为上级和下级选择相同的分类归属。');
   const type={id,name,layer,parentId};
-  if(stock&&(!old||old.name!==name||old.layer!==layer||old.parentId!==parentId))checkTypeName(rows,type);
+  if(!old||old.name!==name||old.layer!==layer||old.parentId!==parentId)checkTypeName(rows,type,japan);
   if(!parentId&&change.badgeText!==undefined)type.badgeText=checkedBadgeText(change.badgeText);
   const previousName=old?.name;
   if(old)Object.assign(old,type);else rows.push(type);
@@ -147,18 +214,6 @@ function changeType(rows,places,change,stock=false){
     }
   }
   if(selected?.size)throw Error('所选地点已变化，请重新选择。');
-  return id;
-}
-
-function changeNature(rows,change){
-  const old=rows.find(t=>t.id===change.id);
-  if(change.id&&!old)throw Error('此环境词条已变化，请重新选择。');
-  const fields={...old,...change};
-  const id=old?.id||uid('nature'),title=clean(fields.title),body=clean(fields.body);
-  if(!title||!body)throw Error('请填写环境词条的标题和正文。');
-  const row={id,title,body,regionId:fields.regionId||all,
-    weatherTypes:[...new Set(fields.weatherTypes||[])],startTime:clean(fields.startTime),endTime:clean(fields.endTime)};
-  if(old)Object.assign(old,row);else rows.push(row);
   return id;
 }
 
@@ -187,7 +242,9 @@ function dateLine(value,spec){
   try{parse(value);return value;}catch{}
   const line=value.normalize('NFKC').trim();
   if(/^(?:每年\s*)?(?:\d{3,}年|\d{4}[-/]\d+[-/])/u.test(line))throw Error('会期按当地历法每年重复，不支持指定年份。请只填写月日。');
-  const text=line.replace(/^每年\s*/u,'').replace(/(\d)\s+(?=[月日号])/gu,'$1').replace(/([日号])\s*到\s*/gu,'$1 至 ');
+  const text=line.replace(/^每年\s*/u,'').replace(/(\d)\s+(?=[月日号])/gu,'$1')
+    .replace(/^(\d{1,2})-(\d{1,2})\s*(?:到|至|[-—–~～])\s*(\d{1,2})-(\d{1,2})$/u,'$1月$2日 至 $3月$4日')
+    .replace(/([日号底末]|(?:星期|礼拜)[日一二三四五六天])\s*(?:到|[-—–~～])\s*/gu,'$1 至 ');
   if(!text)throw Error('请在“每年”后面填写会期。');
   const same=/^(.+?[日号])\s*(?:至|~)\s*(\d+)[日号]$/u.exec(text);
   if(!same)return text;
@@ -207,6 +264,10 @@ function inRegion(scope,place,regionId){
   for(let row=place;row&&!seen.has(row.id);row=scope.rows.get(row.parentId)){
     if(row.id===regionId)return true;
     seen.add(row.id);
+  }
+  if(scope.japan&&climate.has(regionId)){
+    const id=climateOf(scope.rows,place.id,scope.env);
+    for(let area=climate.get(id);area;area=climate.get(area.parentId))if(area.id===regionId)return true;
   }
   return false;
 }
@@ -241,7 +302,7 @@ export function categoryFields(row,proposal=false){
     throw Error('分类正文只写一篇无条件通用常驻。局部变化可写地点专属切片，地区变化可写环境词条。');
 }
 
-function normalizeTerm(scope,source,change){
+function normalizeTerm(scope,source,change,previewId){
   const {types,terms}=source;
   const {id,kind}=change,old=id&&terms.find(t=>t.id===id);
   if(!['category','nature','event'].includes(kind))throw Error('请先选择要写的词条种类。');
@@ -270,10 +331,14 @@ function normalizeTerm(scope,source,change){
         throw Error('这个分类已有通用常驻，请选择修改原稿。');
       row.typeId=type.id;row.layer=type.layer;
     }else{
-      const typeName=clean(subject.typeName),layer=subject.layer;
+      const typeName=clean(subject.typeName),parentId=clean(subject.parentId)||null;
+      const parent=parentId&&upperType(types,parentId,scope.japan);
+      if(parentId&&!parent)throw Error('请选择本板块已有或本工程自建的上级分类，或直接选择「场馆与店铺」「街区与户外」。');
+      const layer=parent?.layer||subject.layer;
       if(!typeName||!['IN','EX'].includes(layer))throw Error('请选择点位分类，或填写新分类名和分类归属。');
-      checkTypeName(types,{name:typeName,layer});
+      checkTypeName(types,{id:previewId,name:typeName,layer,parentId},scope.japan);
       row.typeName=typeName;row.layer=layer;
+      if(parentId)row.parentId=parentId;
     }
     row.title||=type?.name||row.typeName;
     if(change.placeIds!==undefined){
@@ -295,11 +360,10 @@ function normalizeTerm(scope,source,change){
   return row;
 }
 
-export function checkTerm(p,change){
-  const file=draft(p);
-  if(!supportsTerms(p)||!file)throw Error('请先打开使用预置空底图的工程。');
-  const scope=scopes(file),source=p.materials||{types:[],terms:[]};
-  const row=normalizeTerm(scope,source,change);
+export function checkTerm(p,change,env,previewId){
+  if(!supportsTerms(p))throw Error('这份工程不能修改原作的分类或词条。');
+  const scope=scopes(placeSource(p),env),source=p.materials||{types:[],terms:[]};
+  const row=normalizeTerm(scope,source,change,previewId);
   if(row.baseId){
     if(change.regionId&&change.regionId!==row.regionId)throw Error('切片沿用所属词条的适用地区，请重新核对。');
     if(change.keywords?.length&&!samePublicationContent(listOf(change.keywords,'激活词'),row.keywords))
@@ -320,28 +384,27 @@ export function checkTerm(p,change){
   return row;
 }
 
-export async function saveMaterial(next,change){
-  const file=draft(next);
-  if(!file||file.mapId==='japan')throw Error('请先打开独立板块工程。');
-  if(isStockBoard(next.mapId)&&!supportsTerms(next))throw Error('这份工程不能修改原作的分类或词条。');
+export async function saveMaterial(next,change,env){
+  if(!supportsTerms(next))throw Error('这份工程不能修改原作的分类或词条。');
+  const file=placeSource(next);
   const materials=structuredClone(next.materials||{types:[],terms:[]});
   const places=['type','category'].includes(change.kind)?file.places.map(row=>({...row})):file.places;
   let id;
   if(change.kind==='type'){
     const oldName=materials.types.find(t=>t.id===change.id)?.name;
-    id=changeType(materials.types,places,change,supportsTerms(next));
+    id=changeType(materials.types,places,change,file.mapId==='japan');
     const type=materials.types.find(t=>t.id===id);
     for(const row of materials.terms)if(row.typeId===id){
       row.layer=type.layer;
       if(!row.baseId&&row.title===oldName)row.title=type.name;
     }
-  }else if(supportsTerms(next)){
-    const {placeIds,typeName,...item}=checkTerm(next,change);
+  }else{
+    const {placeIds,typeName,parentId,...item}=checkTerm(next,change,env);
     if(!item.body.trim())throw Error('请填写词条正文。');
     item.id||=uid(item.kind);
     id=item.id;
     if(item.kind==='category'){
-      if(!item.typeId)item.typeId=changeType(materials.types,places,{name:typeName,layer:item.layer});
+      if(!item.typeId)item.typeId=changeType(materials.types,places,{name:typeName,layer:item.layer,parentId},file.mapId==='japan');
       const {name}=materials.types.find(t=>t.id===item.typeId);
       for(const pid of placeIds||[]){
         const place=places.find(t=>t.id===pid);
@@ -352,12 +415,11 @@ export async function saveMaterial(next,change){
     if(index<0)materials.terms.push(item);
     else{
       materials.terms[index]=item;
-      const scope=scopes({...file,places});
+      const scope=scopes({...file,places},env);
       for(const row of materials.terms)if(row.baseId===id&&!archivedCategory(row))Object.assign(row,normalizeTerm(scope,materials,row));
     }
-  }else if(change.kind==='nature'&&!isStockBoard(next.mapId))id=changeNature(materials.terms,change);
-  else throw Error('请选择点位分类或环境词条。');
-  const {bySource}=await prepareMaterials({...next,materials},{...file,places});
+  }
+  const {bySource}=await prepareMaterials({...next,materials},{...file,places},env);
   for(const t of materials.types)t.number=bySource.get(t.id).number;
   for(const t of materials.terms){
     const row=bySource.get(t.id);
@@ -371,15 +433,17 @@ export async function saveMaterial(next,change){
 
 function authorFile(source,header,scope){
   const categories=spatialTypes(source.types),fragments=[],regions=new Map();
-  const stock=isStockBoard(header.mapId);
   for(const raw of source.terms){
-    const term=stock&&!archivedCategory(raw)?normalizeTerm(scope,source,raw):raw;
+    const term=archivedCategory(raw)?raw:normalizeTerm(scope,source,raw);
     const {id,title,body,regionId,kind,baseId}=term;
-    const current=stock?scope.clock(regionId):localClock(scope,term);
+    const current=scope.clock(regionId);
     for(let key=regionId;key&&key!==all&&!regions.has(key);){
-      const {name,parentId}=scope.areas.get(key);
-      const {realmOverride}=scope.rows.get(key);
-      regions.set(key,{id:key,name,...(parentId&&{parentId}),...(realmOverride&&{realmOverride:structuredClone(realmOverride)})});
+      const area=scope.areas.get(key);
+      if(!area)throw Error('请核对「'+title+'」的适用地区。');
+      const {name,parentId,prefectureCodes}=area;
+      const realmOverride=scope.rows.get(key)?.realmOverride;
+      regions.set(key,{id:key,name,...(parentId&&{parentId}),...(prefectureCodes&&{prefectureCodes:[...prefectureCodes]}),
+        ...(realmOverride&&{realmOverride:structuredClone(realmOverride)})});
       key=parentId;
     }
     const conditions=conditionsOf(term);
@@ -414,9 +478,9 @@ function authorFile(source,header,scope){
 }
 
 // 每次只向新建的内存词条库收取，避免草稿编辑被当作覆盖同一发布版本。
-export async function prepareMaterials(p,placesFile=draft(p)){
-  if(!placesFile||placesFile.mapId!==p.mapId||!ownsDraft(p,placesFile)||p.mapId==='japan')
-    throw Error('请先核对当前独立板块的地点作品。');
+export async function prepareMaterials(p,placesFile=placeSource(p),env){
+  if(!placesFile||placesFile.mapId!==p.mapId||!ownsDraft(p,placesFile))
+    throw Error('请先核对本工程的地点作品。');
   const {mapId,authorId,workId,title,version,worldCalendar}=placesFile;
   const header={format:'living-japan-materials',schemaVersion:1,mapId,authorId,workId:workId+'-materials',
     ...p.termsAncestry,calendarWorkId:workId,title,version,...(worldCalendar&&{worldCalendar:structuredClone(worldCalendar)}),
@@ -428,7 +492,7 @@ export async function prepareMaterials(p,placesFile=draft(p)){
   await terms.load();
   const source=p.materials;
   if(!source?.types.length&&!source?.terms.length)return {file:null,header,terms,registration:terms.registration(undefined,[]),bySource};
-  const scope=scopes(placesFile);
+  const scope=scopes(placesFile,env);
   const file=authorFile(source,header,scope);
   const check=validateComponentFile(file);
   if(!check.valid)throw Error(check.errors.map(row=>row.message).join('、'));
@@ -441,7 +505,7 @@ export async function prepareMaterials(p,placesFile=draft(p)){
   const registration=terms.registration(undefined,scope.regions);
   for(const type of source.types){
     const row=registration.categories[type.id];
-    if(!row||row.name!==type.name)throw Error('未能按原编号载入点位分类「'+type.name+'」。');
+    if(!row||row.name!==type.name||(row.parentId||null)!==(type.parentId||null))throw Error('未能按原编号载入点位分类「'+type.name+'」及其上级。');
     bySource.set(type.id,{...row,number:materialNumber(registration,row,'C')});
   }
   const pieces=new Map(Object.values(registration.fragments).map(f=>[f.materialSource.sourceId,f]));

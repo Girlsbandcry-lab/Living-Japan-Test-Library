@@ -1,9 +1,11 @@
-import {ownsDraft} from './identity.mjs';
+import {ownsDraft,workIdentity} from './identity.mjs';
 // HD-STUDIO-CALENDARS · 用本体同一份地点历法和继承规则，工程不写个人地区库。
 import {boardCalendarContext,calendarWorkKey,resolveWorldCalendar,registeredWorldCalendars} from '../../src/world-calendar.js';
 import {readPackAttributes} from '../../src/work-pack-attributes.js';
 
-export const draftOf=p=>Object.values(p.files).find(f=>ownsDraft(p,f)&&f.mapId===p.mapId&&Array.isArray(f.places));
+export const draftOf=p=>Object.values(p.files||{}).find(f=>ownsDraft(p,f)&&f.mapId===p.mapId&&Array.isArray(f.places));
+export const placeSource=p=>draftOf(p)||{...workIdentity(p),mapId:p.mapId,title:p.title||'本工程',version:1,
+  ...(!p.existingBoard&&{calendarBase:'gregorian'}),places:[]};
 export function describeCalendar(result){
   if(result.missingCalendar||result.calendarConflicts)return '历法待核对';
   const spec=result.calendarSpec;
@@ -11,7 +13,7 @@ export function describeCalendar(result){
   return [spec?.name&&spec.name!==label?spec.name:'',label,result.timeStasis?'时间停滞':''].filter(Boolean).join(' · ');
 }
 export function projectClocks(p){
-  const file=draftOf(p);
+  const file=placeSource(p);
   const board={id:p.mapId,mapId:p.mapId,works:[file]};
   const world=boardCalendarContext(board);
   // 未建点还没有自己的编号，官方上级下的新点仍属于当前作品。

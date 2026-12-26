@@ -138,14 +138,14 @@ export function createWorkflowDriver({bridge,getView,hostDocument,context}) {
     const data=getView().ui.engine.data;
     const id='group:'+DEMO_IDS.lightGroup;
     const count=tab=>Number(doc().querySelector('.lj-env-group [data-env="filter"][data-show="'+tab+'"]')?.textContent.match(/\d+/)?.[0]);
-    if(check==='groupTen') {
-      return count('kept')===10 && count('changed')===0 && !!find('[data-env-area="'+id+'"]');
+    if(check==='groupLight') {
+      return count('kept')===19 && count('changed')===0 && !!find('[data-env-area="'+id+'"]');
     }
     const changes=areaState(data,{id:DEMO_IDS.city}).changes;
     if(!changes.some(r=>r.owner===id && r.kind==='replace' && r.base==='二十一点至午夜' && r.label==='巷中夜雾'))return false;
-    if(check==='groupOne')return changes.length===1 && count('kept')===9 && count('changed')===1;
+    if(check==='groupOne')return changes.length===1 && count('kept')===17 && count('changed')===1;
     if(changes.length!==2 || !changes.some(r=>r.owner===id && r.kind==='hide' && r.base==='昼夜长短'))return false;
-    if(check==='groupTwo')return count('kept')===8 && count('changed')===2;
+    if(check==='groupTwo')return count('kept')===16 && count('changed')===2;
     const text=node.textContent.trim(),full=node.closest('pre').textContent;
     return text && full.split(text).length===2 &&
       ['builtin:tn.light.slot-21-24:30','builtin:tn.light.daylength:06'].every(key=>

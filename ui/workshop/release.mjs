@@ -2,7 +2,8 @@ import {amendment} from './lineage.mjs';
 import {draftExclusiveFields} from '../../src/author-workshop.js';
 import {normalizePlaceExclusiveEntry} from '../../src/place-exclusive-entries.js';
 import {ownsDraft,releaseStamp,issueNumber,withPlaceOrigins} from './identity.mjs';
-import {isStockBoard,supportsTerms,prepareMaterials} from './materials.mjs';
+import {prepareMaterials,overlayMaterials} from './materials.mjs';
+import {MATERIAL_REGIONS} from '../../src/material-climate-region.js';
 import {createSharedMaterials} from '../../src/shared-materials.js';
 // HD-WORK-RELEASE · 只使用工作帧的作品出口，试用不切换任何已打开的本体。
 import {describeCalendar} from './calendars.mjs';
@@ -51,7 +52,7 @@ export async function sourceArchive(bridge,bundle){
   const rows=[['map.json',bundle.mapFile],['places.json',bundle.file],['materials.json',bundle.materialsFile]].filter(([,item])=>!!item);
   return new Blob([workZip(rows,crc32)],{type:'application/zip'});
 }
-async function publish(bridge,target,p){
+async function publish(bridge,target,p,env){
   const {json}=await bridge.workshop.export(target.key);
   const source=withPlaceOrigins(JSON.parse(json),bridge.board,p);
   if(source.mapId!==bridge.board.mapId||p&&(!ownsDraft(p,source)||source.mapId!==p.mapId))
@@ -66,8 +67,6 @@ async function publish(bridge,target,p){
   // HD-STUDIO-STOCK-ZIP · 预置板块只附本工程的词条，增补仅交付地点变化。
   const includesTerms=p?.materials?.types?.length||p?.materials?.terms?.length;
   if(p?.existingBoard){
-    if(includesTerms&&!p.amends&&!supportsTerms(p))
-      throw Error('这张底图目前只能交付地点，工程含有自建分类或词条，请先核对工程内容。');
     source.packKind='board-addon';
     source.targetBoardId=source.mapId;
   }
@@ -78,8 +77,8 @@ async function publish(bridge,target,p){
     entries.push(['places.json',patch]);
   }else if(source.mapId==='japan'||p?.existingBoard){
     entries.push(['places.json',source]);
-    if(includesTerms&&supportsTerms(p)){
-      materials=await prepareMaterials(p,source);
+    if(includesTerms){
+      materials=await prepareMaterials(p,source,env);
       if(!materials.file)throw Error('没有读到工程中的分类和词条，请先核对工程内容。');
       entries.push(['materials.json',materials.file]);
     }
@@ -113,40 +112,34 @@ async function publish(bridge,target,p){
     if(JSON.stringify(loaded[path])!==JSON.stringify(value))throw Error('复读压缩包后「'+path+'」内容有变化，请检查原稿。');
   }
   const parcel={blob:new Blob([bytes],{type:'application/zip'}),file:placesFile,mapFile,materialsFile,name:filename,stamp};
-  return {parcel,materials,source};
+  return {parcel,source};
 }
-export async function packWork(bridge,target,p){
-  return (await publish(bridge,target,p)).parcel;
+export async function packWork(bridge,target,p,env){
+  return (await publish(bridge,target,p,env)).parcel;
 }
 
-const missedReason={
-  region_mismatch:'地区不符',realm_mismatch:'所属世界不同',time_or_weather_mismatch:'时间或天气不符',
-  keyword_mismatch:'未触发关键词',pending_condition:'条件待整理',venue_type_mismatch:'地点分类不符',
-  empty_body:'正文为空',package_disabled:'词条已关闭',group_disabled:'分类已关闭',master_disabled:'总开关已关闭'
-};
 // HD-STUDIO-TERM-TRIAL · 只用本体最终带出的包判定命中，候选记录只用来说明原因。
-function trialMaterials(result,data,mapId,materialsFile,state){
-  const stock=isStockBoard(mapId);
+function trialMaterials(result,data,materialsFile,state){
   const pipeline=result.diagnostics?.materialPipeline||{};
   const {regions={},fragments={},categories={}}=data.materialLibrary||{};
   const materials=[],missedMaterials=[],emitted=new Set(),tried=new Map();
   const evidence=new Map((pipeline.selected||[]).map(row=>[row.packageId,row]));
   const layers=new Map((materialsFile?.categories||[]).map(c=>[c.id,c.layer]));
-  const expected=(materialsFile?.fragments||[]).filter(f=>stock||layers.get(f.categoryId)==='TN');
+  const expected=materialsFile?.fragments||[];
   const owned=f=>materialsFile&&f.materialSource?.authorId===materialsFile.authorId&&f.materialSource.workId===materialsFile.workId&&
-    (!stock||f.materialSource.version===materialsFile.version);
+    f.materialSource.version===materialsFile.version;
   const describe=(f,layer,row,reason)=>({
-    id:f.id,title:stock&&f.sliceLabel?[f.subjectName||categories[f.categoryId]?.name||f.title,f.sliceLabel].join(' › '):f.title||row?.title||'环境词条',layer,regionId:f.regionId,
+    id:f.id,title:f.sliceLabel?[f.subjectName||categories[f.categoryId]?.name||f.title,f.sliceLabel].join(' › '):f.title||row?.title||'环境词条',layer,regionId:f.regionId,
     regionName:f.regionId==='@any'?'全域':regions[f.regionId]?.name||data.boardFolderRegions?.[f.regionId]?.name||'',
     entityId:row?.entityId||null,reason,sourceId:f.materialSource?.sourceId||f.id
   });
   for(const item of result.packages||[]){
     if(!item.materialFragmentId||emitted.has(item.materialFragmentId))continue;
     const f=fragments[item.materialFragmentId],row=evidence.get(item.id);
-    if(!f||(stock?!owned(f):item.layer!=='TN'))continue;
+    if(!f||!owned(f))continue;
     emitted.add(f.id);
     const phase=row?.daysUntil>0?'距活动还有 '+row.daysUntil+' 天':row?.phase;
-    const access=stock&&item.layer==='EV'&&(row?.keyword?'命中激活词':
+    const access=item.layer==='EV'&&(row?.keyword?'命中激活词':
       row?.calendar&&!f.dateTrigger&&f.eventPreview?.placeLinks?.length?'到达举办场馆':'');
     const reason=[phase,access].filter(Boolean).join(' · ')||
       (row?.keyword?'关键词命中':row?.typeReference?'按地点分类带出':row?.attached?'地点挂接':row?.regional?'地区匹配':'已读入');
@@ -158,10 +151,9 @@ function trialMaterials(result,data,mapId,materialsFile,state){
     }
     const current=new Map(Object.values(fragments).filter(owned).map(f=>[f.materialSource.sourceId,f]));
     const direct=result.diagnostics?.placeMatch?.directPlaceIds||[];
-    const clocks=stock?direct.map(id=>resolveWorldCalendar(data,id)):[];
+    const clocks=direct.map(id=>resolveWorldCalendar(data,id));
     function missed(f,layer,row){
       const why=row?.reason||row?.conditionReason;
-      if(!stock)return missedReason[why]||(row?'本轮没有读入':'未触发这条环境词条');
       if(!result.diagnostics?.materialPipeline&&state.calendarBase==='free'&&!state.calendarSpec)
         return '尚未设历表，词条暂不生效。可在「工程设置」查看或修改历法';
       if(row?.blocker)return row.blocker==='binding_off'?'地点挂接已暂停':'这项资料已关闭';
@@ -201,7 +193,7 @@ function trialMaterials(result,data,mapId,materialsFile,state){
     }
   }
   return {materials,missedMaterials,materialReason:materials.length?'':[...new Set(missedMaterials.map(r=>r.reason))].join('、')||
-    (stock?'本次没有读到工程词条':'本次没有读到环境词条')};
+    '本次没有读到工程词条'};
 }
 
 // HD-STUDIO-TRIAL-READING · 只用本次试读的故事状态，不把历法设置或环境参考当作读到的日期。
@@ -259,23 +251,19 @@ export function trialReport(session,result,file,materialsFile){
     reviewed_branch_without_local_qualifier:'需要补充同名地点的归属或区域'
   })[why]||(match.ambiguousPlaceIds?.length?'有同名地点待区分':match.directPlaceIds?.length?'识别到其他地点':'没有识别到工程地点');
   const clocks=(area?[area]:hit).map(row=>({name:row.name,calendar:describeCalendar(resolveWorldCalendar(session.engine.data,row.id))}));
-  return {...trialMaterials(result,session.engine.data,file.mapId,materialsFile,state),pieces,clocks,reading,ambiguous:match.ambiguousPlaceIds||[],
+  return {...trialMaterials(result,session.engine.data,materialsFile,state),pieces,clocks,reading,ambiguous:match.ambiguousPlaceIds||[],
     area:area?.name||'',prompt:result.prompt || '',ids:[...ids],direct:hit.map(r=>r.id),used:used.map(r=>r.id),reason,
     needsRegion:why==='administrative_context_missing',
     missingIds:[...new Set((match.administrativeRejections||[]).filter(r=>r.reason==='administrative_context_missing'&&byPlace.has(r.id)).map(r=>r.id))],
     names:made.map(r=>r.name),read:match.inspected?.length||0};
 }
 
-export async function tryWork(bridge, target, text, p) {
+export async function tryWork(bridge, target, text, p, env, publicMaterials=bridge.baseline.data.sharedMaterials) {
   const sentence = String(text ?? '').trim();
   if (!sentence) throw Error('请先写一句试用的话。');
-  const {parcel,materials:ownMaterials,source} = await publish(bridge,target,p);
+  const {parcel,source} = await publish(bridge,target,p,env);
   const {file}=parcel;
   const mapFile=p.amends?.mapFile||parcel.mapFile,materialsFile=p.amends?.materialsFile||parcel.materialsFile;
-  const stock=p.existingBoard&&isStockBoard(file.mapId);
-  const materials=p.amends&&mapFile?await prepareMaterials({
-    ...p,authorId:p.amends.file.authorId,workId:p.amends.file.workId,termsAncestry:null
-  },p.amends.file):ownMaterials;
   const [{loadBaseline,createBaselineEngine},{resolveMapContent},{createCatalog},
     {createCanonicalContextPreparer},{createSession},{createUserStore},
     {boardCalendarContext},{workCalendarState},{createBoardCatalog}] = await Promise.all([
@@ -284,24 +272,24 @@ export async function tryWork(bridge, target, text, p) {
   ].map(name => core(bridge, name)));
   const {baseUrl, fetcher, localWorks, sharedMaterials} = bridge;
   const original = bridge.board, base = bridge.baseline.data;
-  const isJapan=original.id==='japan';
+  const isJapan=file.mapId==='japan';
   const packSnapshot = isJapan?bridge.packages?.manager?.getRuntimeSnapshot():undefined;
   const root=work=>work.lineageId||work.authorId+'/'+work.workId;
-  const current=mapFile||stock?[]:original.works || (original.work ? [original.work] : []);
+  const current=isJapan?(original.works || (original.work ? [original.work] : [])):[];
   const layers=p.amends?[...current.filter(w=>root(w)!==root(p.amends.file)),p.amends.file]:current;
   // 试用从解包结果读实际发布版，避免把编辑页的分类草稿或原作以外的词条带进比较。
-  let stockTerms;
-  if(stock&&materialsFile){
+  let projectTerms;
+  if(materialsFile){
     const files=new Map();
     const transportFor=filename=>({filename,read:async()=>structuredClone(files.get(filename)??null),
       write:async value=>files.set(filename,structuredClone(value))});
-    stockTerms=createSharedMaterials({mapId:file.mapId,transportFor,includeMetro:false});
-    await stockTerms.load();
-    const {key,version}=await stockTerms.receive(materialsFile);
-    await stockTerms.adopt(key,version);
+    projectTerms=createSharedMaterials({mapId:file.mapId,transportFor,includeMetro:false});
+    await projectTerms.load();
+    const {key,version}=await projectTerms.receive(materialsFile);
+    await projectTerms.adopt(key,version);
   }
 
-  async function compare(works) {
+  async function compare(works,includeTerms) {
     const board = mapFile?blankBoard(mapFile,works):{...original, works, work:works.at(-1) || null};
     let content,resolvedBoard;
     const {data,textResources} = await loadBaseline(baseUrl, {
@@ -322,7 +310,6 @@ export async function tryWork(bridge, target, text, p) {
     data.regionPackageMode = base.regionPackageMode;
     data.usesOfficialJapanEvents = base.usesOfficialJapanEvents;
     data.usesOfficialJapanVenues = base.usesOfficialJapanVenues;
-    if (!mapFile && !stock && base.sharedMaterials) data.sharedMaterials = structuredClone(base.sharedMaterials);
     if (board.bundledFavoriteIds?.length) {
       const settings = data.defaultSettings;
       settings.builtinFavoritePlaceIds = [...new Set([...(settings.builtinFavoritePlaceIds || []), ...board.bundledFavoriteIds])];
@@ -334,29 +321,38 @@ export async function tryWork(bridge, target, text, p) {
     await store.load();
     const catalog = isJapan?createCatalog({baseData:data,baseUrl,fetcher,packSnapshot,useWorker:false}):createBoardCatalog(resolvedBoard||board,{data});
     try {
-      if (mapFile&&works.length)data.sharedMaterials=materials.registration;
-      if (stockTerms&&works.length)data.sharedMaterials=stockTerms.registration(undefined,[
+      const own=includeTerms&&projectTerms?.registration(undefined,[
+        ...(isJapan?MATERIAL_REGIONS:[]),
         ...Object.values(data.boardMaterials?.regions||{}),...Object.values(data.boardFolderRegions||{})
       ]);
+      if(isJapan)data.sharedMaterials=overlayMaterials(publicMaterials,own);
+      else if(own)data.sharedMaterials=own;
       if (isJapan&&content) catalog.setAuthorPlaces(content.places, content.withdrawnIds, content.placeAliases);
       const prepareUserData = !isJapan?catalog.prepare:await createCanonicalContextPreparer({
         data, catalog:catalog.forSession, index:await catalog.loadIndex(), baseUrl, fetcher, packSnapshot
       });
       await prepareUserData?.(store.read());
-      const terms=stock?works.length&&stockTerms:mapFile?works.length&&materials.terms:sharedMaterials;
+      const localIds=new Set(Object.keys(own?.fragments||{}).map(materialPackageId));
+      async function ensureSharedBodies(ids,sync){
+        const local=[],host=[];
+        for(const id of ids)(localIds.has(id)?local:host).push(id);
+        const first=local.length&&await projectTerms.ensureBodies(local,data,sync);
+        const rest=isJapan&&host.length&&await sharedMaterials?.ensureBodies(host,data,sync);
+        return !!(first||rest);
+      }
       const session = createSession({
         engine:createBaselineEngine(data), store, prepareUserData, textResources,
         context:{chat:[{is_user:true,is_system:false,mes:sentence}]},
         canCapturePersonalPlaces:false,
-        ensureSharedBodies:terms ? ((ids,sync) => terms.ensureBodies(ids,data,sync)) : undefined
+        ensureSharedBodies
       });
       const result = await session.preview(undefined, {silent:true,includeDraft:false});
-      return trialReport(session,result,p.amends?source:file,works.length?materialsFile:null);
+      return trialReport(session,result,p.amends?source:file,includeTerms?materialsFile:null);
     } finally {
       catalog.destroy?.();
     }
   }
-  const before = await compare(layers);
-  const after = await compare([...layers.filter(w=>root(w)!==root(file)), file]);
+  const before = await compare(layers,!!p.amends);
+  const after = await compare([...layers.filter(w=>root(w)!==root(file)), file],true);
   return {before:before.prompt,after:after.prompt,report:after};
 }

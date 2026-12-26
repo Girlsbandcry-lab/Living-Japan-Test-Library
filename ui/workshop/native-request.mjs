@@ -1,5 +1,5 @@
 // HD-STUDIO-NATIVE · 制作台只保存生成参数。连接和就绪事件只在宿主临时请求内处理。
-import {macroText,macroScope} from './preset-variables.mjs';
+import {macroText,macroScope,stripPresetComments} from './preset-variables.mjs';
 import {thoughtTitles,studioLock,writerLock} from './roles.mjs';
 const formats=['wi_format','personality_format','scenario_format','new_chat_prompt','new_example_chat_prompt','assistant_prefill'];
 // 缺项使用宿主默认值，不沿用另一份主聊天正在使用的采样或前置文字。
@@ -11,12 +11,38 @@ export const postName=mode=>Object.hasOwn(postNames,mode)?postNames[mode]:!mode|
 export function presetText(value){
   return typeof value==='string'?value.replace(/<%[\s\S]*?(?:%>|$)|<script\b[^>]*>[\s\S]*?(?:<\/script\s*>|$)/gi,''):'';
 }
-// HD-STUDIO-HISTORY-FRAME · 只取梦鲸的楼层模板和分隔方式，不存脚本、用户资料或主聊天变量。
+// 酒馆存档和本地文件按同一顺序读取，保留尚未启用的文字块。
+export function presetBlock(p,enabled){
+  const triggers=p.injection_trigger;
+  return {id:p.identifier,name:p.name||p.identifier,role:['system','assistant','user'].includes(p.role)?p.role:'system',
+    marker:!!p.marker,content:presetText(p.content),enabled:!!enabled,absolute:p.injection_position===1,
+    ...(Array.isArray(triggers)&&triggers.length&&!triggers.includes('normal')?{triggered:false}:{}),
+    depth:Number(p.injection_depth??4),order:Number(p.injection_order??100)};
+}
+export function presetBlocks(settings){
+  if(!Array.isArray(settings?.prompts))throw Error('请选择酒馆的聊天补全预设 JSON。');
+  const orders=Array.isArray(settings.prompt_order)?settings.prompt_order.filter(r=>Array.isArray(r?.order)&&r.order.length):[];
+  const chosen=[100001,100000].map(id=>orders.find(r=>Number(r.character_id)===id)).find(Boolean)
+    ||orders.sort((a,b)=>b.order.length-a.order.length)[0];
+  const prompts=settings.prompts.filter(p=>p&&typeof p==='object');
+  const byId=new Map(prompts.filter(p=>p.identifier).map(r=>[r.identifier,r]));
+  const used=new Set(),rows=[];
+  for(const entry of chosen?.order||[]){
+    const row=byId.get(entry?.identifier);
+    if(!row||used.has(row))continue;
+    rows.push(presetBlock(row,entry.enabled!==false));
+    used.add(row);
+  }
+  for(const row of prompts)if(!used.has(row))rows.push(presetBlock(row,!chosen&&row.enabled!==false));
+  if(!rows.length)throw Error('这份预设里没有可用的提示词。');
+  return rows;
+}
+// HD-STUDIO-HISTORY-FRAME · 只取楼层模板和分隔方式，不存脚本、用户资料或主聊天变量。
 function historyFormat(source){
-  const script=source?.extensions?.tavern_helper?.scripts?.find(s=>
-    s?.enabled&&s.name?.startsWith('梦鲸思客消息处理')&&s.data?.chat_history);
-  const h=script?.data.chat_history;
-  if(!h||!['squash_into_one','squash_nearby'].includes(h.type))return;
+  const scripts=source?.extensions?.tavern_helper?.scripts;
+  const script=Array.isArray(scripts)&&scripts.find(s=>s?.enabled&&['squash_into_one','squash_nearby'].includes(s.data?.chat_history?.type));
+  if(!script)return;
+  const h=script.data.chat_history;
   const roles=['system','user','assistant'];
   const frame={type:h.type,role:roles.includes(h.squash_role)?h.squash_role:'system',
     separator:presetText(script.data.delimiter?.value??'\n\n')};
@@ -108,7 +134,7 @@ function squashSystem(messages){
   let previous;
   for(const m of messages){
     if(m.role==='system'&&!m.content)continue;
-    const joinable=m.role==='system'&&!m.name&&!m.studioOpener&&m.label!=='新聊天提示';
+    const joinable=m.role==='system'&&!m.name&&!m.studioOpener&&!m.studioReading&&m.label!=='新聊天提示';
     if(joinable&&previous&&!previous.studioHistory&&!m.studioHistory){
       previous.content+='\n'+m.content;
       previous.label=[previous.label,m.label].filter(Boolean).join(' · ');
@@ -137,7 +163,7 @@ function frameHistory(messages,frame,chat){
       role=frame.role;
     }
     const prev=rows.at(-1);
-    if(prev?.role===role){
+    if(prev?.role===role&&!prev.studioReading&&!m.studioReading&&prev.studioOriginal==null&&m.studioOriginal==null){
       prev.content+=separator+content;
       if(m.studioPrefill)prev.studioPrefill=true;
       if(m.label&&!prev.label?.endsWith(m.label))prev.label=[prev.label,m.label].filter(Boolean).join(' · ');
@@ -162,26 +188,29 @@ async function ready(ctx,data,chat,messages){
   finally{if(typeof bypass==='symbol')delete data[bypass];}
   const rows=Array.isArray(data.messages)?data.messages:[];
   const names=Object.fromEntries(Object.entries(chat).map(([k,v])=>[k.toLowerCase(),v]));
+  const restore=value=>value
+    .replace(/\{\{\s*(lastUserMessage|lastCharMessage|lastMessage|user|char)\s*\}\}/gi,(raw,k)=>names[k.toLowerCase()]??raw)
+    .replace(recover,(_,key)=>literals[key]);
+  if(typeof data.assistant_prefill==='string')data.assistant_prefill=restore(data.assistant_prefill);
   const listed=messages.map((m,i)=>{
     const row=rows.find(r=>r?.[nonce]===i)??rows.find(r=>r?.role===m.role&&r.content===original[i]);
     if(typeof row?.content!=='string'||row.role!==m.role)
       throw new PreparationError('酒馆插件改动了制作台的消息结构，无法确认本次发件。');
-    const content=row.content
-      .replace(/\{\{\s*(lastUserMessage|lastCharMessage|lastMessage|user|char)\s*\}\}/gi,(raw,k)=>names[k.toLowerCase()]??raw)
-      .replace(recover,(_,key)=>literals[key]);
-    return {...m,content};
+    return {...m,content:restore(row.content)};
   });
   data.messages=listed.map(({role,content})=>({role,content}));
   return listed;
 }
 
-async function connectionFields(ctx,item){
+async function connectionFields(ctx,item,payload){
   const api=ctx.CONNECT_API_MAP?.[item.api];
   if(api?.selected&&api.selected!=='openai')
     throw new PreparationError('所选预设需要酒馆的聊天补全连接，请在「模型连接」中更换。');
   const value=key=>item.exclude?.includes(key)?'':item[key]||'';
   const source=api?.source||item.api,model=value('model');
-  if(!source||!model||!value('secret-id'))throw new PreparationError('所选连接缺少已保存的模型或密钥，请先核对「模型连接」。');
+  const secret=value('secret-id').trim();
+  if(!source||!model||!secret&&!(source==='vertexai'&&payload.vertexai_auth_mode==='full'))
+    throw new PreparationError('所选连接缺少已保存的模型或密钥，请先核对「模型连接」。');
   if(source==='custom'&&!value('api-url'))throw new PreparationError('所选自定义连接没有保存接口地址，请先核对「模型连接」。');
   const proxy=value('proxy');
   let target;
@@ -190,33 +219,44 @@ async function connectionFields(ctx,item){
     target=module.proxies.find(p=>p.name===proxy);
     if(!target)throw new PreparationError('所选连接保存的代理不存在，请先核对「模型连接」。');
   }
-  const address={custom:'custom_url',vertexai:'vertexai_region',zai:'zai_endpoint',siliconflow:'siliconflow_endpoint',
+  const address={custom:'custom_url',zai:'zai_endpoint',siliconflow:'siliconflow_endpoint',
     minimax:'minimax_endpoint',pollinations:'pollinations_endpoint'}[source];
   const fields={chat_completion_source:source,reverse_proxy:target?.url||'',proxy_password:target?.password||''};
   if(address)fields[address]=value('api-url');
+  if(source==='vertexai'){
+    fields.vertexai_auth_mode=payload.vertexai_auth_mode;
+    fields.vertexai_region=payload.vertexai_region;
+    if(payload.vertexai_express_project_id)fields.vertexai_express_project_id=payload.vertexai_express_project_id;
+  }
   if(source==='custom')fields.custom_api_format=value('custom-api-format')||'openai_compat';
-  return {model,fields,source};
+  return {model,fields,source,secret};
 }
 
-async function convert(ctx,item,options,preset,payload){
+async function convert(ctx,item,options,preset,payload,mode){
   const service=ctx.ChatCompletionService;
   if(!service?.presetToGeneratePayload||!service?.sendRequest)
     throw new PreparationError('当前酒馆缺少原生聊天补全预设转换或发送接口，无法使用所选预设。');
-  const {model,fields,source}=await connectionFields(ctx,item);
+  const {model,fields,source,secret}=await connectionFields(ctx,item,payload);
   const {settings}=nativePreset(preset.name,preset.settings);
   const chat=preset.chat||{},post=settings.custom_prompt_post_processing||'';
   const limit=Number(options.maxTokens),stream=!!options.stream;
   const presetData={...defaults,reasoning_effort:'auto',verbosity:'auto',use_sysprompt:false,show_thoughts:true,...settings};
+  if(mode==='off')Object.assign(presetData,{show_thoughts:false,reasoning_effort:'auto'});
   const override={...fields,[(source==='makersuite'?'google':source)+'_model']:model,assistant_prefill:'',assistant_impersonation:'',
     openai_max_tokens:limit,stream_openai:stream,custom_include_body:payload.custom_include_body||'',custom_exclude_body:'',custom_include_headers:'',
     custom_prompt_post_processing:post,enable_web_search:false,function_calling:false,request_images:false,n:1};
-  const locked={...fields,model,secret_id:item['secret-id'],stream,max_tokens:limit,custom_prompt_post_processing:post,
+  const locked={...fields,model,...(secret?{secret_id:secret}:{}),stream,max_tokens:limit,custom_prompt_post_processing:post,
     user_name:chat.user||'作者',char_name:chat.char||'制作台',group_names:[],type:'normal',...payload};
-  if(source==='claude'&&settings.assistant_prefill){
-    locked.assistant_prefill=preset.prefill??macroText(settings.assistant_prefill,chat);
-  }
   const arranged=settings.squash_system_messages?squashSystem(options.messages):options.messages;
   const messages=publicMessages(preset.history?frameHistory(arranged,preset.history,chat):arranged);
+  // 明确开启的助手尾槽优先。其余旧式起手只走酒馆有对应续写处理的渠道。
+  if(messages.at(-1)?.role!=='assistant'&&['claude','deepseek','moonshot'].includes(source)){
+    const prefill=preset.prefill??macroText(settings.assistant_prefill||'',chat);
+    if(prefill.trim()&&!(mode==='off'&&/^\s*<think>\s*$/i.test(prefill))){
+      if(source==='claude')locked.assistant_prefill=prefill;
+      else messages.push({role:'assistant',content:prefill,label:'预填',studioPrefill:true});
+    }
+  }
   const data=await service.presetToGeneratePayload(presetData,override,
     {...locked,messages:messages.map(({role,content})=>({role,content}))});
   // 酒馆会先合入当前聊天设置，只取转换后的生成参数。主聊天停止词、工具和自定义请求体不随单带出。
@@ -224,42 +264,57 @@ async function convert(ctx,item,options,preset,payload){
   if(data.max_completion_tokens!=null){locked.max_completion_tokens=limit;delete locked.max_tokens;}
   const request={...params,...locked};
   const listed=await ready(ctx,request,chat,messages);
+  if(locked.assistant_prefill)locked.assistant_prefill=request.assistant_prefill;
   return {data:{...params,...locked,messages:request.messages},post:postName(post),messages:listed};
 }
 
 // HD-QUIET-CHECK · 关思考的预览和实发共用一份自检槽副本，保留原五项与作者资料。
 const heading='(?:'+thoughtTitles.join('|')+')';
-const firstLine=new RegExp('^- 思考第一行直接以 .{0,3}'+heading+'.{0,3} 起手，','gm');
+const firstLine=new RegExp('^[ \\t　]*- 思考第一行直接以 .{0,3}'+heading+'.{0,3} 起手，','gm');
 const nativeIntro=new RegExp('(?:If native reasoning is enabled, (?:make one pass|work through the five steps of planning and checking once) in concise Chinese starting with|When enabled, use the native reasoning channel in Chinese, beginning with) '+heading+'\\. ','g');
 const beginning=new RegExp('(?:, beginning with| starting with) '+heading,'g');
 function quietCheck(row){
   if(!studioLock(row.studioCheck))return row;
   const writer=writerLock(row.studioCheck);
-  const content=row.content.replace(firstLine,'- ').replace(nativeIntro,'').replace(beginning,'')
+  const text=/^\s*\{\{\s*\/\//.test(row.content)?stripPresetComments(row.content):row.content;
+  const content=text.trimStart().replace(firstLine,'- ').replace(nativeIntro,'').replace(beginning,'')
+    .replace(/^开启思考时，请用中文依次核对以下五项，只检查一遍。/m,'以下五项只需默检。')
     .replace(/^若当前模型开启了原生思考区，请在原生思考区内严格执行以下五步单向(?:造景与自检闭环|构思与(?:自检闭环|核对))（[^）]+）：/m,'以下五项只需默检。')
     .replace(/^关闭思考时直接按本轮交付格式作答。若当前模型开启了原生思考区，请在原生思考区内严格执行以下单向推演（[^）]+）：/m,'以下五项只需默检。');
-  const direct='本次连接已关闭思考。以上检查只在落笔前默过，回复不写检查标题、过程或说明。'+
-    (writer?'从交稿模板的首个实际编号直接起笔，严格按本单指定的篇幅和栏位交稿。':'直接按本次交付格式答复或补查。');
+  const direct='本次连接已关闭思考。请在回复前自行检查，正文里不写检查标题、过程或说明。'+
+    (writer?'从交稿模板的首个实际编号开始，按本单指定的篇幅和栏位交稿。':'直接按本次交付格式作答。');
   return {...row,content:content.trimEnd()+'\n'+direct};
+}
+
+// 只替换由制作台组装的核对片段。作者来信、资料和借来的尾部按原样交付。
+export function forThinking(messages,mode){
+  if(mode!=='off')return messages;
+  const rows=messages.flatMap(row=>{
+    if(row.studioQuiet==null)return [quietCheck(row)];
+    return row.studioQuiet.trim()?[{...row,content:row.studioQuiet}]:[];
+  });
+  if(messages[0]?.studioPreset&&rows.length&&!rows[0].studioPreset)
+    rows[0]={...rows[0],studioPreset:messages[0].studioPreset,arrangement:messages[0].arrangement};
+  return rows;
 }
 
 // 一次预览对应一次派发。不同工程、岗位、资料及连接各自保留，页面关闭即释放。
 export function nativeRequests(){
   const pending=new Map();
   return async function prepare(ctx,item,options,payload,consume,mode){
-    if(mode==='off')options={...options,messages:options.messages.map(quietCheck)};
+    if(mode==='off')options={...options,messages:forThinking(options.messages,mode)};
     const {scope,profile,role,messages,maxTokens,stream}=options;
     const preset=role!=='sort'&&messages[0]?.studioPreset;
     if(!preset)return null;
     if(!item)throw new PreparationError('没有找到所选连接，请先核对「模型连接」。');
     if(!Number.isSafeInteger(Number(maxTokens))||Number(maxTokens)<1)throw new PreparationError('请填写有效的输出上限。');
-    const key=JSON.stringify([scope,profile,role,Number(maxTokens),!!stream,item.id,item.api,item.model,item['secret-id'],
+    const key=JSON.stringify([scope,profile,role,mode,Number(maxTokens),!!stream,item.id,item.api,item.model,item['secret-id'],
       item['api-url'],item.proxy,item['custom-api-format'],item.exclude,payload,preset,publicMessages(messages)]);
     const prior=pending.get(key);
     let job=prior?.job;
     if(consume&&prior){clearTimeout(prior.timer);pending.delete(key);}
     if(!job){
-      job=convert(ctx,item,options,preset,payload);
+      job=convert(ctx,item,options,preset,payload,mode);
       if(!consume){
         const timer=setTimeout(()=>pending.delete(key),5*60*1000);
         timer.unref?.();

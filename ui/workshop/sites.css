@@ -42,7 +42,8 @@ dialog.settingsSheet{max-width:min(950px,96vw)}
 .projectFields .siteHeading h2{font-size:18px}
 .top .projectName :is([data-do=settings],[data-do=materials]){flex:none;color:var(--blue);font-size:14px;font-weight:400;white-space:nowrap}
 .blankPanel label{display:grid;gap:8px;min-width:0}
-.blankPanel :is(select,input){min-width:0;width:100%}
+.blankPanel textarea{resize:vertical;min-height:5.5em;line-height:1.55}
+.blankPanel :is(select,input,textarea){min-width:0;width:100%}
 .blankPanel .meta{line-height:1.7;margin:0}
 .question .segmented button{white-space:nowrap;padding-inline:4px}
 .top .projectName [data-do=projects]{min-width:0}

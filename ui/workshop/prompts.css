@@ -9,8 +9,9 @@ dialog.promptDesk{
 .promptHead{flex:1;gap:16px}
 .promptHead .subtabs{flex:none}
 .promptHead .subtabs button{position:relative;font-size:15px;font-weight:500;min-height:43px}
+.promptHead .subtabs .unsaved{padding-right:8px;margin-right:-7px}
 .promptHead .subtabs .unsaved:after,.promptViews .unsaved:after{
-  content:"";position:absolute;right:-6px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--warn)
+  content:"";position:absolute;right:1px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--warn)
 }
 #promptProfile{margin-left:auto;color:var(--muted);font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #promptStyle{width:auto;max-width:16em;padding:4px 10px;font-size:14px;min-height:32px;flex-shrink:0}
@@ -53,7 +54,7 @@ dialog.promptDesk{
 #promptExtras>.pickProblem,.pickProblem{color:var(--warn);margin-block:12px}
 .pickHeader{gap:9px;flex-wrap:wrap}
 .pickHeader button{flex:none}
-.pickHeader :is([data-piece="copyCurrent"],[data-piece="fillRole"]){color:var(--blue);background:var(--soft)}
+.pickHeader :is([data-piece="copyCurrent"],[data-piece="borrow"]){color:var(--blue);background:var(--soft)}
 #presetFile{margin-left:auto;padding-block:4px;min-height:34px;flex:1 1 116px;max-width:350px;min-width:100px;font-size:14px}
 #pickPost{width:auto;flex:none;min-height:34px;font-size:14px;padding-block:4px}
 .pickNote{font-size:13px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
@@ -124,6 +125,37 @@ dialog.promptDesk:has(#promptExtras:not([hidden]) .voicePlain){height:min(432px,
 .voiceField{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;gap:8px;padding-top:8px}
 .voiceField textarea{min-height:0;resize:none;font-size:15px;line-height:1.8;padding:12px 14px;overscroll-behavior:contain}
 .voicePlain{color:var(--muted);max-width:29em;align-self:start;line-height:1.8}
+dialog.borrowDesk{
+ width:min(958px,calc(100vw - 64px));max-width:none;height:min(624px,calc(100dvh - 68px));max-height:none
+}
+.borrowDesk .sheetHead,.borrowDesk .sheetFoot{padding:10px 20px;gap:10px}
+.borrowDesk .sheetHead span{color:var(--muted)}
+.borrowDesk [data-dismiss]{margin-left:auto}
+.borrowSource,.borrowBar,.borrowBar label,.borrowRow{display:flex;align-items:center;min-width:0;gap:10px}
+.borrowSource{padding:14px 20px}
+.borrowSource select,.borrowBar [type=search]{min-width:0;flex:1}
+.borrowSource select,.borrowSource button,.borrowBar [type=search],.borrowDesk .sheetFoot button{min-height:35px;padding-block:4px;font-size:14px}
+.borrowSource label,.borrowSource button,.borrowBar label{white-space:nowrap}
+.borrowSplit{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:18px;min-height:0;flex:1;margin:0 20px 14px;border-top:1px solid var(--line)}
+.borrowPick,.borrowRead{display:grid;grid-template-rows:54px minmax(0,1fr);min-width:0;min-height:0}
+.borrowRead{border-left:1px solid var(--line);padding-left:18px}
+.borrowBar label{color:var(--muted);font-weight:400;cursor:pointer;font-size:13px;gap:6px}
+.borrowBar strong{font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.borrowRead small{margin-left:auto;white-space:nowrap;color:var(--muted)}
+#borrowList,#borrowText{overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;overflow-wrap:anywhere;min-width:0}
+#borrowText{white-space:pre-wrap;line-height:1.8;user-select:text;padding:4px 11px 8px 0}
+.borrowDesk [type=checkbox]{flex:none;width:17px;height:17px;margin:0;accent-color:var(--blue);cursor:pointer}
+.borrowRow{padding-left:8px;gap:5px;border-bottom:1px solid var(--line)}
+.borrowRow:has([aria-pressed=true]){background:var(--soft);box-shadow:inset 3px 0 var(--blue)}
+.borrowRow button{font-size:14px;text-align:left;min-height:42px;font-weight:400;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 9px;min-width:0;flex:1;padding:7px}
+.borrowRow small{color:var(--muted);font-size:13px}
+.borrowDesk .warning,.borrowHint,[data-piece=removeBorrowed],#macroNote{color:var(--warn)}
+.borrowHint{grid-column:1/-1;font-size:13px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.borrowDesk .sheetFoot [role=status]{flex:1;margin-right:auto;font-size:14px;min-width:140px;overflow-wrap:anywhere}
+.borrowDesk .sheetFoot button{color:var(--blue);font-weight:500}
+.borrowDesk .sheetFoot button:disabled{color:var(--muted);opacity:.65}
+.pieceRow button>small{min-width:0;max-width:50%;text-overflow:ellipsis;overflow:hidden}
+#macroNote:not(:empty){margin-inline-start:1em}
 @media(max-width:940px),(max-height:660px){
   .promptNav{padding-top:6px;gap:8px}
   .promptViews button,.pickModes button,.pickTools button{font-size:13px;padding-inline:6px}

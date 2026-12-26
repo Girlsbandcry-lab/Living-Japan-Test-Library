@@ -1473,6 +1473,10 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         defaults.layers[layer] = value.layers[layer];
       }
     });
+    for (const [current, previous] of Object.entries(DATA.materialLibrary?.weatherSwitches || {})) {
+      const old=value.groups?.[previous];
+      if (typeof old==='boolean' && !Object.hasOwn(defaults.groups,previous) && !Object.hasOwn(value.groups,current)) defaults.groups[current]=old;
+    }
     for (const [groupId, enabled] of Object.entries(value.groups || {})) {
       if (typeof enabled !== 'boolean') continue;
       if (Object.hasOwn(defaults.groups,groupId) || groupId.startsWith('LJ_ADMIN_PLACE_')) defaults.groups[groupId] = enabled;

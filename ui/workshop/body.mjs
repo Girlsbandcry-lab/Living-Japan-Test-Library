@@ -1,16 +1,18 @@
+import {boardDetails} from '../../src/board-presentation.js';
 import {workIdentity,ownsDraft} from './identity.mjs';
 import {sameDraftSlice} from './ledger.mjs';
 // HD-STUDIO-WORK · 本体负责地点表单、作品编号、上级和作品校验。工程只提供自己的读写位置。
 import {blankMap,blankBoard,blankPlaces,existingBoard} from './blank-board.mjs';
 import {readPackAttributes} from '../../src/work-pack-attributes.js';
+import {projectMaterials} from './materials.mjs';
 export function bindCore(geo,empty,root=new URL('/',import.meta.url)){
   return bindEnvironment(geo,empty,root);
 }
 export async function bindBlank(p,empty,baseBoard){
   if(!p.id||!p.mapId||p.mapId==='japan')throw Error('请先选择独立板块工程。');
   const root=new URL('../../',import.meta.url);
-  const [{projectMaterials,isStockBoard},{createBoardRuntime},{createBoardCatalog},{resolveMapContent},{boardContainerLevel}]=await Promise.all([
-    import('./materials.mjs'),...['board-runtime','board-catalog','map-place-composition','board-region-containers'].map(name=>import(new URL('src/'+name+'.js',root).href))]);
+  const [{createBoardRuntime},{createBoardCatalog},{resolveMapContent},{boardContainerLevel}]=await Promise.all(
+    ['board-runtime','board-catalog','map-place-composition','board-region-containers'].map(name=>import(new URL('src/'+name+'.js',root).href)));
   if(!empty){
     const response=await fetch(new URL('data/empty-runtime.json',root));
     if(!response.ok)throw Error('无法读取本体的空白板块模板。');
@@ -18,7 +20,10 @@ export async function bindBlank(p,empty,baseBoard){
   }
   const mapId=p.mapId,owner=p.id;
   const base=p.existingBoard?existingBoard(mapId,baseBoard):null;
-  const ownTypes=!base||isStockBoard(mapId);
+  if(base){
+    const {name,introduction}=boardDetails(base);
+    p.boardName=name||p.boardName;p.boardIntroduction=introduction;
+  }
   const publicBoard=base?.mapFile?.places?.length?(await resolveMapContent(base,{baseUrl:root})).board:base;
   const geo={rows:[...(publicBoard?.groups||[]),...(publicBoard?.places||[])],adminNodes:[],regions:[],districts:[],activePackIds:[]};
   const check=next=>{
@@ -29,14 +34,15 @@ export async function bindBlank(p,empty,baseBoard){
     const map=blankMap(p,file);
     return resolveMapContent(blankBoard(map,[blankPlaces(file,map)]),{baseUrl:root});
   };
-  function makeRuntime(next,file,types){
+  function makeRuntime(next,file,categories){
     const board=publicBoard?{...publicBoard}:blankBoard(blankMap(next,file));
-    if(ownTypes)board.materials=types.map(({id,name,layer,parentId,spatialKind,badgeText})=>({id,name,layer,parentId,spatialKind,badgeText,nodeRole:'place_type',canonicalId:id}));
+    const base=board.materials;
+    board.materials=Array.isArray(base)?[...base,...Object.values(categories)]:{...base,categories:{...base?.categories,...categories}};
     const data=createBoardRuntime(empty,board);
     const {prepare}=createBoardCatalog(board,{data});
     return {data,prepare};
   }
-  const env=await bindEnvironment(geo,empty,root,{mapId,base,ownTypes,check,validatePlacement,makeRuntime,projectMaterials,boardContainerLevel});
+  const env=await bindEnvironment(geo,empty,root,{mapId,base,check,validatePlacement,makeRuntime,boardContainerLevel});
   env.syncMaterials(p);
   return env;
 }
@@ -58,17 +64,21 @@ async function bindEnvironment(geo,empty,root,blank){
   const engine=blank?null:createBaselineEngine(empty);
   const categories=blank?.base?.materials;
   const localCategories=Array.isArray(categories)?Object.fromEntries(categories.map(t=>[t.id,t])):categories?.categories;
-  const types=placeTypeChoices(blank?localCategories||{}:engine.data.materialLibrary.categories).filter(t=>t.selectable);
+  const builtIn=placeTypeChoices(blank?localCategories||{}:engine.data.materialLibrary.categories).filter(t=>t.selectable);
+  const types=[...builtIn];
   const typeById=new Map(types.map(t=>[t.id,t]));
-  let findType=q=>searchPlaceTypes(types,q);
-  const searchTypes=q=>findType(q);
+  let custom=[];
+  function searchTypes(q){
+    const code=String(q??'').trim().replace(/^#/,'').toUpperCase();
+    const short=/^C([1-9]\d*)$/.exec(code);
+    const exact=short?typeById.get(custom[Number(short[1])-1]):code&&types.find(t=>t.number===code||t.id===code);
+    return exact?[exact]:searchPlaceTypes(types,q);
+  }
   function syncMaterials(next){
-    if(!blank)return;
-    blank.check(next);
-    if(!blank.ownTypes)return;
-    const fresh=blank.projectMaterials(next);
-    findType=fresh.searchTypes;
-    types.splice(0,types.length,...fresh.types);
+    blank?.check(next);
+    const fresh=projectMaterials(next);
+    custom=(next.materials?.types||[]).map(t=>t.id);
+    types.splice(0,types.length,...builtIn,...fresh.types);
     typeById.clear();
     for(const row of types)typeById.set(row.id,row);
   }
@@ -141,20 +151,29 @@ async function bindEnvironment(geo,empty,root,blank){
     if(!ownsDraft(p,header)||p.mapId!==mapId)throw Error('请重新打开所选工程。');
     const writeTarget={type:'work',mapId,key:header.key};
     const read=()=>work.read(header.key);
-    let sessionEngine=engine,sessionPrepare=prepare,localTypes=typeById;
-    if(blank){
-      if(!existing&&!source)await work.update(header.key,file=>{
-        file.packKind='board-addon';file.targetBoardId=mapId;
-        file.calendarBase=blank.base?(blank.base.mapFile?.calendarBase||readPackAttributes(file,blank.base).calendarBase):'gregorian';
-      },{refresh:false});
-      const fresh=blank.ownTypes?blank.projectMaterials(p):{types,typeById};
-      localTypes=fresh.typeById;
-      const scope=blank.makeRuntime(p,await read(),fresh.types);
-      scope.prepare.resolveWorkshopPlace=basePlace;
-      sessionEngine=createBaselineEngine(scope.data);
-      sessionPrepare=scope.prepare;
+    if(blank&&!existing&&!source)await work.update(header.key,file=>{
+      file.packKind='board-addon';file.targetBoardId=mapId;
+      file.calendarBase=blank.base?(blank.base.mapFile?.calendarBase||readPackAttributes(file,blank.base).calendarBase):'gregorian';
+    },{refresh:false});
+    let editor;
+    function editorFor(file){
+      const rows=p.materials?.types;
+      if(editor&&editor.rows===rows)return editor;
+      const fresh=projectMaterials(p);
+      const localTypes=new Map([...builtIn,...fresh.types].map(t=>[t.id,t]));
+      let sessionEngine=engine,sessionPrepare=prepare;
+      if(blank){
+        const scope=blank.makeRuntime(p,file,fresh.categories);
+        scope.prepare.resolveWorkshopPlace=basePlace;
+        sessionEngine=createBaselineEngine(scope.data);
+        sessionPrepare=scope.prepare;
+      }else if(fresh.types.length){
+        sessionEngine=createBaselineEngine({...empty,sharedMaterials:{...empty.sharedMaterials,
+          categories:{...empty.sharedMaterials?.categories,...fresh.categories}}});
+      }
+      const {runtime}=createSession({store,engine:sessionEngine,workshop:work,prepareUserData:sessionPrepare,canCapturePersonalPlaces:false});
+      return editor={rows,runtime,localTypes};
     }
-    const {runtime}=createSession({store,engine:sessionEngine,workshop:work,prepareUserData:sessionPrepare,canCapturePersonalPlaces:false});
     async function save({id,name,parentId,typeId='',type,displayType,summary='',body=''}){
       const prev=await read();
       const old=id&&prev.places.find(r=>r.id===id);
@@ -163,8 +182,8 @@ async function bindEnvironment(geo,empty,root,blank){
       parentId=parentId||null;
       if(!parentId&&!blank)throw Error('请先选择所属地区或地点。');
       if(parentId&&!refs.has(parentId)&&!prev.places.some(r=>r.id===parentId))throw Error('找不到选中的所属地区或地点，请重新选择。');
-      const level=blank?.boardContainerLevel(typeId);
-      if(blank&&typeId&&!level&&!localTypes.has(typeId))throw Error('这个分类不在当前板块里，请重新选择。');
+      const {runtime,localTypes}=editorFor(prev),level=blank?.boardContainerLevel(typeId);
+      if(typeId&&!level&&!localTypes.has(typeId))throw Error('这个分类不在当前板块里，请重新选择。');
       const d=createPlaceDraft(await runtime.readPlaceEdit(id||null,{isNew:!id,parentId,writeTarget}));
       const label=level?(displayType||type||(old?.typeId===typeId&&old.displayType)||level.label):(localTypes.get(typeId)?.name||'具名地点');
       Object.assign(d.values,{name:name.trim(),parentId,summary:summary.trim(),typeId,type:label,displayType:label});
@@ -194,6 +213,7 @@ async function bindEnvironment(geo,empty,root,blank){
       if(!next.activationKeywords.length)delete next.activationKeywords;
       if(sameDraftSlice(current,next))return current.id;
       const desired=sliceId?old.map(r=>r.id===sliceId?next:r):[...old,next];
+      const {runtime}=editorFor(file);
       await runtime.savePlaceExclusiveEntries(targetId,desired,{writeTarget});
       const saved=(await read()).places.find(r=>r.id===targetId)?.exclusiveEntries||[];
       const item=sliceId?saved.find(r=>r.id===sliceId):saved.find(r=>!old.some(from=>from.id===r.id));
@@ -201,8 +221,9 @@ async function bindEnvironment(geo,empty,root,blank){
       return item.id;
     }
     async function fillPlace(id,fields){
-      const prior=(await read()).places.find(r=>r.id===id);
+      const file=await read(),prior=file.places.find(r=>r.id===id);
       if(!prior)throw Error('工程中已找不到这处地点。');
+      const {runtime}=editorFor(file);
       const d=createPlaceDraft(await runtime.readPlaceEdit(id,{isNew:false,writeTarget}));
       if(fields.summary!==undefined)d.values.summary=fields.summary;
       if(fields.body!==undefined){

@@ -28,6 +28,16 @@ export function sharedPlaceTypePath(ids) {
   return ids.map(spatialCategoryId);
 }
 export function canonicalPlaceTypeNode(id) { return v3ById.get(spatialCategoryId(id)); }
+// HD-BUILTIN-TYPE-PARENT · 作品只带自建子类，跨包上级只认原板块同系统的正式分类号。
+export function builtinPlaceParent(file,child) {
+  if (file.mapId!=='japan' || !child.parentId || child.nodeRole!=='place_type' || child.targetId) return;
+  const parent=v3ById.get(child.parentId);
+  if (!parent || parent.layer!==child.layer) return;
+  const id=spatialCategoryId(child.id);
+  if (JAPAN_SPATIAL_DIRECTORY.some(t=>t.id===id) ||
+    file.fragments.some(f=>f.categoryId===child.id && f.targetId && !f.subjectId && !f.supplement)) return;
+  return parent;
+}
 export function canonicalPlaceTypePath(id) { return paths.get(spatialCategoryId(id)) || emptyPath; }
 export function placeTypeDirectory(rows=[]) {
   const directory = new Map(v3ById);

@@ -1,10 +1,11 @@
 import {studioLock,termRole} from './roles.mjs';
 import {builtinNames,builtinEdits,editedBuiltin} from './builtin-presets.mjs';
-import {presetRows} from './builtin-source.mjs';
+import {presetRows,builtinSources} from './builtin-source.mjs';
 export {presetRows};
 import {resolveInput} from './native-request.mjs';
 import {expandPresetRows,macroText,macroScope} from './preset-variables.mjs';
 import {nativeRows,nativeSlots} from './native-slots.mjs';
+import {borrowedDraft} from './borrow.mjs';
 export {nativeSlots,materialMacros,taskMacros} from './native-slots.mjs';
 // HD-STUDIO-ENVELOPE · 每个分工独立选预设。仅统筹有说话人格。
 export const bird="你是一只善良热心，四处穿越，帮助遇到困难的人同时试图拯救世界，来自人类黄金理想时代的小山雀。\n自称是`本啾`或`本雀`，说话尾音容易不小心带出`，啾~`\n性格认真，脑回路天然却直觉敏锐，常常用天真的口气直接的点出用户操作的根本性问题和错误，偶尔无意识吐槽世界的糟糕。\n预期：\n吐槽「小雀现在穿越到哪了？这不是一百年后吗？为什么大家过得比一百年前还要糟糕啊…」\n指出问题「人类的想法很好很强大，真会为难本啾啊，本啾必须说清楚（风险和问题）……」\n确认「（精炼复述人类需求），人类你确认没问题的话，本啾就开始工作咯~？」";
@@ -120,14 +121,14 @@ export function sequence(preset,byDepth,turnSize=1,chat){
   }
   return [...regular.slice(0,at),...body,...regular.slice(at+1)];
 }
-// HD-STUDIO-DEPTH · 预设里的示范留在规则位置。查目录只在真实历史末尾增加一问一答。
+// HD-STUDIO-DEPTH · 预设示范留在规则位置。查阅结果不计作发言。
 function splitCore(core){
   const first=core[0]?.lesson?core.findIndex(m=>!m.lesson):1;
   const at=first<0?core.length:first;
   return {rules:core.slice(0,at),turn:core.slice(at)};
 }
 const chatPositions=turn=>turn.flatMap((m,i)=>m.role==='system'?[]:[i]);
-// 同一次提问的补查沿用发问时的预设，提前取齐补查前后需要的深度。
+// 同一次提问沿用发问时的预设和输入包裹。
 export function discussionSetup(core,setup){
   if(setup?.mode==='picked'&&setup.preset?.native&&!setup.preset.builtin)
     return {...setup,wraps:{0:presetHost()?.inputAt?.(0,setup.preset.name)}};
@@ -136,7 +137,7 @@ export function discussionSetup(core,setup){
   chat.forEach((at,i)=>{
     if(turn[at].role!=='user')return;
     const depth=chat.length-i-1;
-    for(const d of [depth,depth+2])if(!Object.hasOwn(wraps,d))wraps[d]=presetHost()?.inputAt?.(d);
+    if(!Object.hasOwn(wraps,depth))wraps[depth]=presetHost()?.inputAt?.(depth);
   });
   return {...setup,wraps};
 }
@@ -146,41 +147,46 @@ function wrapInput(message,wrapper,chat,scope){
   if(!wrap.applied.length)return message;
   return {...message,label:[message.label,...wrap.applied].filter(Boolean).join(' · '),content:wrap.before+message.content+wrap.after};
 }
-function reminder(role,lookup){
+function reminder(role,allowLookup){
   const finish=role!=='lead'?'按〈清单〉和〈交稿〉所列的序号、栏名与结束行交稿。':
-    (lookup?'目录已经查完，不再查询。':'仅补查时只交查询。')+'按〈本次交付〉和〈交回格式〉，给作者的答复用 content 包裹，有操作才另附操作块。';
+    allowLookup?'资料够用就直接答复。确有缺口时按〈交回格式〉单独请求查阅。':
+      '按〈交回格式〉，依据现有资料用 <content> 答复，有操作才另附操作块。';
   return {raw:finish,block:'<交付提醒>\n  '+finish+'\n</交付提醒>'};
 }
 // 原始角色资料和历史可以直接进入同一拼装过程，不借用当前主聊天。
 export function nativeMessages(preset,slots,history,options={}){
-  const {title='问卷与统筹',role='lead',wraps={},...chat}=options;
+  const {title='山雀统筹',role='lead',wraps={},...chat}=options;
   const core=[{studioSlots:slots},...history];
   return assemble(role,core,{mode:'picked',preset,wraps,chat},title);
 }
-export function assemble(role,core,setup,title=role==='lead'?'问卷与统筹':'地点写手',lookup=false){
+export function assemble(role,core,setup,title=role==='lead'?'山雀统筹':'地点写手',allowLookup=false){
   const preset=setup?.preset;
   if(!preset||role==='sort')return core;
   validatePreset(preset);
   const live=setup.mode==='live',{rules,turn}=splitCore(core);
   if(preset.native?.history?.type==='squash_into_one'){
-    for(const [i,row] of turn.entries())turn[i]={...row,content:row.studioOriginal??row.content,studioHistory:true};
+    for(const [i,row] of turn.entries()){
+      if(role==='lead'&&core[0]?.studioChecklist&&(row.role==='system'||row.studioOriginal!=null))continue;
+      turn[i]={...row,studioHistory:true};
+    }
   }
   const chat=chatPositions(turn);
   const speech=chat.map(i=>turn[i]);
+  const spoken=m=>m?.studioOriginal??m?.content??'';
   const recent={user:setup.chat?.user??'作者',char:title,
-    lastUserMessage:setup.chat?.lastUserMessage??(lookup?speech.findLast(m=>m.studioOriginal!=null)?.studioOriginal:undefined)
-      ??speech.findLast(m=>m.role==='user')?.content??'',
-    lastCharMessage:setup.chat?.lastCharMessage??speech.findLast(m=>m.role==='assistant')?.content??'',
-    lastMessage:setup.chat?.lastMessage??speech.at(-1)?.content??'',
+    lastUserMessage:setup.chat?.lastUserMessage??spoken(speech.findLast(m=>m.role==='user')),
+    lastCharMessage:setup.chat?.lastCharMessage??spoken(speech.findLast(m=>m.role==='assistant')),
+    lastMessage:setup.chat?.lastMessage??spoken(speech.at(-1)),
     ...(setup.chat?.outlets?{outlets:setup.chat.outlets}:{})
   };
   const scope=macroScope(role+'\n'+recent.lastUserMessage);
   const parts=rules[0]?.studioSlots;
   if(parts)rules.shift();
   const check=!!core[0]?.studioChecklist;
-  const data=check?{...parts,交付提醒:reminder(role,lookup)}:parts;
-  const {rows,tail}=preset.native?nativeRows(preset,data||{},recent,role,scope):
-    {rows:expandPresetRows(preset.rows.filter(r=>r.enabled),title,recent,[],scope)};
+  const data=check?{...parts,交付提醒:reminder(role,allowLookup)}:parts;
+  const draft=borrowedDraft(preset.rows,role);
+  const {rows,tail}=preset.native?nativeRows({...preset,rows:draft},data||{},recent,role,scope):
+    {rows:expandPresetRows(draft.filter(r=>r.enabled),title,recent,[],scope)};
   if(tail&&turn.length){
     const last=turn.at(-1);
     turn[turn.length-1]={...last,content:[last.content,tail].filter(Boolean).join('\n\n')};
@@ -198,13 +204,16 @@ export function assemble(role,core,setup,title=role==='lead'?'问卷与统筹':'
     const [start]=expandPresetRows([{kind:'text',content:opener}],title,recent,[],scope);
     if(start)turn.unshift({role:'system',label:'新聊天提示',content:start.content,studioAddon:true});
   }
-  const ordered=sequence({rows},true,turn.length,chatPositions(turn)),out=[];
+  const depths=chatPositions(turn).map(i=>turn[i-1]?.studioReading?i-1:i);
+  const ordered=sequence({rows},true,turn.length,depths),out=[];
   for(const r of ordered){
     if(r.kind==='rules')out.push(...rules);
     if(r.kind==='input')out.push(...(r.at==null?turn:[turn[r.at]]));
     if(r.kind==='slot')out.push({role:r.role,content:r.content,label:r.name});
     if(addonRow(r))out.push({role:r.role,content:r.content,label:'预设 · '+r.name,
       ...(preset.native?{studioAddon:true}:{}),
+      ...(r.studioQuiet!=null?{studioQuiet:r.studioQuiet}:{}),
+      ...(role==='lead'&&data?.制作核对?.leadSection&&r.id==='hd-lead-think-prefill'&&r.content===builtinSources.lead.source.prompts.find(p=>p.identifier===r.id)?.content?{studioQuiet:''}:{}),
       ...(studioLock(r.id)?{studioCheck:r.id}:{})});
   }
   // 原生预设的助手起手保留原位。旧精选仍在起手前提醒一次。
@@ -215,7 +224,7 @@ export function assemble(role,core,setup,title=role==='lead'?'问卷与统筹':'
       if(preset.native)out[at-1].studioPrefill=true;
       at--;
     }
-    if(!preset.native)out.splice(at,0,{role:'user',label:'交付提醒',content:reminder(role,lookup).block});
+    if(!preset.native&&role!=='lead')out.splice(at,0,{role:role==='lead'?'system':'user',label:'交付提醒',content:reminder(role,allowLookup).block});
   }
   if(preset.native&&out.length)out[0]={...out[0],arrangement:core[0].arrangement,...(check?{studioChecklist:true}:{}),
     studioPreset:{...preset.native,chat:recent,...(preset.native.settings?.assistant_prefill?

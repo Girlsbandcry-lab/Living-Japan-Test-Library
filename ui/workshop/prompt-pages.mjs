@@ -1,13 +1,14 @@
 import {modes,voices,bird,activeEnvelope,defaultMode,preference,savePreference,presetHost,presetRows,livePreset,addonRow,nativeSlots,materialMacros,taskMacros} from './envelope.mjs';
-import {builtinNames,builtinPreset} from './builtin-presets.mjs';
-import {canApplyRole,applyRole} from './role-preset.mjs';
+import {builtinNames,builtinPreset,rowKey} from './builtin-presets.mjs';
+import {borrowInto,prefillWarnings} from './borrow.mjs';
+import {chooseBlocks} from './borrow-dialog.mjs';
 import {studioRows} from './preset-layers.mjs';
 import {icon} from './map.mjs';
 import {esc,messageList} from './delivery.mjs';
 import {postName} from './native-request.mjs';
 
 import {termWriters} from './term-work.mjs';
-const groupNames={lead:'问卷与统筹',write:'地点写手',...termWriters},sections={preset:'预设拼装',voice:'说话人格'};
+const groupNames={lead:'山雀统筹',write:'地点写手',...termWriters},sections={preset:'预设拼装',voice:'说话人格'};
 const rowRole={user:'用户',system:'系统',assistant:'助手'};
 const voiceHint={plain:'沿用当前预设的语气',neutral:'直接回答，不用角色口癖',bird:'来自人类黄金理想时代的小山雀',custom:'自己写一份说话方式'};
 const isTask=row=>row.kind==='rules'||row.kind==='input';
@@ -15,16 +16,15 @@ const slotContents={
   lead:{worldInfoBefore:'参考资料',charDescription:'统筹职责和规则',charPersonality:'说话人格',scenario:'工程',worldInfoAfter:'拍板和目录'},
   writer:{worldInfoBefore:'世界与历法、随单资料',charDescription:'写手职责和规则',worldInfoAfter:'已拍板、工作要求'}
 };
-const rowKey=row=>row.kind+':'+(row.id||'');
 function markPrefill(shown,original){
   if(!shown?.length)return shown;
   let i=shown.length;
   while(i>0&&shown[i-1].role==='assistant'){
     const source=shown.length===original?.length?original[i-1]:i===shown.length?original?.at(-1):null;
-    if(!shown[i-1].studioPrefill&&!source?.studioPrefill)break;
+    if(!shown[i-1].studioPrefill&&!(source?.studioPrefill&&source.content===shown[i-1].content))break;
     i--;
   }
-  return shown.map((m,n)=>n<i||m.label?.endsWith('预填')?m:{...m,label:[m.label,'预填'].filter(Boolean).join(' · ')});
+  return shown.map((m,n)=>n<i||m.label==='预填'||m.label?.endsWith(' · 预填')?m:{...m,studioPrefill:true,label:[m.label,'预填'].filter(Boolean).join(' · ')});
 }
 function trialRows(box){
   const count=new Map();
@@ -56,7 +56,7 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
     return rows.map((r,i)=>i).filter(i=>{
       const r=rows[i];
       if(!active.all&&(['empty','external'].includes(r.kind)||r.kind==='slot'&&!slotText(r)))return false;
-      return !q||[rowName(r),r.name,r.content,r.kind==='slot'?slotText(r):''].some(v=>v?.toLocaleLowerCase().includes(q));
+      return !q||[rowName(r),r.name,r.borrowedFrom,r.content,r.kind==='slot'?slotText(r):''].some(v=>v?.toLocaleLowerCase().includes(q));
     });
   }
   const data=(role,kind)=>{
@@ -64,7 +64,7 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
     if(!states.has(key)){
       const value=preference(role,kind);
       states.set(key,{key,role,kind,value,saved:JSON.stringify(value),index:-1,all:false,preview:false,
-        positions:new Map(),trials:new Map(),layerPositions:new Map(),copies:new Map((value.savedCopies||[]).map(p=>[p.name,p])),filters:new Map(),beforeApply:new Map()});
+        positions:new Map(),trials:new Map(),layerPositions:new Map(),copies:new Map((value.savedCopies||[]).map(p=>[p.name,p])),filters:new Map()});
     }
     return states.get(key);
   };
@@ -183,7 +183,6 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
     }
     selectCopy(found);
     if(reload){
-      active.beforeApply.delete(copyKey(found));
       active.positions.delete(viewKey());active.trials.delete(viewKey());
       active.layerPositions.delete(viewKey());
     }
@@ -201,7 +200,7 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
     const pos=active.positions.get(from);
     active.positions.set(to,{...pos,right:0,preview:false});
     active.filters.set(to,active.filters.get(from)||'');
-    active.layerPositions.delete(to);active.trials.delete(to);active.beforeApply.delete(copyKey(copy));
+    active.layerPositions.delete(to);active.trials.delete(to);
     selectCopy({...copy,copiedCount:source.rows.filter(row=>row.enabled).length});
     active.preview=false;active.value.mode='picked';library=null;
     render('已复制酒馆当前开关和顺序，保存后本岗使用副本。');
@@ -213,34 +212,26 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
     hint.insertAdjacentHTML('afterend','<div class="replaceCopy" role="alert">'+note+
       bare(action,'替换本岗副本')+bare('cancelCopy','取消')+'</div>');
   }
-  function fillRole(){
-    const key=viewKey(),prior=active.beforeApply.get(copyKey(view));
-    if(prior){
-      for(const row of view.rows){
-        const change=prior.changes.get(row.id);
-        if(change&&row.content===change.after)row.content=change.before;
-      }
-      active.beforeApply.delete(copyKey(view));
-      active.filters.set(key,prior.filter);
-      active.positions.set(key,prior.position);
-      active.preview=prior.position.preview;
-      render('已撤销套入，保留你手改的条目。');
-      return;
-    }
-    const {preset,firstId,count}=applyRole(structuredClone(view),task);
-    if(!count)return report('没有可套入的条目，已保留本岗修改。');
-    savePosition();
-    const changes=new Map();
-    preset.rows.forEach((row,i)=>{
-      const before=view.rows[i].content;
-      if(row.content!==before)changes.set(row.id,{before,after:row.content});
-    });
-    active.beforeApply.set(copyKey(view),{changes,filter:active.filters.get(key)||'',position:active.positions.get(key)});
-    selectCopy(preset);
-    active.positions.delete(key);active.filters.delete(key);
-    active.index=preset.rows.findIndex(row=>row.id===firstId);
+  function changeSelection(index,message,resetFilter){
+    const key=viewKey();
+    active.positions.delete(key);
+    active.trials.delete(key);
+    if(resetFilter)active.filters.delete(key);
     active.preview=false;
-    render('已套入 '+count+' 块，保存后生效。');
+    active.index=index;
+    render(message);
+    $('[data-inspect="'+chosen+'"]')?.focus({preventScroll:true});
+  }
+  function borrow(){
+    chooseBlocks(presetHost(),groupNames[task],signal,(source,checked,end)=>{
+      const additions=borrowInto(view,source,checked,end,task);
+      changeSelection(rows.indexOf(additions[0]),'已借入 '+additions.length+' 块，保存后生效。',true);
+    },view,task);
+  }
+  function removeBorrowed(){
+    if(!rows[chosen]?.borrowedFrom)return;
+    rows.splice(chosen,1);
+    changeSelection(Math.min(chosen,rows.length-1),'已移除这块，保存后生效。');
   }
   function renderPreset(){
     const v=active.value,edit=editing(),follow=v.mode==='live'&&!active.personal;
@@ -268,7 +259,7 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
         const post=view.native?.settings.custom_prompt_post_processing;
         if(post&&post!=='none')controls+='<select id="pickPost" aria-label="本岗消息整理" title="只改本岗副本。需要保留中途的系统消息时，选不额外整理。">'+
           '<option value="preset">预设 · '+esc(postName(post))+'</option><option value="keep"'+(view.keepRoles?' selected':'')+'>不额外整理</option></select>';
-        controls+=bare('reload',icon('reset',15)+(view.builtin?'重读内置原稿':view.copiedCount!=null?'重读存档':'重新读取'),!saved);
+        controls+=bare('borrow','借入头尾（合体变身）')+bare('reload',icon('reset',15)+(view.builtin?'重读内置原稿':view.copiedCount!=null?'重读存档':'重新读取'),!saved);
       }else if(follow){
         view=livePreset(v.followDisabled);
         controls='<span class="followName" title="'+esc(view.name)+'">'+esc(view.name)+'</span>'+bare('reload',icon('reset',15)+'刷新')+
@@ -336,21 +327,15 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
     prepareDrag();
   }
   function refreshCount(){
-    if(active.value.mode==='picked'&&view.native){
-      const button=$('[data-piece="fillRole"]'),undo=active.beforeApply.has(copyKey(view));
-      if(undo||canApplyRole(view,task)){
-        const name=undo?'撤销套入':'套入本岗';
-        if(!button)$('.pickHeader').insertAdjacentHTML('beforeend',bare('fillRole',name));
-        else button.textContent=name;
-      }else button?.remove();
-    }
     const included=rows.filter(r=>addonRow(r)&&r.content?.trim()),count=included.length;
     const other=task==='lead'?'write':'lead';
     const wrong=view.native?[...materialMacros(other),...taskMacros(other).filter(name=>!taskMacros(task).includes(name))].filter(name=>{
       const macro=new RegExp('\\{\\{\\s*'+name+'\\s*\\}\\}');
       return included.some(r=>macro.test(r.content));
     }):[];
-    $('#macroNote').textContent=wrong.length?' 本岗不使用「'+wrong.join('、')+'」。':'';
+    const warning=!editing()?'':prefillWarnings(rows,undefined,task).size?'末尾助手槽下方还有其他消息，当前不会作为助手预填发送。':
+      prefillWarnings(rows,slotText,task).size?'末尾助手槽下方还有资料位置，有内容时助手预填会失效。':'';
+    $('#macroNote').textContent=[warning,wrong.length?'本岗不使用「'+wrong.join('、')+'」。':''].filter(Boolean).join(' ');
     const filtering=!!query(),text=shown.map(i=>rows[i]).filter(r=>r.kind==='text'&&usable(r));
     if($('#pieceSearch')){
       const all=$('[data-piece="checked"]'),none=$('[data-piece="unchecked"]');
@@ -372,7 +357,7 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
         (canPick?'<input type="checkbox" aria-label="使用 '+esc(name)+'" data-include="'+i+'" '+(row.enabled?'checked':'')+'>':
         edit&&row.triggered===false?'<input type="checkbox" disabled aria-label="'+esc(name)+'，普通对话不触发" '+(row.enabled?'checked':'')+'>':
         '<span aria-hidden="true">'+(taskRow?icon('book',16):row.enabled&&!unused?icon('next',14):'')+'</span>')+
-        '<button type="button" data-inspect="'+i+'" aria-pressed="'+(chosen===i)+'" title="'+(pencil?'编辑 · ':'')+esc(name)+'"><span>'+esc(name)+'</span><small>'+esc(rowTip(row))+'</small>'+pencil+'</button></div>';
+        '<button type="button" data-inspect="'+i+'" aria-pressed="'+(chosen===i)+'" title="'+(pencil?'编辑 · ':'')+esc(name)+'"><span>'+esc(name)+'</span><small title="'+esc(rowTip(row))+'">'+esc(rowTip(row))+'</small>'+pencil+'</button></div>';
     }).join('')||'<p class="pieceEmpty">没有找到匹配的内容。</p>';
     box.scrollTop=top;
     if(bring)bringToView();
@@ -386,6 +371,7 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
     if(row.kind==='external')return '本岗不用';
     const role=rowRole[row.role]||row.role;
     if(row.kind==='layer')return role+(active.value.layers?.[row.id]!=null?' · 已改':'');
+    if(row.borrowedFrom)return '借自 · '+row.borrowedFrom;
     if(!row.content?.trim())return '空块';
     return positionText(row);
   }
@@ -425,14 +411,16 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
   async function renderTrial(box,id){
     try{
       const setup=activeEnvelope(task,{preset:active.value,voice:task==='lead'?data('lead','voice').value:null,current:active.personal?undefined:view});
-      const {messages,note,unsaved}=preview(task,setup);
+      const {messages,note,unsaved}=await preview(task,setup);
+      if(id!==trialId||signal?.aborted)return;
       const draft=unsaved?'<div class="pickUnsaved">试拼含未保存的'+esc(unsaved)+'。'+(unsaved==='预设'?'':'请到对应页分别保存。')+'</div>':'';
       box.innerHTML=draft+'<small role="status">正在组装消息…</small>';
       const result=messages?.length&&preparePreview?await preparePreview(task,messages):{messages};
       if(id!==trialId||signal?.aborted)return;
       const text=[note,result.note].filter(Boolean).join('　');
       const listed=markPrefill(result.messages,messages);
-      box.innerHTML=draft+'<small>'+esc(text)+'</small>'+(listed?.length?messageList(listed,'try-'+task,result.post,result.processed):'');
+      const processed=markPrefill(result.processed,listed);
+      box.innerHTML=draft+'<small>'+esc(text)+'</small>'+(listed?.length?messageList(listed,'try-'+task,result.post,processed):'');
       restoreTrial(box,active.trials.get(viewKey()));
     }catch(e){
       if(id===trialId&&!signal?.aborted)box.innerHTML='<p class="pickProblem" role="alert">'+esc(e.message)+'</p>';
@@ -467,7 +455,7 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
     }
     const summary={rules:view.native?'没有单独安排位置的资料槽在这里补入。任务规则随角色描述或对应的宏发送。':
         '按当前分工放入任务规则和交回格式。'+(task==='lead'?'如果选了说话人格，它只随统筹发出。':'只附本单用到的自定写法。'),
-      input:task==='lead'?'这里放本次讨论的历史问答和最后的提问。补查时再附结果。':'这里放写手这一单的清单和交稿样式。',
+      input:task==='lead'?'查阅结果在前，随后是已确认的摘要、后续问答和本轮提问。':'这里放写手这一单的清单和交稿样式。',
       external:'这个位置属于主聊天。制作台只使用本次选定的资料。',empty:'这个块没有文字。'}[row.kind];
     const label=[row.kind==='text'&&rowTip(row),row.depth!=null&&'同层优先级 '+(row.order??100),
       row.enabled?'本次使用':'本次不发'].filter(Boolean).join(' · ');
@@ -490,13 +478,14 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
   function renderCopy(box,row){
     const macros=view.native?materialMacros(task):[];
     const buttons=macros.map(name=>'<button type="button" data-piece="insertMaterial" data-material="'+esc(name)+'" title="插入 {{'+esc(name)+'}}，同份资料只发送一次">'+esc(name)+'</button>').join('');
-    const names=taskMacros(task);
+    const names=taskMacros(task).filter(name=>name!=='格式示范');
     const group=(title,list)=>'<optgroup label="'+title+'">'+list.map(name=>'<option value="'+esc(name)+'">'+esc(name)+'</option>').join('')+'</optgroup>';
     const more='<select id="taskMacro" aria-label="插入核对分项或交付说明"><option value="">分项与交付</option>'+
       group('核对分项',names.filter(name=>name.startsWith('核对')))+
       group('任务与交付',names.filter(name=>!name.startsWith('核对')))+'</select>';
     box.innerHTML='<div class="promptLabel"><label for="pieceContent" title="'+esc(row.name)+'">'+esc(row.name)+'</label>'+
-      '<small id="copyState"></small>'+(row.originalContent!=null?bare('resetText','恢复原文'):'')+'</div>'+
+      '<small id="copyState"></small>'+(row.originalContent!=null?bare('resetText','恢复原文'):'')+
+      (row.borrowedFrom?bare('removeBorrowed','移除此借入块'):'')+'</div>'+
       '<div class="pieceOptions"></div><textarea id="pieceContent" spellcheck="false" placeholder="留空不发送"></textarea>'+
       (buttons?'<div class="pieceMacros" role="group" aria-label="插入本岗资料宏"><span>插入</span>'+buttons+more+'</div>':'');
     renderOptions(box.querySelector('.pieceOptions'),row);
@@ -560,13 +549,14 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
     sync();
     role.addEventListener('change',()=>{
       row.role=role.value;
-      refreshTip(row);
+      refreshTip(row);refreshCount();
       report();
     });
     for(const field of [depth,order]){
       field.addEventListener('input',()=>{
         if(!field.validity.valid||field.value&&!Number.isSafeInteger(field.valueAsNumber))return;
         if(field===depth){
+          if(row.borrowedFrom)row.absolute=depth.value!=='';
           if(depth.value===''){
             delete row.depth;delete row.order;
           }else{
@@ -576,7 +566,7 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
           order.value=row.order??'';
           refreshTip(row);
         }else row.order=field.value===''?100:field.valueAsNumber;
-        report();
+        refreshCount();report();
       });
       field.addEventListener('change',()=>{
         const invalid=!field.validity.valid||field.value&&!Number.isSafeInteger(field.valueAsNumber);
@@ -698,10 +688,11 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
       active.value.mode=piece;active.index=-1;
       active.preview=active.positions.get(piece==='picked'?piece+':'+copyKey(active.value.picked):piece)?.preview||false;
       library=null;render();
-    }else if(piece==='copyCurrent'||piece==='replaceCurrent'||piece==='fillRole'){
+    }else if(piece==='borrow'&&editing())borrow();
+    else if(piece==='removeBorrowed'&&editing())removeBorrowed();
+    else if(piece==='copyCurrent'||piece==='replaceCurrent'){
       try{
-        if(piece==='fillRole')fillRole();
-        else copyCurrent(piece==='replaceCurrent');
+        copyCurrent(piece==='replaceCurrent');
       }catch(e){report(e.message,true);}
     }else if(piece==='cancelCopy'){
       $('.replaceCopy').remove();$('.pickNote').hidden=false;
@@ -743,7 +734,6 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
       if(section==='voice'&&['bird','custom'].includes(v.voice)&&!v[v.voice].trim())return report();
       savePreference(task,section,v);
       active.saved=JSON.stringify(v);
-      if(section==='preset'&&v.mode==='picked'&&active.beforeApply.delete(copyKey(v.picked)))refreshCount();
       if(section==='preset'&&active.personal){
         active.personal=null;active.index=-1;active.preview=false;render();
       }else if(section==='preset'&&active.preview)renderDetails();
@@ -764,9 +754,8 @@ export function promptPages({root,preview,preparePreview,changed,signal}){
       active.value=JSON.parse(active.saved);active.index=-1;active.preview=false;
       active.personal=null;
       active.copies=new Map((active.value.savedCopies||[]).map(p=>[p.name,p]));
-      active.beforeApply.clear();
       render('已撤销本项修改。');
     }
   }
-  return {show,click,save,reset,summary,pending,label,report};
+  return {show,click,save,reset,summary,pending,label,report,presetFor:role=>data(role,'preset').value};
 }

@@ -1,6 +1,6 @@
 import {compactSourceId,sharedMaterialId} from './material-identifiers.js';
 import {materialOwnFragmentId} from './material-library.js';
-import {BUILTIN_METRO_TN_FRAGMENTS} from './builtin-metro-tn-materials.js';
+import {JAPAN_WEATHER_FRAGMENTS} from '../data/materials/japan-weather-seasons.js';
 import {BUILTIN_MATERIAL_CATEGORIES} from './material-catalog.js';
 import {environmentSubjectName} from './material-subject-targets.js';
 import {referenceTarget,isMaterialNumber,publishedAddress} from './material-numbers.js';
@@ -80,10 +80,10 @@ let weather;
 function originalWeather() {
   if (weather) return weather;
   const origin={key:'builtin:metro-weather',authorId:'living-japan',workId:'metro-weather',lineageId:'living-japan/metro-weather',
-    title:'原厂天气与环境',version:1,bundled:true};
+    title:'原厂天气与环境',version:2,bundled:true};
   const categories=new Map(BUILTIN_MATERIAL_CATEGORIES.map(c=>[c.id,c]));
   const targets=new Map(),samples=new Map();
-  for (const f of BUILTIN_METRO_TN_FRAGMENTS) {
+  for (const f of JAPAN_WEATHER_FRAGMENTS) {
     const id=f.categoryId;
     if (targets.has(id)) continue;
     targets.set(id,{...origin,layer:'TN',targetId:id,categoryId:id,sourceId:id,upstream:[]});
@@ -154,7 +154,7 @@ export function editionIdentity(work,edition,bundled) {
     } else if (environment && f.subjectId) {
       target=subjects.get(f.subjectId) || sharedMaterialId(owner,f.subjectId,categories.has(compactSourceId(f.subjectId,'category'))?'subject':'category');
       subjects.set(f.subjectId,target);
-    } else if (edition.mapId==='japan' && c.layer==='TN' && !f.targetId && !c.targetId && c.canonicalId && f.regionId==='metro' && originalWeather().targets.has(c.canonicalId)) {
+    } else if (edition.mapId==='japan' && c.layer==='TN' && !f.targetId && !c.targetId && c.canonicalId && (f.regionId==='metro' || f.regionId===originalWeather().samples.get(c.canonicalId)?.regionId) && originalWeather().targets.has(c.canonicalId)) {
       target=c.canonicalId;
     }
     const fragmentId=f.ownBody && (spatial(c.id) || c.targetId && !environment) ? materialOwnFragmentId(id) : sharedMaterialId(owner,f.id,'fragment');

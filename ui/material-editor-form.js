@@ -70,7 +70,7 @@ export function parentChoices(lib,draft) {
   const counts=new Map();
   for (const row of rows) {
     if (row.layer!==subject.layer || (row.nodeRole==='material_tag')!==(subject.nodeRole==='material_tag')) continue;
-    const folder=spatial ? row.spatialKind==='folder' || parents.has(row.id) || row.id===subject.parentId : isEnvironmentDirectory(lib,row.id);
+    const folder=spatial ? row.nodeRole==='place_type' || row.spatialKind==='folder' || parents.has(row.id) || row.id===subject.parentId : isEnvironmentDirectory(lib,row.id);
     if (!folder) continue;
     const path=categoryPath(lib,row.id);
     if (movesCategory && path.some(part=>part.id===subject.id)) continue;

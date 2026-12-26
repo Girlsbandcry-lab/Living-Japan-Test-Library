@@ -90,6 +90,14 @@ dialog.tryLoad{width:calc(100% - 28px);height:calc(100% - 28px);max-width:none;m
 .rightPane .subtabs{gap:14px;min-width:0}
 .rightPane .subtabs button{min-height:32px;font-size:14px;padding-inline:3px;font-weight:400}
 .rightPane .subtabs button[aria-pressed=true]{font-weight:600}
+.rightPane .summaryLaunch{flex:none;margin-left:auto;padding-inline:3px;white-space:nowrap}
+.noteWrap .summaryBoundary{padding:6px 0;color:var(--blue);border-bottom:1px solid var(--line);font-size:14px}
+.noteWrap .summaryBoundary .copy,.summaryHistory .copy{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.discussionSummary .labelLine{min-height:32px;color:var(--muted)}
+.discussionSummary [role="alert"]{color:var(--warn);margin:6px 0}
+.discussionSummary textarea{min-height:100px;height:clamp(110px,33vh,330px);line-height:1.65}
+.summaryHistory details{margin-top:8px;font-size:14px}
+.discussionSummary .sheetFoot .ghost{margin-right:auto}
 .rightPane .localOnly{font-size:13px;white-space:nowrap}
 .rightPane .reading{overflow-anchor:none;line-height:1.55;font-size:15px;padding:10px 12px 14px 16px}
 .reading .copy{line-height:1.6;font-size:15px}
@@ -97,15 +105,22 @@ dialog.tryLoad{width:calc(100% - 28px);height:calc(100% - 28px);max-width:none;m
 .dialogue>.copy{margin:0;line-height:1.7}
 .dialogue>.copy+.copy{margin-top:.42em}
 .dialogue .talkSpace{height:.78em}
+.dialogue .sourceNumber{display:inline;vertical-align:baseline;font:inherit;white-space:nowrap;min-height:0;margin:0;padding:0;border:0;border-radius:2px;color:var(--blue);text-decoration:underline dotted;text-underline-offset:.2em;user-select:text}
+.dialogue .sourceNumber[data-prefix]::before{content:attr(data-prefix);font-size:.84em;margin-inline-end:.22em;user-select:none}
+.dialogue .sourceNumber:is(:hover,:focus-visible){background:var(--soft);text-decoration-style:solid}
+.dialogue .sourceNumber[data-side]::after{content:attr(aria-label);position:fixed;z-index:15;--edge-x:calc(min(25vw,14em) + 8px);left:clamp(var(--edge-x),var(--source-x),calc(100vw - var(--edge-x)));top:var(--source-y);transform:translateX(-50%);pointer-events:none;user-select:none;box-sizing:border-box;width:max-content;max-width:min(50vw,28em);padding:6px 10px;color:var(--ink);background:var(--panel);border:1px solid var(--stroke);border-radius:5px;box-shadow:var(--shadow);text-align:start;white-space:normal;overflow-wrap:anywhere;font-size:14px;font-weight:400;line-height:1.55}
+.dialogue .sourceNumber[data-side=above]::after{transform:translate(-50%,-100%)}
 .passage .dialogue+.dialogue{margin-top:.85em}
 .noteWrap .leadQuestion{white-space:pre-wrap}
 .noteWrap .goal{padding:4px 11px 9px;border-left:2px solid var(--blue);border-radius:0 3px 3px 0}
 .noteWrap .goal>div,.noteWrap .noteLabel{gap:7px;font-size:13px;min-height:26px;font-weight:400;margin:0 0 2px}
 .noteWrap .note{padding:8px 0 9px}
-.noteWrap .memo{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;align-items:start;padding:7px 0}
+.noteWrap .memo{padding:7px 0}
 .noteWrap .memo .dialogue{padding:1px 0}
 .noteWrap .memo time{font:400 13px/26px LJ,sans-serif;font-variant-numeric:tabular-nums}
 .noteWrap .memo .bare{gap:3px;color:var(--muted);padding-inline:3px}
+.noteWrap .memo [role="switch"]{margin-left:0;background:var(--soft);padding-inline:5px}
+.noteWrap .memo [aria-checked="true"]{color:var(--green)}
 .noteWrap .memo .bare:hover,.noteWrap .memo .bare:focus-visible{color:var(--blue);background:var(--soft)}
 .noteWrap .noteLabel strong,.noteWrap .noteLabel time{font-size:13px;font-weight:400;white-space:nowrap}
 .noteWrap .noteLabel strong{color:var(--blue)}
@@ -122,16 +137,19 @@ dialog.tryLoad{width:calc(100% - 28px);height:calc(100% - 28px);max-width:none;m
 .leadReply .tools button{font-weight:400}
 .leadReply .noteLabel .bare{margin-left:auto;font-size:13px}
 .leadQuestion{padding-top:5px;font-size:14px;color:var(--warn);line-height:1.6}
-.questionLine .noteLabel{color:var(--muted)}
-.questionLine .noteLabel{flex-wrap:wrap}
-.questionLine .questionTools,.questionActions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.questionLine .questionTools{margin-left:auto}
-.questionLine .questionTools button{margin:0}
-.questionLine .questionActions{margin:6px 0}
-.questionLine textarea{width:100%;min-height:100px;max-height:36dvh;resize:vertical;line-height:1.6;font-size:15px}
+:is(.questionLine,.memo) .noteLabel{color:var(--muted);flex-wrap:wrap}
+.questionTools,.questionActions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.questionTools{margin-left:auto}
+.questionTools button{margin:0}
+.questionActions{margin:6px 0}
+:is(.questionLine,.memo) textarea{width:100%;min-height:100px;max-height:36dvh;resize:vertical;line-height:1.6;font-size:15px}
 .questionLine .meta{font-size:13px;line-height:1.55}
-.questionLine [data-do="deleteQuestion"]{color:var(--warn)}
-.readItems{line-height:1.9;padding-left:26px}
+.questionLine [data-do="deleteQuestion"],.memo [data-do="deleteMemo"]{color:var(--warn)}
+.readItems{line-height:1.55;overflow-wrap:anywhere}
+.readItems h4{font-size:1em;font-weight:500;margin:1em 0 .3em;padding-bottom:.3em;border-bottom:1px solid var(--line)}
+.readItems ul{list-style:none;margin:0;padding:0}
+.readItems li{display:flex;gap:.65em;padding:3px 0}
+.readItems li>span:first-child:not(:only-child){flex:none;min-width:5ch;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 .startOptions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:8px 0}
 .rightPane .composer{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;flex:none;gap:5px;border-radius:5px;padding:7px 8px;margin:0 11px 10px}
 /* HD-STUDIO-LONG-EDIT · 留住讨论和发送键，长问题在输入框内滚动。 */

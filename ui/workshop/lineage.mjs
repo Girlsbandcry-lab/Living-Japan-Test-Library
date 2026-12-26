@@ -4,7 +4,7 @@ import {projectSeed,log,active,sameDraftSlice} from './ledger.mjs';
 import {draftOf,verifyBorrowedCalendar} from './calendars.mjs';
 import {existingBoard} from './blank-board.mjs';
 import {requirePlaces,areasOf} from './sites.mjs';
-import {prepareMaterials,isStockBoard,unpackMaterials} from './materials.mjs';
+import {prepareMaterials,unpackMaterials} from './materials.mjs';
 
 import {readWorkZipBundle} from '../../src/work-bundle-reader.js';
 import {validateContentFile} from '../../src/content-file.js';
@@ -30,10 +30,8 @@ export function checkEdition(bundle){
   if(Object.keys(file).some(k=>k.startsWith('workbench')))throw Error('这份早期作品还带着旧工作台资料，不能直接拿来重新发布。');
   // HD-STUDIO-STOCK-EDITION · 预置底图不随包，词条与地点仍须出自同一作者、同一作品的同一版。
   if(file.mapId==='japan'){
-    if(mapFile||materialsFile)throw Error('请选择日本板块的地点作品包。');
-  }else if(!mapFile&&file.packKind==='board-addon'&&file.targetBoardId===file.mapId){
-    if(materialsFile&&!isStockBoard(file.mapId))throw Error('这张底图目前只支持地点与专属切片，请保留带词条的原包。');
-  }else{
+    if(mapFile)throw Error('请选择日本板块的地点作品包。');
+  }else if(mapFile||file.packKind!=='board-addon'||file.targetBoardId!==file.mapId){
     if(!mapFile||mapFile.baseBoardId!=='standalone'||mapFile.places?.length)throw Error('请用这套独立板块的完整作品包，包含底图和地点。');
     check(mapFile);
     if(!same(mapFile.worldCalendar,file.worldCalendar))throw Error('底图和地点采用的历法不同，请先核对原包。');
@@ -62,7 +60,6 @@ export function comparisonOf(p,list,title){
 export function materialCounts(file){
   if(!file)return [];
   const types=file.categories.filter(c=>c.layer==='IN'||c.layer==='EX').length;
-  if(!isStockBoard(file.mapId))return ['分类 '+types,'环境词条 '+file.fragments.length];
   const layers=new Map(file.categories.map(c=>[c.id,c.layer]));
   const subjects=new Map(file.fragments.map(f=>[f.categoryId,layers.get(f.categoryId)]));
   const byLayer=[...subjects.values()];
@@ -71,16 +68,16 @@ export function materialCounts(file){
   return [['点位分类',types],['分类正文',count('IN','EX')],['环境词条',count('TN')],['活动词条',count('EV')],['词条切片',slices]]
     .filter(([,value])=>value).map(([label,value])=>label+' '+value);
 }
-async function checkMaterials(p,original,places){
+async function checkMaterials(p,original,places,env){
   if(!original)return;
   // HD-STUDIO-CALENDAR-OWNER · 按原作核对恢复内容，再按新作发放历法归属。
   const originalView={...p,authorId:places.authorId,workId:places.workId,amends:null,termsAncestry:null};
-  const restored=await prepareMaterials(originalView,places);
+  const restored=await prepareMaterials(originalView,places,env);
   const {file,header}=restored;
   for(const key of ['categories','fragments','regions','bindings']){
     if(!same((file||header)[key],original[key]||[]))throw Error('原包还有制作台当前无法还原的分类或词条。请保留原包，未建立缺少资料的副本。');
   }
-  const {bySource}=p.amends||workKey(p)===workKey(places)?restored:await prepareMaterials(p);
+  const {bySource}=p.amends||workKey(p)===workKey(places)?restored:await prepareMaterials(p,undefined,env);
   for(const type of p.materials.types)type.number=bySource.get(type.id).number;
   for(const term of p.materials.terms){
     const row=bySource.get(term.id);term.number=row.number;
@@ -101,7 +98,7 @@ export async function fromEdition(input,action,title,{japan,openBoard,resolveBoa
   }
   const fiction=!!mapFile,isJapan=file.mapId==='japan';
   const base=!fiction&&!isJapan?existingBoard(file.mapId,await resolveBoard?.(file.mapId)):null;
-  const p=await projectSeed({title:iterate?file.title:title||file.title,fiction,boardName:mapFile?.mapName,
+  const p=await projectSeed({title:iterate?file.title:title||file.title,fiction,boardName:mapFile?.mapName,boardIntroduction:mapFile?.boardIntroduction,
     existingBoard:base&&{id:base.mapId,name:base.name}},list);
   p.mapId=file.mapId;
   if(iterate)p.workId=file.workId;
@@ -122,10 +119,9 @@ export async function fromEdition(input,action,title,{japan,openBoard,resolveBoa
   }
   if(iterate)p.continuedFrom=declaredBy(file);
   await api.verify();
-  if(fiction||materialsFile){
-    await checkMaterials(p,materialsFile,file);
-    env.syncMaterials(p);
-  }else if(isJapan){
+  if(materialsFile)await checkMaterials(p,materialsFile,file,env);
+  env.syncMaterials(p);
+  if(isJapan){
     const roots=[...new Set(file.places.map(r=>r.parentId).filter(id=>env.basePlace(id)))];
     if(roots.length===1)p.parent=roots[0];
     p.areaIds=areasOf(env,p);

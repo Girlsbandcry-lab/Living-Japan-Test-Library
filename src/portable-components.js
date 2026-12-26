@@ -5,6 +5,7 @@ import { activeConditionRow, authorTimePeriods, materialDaylightLabels, validate
 import { spatialMaterialFormat, spatialMaterialRelease } from './spatial-material-source.js';
 import {isEnvironmentDirectory} from './material-subject-targets.js';
 import {isMaterialNumber,publishedAddress} from './material-numbers.js';
+import {builtinPlaceParent} from './place-taxonomy-v3.js';
 import {TIME_BAND_LABELS} from './peer-period-profiles.js';
 import {tnWakeModes} from './tn-auto-regional.js';
 import {worldCalendarSchema, realmOverrideSchema, validateCalendarDefinition,materialRegionCalendar} from './world-calendar.js';
@@ -222,6 +223,7 @@ export function validateComponentFile(file) {
         }
         path.add(cur.id);
         const parent = map.get(cur.parentId);
+        if (!parent && name==='categories' && builtinPlaceParent(file,cur)) break;
         if (cur.parentId && (!parent || (r.layer && parent.layer !== r.layer))) {
           issue('$.' + name + '[' + i + '].parentId', '缺少相同词条通道的上级');
           break;

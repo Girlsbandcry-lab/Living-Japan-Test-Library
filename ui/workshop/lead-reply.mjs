@@ -1,3 +1,7 @@
+// HD-STUDIO-QUERY · 一封回件只选一种交付。查阅不与拟单同时执行。
+const actions=new Set(['下查','上查','平查','搜','读']);
+export const queryCount=queries=>Object.values(queries||{}).reduce((n,list)=>n+list.length,0);
+
 // HD-STUDIO-LEAD-REPLY · 只修引号外能确定的标点和未转义的控制字符。
 function decodeObject(source){
   try{return JSON.parse(source);}catch{}
@@ -22,18 +26,81 @@ function decodeObject(source){
 
 // HD-LEAD-CONTENT · 人读的自然段与末尾操作分开核对，正文引用、第二个命令和半张清单都不派单。
 function tagged(raw){
-  return !/^\s*(?:\{|\[)/.test(raw)&&/<\/?(?:content|操作|查询|operation|query)(?:[>\s]|$)/i.test(raw);
+  return !/^\s*[\[{｛［]/.test(raw)&&/<\/?(?:content|操作|查询|operation|query)(?:[>\s]|$)/i.test(raw);
 }
 function invalid(){
   throw Error('统筹回件的答复、操作或查询格式不完整。原清单未变，可在「资料速览 → 转交记录」查看原件。');
 }
-function command(body){
-  const source=body.trim();
-  if(!source.startsWith('{')||!source.endsWith('}'))invalid();
-  const value=decodeObject(source);
-  if(!value||Array.isArray(value))invalid();
-  return value;
+const marks={'：':':','，':',','｛':'{','｝':'}','［':'[','］':']','【':'[','】':']'};
+// 先定位整个对象，不能把字符串里的括号、全角标点和结束标签当成协议。
+function readObject(body){
+  if(!/^[{｛]/.test(body))return;
+  let clean='',close='',escaped=false,nested=0,depth=0;
+  for(let i=0;i<body.length;i++){
+    const c=body[i];
+    if(close){
+      if(escaped)escaped=false;
+      else if(c==='\\')escaped=true;
+      else if(c==='“'&&close==='”')nested++;
+      else if(c===close){
+        if(nested)nested--;
+        else{close='';clean+='"';continue;}
+      }else if(c==='"'){clean+='\\"';continue;}
+      else if(c==='\n'||c==='\r'||c==='\t'){clean+=JSON.stringify(c).slice(1,-1);continue;}
+      clean+=c;
+    }else if(c==='"'||c==='“'||c==='＂'){
+      close=c==='“'?'”':c;clean+='"';
+    }else{
+      const token=marks[c]||c;
+      clean+=token;
+      if(token==='{')depth++;
+      else if(token==='}'&&--depth===0)return {value:decodeObject(clean),rest:body.slice(i+1)};
+    }
+  }
 }
+function commandAt(text,name){
+  let body=text.trimStart();
+  const fence=/^\x60{3}(?:json|xml|text)?[ \t]*\r?\n/i.exec(body);
+  if(fence)body=body.slice(fence[0].length).trimStart();
+  const part=readObject(body);
+  if(!part?.value)invalid();
+  let rest=part.rest;
+  if(fence){
+    const end=/^\s*\n[ \t]*\x60{3}/.exec(rest);
+    if(!end)invalid();
+    rest=rest.slice(end[0].length);
+  }
+  rest=rest.trimStart();
+  const close=(name==='操作'?/^<\/(操作|operation)>/i:name==='查询'?/^<\/(查询|query)>/i:/^<\/(query)>/i).exec(rest);
+  if(!close){
+    // 旧服务偶尔在完整操作后直接切进下一段模板。
+    if(name!=='操作'||rest&&!/^<\/(?:think|thinking|reasoning)>\s*\/name\b/i.test(rest))invalid();
+  }else rest=rest.slice(close[0].length);
+  return {data:part.value,rest,closed:!!close,translated:/^operation$/i.test(close?.[1])};
+}
+function queryData(value){
+  const queries={};
+  for(const [key,items] of Object.entries(value)){
+    const action=key==='查目录'?'搜':key;
+    if(!actions.has(action))invalid();
+    for(const item of Array.isArray(items)?items:[items]){
+      if(typeof item!=='string')invalid();
+      if(item.trim())(queries[action]??=[]).push(item.trim());
+    }
+  }
+  return {查询:queries};
+}
+// HD-STUDIO-ORDER-REPLY · 新旧回件共用顶层字段，操作内容中的引文保持原样。
+function orderData(data,tag=false){
+  const {总结,拟建,...order}=data;
+  if(总结!==undefined)order.定案??=总结;
+  if(拟建!==undefined)order.本轮工作??=拟建;
+  const keys=Object.keys(order);
+  if(tag&&(!keys.length||keys.some(k=>!['定案','待定','工作要求','本轮工作'].includes(k)))||
+    ('本轮工作' in order&&!Array.isArray(order.本轮工作)))invalid();
+  return order;
+}
+const operation=/<(?:操作|operation)>/i;
 export function exampleIntro(text){
   const end=/(举例|示例|示范|样例|例如|比如|模板|example)\s*(如下)?\s*([:：。.]?)\s*[“「『‘"'\x60]?\s*$/i.exec(text);
   if(!end)return false;
@@ -44,9 +111,9 @@ export function exampleIntro(text){
 // HD-LEAD-DOUBLE-END · 已分出思考后，只认首个操作边界的重复尾标。原件、引文和操作内容不动。
 const extraEnd=/<\/(?:think|thinking|reasoning)>(?=\s*$)/i;
 export function leadBoundary(text,live=false){
-  const at=text.indexOf('<操作>');
-  if(at<0&&!live||/^\s*[\[{]/.test(text))return text;
-  const head=at<0?text.replace(/<操?作?$/,''):text.slice(0,at);
+  const at=text.search(operation);
+  if(at<0&&!live||/^\s*[\[{｛［]/.test(text))return text;
+  const head=at<0?text.replace(/<[^<>]*$/,part=>['<操作>','<operation>'].some(t=>t.startsWith(part.toLowerCase()))?'':part):text.slice(0,at);
   if(/<content>/i.test(head)&&!/<\/content>/i.test(head))return text;
   return head.replace(extraEnd,'')+text.slice(head.length);
 }
@@ -57,69 +124,114 @@ function quotedAction(prefix,tail){
   const end=close&&[...tail.matchAll(/<\/(?:操作|operation)>/gi)].at(-1);
   return exampleIntro(prefix)||(end&&tail.slice(end.index+end[0].length).trimStart().startsWith(close));
 }
-function terminal(source,name){
-  const close='</'+name+'>',body=source.trimStart();
-  if(!body.startsWith('{'))invalid();
-  // 先读完整对象。字符串里引用的引号、括号和结束标签都属于原文。
-  let quoted=false,escaped=false,depth=0;
-  for(let i=0;i<body.length;i++){
-    const c=body[i];
-    if(quoted){
-      if(escaped)escaped=false;
-      else if(c==='\\')escaped=true;
-      else if(c==='"')quoted=false;
-    }else if(c==='"')quoted=true;
-    else if(c==='{')depth++;
-    else if(c==='}'&&--depth===0){
-      const rest=body.slice(i+1).trimStart();
-      // 旧服务偶尔在完整对象后直接切进下一段模板。
-      const boundary=name==='操作'&&(!rest||/^<\/(?:think|thinking|reasoning)>\s*\/name\b/i.test(rest));
-      const translated=name==='操作'?/^<\/operation>\s*$/i:/^<\/query>\s*$/i;
-      if(translated.test(rest))return command(body.slice(0,i+1));
-      if(!rest.startsWith(close)&&!boundary)invalid();
-      if(/<\/?(?:操作|查询|operation|query|content)(?:[>\s]|$)/i.test(rest.slice(boundary?0:close.length)))invalid();
-      return command(body.slice(0,i+1));
+export function queryIntro(text){
+  return exampleIntro(text)||/(?:例如|比如|示例|示范|样例|模板|这样写|格式|语法|如|例子|举例|example)\s*(?:如下)?\s*[:：。.]?\s*$|(?:原文|原话|引用)\s*(?:如下|是|为)?\s*[:：]\s*$|[“「『‘"'《〈\x60]\s*$/i.test(text);
+}
+// 只识别正文与操作以外的独立查询。指令标签可以紧贴，寒暄与尾注须另起一行。
+function splitQuery(source){
+  const tags=/<(content|操作|operation|查询|query)>/ig;
+  let match,query,formal=false,last=0,note='';
+  while((match=tags.exec(source))){
+    const name=/^operation$/i.test(match[1])?'操作':match[1].toLowerCase(),body=source.slice(tags.lastIndex);
+    let start=match.index;
+    if(name==='content'){
+      const close=/<\/content>/i.exec(body);
+      if(!close||/<content>/i.test(body.slice(0,close.index)))invalid();
+      tags.lastIndex+=close.index+close[0].length;
+      formal=true;
+    }else{
+      const {data,rest,closed}=commandAt(body,name);
+      tags.lastIndex=source.length-rest.length;
+      if(name==='操作'){
+        formal=true;
+        if(query&&!closed)invalid();
+      }else{
+        let before=source.slice(0,start),after=rest;
+        if(/(?:^|\n)[ \t　]*\x60{3}(?:json|xml|text)?[ \t]*\r?\n\s*$/i.test(before)){
+          const end=/^[ \t]*\r?\n[ \t　]*\x60{3}(?=[ \t]*(?:\r?\n|$))/.exec(after);
+          if(!end)invalid();
+          start=before.lastIndexOf('\x60\x60\x60');
+          before=source.slice(0,start);
+          tags.lastIndex+=end[0].length;
+          after=after.slice(end[0].length);
+        }
+        after=after.replace(/^[ \t　]*[。.!！][ \t　]*(?=$|[\r\n])/,'');
+        if(query||!/(?:^|[\r\n]|<\/(?:content|操作|operation)>)[ \t　]*$/i.test(before)||
+          !/^[ \t　]*(?:$|[\r\n]|<(?:content|操作|operation)>)/i.test(after)||
+          queryIntro(before.replace(/<\/content>\s*$/i,'')))invalid();
+        query={...queryData(data),remaining:before+after};
+      }
     }
+    note+=source.slice(last,start);
+    last=tags.lastIndex;
   }
-  invalid();
+  if(!query)return;
+  const plain=(note+source.slice(last)).replace(/\[[PERDTC]\d+\]/gi,'');
+  if(/[<>{}\[\]\x60｛｝［］]/.test(plain))invalid();
+  if(!formal||queryCount(query.查询))return {查询:query.查询};
+  const greeting=/^[^<>]*\n\s*(?=<content>)/i.exec(query.remaining);
+  if(greeting&&queryIntro(greeting[0]))invalid();
+  return {remaining:query.remaining.slice(greeting?.[0].length||0).trim()};
+}
+// 同族异名收尾只认完整且唯一的正式交付，不借旧格式的宽松收取规则。
+export function completeDelivery(source){
+  const text=source.trim();
+  try{
+    if(text.startsWith('<查询>')){
+      const {data,closed,rest}=commandAt(text.slice(4),'查询');
+      return closed&&!rest.trim()&&queryCount(queryData(data).查询)>0;
+    }
+    const content=/^<content>([\s\S]*?)<\/content>([\s\S]*)$/i.exec(text);
+    if(!content||!content[1].trim()||/<\/?(?:content|操作|查询|operation|query)(?:[>\s]|$)/i.test(content[1]))return false;
+    const tail=content[2].trim();
+    if(!tail)return true;
+    if(!tail.startsWith('<操作>')||exampleIntro(content[1]))return false;
+    const {data,closed,rest}=commandAt(tail.slice(4),'操作');
+    return closed&&!rest.trim()&&!!orderData(data,true).本轮工作?.length;
+  }catch{return false;}
 }
 export function decodeReply(raw){
-  const source=(/^\s*\x60{3}(?:json|xml|text)?\s*\n([\s\S]*?)\n\x60{3}\s*$/i.exec(raw)?.[1]??raw).trim();
+  let source=(/^\s*\x60{3}(?:json|xml|text)?[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*\x60{3}\s*$/i.exec(raw)?.[1]??raw).trim();
   if(/^<tool_call\b/i.test(source))invalid();
   if(!tagged(source)){
-    if(source.startsWith('{')&&source.endsWith('}'))return decodeObject(source);
-    const notes=/\n\s*(\{\s*"(?:总结|待定)"\s*[:：][\s\S]*\})$/.exec(source);
+    if(/^[{｛]/.test(source)&&/[}｝]$/.test(source)){
+      const result=readObject(source);
+      if(!result?.value||result.rest)return;
+      const keys=Object.keys(result.value);
+      if(keys.some(k=>actions.has(k)||k==='查目录'||k==='查询'))return queryData(result.value);
+      return orderData(result.value);
+    }
+    const notes=/\n\s*(\{\s*"(?:定案|总结|待定)"\s*[:：][\s\S]*\})$/.exec(source);
     if(notes&&notes.index>0){
       const value=decodeObject(notes[1]);
-      if(value&&Object.keys(value).every(k=>['总结','待定'].includes(k)))return {...value,答复:source.slice(0,notes.index).trim()};
+      if(value&&Object.keys(value).every(k=>['定案','总结','待定'].includes(k)))return {...orderData(value),答复:source.slice(0,notes.index).trim()};
     }
     return;
   }
-  if(source.startsWith('<查询>')){
-    const value=terminal(source.slice(4),'查询');
-    if(Object.keys(value).length!==1||!Array.isArray(value.查目录)||!value.查目录.length)invalid();
-    return value;
+  if(/<(?:查询|query)>/i.test(source)){
+    const query=splitQuery(source);
+    if(query?.查询)return query;
+    if(query)source=query.remaining;
   }
   const content=/^<content>([\s\S]*?)<\/content>([\s\S]*)$/i.exec(source);
   let answer,tail;
   if(content){
     answer=content[1].trim();tail=content[2].trim();
     if(!answer||/<content>/i.test(answer))invalid();
-    if(!tail||tail.startsWith('<操作>')&&exampleIntro(answer))return {答复:answer};
+    if(!tail||tail.search(operation)===0&&exampleIntro(answer))return {答复:answer};
   }else{
-    const at=source.indexOf('<操作>');
+    const at=source.search(operation);
     if(at<0)invalid();
     answer=source.slice(0,at).replace(/^<content>/i,'').trim();
     if(tagged(answer)||/<\/?制作核对>/.test(answer))invalid();
     tail=source.slice(at);
     if(quotedAction(answer,tail))return {答复:source.replace(/^<content>/i,'').trim()};
   }
-  if(!tail.startsWith('<操作>'))invalid();
-  const data=terminal(tail.slice(4),'操作');
-  const keys=Object.keys(data);
-  if(!keys.length||keys.some(k=>!['总结','待定','工作要求','本轮工作'].includes(k))||
-      ('本轮工作' in data&&!Array.isArray(data.本轮工作)))invalid();
-  return {...data,答复:answer};
+  const tag=operation.exec(tail);
+  if(tag?.index!==0)invalid();
+  const {data,rest,translated}=commandAt(tail.slice(tag[0].length),'操作');
+  if(translated&&rest||/<\/?(?:操作|查询|operation|query|content)(?:[>\s]|$)/i.test(rest))invalid();
+  return {...orderData(data,true),答复:answer};
 }
 
 // HD-STUDIO-LEAD-RECEIVE · 自然段逐字展示，进入操作或查询后留在最后一个字。
@@ -128,13 +240,13 @@ export function answerText(value){
 }
 const borders=['<content>','</content>','<操作>','<查询>','<operation>','<query>','<tool_call>'];
 export function receivedAnswer(raw,live=false){
-  if(live&&!/^\s*[\[{]/.test(raw)){
+  if(live&&!/^\s*[\[{｛［]/.test(raw)){
     const body=raw.trimStart().replace(/^\x60{1,3}(?:[a-z]*\s*)?/i,'').replace(/^<content>/i,'');
     const at=body.search(/<\/content>|<(?:操作|查询|operation|query|tool_call)>/i);
     if(at>=0)return body.slice(0,at).trim();
     const last=body.lastIndexOf('<');
     if(last>=0&&borders.some(tag=>tag.startsWith(body.slice(last).toLowerCase())))return body.slice(0,last).trim();
-    const legacy=body.search(/(?:^|\n)\s*\{/);
+    const legacy=body.search(/(?:^|\n)\s*[{｛]/);
     if(legacy<0)return body.trim();
     if(!/"答复"\s*:/.test(body.slice(legacy)))return body.slice(0,legacy).trim();
     raw=body.slice(legacy);
@@ -142,9 +254,10 @@ export function receivedAnswer(raw,live=false){
   if(tagged(raw)||/^\s*<tool_call\b/i.test(raw)){
     try{return answerText(decodeReply(raw)?.答复);}catch{return '';}
   }
-  const decoded=decodeReply(raw);
+  let decoded;
+  try{decoded=decodeReply(raw);}catch{return '';}
   if(decoded)return answerText(decoded.答复);
-  if(!/^\s*(?:\x60{3}|\{|\[)/.test(raw))return raw.trim();
+  if(!/^\s*(?:\x60{3}|[\[{｛［])/.test(raw))return raw.trim();
   if(!live)return '';
   const start=/(?:\{|,)\s*"答复"\s*:\s*(\[)?/.exec(raw);
   if(!start)return '';

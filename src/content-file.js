@@ -288,6 +288,7 @@ export const mapFileSchema = {
       mapId: identifier,
       baseBoardId: identifier,
       mapName: label,
+      boardIntroduction: text,
       authorId: identifier,
       version: { type: 'integer', minimum: 1 },
       places: list(mapPlace),

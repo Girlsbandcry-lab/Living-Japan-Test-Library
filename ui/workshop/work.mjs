@@ -4,7 +4,8 @@ import {createPlaceReadingLookup} from '../../src/place-reading.js';
 import {boardCalendarContext} from '../../src/world-calendar.js';
 import {workCalendarState} from '../../src/work-calendar.js';
 import {coreRoot} from './geo.mjs';
-import {isStockBoard} from './materials.mjs';
+import {supportsTerms,prepareMaterials,overlayMaterials} from './materials.mjs';
+import {materialPackageId} from '../../src/material-library.js';
 import {blankMap,blankBoard,existingBoard} from './blank-board.mjs';
 const checking=new URLSearchParams(location.search).has('verify');
 const sitePort=window.frameElement?.sitePort, port=sitePort||parent.workPort, frame=document.querySelector('#editor'), progress=document.querySelector('#progress');
@@ -161,12 +162,11 @@ function readingView(){
   return getEngine;
 }
 // HD-STUDIO-BOARD-EDIT · 工作帧沿用本体的点位分类。地区详情只读工程词条，试装另从 ZIP 载入。
-let categoryVersion=0,categoryKey='',areaView;
+let categoryVersion=0,categoryKey='',areaView,publicMaterials;
 async function syncTypes(p,file,board){
   const key=JSON.stringify(p.materials?.types||[]);
   if(key===categoryKey&&!p.materials?.terms?.length)return;
-  const {prepareMaterials}=await import('./materials.mjs');
-  const bundle=await prepareMaterials(p,file);
+  const bundle=await prepareMaterials(p,file,port);
   if(key!==categoryKey){
     const categories=(bundle.file?.categories||[]).filter(x=>x.layer==='IN'||x.layer==='EX');
     if(categories.length||categoryVersion){
@@ -177,13 +177,18 @@ async function syncTypes(p,file,board){
     categoryKey=key;
   }
   if(!bundle.file?.fragments.length)return;
-  const [{createBoardCatalog},{createBaselineEngine}]=await Promise.all([
-    import('../../src/board-catalog.js'),import('../../src/baseline.js')]);
-  const data={...bridge.baseline.data,sharedMaterials:bundle.registration,
+  const {createBaselineEngine}=await import('../../src/baseline.js');
+  const japan=p.mapId==='japan';
+  const data={...bridge.baseline.data,sharedMaterials:japan?overlayMaterials(publicMaterials,bundle.registration):bundle.registration,
+    sharedMaterialBodies:{...bridge.baseline.data.sharedMaterialBodies},
     worldCalendarContext:boardCalendarContext(board),workCalendarBase:workCalendarState(board).calendarBase};
-  createBoardCatalog({...board,places:file.places},{data});
+  await bundle.terms.ensureBodies(Object.keys(bundle.registration.fragments).map(materialPackageId),data);
+  if(!japan){
+    const {createBoardCatalog}=await import('../../src/board-catalog.js');
+    createBoardCatalog({...board,places:file.places},{data});
+  }
   const {materialLibrary,boardFolderRegions,canonicalPlaceContexts}=createBaselineEngine(data).data;
-  return {materialLibrary,boardFolderRegions,canonicalPlaceContexts};
+  return japan?{materialLibrary}:{materialLibrary,boardFolderRegions,canonicalPlaceContexts};
 }
 async function preview(p){
   if(p.mapId!==bridge.board.mapId||p.mapId!==project().mapId)throw Error('工程板块已切换。');
@@ -199,7 +204,7 @@ async function preview(p){
   }finally{workingFiles=null;}
   const own=p.mapId!=='japan'&&!p.existingBoard;
   const board=own?blankBoard(blankMap(p,file),[file]):existingBoard(p.mapId,bridge.board,[file]);
-  const areas=own||p.existingBoard&&isStockBoard(p.mapId)?await syncTypes(p,file,board):null;
+  const areas=await syncTypes(p,file,board);
   await bridge.activateDraftPreviews([file]);
   const data=bridge.session.engine.data;
   data.worldCalendarContext=boardCalendarContext(board);
@@ -241,11 +246,11 @@ function routeEdits(){
     },options.refresh!==false);
   };
   const runtime=bridge.session.runtime;
-  if(project().amends||project().existingBoard&&!isStockBoard(project().mapId))runtime.createSpatialCategory=undefined;
-  else if(bridge.board.mapId!=='japan'){
+  if(!supportsTerms(project()))runtime.createSpatialCategory=undefined;
+  else{
     runtime.createSpatialCategory=fields=>port.transaction(projectId,async next=>{
       const [{saveMaterial},{log}]=await Promise.all([import('./materials.mjs'),import('./ledger.mjs')]);
-      const row=await saveMaterial(next,{kind:'type',...fields});
+      const row=await saveMaterial(next,{kind:'type',...fields},port);
       log(next,'新建点位分类 · '+row.name);
       return row;
     },false);
@@ -495,6 +500,7 @@ async function start(){
   }
 
   const w=bridge.workshop;
+  publicMaterials=bridge.baseline.data.sharedMaterials||{};
   const item=w?.list().find(row=>ownsDraft(p,row));
   if(!item)throw Error('未找到当前工程，请重新打开。');
   target=await w.setTarget(item.key);
@@ -526,8 +532,8 @@ async function start(){
   if(!attached())return;
   showEditor();
   port.ready(projectId,{open,locate,preview,theme,leave:()=>view.leave(),editing,dirty:()=>!!sliceEditorId||view.ui.placeEditor.dirty(),
-    pack:async()=>{const {packWork}=await import('./release.mjs');return packWork(bridge,target,project());},
-    trial:async text=>{const {tryWork}=await import('./release.mjs');return tryWork(bridge,target,text,project());},
+    pack:async()=>{const {packWork}=await import('./release.mjs');return packWork(bridge,target,project(),port);},
+    trial:async text=>{const {tryWork}=await import('./release.mjs');return tryWork(bridge,target,text,project(),port,publicMaterials);},
     count:n=>{for(const b of frame.contentDocument.querySelectorAll('[data-lab="directory"]'))b.dataset.count=n;},
     refresh:refreshEditor,
     selected:()=>{

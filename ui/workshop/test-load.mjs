@@ -1,7 +1,7 @@
 // HD-STUDIO-TRYZIP · 本体原版的载入、确认和切换，仅用这个窗口内的临时作品库。
 import {trialReport,sourceArchive} from './release.mjs';
 import {materialCounts} from './lineage.mjs';
-const withTerms=parts=>parts.existingBoard&&!parts.original&&parts.materialsFile;
+const withTerms=parts=>!parts.original&&!!parts.materialsFile;
 
 function installedState(host,source,contents){
   if(!host||!source||host.board.mapId!==source.mapId)return 'map';
@@ -123,7 +123,7 @@ export async function verifyLoad({bridge,port,progress,coreRoot,theme,context,at
   }
   window.readBundle=async(file,source,parts={})=>{
     if(loading||reading)return;
-    published=source;contents=parts;loading=true;showRegions=!!parts.mapFile||!!parts.existingBoard;
+    published=source;contents=parts;loading=true;showRegions=!!parts.mapFile||!!parts.existingBoard||withTerms(parts);
     try{
       if(!current().isOpen())await current().open({offerTour:false});
       await prepareBase(parts.original);
@@ -135,7 +135,7 @@ export async function verifyLoad({bridge,port,progress,coreRoot,theme,context,at
         const info=question.message.split('\n');
         const identity=info[1]?.split(' · ');
         if(identity?.length>=3)info.splice(1,1,'作者编号　'+identity[0],identity.slice(1).join(' · '));
-        return ui.ask({...question,title:'临时试装 · '+(parts.original?'地点增补':parts.mapFile?'独立板块':withTerms(parts)?'已有板块作品':'地点作品'),
+        return ui.ask({...question,title:'临时试装 · '+(parts.original?'地点增补':parts.mapFile?'独立板块':parts.existingBoard?'已有板块作品':withTerms(parts)?'地点与词条':'地点作品'),
           message:info.join('\n').replace('作品库','临时作品库')+'\n结束试装后清空，个人档保持不变。'});
       };
       await loadLocalWork(trial,[file]);

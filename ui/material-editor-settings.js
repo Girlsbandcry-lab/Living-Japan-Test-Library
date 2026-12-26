@@ -1,3 +1,4 @@
+import { boardDetails } from '../src/board-presentation.js';
 import {presentChoiceSheet} from './material-choice-sheet.js';
 import {bringIntoEditor} from './material-condition-fields.js';
 import {showChange} from './guide-feedback.js';
@@ -15,7 +16,7 @@ import {calendarSeasons,calendarSeasonLabel} from '../src/calendar-seasons.js';
 
 export function worldName(ui) {
   const board=ui.bridge?.board || ui.engine.data.board;
-  return board?.name || board?.title || ui.engine.data.boardName || (ui.engine.data.materialLibrary?.isolatedBoard ? '当前板块' : '日本');
+  return boardDetails(board||{}).name || board?.title || ui.engine.data.boardName || (ui.engine.data.materialLibrary?.isolatedBoard ? '当前板块' : boardDetails({id:'japan'}).name);
 }
 
 export function calendarChoiceName(choice) {

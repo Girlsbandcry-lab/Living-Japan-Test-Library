@@ -21,6 +21,11 @@
 .rvTools,.rvTools>div,.rvLine,.rvTrigger,.rvDestination,.rvDoc,.rvOriginal,#adoptJobs .rvTo,.rvTrigger label{display:flex;align-items:center;gap:9px;min-width:0}
 .rvTools{justify-content:space-between;flex-wrap:wrap;position:sticky;top:-12px;z-index:1;gap:0 6px;border-block:1px solid var(--line);min-height:38px;background:var(--alt);padding:2px 6px}
 .rvTools strong{font-weight:500;color:var(--dark)}
+.rvTools>div{flex-wrap:wrap;gap:2px 7px}
+#rvIssue{color:var(--warn);padding:5px 6px;overflow-wrap:anywhere}
+.rvLine select[name=usage]{margin-left:auto;flex:none}
+#rvCount,.rvAdvice>strong{font-variant-numeric:tabular-nums}
+.rvAdvice>strong{display:block;font-weight:500;color:var(--dark);margin-bottom:4px}
 .rvTools button{font-size:13px;min-height:28px;padding:4px}
 #adoptJobs .rvLine input[name=name]{width:16%;flex:1.15 1 140px;min-width:105px}
 #adoptJobs .rvLine .rvTo{flex:2.7 1 245px}

@@ -22,6 +22,8 @@ function assignmentSplit(args){
 }
 
 const variableName=/^(?:(set|add|get|inc|dec|has|delete|flush)(global)?var(key|index)?|(global)?varexists)$/i;
+const macroCall=/^([a-z]+)(?:(?:\s*::|\s+|:\s*)([\s\S]*))?$/i;
+const shortVariable=/^([.$])([a-z](?:[\w-]*\w)?)\s*(?:(\+\+|--)|(\+=|-=|==|!=|[><]=?|=|\?\?=?|\|\|=?)\s*([\s\S]*))?$/i;
 const trimMarker='\uFDD2trim\uFDD3';
 
 // HD-STUDIO-MACROS · 只向酒馆委托不读写主聊天的内置宏。pick 的原实现会写 chat_id_hash。
@@ -81,6 +83,100 @@ function isolatedTree(cst,names,expected){
   return allowed(cst)&&count===expected;
 }
 
+const isComment=name=>name.startsWith('//')||/^comment(?:\s|:|$)/.test(name);
+
+// 注释里可能套有宏，找角色槽与实际展开共用同一层级和配对规则。
+function macroTokens(text){
+  let level=0,start=0;
+  const tokens=[],opens=new Map();
+  for(const token of text.matchAll(/(?<!\\)\{\{|(?<!\\)\}\}/g)){
+    if(token[0]==='{{'){
+      if(level++===0)start=token.index;
+      continue;
+    }
+    if(!level||--level)continue;
+    const body=text.slice(start+2,token.index),entry={start,end:token.index+2,body};
+    tokens.push(entry);
+    const key=body.trim().toLowerCase();
+    const close=key==='///'?'//':/^\/([a-z]+)$/.exec(key)?.[1];
+    if(close){
+      const opening=opens.get(close)?.pop();
+      if(opening)opening.close=entry;
+      continue;
+    }
+    // 已带完整参数的同名宏不抢外层的结束标记。
+    const opening=/^([a-z]+)(?:(?:\s*::|\s+)([\s\S]*))?$/.exec(key);
+    const name=key==='//'?key:opening?.[1];
+    if(!name||!['//','comment','trim','pick'].includes(name)&&!tools.has(name)&&!variableName.test(name))continue;
+    if(opening?.[2]!=null){
+      const first=assignmentSplit(opening[2]);
+      if(!/^(?:set|add)(?:global)?var(?:key|index)?$/.test(name))continue;
+      if(first>=0&&(!/(key|index)$/.test(name)||assignmentSplit(opening[2].slice(first+2))>=0))continue;
+    }
+    if(!opens.has(name))opens.set(name,[]);
+    opens.get(name).push(entry);
+  }
+  return tokens;
+}
+
+export function stripPresetComments(text){
+  let cursor=0,out='';
+  for(const {start,end,body,close} of macroTokens(text)){
+    if(start<cursor||!isComment(body.trim().toLowerCase()))continue;
+    out+=text.slice(cursor,start);
+    cursor=close?.end??end;
+  }
+  return (out+text.slice(cursor)).replace(/^(?:[ \t　]*\r?\n)+/,'');
+}
+
+// 试排只看读写顺序，不执行宏。嵌套取值先于外层赋值，变量名本身是表达式时不猜。
+export function inspectVariables(source){
+  const operations=[];
+  function note(op,key,global){
+    if(key&&!key.includes('{{'))operations.push({op,key,id:(global?'global:':'local:')+key});
+  }
+  function scan(text){
+    let at=0,visible=false;
+    for(const {start,end,body,close} of macroTokens(text)){
+      if(start<at)continue;
+      if(text.slice(at,start).trim())visible=true;
+      at=close?.end??end;
+      const inner=close?text.slice(end,close.start):'';
+      const short=shortVariable.exec(body.trim());
+      if(short){
+        const [,symbol,key,change,assign,value]=short;
+        if(value?.includes('{{'))scan(value);
+        if(assign==='='||assign==='+='||assign==='-=')note('set',key,symbol==='$');
+        else{
+          visible=true;
+          if(change||assign==='??='||assign==='||=')note('set',key,symbol==='$');
+          else if(!assign)note('get',key,symbol==='$');
+        }
+        continue;
+      }
+      const call=macroCall.exec(body.trimStart()),variable=call&&variableName.exec(call[1]);
+      if(!variable){
+        if(!/^\s*trim\s*$/i.test(body)||close)visible=true;
+        if(body.includes('{{'))scan(body);
+        if(inner.includes('{{'))scan(inner);
+        continue;
+      }
+      const op=variable[1]?.toLowerCase(),args=call[2]||'',split=assignmentSplit(args);
+      const key=(split<0?args:args.slice(0,split)).trim();
+      if(args.includes('{{'))scan(args);
+      if(inner.includes('{{'))scan(inner);
+      const indexed=!!variable[3];
+      if(!key||!['set','add','delete','flush','get','inc','dec'].includes(op)||
+        indexed&&(!['set','get'].includes(op)||split<0||op==='set'&&!close&&assignmentSplit(args.slice(split+2))<0)||
+        (op==='set'||op==='add')&&split<0&&!close){visible=true;continue;}
+      if(op==='get'||op==='inc'||op==='dec')visible=true;
+      note(op,key,variable[2]);
+    }
+    return visible||!!text.slice(at).trim();
+  }
+  return {visible:scan(stripPresetComments(source)),operations};
+}
+
 function renderer(title,{lastUserMessage='',lastCharMessage='',lastMessage='',user='作者',char=title,outlets}={},aliases=[],scope=macroScope(title+'\n'+lastUserMessage),escape=false){
   const engine=globalThis.parent?.huodianStudio?.presets?.macros?.();
   const {local,global}=scope;
@@ -110,8 +206,8 @@ function renderer(title,{lastUserMessage='',lastCharMessage='',lastMessage='',us
     const outlet=/^压缩相邻消息::(lora_constant|lora_key)$/.exec(name);
     if(outlet)return outlets?.get?.(outlet[1])??outlets?.[outlet[1]]??'';
     if(names.has(name))return names.get(name)??'';
-    if(name.startsWith('//')||/^comment(?:\s|::|$)/.test(name))return '';
-    const fn=/^([a-z]+)(?:(?:\s*::|\s+|:\s*)([\s\S]*))?$/i.exec(body.trimStart());
+    if(isComment(name))return '';
+    const fn=macroCall.exec(body.trimStart());
     if(fn&&(variableName.test(fn[1])||fn[1].toLowerCase()==='pick'||tools.has(fn[1].toLowerCase()))){
       const variable=variableName.test(fn[1]);
       let rest=fn[2],at=offset+2+body.length-(rest?.length||0);
@@ -131,7 +227,7 @@ function renderer(title,{lastUserMessage='',lastCharMessage='',lastMessage='',us
       }
       return resolveMacro({name:fn[1],args,rawArgs,rawWithBraces:raw,rawInner:body,globalOffset:offset,flags:{},isScoped:!!block});
     }
-    const short=/^([.$])([a-z](?:[\w-]*\w)?)\s*(?:(\+\+|--)|(\+=|-=|==|!=|[><]=?|=|\?\?=?|\|\|=?)\s*([\s\S]*))?$/i.exec(body.trim());
+    const short=shortVariable.exec(body.trim());
     if(!short)return raw;
     const [,symbol,key,change,assign,value]=short;
     return variable(symbol==='$'?global:local,change||assign||'get',key,()=>expand(value,offset+2+body.lastIndexOf(value)),raw);
@@ -172,36 +268,8 @@ function renderer(title,{lastUserMessage='',lastCharMessage='',lastMessage='',us
   }
   // 只配对本层标记。注释、未知宏和未选用的变量分支中的文字不求值。
   function expand(text,offset=0){
-    let level=0,start=0,cursor=0,out='';
-    const tokens=[],opens=new Map();
-    for(const token of text.matchAll(/(?<!\\)\{\{|(?<!\\)\}\}/g)){
-      if(token[0]==='{{'){
-        if(level++===0)start=token.index;
-        continue;
-      }
-      if(!level||--level)continue;
-      const body=text.slice(start+2,token.index),entry={start,end:token.index+2,body};
-      tokens.push(entry);
-      const key=body.trim().toLowerCase();
-      const close=key==='///'?'//':/^\/([a-z]+)$/.exec(key)?.[1];
-      if(close){
-        const opening=opens.get(close)?.pop();
-        if(opening)opening.close=entry;
-        continue;
-      }
-      // 已带完整参数的同名宏不抢外层的结束标记。
-      const opening=/^([a-z]+)(?:(?:\s*::|\s+)([\s\S]*))?$/.exec(key);
-      const name=key==='//'?key:opening?.[1];
-      if(!name||!['//','comment','trim','pick'].includes(name)&&!tools.has(name)&&!variableName.test(name))continue;
-      if(opening?.[2]!=null){
-        const first=assignmentSplit(opening[2]);
-        if(!/^(?:set|add)(?:global)?var(?:key|index)?$/.test(name))continue;
-        if(first>=0&&(!/(key|index)$/.test(name)||assignmentSplit(opening[2].slice(first+2))>=0))continue;
-      }
-      if(!opens.has(name))opens.set(name,[]);
-      opens.get(name).push(entry);
-    }
-    for(const {start,end,body,close} of tokens){
+    let cursor=0,out='';
+    for(const {start,end,body,close} of macroTokens(text)){
       if(start<cursor)continue;
       out+=text.slice(cursor,start);
       cursor=close?.end??end;
@@ -267,7 +335,7 @@ export function expandPresetRows(rows,title,chat,aliases,scope){
   const render=renderer(title,chat,aliases,scope),result=[];
   for(const row of rows){
     if(row.kind!=='text'){result.push(row);continue;}
-    const content=render(row.content);
+    const content=render(row.content).replace(/^(?:[ \t　]*\r?\n)+/,'');
     if(content.trim())result.push({...row,content});
   }
   return result;

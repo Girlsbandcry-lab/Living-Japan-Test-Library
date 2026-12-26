@@ -1476,6 +1476,13 @@ export function mountBrowser(ui) {
       else if (n.dataset.result || n.dataset.treeSelect) await followLocation(n.dataset.result || n.dataset.treeSelect, context);
       else if (n.dataset.browseRelatedId) await locate(await resolveNode(n.dataset.browseRelatedId));
       else if (n.dataset.select) {
+        // HD-SITE-CLICK · 选址时已点中原目录行，取消尚未执行的搜索，保留当前页。
+        if (desktop && !query && search?.value.trim() && root.ownerDocument.body.classList.contains('siteBrowser') &&
+            list.contains(n) && !list.hasAttribute('data-search-results') && n.closest('[data-entity-row]')?.dataset.entityRow === n.dataset.select) {
+          stopPending();
+          search.value = '';
+          syncInputClear();
+        }
         if (!desktop && selectedId === n.dataset.select && list.querySelector('[data-browse-detail]')) {
           await collapseDetail();
         } else {

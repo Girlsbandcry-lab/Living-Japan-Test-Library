@@ -7,6 +7,7 @@ import {bindingTargets,classifiedPlaces,linkedPlaces} from './material-place-lin
 import {createSearchPageIndex} from '../src/search-page-index.js';
 import {materialNumber,parseMaterialNumberQuery} from '../src/material-numbers.js';
 import { addEnvironmentTree } from './environment-material-tree.js';
+import {isEnvironmentDirectory} from '../src/material-subject-targets.js';
 import {hiddenSubjectSlices} from '../src/material-subject-edit.js';
 import {redundantSpatialTag} from '../src/spatial-material-subject.js';
 import {subjectRuleKey} from '../src/environment-subject-rules.js';
@@ -293,9 +294,18 @@ export function placeBodyState(data,item,settings) {
   return stateAlongPath(node,settings,path,'body');
 }
 
+// LJ-TN-SCOPE-LABEL · 只有未指定范围的天气一级目录显示「全板块」，主动选不限也算已设置。
+function weatherHeadingLabel(library,category) {
+  return category.layer==='TN' && !category.parentId && !category.authorRegionId &&
+    isEnvironmentDirectory(library,category.id) ? '全板块' : '';
+}
+
 function categorySteps(library,category,regionId,chain=categoryPath(library,category.id)) {
   const path=[groupStep(materialLayerGroupId(category.layer),MATERIAL_LAYER_LABELS[category.layer])];
-  const names=new Map(chain.map(c=>[materialGroupId(c.id),category.layer==='TN' && !c.parentId ? c.name+'（全板块）' : c.name]));
+  const names=new Map(chain.map(c=>{
+    const label=weatherHeadingLabel(library,c);
+    return [materialGroupId(c.id),label ? c.name+'（'+label+'）' : c.name];
+  }));
   if(category.layer==='TN' && regionId) {
     for(const region of materialRegionPath(library,regionId)) {
       names.set(materialRegionGroupId(region.id),region.name);
@@ -707,10 +717,10 @@ export function mountMaterials(ui) {
   const environment=areaActions({ui,state,root,list,panel,searchRow,input,desktop,modelOf:()=>model,detail:detailState,read,edit,render,snapshot,restore:restoreSnapshot,pageSize,focusCard:pointAtCard,allowNavigation,
     markup(node){return detailMarkup({node,model,...detailState(node),custom:false,canRestore:false,ui,author:false,desktop,esc,switchHTML:()=>'',places:linkedPlaces(ui.reader,{sliceIds:[]}),folded,scope:''});}
   });
-  function rows(saved, personalFragments, snapshot) {
+  function rows(saved, personalFragments, snapshot,controls) {
     const currentMode = mode();
     if (currentMode === 'area') return state.weatherArea.groupId || state.weatherArea.memberId
-      ? groupMaterials(state.weatherArea,state.query) : areaWeatherRows(model,state.weatherArea,state.query);
+      ? groupMaterials(state.weatherArea,state.query) : areaWeatherRows(model,state.weatherArea,state.query,controls);
     if (currentMode === 'search') {
       const places = !state.multi && independentSearch?.query === state.query ? independentSearch.rows : [];
       return [...places, ...model.search(state.query)];
@@ -743,7 +753,7 @@ export function mountMaterials(ui) {
   function scopeLabel(node,scope) {
     if (scope==='body') return '正文';
     if (!isDirectory(node)) return '本条';
-    if (node.layer==='TN' && node.parentId==='layer:TN') return '全板块';
+    if (node.layer==='TN' && node.parentId==='layer:TN') return weatherHeadingLabel(model.library,model.library.categories[node.categoryId]);
     return '整组';
   }
   // LJ-PILOT-READ · 组与整条用三态，单篇和单片沿用原开关入口。
@@ -879,7 +889,8 @@ export function mountMaterials(ui) {
       (!enabled || s.blockedBy?'原设置 · ':'')+(base?.hasText?'含正文，':'')+total+' 条条件切片'+(s.stopped?'，已关 '+s.stopped+' 片':''),s.stopped?'is-limited':'is-slices'):'';
     const action=multi?'data-material-pick':'data-material-read';
     const pick=multi?`<input class="lj-material-pick" type="checkbox" data-material-pick="${key}" ${selected?'checked':''} aria-label="选择${esc(node.name)}">`:environment.batchCheck(node);
-    const switches=`<span class="lj-material-switch-cell" data-switch-cell="${folder?'branch':'body'}"><span>${!multi && enabled && s.blockedBy?'随上级停':scopeLabel(node,'branch')}</span>${multi?`<small data-multi-branch>${enabled?'开':'关'}</small>`:switchHTML(node,enabled,'branch',false,s.blockedBy)}</span>`;
+    const switchLabel=!multi && enabled && s.blockedBy?'随上级停':scopeLabel(node,'branch');
+    const switches=`<span class="lj-material-switch-cell" data-switch-cell="${folder?'branch':'body'}">${switchLabel?'<span>'+switchLabel+'</span>':''}${multi?`<small data-multi-branch>${enabled?'开':'关'}</small>`:switchHTML(node,enabled,'branch',false,s.blockedBy)}</span>`;
     const emptyFolder=folder && !node.children.length && !readingOnly;
     const drill=multi?'':renderDrillSlot(emptyFolder?null:folder?node.children.length:0,'data-material-enter="'+key+'"',drillSlot,emptyFolder?'目录':'下辖');
     const directory=folder && !multi;
@@ -954,7 +965,7 @@ export function mountMaterials(ui) {
     const records = overrideMap(stored), saved = new Set(Object.values(records).map(r => r.packageId));
     const personalFragments = stored.materialLibrary?.fragments || {};
     countsFor=createMaterialCounts(model,settings,modelData,records);
-    const allRows = environment.enabled()?environment.rows(model):rows(saved,personalFragments,stored);
+    const allRows = environment.enabled()?environment.rows(model,settings):rows(saved,personalFragments,stored,settings);
     const page = materialPage(allRows, state.offset, pageSize); state.offset = page.offset;
     // LJ-R75-SEARCH-SCOPE：全库结果保留原目录供返回，不突出其中一类。
     const acrossLayers=currentMode==='search' || currentMode==='modified' || (currentMode==='area' && state.weatherArea.memberId);
@@ -995,7 +1006,7 @@ export function mountMaterials(ui) {
     back.disabled=normal && !current.parentId && !state.source;
     back.textContent='← '+(!normal?'退出筛选':state.source?'返回结果':'上一级');
     back.setAttribute('aria-label',back.textContent);
-    const status = textState(current, settings); currentSwitch.classList.toggle('on', status.branchOn); currentSwitch.setAttribute('aria-pressed', String(status.branchOn)); currentSwitch.setAttribute('aria-label', current.name + '整组开关'); currentSwitch.disabled = false;
+    const status = textState(current, settings); currentSwitch.classList.toggle('on', status.branchOn); currentSwitch.setAttribute('aria-pressed', String(status.branchOn)); currentSwitch.disabled = false;
     currentSwitch.classList.add('lj-paper-switch');
     currentSwitch.classList.toggle('is-inherited',status.branchOn && !status.effective);
     currentSwitch.setAttribute('role','switch');
@@ -1004,8 +1015,10 @@ export function mountMaterials(ui) {
     currentSwitch.hidden = currentMode !== 'normal';
     branch.hidden=currentSwitch.hidden;
     if(desktop)branchName.textContent=branchName.title=current.name;
-    branch.querySelector('b').textContent=status.effective ? scopeLabel(current,'branch') : '';
-    currentSwitch.setAttribute('aria-label',current.name+scopeLabel(current,'branch')+'开关');
+    const scope=scopeLabel(current,'branch'), caption=branch.querySelector('b');
+    caption.textContent=status.effective ? scope : '';
+    caption.hidden=!caption.textContent;
+    currentSwitch.setAttribute('aria-label',current.name+scope+'开关');
     const selected = state.selected.filter(id => allRows.filter(node=>node.kind!=='unassigned-place').some(node => node.id === id));
     const authorMode = interfaceMode(ui) !== 'simple';
     const canAdd=authorMode && model.library && isDirectory(current);
@@ -1383,8 +1396,9 @@ export function mountMaterials(ui) {
   async function addHere(){
     const current=model.nodes.get(state.currentId),focus=selectedNode();
     if(add.hidden || add.disabled || !current || !isDirectory(current))return;
-    const child=focus?.parentId===current.id && isDirectory(focus)?focus:null;
     const spatial=isSpatialLayer(current.layer);
+    const child=focus?.parentId===current.id && (isDirectory(focus) ||
+      spatial && focus.kind==='material-category' && model.library.categories[focus.categoryId]?.nodeRole==='place_type')?focus:null;
     const picked=await chooseCreation(add,{
       title:spatial?'新建分类或目录':'新建词条或目录',parent:current,child,
       kinds(host){

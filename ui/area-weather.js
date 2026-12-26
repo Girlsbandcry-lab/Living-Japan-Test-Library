@@ -1,8 +1,9 @@
 import { jumpLabel } from './jump-label.js';
+import {weatherRegionIds,replacementIndex,weatherPolicy} from '../src/weather-inheritance.js';
 import {regionIdsForPlace,regionMemberPlace,regionMemberIncludesChildren,rememberRegionMember,regionGroups,regionMember} from '../src/region-groups.js';
 import {areaHint,areaState,groupTarget} from '../src/area-environment.js';
 import {renderDrillButton} from './drill-button.js';
-import {MATERIAL_ANY_REGION_ID} from '../src/material-library.js';
+import {MATERIAL_ANY_REGION_ID,materialPackageId,pausedWeatherScope} from '../src/material-library.js';
 import {realmMaterialVisible,resolveWorldCalendar} from '../src/world-calendar.js';
 import {esc} from './dom.js';
 
@@ -50,7 +51,8 @@ export function areaWeather(data,entity,places){
   const library=data?.materialLibrary;
   if(!library?.regions || !entity || entity.browseOnly || entity.isNavigation)return null;
   if(!places && !(entity.isAdministrative || entity.type==='行政区'))return null;
-  const path=regionIdsForPlace(data,entity).reverse().map(id=>library.regions[id]).filter(Boolean);
+  const regionIds=weatherRegionIds(library,regionIdsForPlace(data,entity));
+  const path=regionIds.slice().reverse().map(id=>library.regions[id]).filter(Boolean);
   const id=path[0]?.id || entity.id;
   const realm=resolveWorldCalendar(data,entity);
   const regional=regionalWeather(library);
@@ -58,7 +60,7 @@ export function areaWeather(data,entity,places){
     regional.get(r.id)?.some(f=>realmMaterialVisible(realm,f,library.categories[f.categoryId])));
   const route=places || areaState(data,entity).path.map(key=>key===entity.id?entity:regionMemberPlace(data,key)).filter(Boolean);
   return {id,name:entity.name || entity.label,local:sources.some(s=>s.id===entity.id),entity,path:route,
-    area:path[0]?.name || entity.name,sources,realm};
+    area:path[0]?.name || entity.name,sources,realm,regionIds};
 }
 
 function weatherOrigin(scope,data,state,inGroup) {
@@ -120,7 +122,14 @@ export function weatherSummary(scope,authorData,inGroup=false){
   return '<div class="lj-area-weather"><strong>天气与环境</strong><span>'+esc(parts.join(' · '))+'</span><span class="lj-meta">'+esc(calendar)+'</span>'+view+'</div>';
 }
 
-export function areaWeatherRows(model,scope,query=''){
+export function areaWeatherRows(model,scope,query='',settings={}){
+  const {library}=model;
+  const regions=scope.regionIds || scope.sources.map(s=>s.id).reverse();
+  const applies=weatherPolicy(library,regions,replacementIndex(library),(f,c)=>{
+    const id=materialPackageId(f.id), item=model.packageNodes?.get(id)?.package;
+    return settings.packages?.[id]!==false && !item?.controlGroupIds?.some(k=>settings.groups?.[k]===false) &&
+      realmMaterialVisible(scope.realm,f,c);
+  });
   const rank=new Map(scope.sources.map((row,i)=>[row.id,i]));
   const candidates=query?model.search(query):model.nodes.values();
   const rows=[];
@@ -128,7 +137,9 @@ export function areaWeatherRows(model,scope,query=''){
     if(node.layer!=='TN'||!node.environmentSubject||!model.termNodes.has(node.id)||!rank.has(node.regionId))continue;
     const subject=node.environmentSubject;
     const f=subject.base || subject.slices[0]?.fragment;
-    if(f && realmMaterialVisible(scope.realm,f,model.library.categories[node.categoryId])) rows.push(node);
+    const category=library.categories[node.categoryId];
+    if (f && !pausedWeatherScope(category,f,regions,settings) && realmMaterialVisible(scope.realm,f,category) &&
+        (applies(f,category) || subject.slices.some(s=>applies(s.fragment,category)))) rows.push(node);
   }
   return rows.sort((a,b)=>rank.get(a.regionId)-rank.get(b.regionId));
 }

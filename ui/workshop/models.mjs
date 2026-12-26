@@ -1,9 +1,10 @@
 // HD-STUDIO-MODELS · 作品不携带连接，各分工分别选择。
 import {termWriters} from './term-work.mjs';
+import {defaultSearches,searchSetting} from './research.mjs';
 const key='huodian-studio:connections:2';
 const choices=()=>JSON.parse(localStorage.getItem(key)||localStorage.getItem('huodian-studio:connections:1')||'{}');
 export const host=parent.huodianStudio;
-export const roles={sort:'按标题分拣',lead:'问卷与统筹',write:'地点写手',...termWriters};
+export const roles={sort:'按标题分拣',lead:'山雀统筹',write:'地点写手',...termWriters};
 export const names=()=>host.profiles();
 // 连接编号只留在本机。同名重建、旧版仅记名称的选择都等作者重新确认。
 export function configured(role){
@@ -38,6 +39,11 @@ export function thinkingMode(role,profile){
   return host.route?.(profile,role,saved)?.mode||'auto';
 }
 export function storeModes(fields){
+  if(fields.leadSearches!=null){
+    const n=Number(fields.leadSearches);
+    if(fields.leadSearches===''||n>=defaultSearches)localStorage.removeItem(searchSetting);
+    else if(Number.isSafeInteger(n)&&n>=0)localStorage.setItem(searchSetting,String(n));
+  }
   for(const role of Object.keys(roles)){
     if(role!=='sort'&&['whole','stream'].includes(fields[role+'Mode']))localStorage.setItem('huodian-studio:'+role+'-mode',fields[role+'Mode']);
     const profile=fields[role];
@@ -50,7 +56,7 @@ export function storeModes(fields){
     else if(Number.isSafeInteger(v)&&v>0)localStorage.setItem(key,String(v));
   }
 }
-export const thinkingName=info=>info?.forced?'千帆固定开启':info?.request==='disable'?'请求关闭':
+export const thinkingName=info=>info?.forced?(info.mode==='off'?'仅预设拦思考':'开启思考（渠道默认）'):info?.request==='disable'?'请求关闭':
   info?.request==='enable'?'请求开启':info?.request==='return'?'向酒馆请求返回':'按渠道默认';
 export function sentAs(role,profile){
   return host.route?.(profile,role,thinkingMode(role,profile))||{};

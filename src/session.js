@@ -14,6 +14,7 @@ import { injectionGuardKind, guardHasDate, worldbookGuardKind } from './guard-di
 import { normalizeSurfacePlaceEntity, storedPlaceNames } from './place-surface-names.js';
 import { projectLoadedText } from './text-resources.js';
 import { refreshPlaceReadingBody } from './place-reading.js';
+import { reopenWeatherBranch } from './weather-upgrade.js';
 import { isManualSlice, materialGroupId, materialOwnFragmentId, materialPackageId, normalizeMaterialLibrary, retainedEventArticles, rememberEnvironmentRealm } from './material-library.js';
 import {standingTextSlots} from './environment-standing-body.js';
 import {spatialSubjectRows, readSpatialDraft, stageSpatialSubject, writeMaterialBodies} from './spatial-material-subject.js';
@@ -308,6 +309,8 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
           setScopedSliceEnabled(saved,id,value[field][id]);
         } else {
           (saved[field] ||= {})[id] = value[field][id];
+          if (kind==='group' && value.groups[id] && !engine.data.materialLibrary?.isolatedBoard)
+            reopenWeatherBranch(saved.groups,id,materialGroupId);
         }
       }
     });

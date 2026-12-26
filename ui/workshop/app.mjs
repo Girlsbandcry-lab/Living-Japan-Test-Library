@@ -1,3 +1,6 @@
+import {revisionView,revisionRows} from './review-inbox-view.mjs';
+import {reviewQueue,reviewDecision as decideRevision,acknowledgeReceipts,receiptStatus} from './ledger.mjs';
+import {boardDetails} from '../../src/board-presentation.js';
 import {authorActions,bookActions,workDetails} from './author-view.mjs';
 import {ownsDraft} from './identity.mjs';
 import {destinations} from './destinations.mjs';
@@ -5,15 +8,20 @@ import {materialView} from './material-view.mjs';
 import {exportView} from './export-view.mjs';
 import {bindCore,bindBlank} from './body.mjs';
 import {district,coreRoot,regionKey} from './geo.mjs';
-import {reviewPanel,applyReview} from './review.mjs';
-import {displayAnswer} from './lead-reply.mjs';
-import {exchange,editable,beforeQuestion,removeExchange,replaceAnswer,addRevisit,stopQuestion} from './discussion.mjs';
-import {consult,leadData,leadMessages} from './planning.mjs';
+import {reviewPanel,storeReview} from './review.mjs';
+import {orderPlan} from './order-plan.mjs';
+import {queryCount} from './lead-reply.mjs';
+import {receiptForReading} from './round-codes.mjs';
+import {exchange,editable,beforeQuestion,removeExchange,restartQuestion,stopQuestion,openingExample,changeMemo,lookupHistory} from './discussion.mjs';
+import {summaryView} from './summary-view.mjs';
+import {summaryLabel} from './discussion-summary.mjs';
+import {consult,leadPreview,leadScope,leadData} from './planning.mjs';
+import {defaultSearches,searchLimit,prepareLeadCatalog,readLogRows,readingCount} from './research.mjs';
 import {openPrompts} from './prompts.mjs';
 import {supportsTerms} from './materials.mjs';
 import {isTerm,termRole,writerRole,isWriter,termLocation,delivered,beingEdited} from './term-work.mjs';
 import {writerRoutes,modesFor,receiveMode,modeText,syncReceiveMode} from './writer-routes.mjs';
-import {dialogue,textPreview,deliveryView,progressReviews,messageList,recordView,closeReceipt,receiptBody,responseFlow,flowText} from './delivery.mjs';
+import {dialogue,answerDialogue,textPreview,deliveryView,progressReviews,messageList,recordView,closeReceipt,receiptBody,responseFlow,flowText} from './delivery.mjs';
 import {sitesOf,sitePanel,blankPanel,projectFields,locationData,sampleSites,chooseSite,bindSites,releasePicker,areasOf,requirePlaces,prepareSites,requireProjectPlaces,directoryRows} from './sites.mjs';
 import {editCalendars,draftOf,projectClocks} from './calendars.mjs';
 import {amendment} from './lineage.mjs';
@@ -21,11 +29,11 @@ import {writingMessages,readReply} from './writer.mjs';
 import {host,roles,names as modelNames,configured,selected as selectedModel,saveChoices,model,receivedAs,defaultOutput,outputBudget,storeModes,sentAs,thinkingName,thinkingMode} from './models.mjs';
 import {icon} from './map.mjs';
 import {catalogue,titleRanges,titleFilter,filteredGroups,catalogueStamp,toggleChoice,flashTask,selection} from './titles.mjs';
-import {isSlice,sameDraftSlice,workLabel,journal,memoDrafts,placeNameNotice,makeProject,savePlace,proposalType,newJob,note,reference,active,todo,nextBatch,log,pathOf,dispatch,packet,updateOrder,previewOrderRequest,unchanged,markIssue,receiveOne,recheckParts,acceptRechecked,finish,stop} from './ledger.mjs';
-import {home,entryChoices,workspace,projects,projectTools,projectCaption,placeTree,rightPane,journalView,dock,lookupView,sourceName,esc,when,clock,btn,pill,trail,paths,workerView,liveStatus,writerPhase,receiving,progressCount,jobOptions} from './layout.mjs';
+import {isSlice,sameDraftSlice,workLabel,journal,omitBlankPlaceBodies,memoDrafts,placeNameNotice,makeProject,savePlace,proposalType,newJob,note,reference,scopeTargets,active,todo,nextBatch,log,pathOf,dispatch,packet,orderParts,previewBatch,confirmBatch,prepareGroup,markIssue,receiveOne,recheckParts,acceptRechecked,finish,stop} from './ledger.mjs';
+import {home,entryChoices,workspace,projects,projectTools,projectCaption,placeTree,rightPane,journalView,dock,lookupView,readItems,sourceName,esc,when,clock,btn,pill,trail,paths,workerView,liveStatus,writerPhase,receiving,progressCount,jobOptions} from './layout.mjs';
 const app=document.querySelector('#app'), dialog=document.querySelector('#sheet'), hint=document.querySelector('#toast');
 const $=s=>document.querySelector(s),formData=form=>Object.fromEntries(new FormData(form));
-const snow=()=>({sites:[{parent:"",anchor:""}],orderDrafts:new Map(),page:'places',tab:'notes',mode:receivedAs('write'),fold:new Set(),scroll:new Map(),spot:'',memo:'',peek:'',sample:false,fiction:false,boardName:''});
+const snow=()=>({sites:[{parent:"",anchor:""}],orderDrafts:new Map(),page:'places',tab:'notes',mode:receivedAs('write'),fold:new Set(),scroll:new Map(),spot:'',memo:'',peek:'',sample:false,fiction:false,boardName:'',boardIntroduction:''});
 let native=null,filesQueue=Promise.resolve(),japanEnv,emptyBoard,boardSource,env,db,p=null,ui=snow(),writerRun,clockTimer,toastTimer,backTo,sheetName='',editState,sourceTab,projectQueue=Promise.resolve();
 const parentValue=value=>value==='@root'?null:value;
 const baseCurrent=project=>draftOf(project)?.places||[];
@@ -147,7 +155,7 @@ const workRows=(section,project)=>baseCurrent(project).map(row=>{
   const base=section.basePlace(row.id);
   return {...base,parentId:section.parentOf(base),...row};
 });
-const placeUpdated=(a,b)=>a.boardName!==b.boardName||JSON.stringify(draftOf(a))!==JSON.stringify(draftOf(b))
+const placeUpdated=(a,b)=>a.boardName!==b.boardName||a.boardIntroduction!==b.boardIntroduction||JSON.stringify(draftOf(a))!==JSON.stringify(draftOf(b))
   ||JSON.stringify(a.materials)!==JSON.stringify(b.materials);
 function extendGeo(refs){
   for(const r of refs)if(!r.id.startsWith('@work:')&&!env.refs.has(r.id)&&(p.boardName||env.geo.has(r.id)))env.refs.set(r.id,r);
@@ -161,6 +169,7 @@ function transaction(id,change,visible){
     if(id!==n.id)throw Error('工程已切换，请回到原工程。');
     const before=baseCurrent(n);
     const result=await change(n);
+    omitBlankPlaceBodies(env,n);
     const old=new Map(before.map(x=>[x.id,x])),rows=baseCurrent(n);
     // HD-STUDIO-SLICE-EDITION · 没改过的片沿用原样，保留本次调整的新顺序。
     for(const row of rows){
@@ -212,6 +221,7 @@ const publication=exportView({modal,read:()=>p,districtFor,closeSheet:()=>close(
     });
   }});
 window.workPort={
+  basePlace:id=>env.basePlace(id),
   source:()=>env.editorSource(),
   verification:publication.bridge,
   nameNotice:({parentId,name},omit,address)=>placeNameNotice(env,p,parentId,[name||''],{omit,address}),
@@ -266,7 +276,7 @@ function scrolls(){
 }
 function remember(){
   if(!p)return;
-  sessionStorage.setItem(uiKey(p.id),JSON.stringify({page:ui.page,tab:ui.tab,peek:ui.peek,edit:ui.edit}));
+  sessionStorage.setItem(uiKey(p.id),JSON.stringify({page:ui.page,tab:ui.tab,peek:ui.peek,edit:ui.edit,memoEdit:ui.memoEdit}));
 }
 function render({bottom=false,replyStart=false}={}){
   if(p||ui.fiction)releasePicker();
@@ -297,6 +307,9 @@ function render({bottom=false,replyStart=false}={}){
       const next=journalView(p,ui);
       if(next!==ui.lastJournal)history.innerHTML=next;
       ui.lastJournal=next;
+      const launch=$('#rightTitle [data-do=summarize]'),label=summaryLabel(p);
+      launch.disabled=!label;
+      launch.textContent=label||'总结讨论';
       if(field.value!==ui.memo)field.value=ui.memo;
     }else{
       ui.lastJournal=null;
@@ -321,6 +334,11 @@ function render({bottom=false,replyStart=false}={}){
       area.scrollTop+=latest.getBoundingClientRect().top-area.getBoundingClientRect().top-8;
       ui.newReply=false;
     }
+  }
+  if(activeEl?.name==='memoEdit'&&!activeEl.isConnected){
+    const field=$('[name=memoEdit]');
+    field?.focus({preventScroll:true});
+    field?.setSelectionRange(activeEl.selectionStart,activeEl.selectionEnd,activeEl.selectionDirection);
   }
   if(activeEl?.dataset.do&&!activeEl.isConnected){
     const target=[...app.querySelectorAll('[data-do]')].find(b=>b.dataset.do===activeEl.dataset.do&&b.dataset.key===activeEl.dataset.key);
@@ -353,7 +371,7 @@ function revise(fn,options={}){
         row.areaIds=areasOf(env,row);
         const saved=await db.write(row);
         p=structuredClone(saved);row.version=p.version;row.at=p.at;
-        if(touched&&p.boardName)env.syncMaterials(p);
+        if(touched&&supportsTerms(p))env.syncMaterials(p);
       }catch(e){
         if(touched&&native)await native.preview(p);
         throw e;
@@ -429,7 +447,8 @@ async function showModels(check,role){
       <input type="number" inputmode="numeric" step="1" min="1" name="${key}Limit" aria-label="${title}输出上限" value="${outputBudget(key,picked)}" placeholder="${defaultOutput}" ${picked?'':'disabled'}>
       <select class="routeInfo" name="${key}Thinking" aria-label="${title}思考" data-thinking></select></div>`;
   }).join('');
-  modal('models','模型连接',`<form id="models"><div class="routeLine routeHead"><span>分工</span><span>酒馆连接</span><span>默认接收</span><span>输出上限</span><span>思考</span></div>${fields}</form><p class="meta">上限留空恢复默认 ${defaultOutput.toLocaleString('zh-CN')} token。千帆的思考和答复共用上限。</p>`,'<button form="models" class="primary">保存选择</button>','modelSheet');
+  modal('models','模型连接',`<form id="models"><div class="routeLine routeHead"><span>分工</span><span>酒馆连接</span><span>默认接收</span><span>输出上限</span><span>思考</span></div>${fields}
+    <label class="leadSearches">山雀每次提问最多查阅 <input type="number" name="leadSearches" step="1" min="0" max="2" inputmode="numeric" value="${searchLimit()}" placeholder="${defaultSearches}"> 次<span>0 次直接答复</span></label></form><p class="meta">上限留空恢复默认 ${defaultOutput.toLocaleString('zh-CN')} token。千帆的思考和答复共用上限。</p>`,'<button form="models" class="primary">保存选择</button>','modelSheet');
   for(const node of document.querySelectorAll('#models [data-route]')){
     const key=node.dataset.route,select=node.querySelector('select'),input=node.querySelector('input');
     const thinking=node.querySelector('[data-thinking]'),drafts=new Map();
@@ -438,10 +457,11 @@ async function showModels(check,role){
       const info=prior?sentAs(key,prior):{},draft=drafts.get(prior);
       select.title=prior||'不用模型';input.disabled=!prior;
       input.value=prior?draft?.limit??outputBudget(key,prior):'';
-      thinking.disabled=!prior||!!info.forced||!!info.plain;
-      const modes=!prior?{auto:'—'}:info.forced?{on:'千帆固定开启'}:info.plain?{auto:'默认'}:{auto:'默认',on:'开启思考',off:'关闭思考'};
+      thinking.disabled=!prior||!!info.plain;
+      const modes=!prior?{auto:'—'}:info.forced?{on:'开启思考（渠道默认）',off:'关闭思考（仅预设拦思考）'}:info.plain?{auto:'默认'}:{auto:'默认',on:'开启思考',off:'关闭思考'};
       thinking.replaceChildren(...Object.entries(modes).map(([value,label])=>new Option(label,value)));
-      thinking.value=draft?.mode||info.mode||'auto';
+      const selected=draft?.mode||info.mode||'auto';
+      thinking.value=Object.hasOwn(modes,selected)?selected:Object.keys(modes)[0];
     };
     update();
     select.addEventListener('change',()=>{
@@ -468,6 +488,7 @@ function updateReceivingStatus(task){
 }
 function displayReceipt(record){
   const updates=currentReports.get(record.id);
+  record=receiptForReading(record,p.notes);
   return recordView(updates?{...record,...updates,status:receivingStatus(record.id)||record.status}:record);
 }
 const parsedReturns=new WeakMap();
@@ -477,10 +498,8 @@ function parsedRecord(record){
 }
 function recoverable(record){
   if(!record||!isWriter(record.role)||record.runId!==p.run?.id||active(p))return [];
-  return recheckParts(env,p,record,parsedRecord(record)).filter(({entry})=>{
-    const j=p.jobs.find(t=>t.id===entry.job);
-    return !ui.orderDrafts.has(j.orderId||'initial');
-  });
+  const parts=orderParts(p);
+  return recheckParts(env,p,record,parsedRecord(record)).filter(({entry})=>!ui.orderDrafts.has(parts.get(entry.job)));
 }
 function editingPlace(entry){
   const job=p.jobs.find(j=>j.id===entry.job);
@@ -511,7 +530,8 @@ async function collectOriginal(id,button){
       closeReceipt(record,n.run);
     },{materials:isWriter(source.role)&&termRole(source.role)});
     showProgress();
-    toast('已从原回件保存 '+offered.length+' 项，未重新请求写手。');
+    const pending=p.run.entries.filter(e=>e.pending&&offered.includes(e.code)).length;
+    toast(pending?'已补收 '+offered.length+' 项，其中 '+pending+' 项待审。':'已从原回件保存 '+offered.length+' 项，未重新请求写手。');
   }catch(e){
     if(sheetName==='receipt')viewReceipt(id);
     throw e;
@@ -534,7 +554,9 @@ function viewReceipt(id,previewThought=false){
   const notice=ready.length===collect.length?'只用这份原回复，不再请求写手。':ready.length?'只补收未在编辑的项目。其余来稿会保留。':'请先保存或关闭编辑窗，再回来补收，不用重发。';
   const confirm=collect.length?'<div class="collectNames"><small>'+notice+'</small><span>'+esc(names)+'</span></div>'+
     (ready.length?btn('collectOriginal','确认补收 '+ready.length+' 项','primary',id,'data-codes="'+ready.map(x=>x.entry.code).join(',')+'"'):''):'';
-  modal('receipt','本次发送与回复',displayReceipt(record),back+confirm,'receiptSheet');
+  const review=record.runId&&reviewQueue(p,env).find(r=>r.runId===record.runId&&record.codes?.includes(r.code));
+  const compare=review?btn('viewRevision','核对改稿',confirm?'outline':'primary',review.runId+'/'+review.code):'';
+  modal('receipt','本次发送与回复',displayReceipt(record),back+compare+confirm,'receiptSheet');
   const d=$('.receiptSheet .dl-record');
   d.open=true;
   if(previewThought)d.querySelector('.dl-return details[data-fold^="d-thought-"]')?.setAttribute('open','');
@@ -557,7 +579,7 @@ async function readyWriters(config){
   }
   return senders;
 }
-async function readySender(profile,role){
+async function readySender(profile,role,{summary=false}={}){
   const checked=await host.checkConnections(profile);
   if(checked.issues[profile] || selectedModel(role)!==profile){
     if(sheetName==='order')orderDraft();
@@ -565,12 +587,13 @@ async function readySender(profile,role){
     await showModels(checked,role);
     return null;
   }
-  const owner=p.id,maxTokens=outputBudget(role,profile),thinking=thinkingMode(role,profile);
+  const owner=p.id,maxTokens=outputBudget(role,profile),thinking=summary?'off':thinkingMode(role,profile);
   let first=true;
   return async ({title,stamp,runId,...options})=>{
     const status=first?checked:await host.checkConnections(profile);
     first=false;
     if(status.issues[profile])throw Error(status.notice);
+    options.signal?.throwIfAborted();
     if(selectedModel(role)!==profile)throw Error('连接已变动，请重新核对「模型连接」。');
     if(p?.id!==owner)throw Error('已切换工程，未发送。');
     const id=crypto.randomUUID();
@@ -596,7 +619,7 @@ async function readySender(profile,role){
       if(record)refreshReceipt(record,content);
     };
     try{
-      result=await checked.ask({...options,scope:owner,role,maxTokens,profile,thinking,onStart,onReport});
+      result=await status.ask({...options,scope:owner,role,maxTokens,profile,thinking,onStart,onReport});
       return result;
     }catch(err){failed=err;throw err;}
     finally{
@@ -607,7 +630,9 @@ async function readySender(profile,role){
           if(!record)return;
           if(snapshot)Object.assign(record,snapshot);
           else{record.ended=Date.now();if(result)record.reply=result;}
-          const status=!failed?'已收到回复':options.signal?.aborted?'已停止':snapshot?.finish==='length'?'达到输出上限':snapshot?.checklist&&!snapshot?.reply?.trim()?'只收到制作核对':snapshot?.thought&&!snapshot?.reply?.trim()?'只收到思考':'未收到完整回复';
+          const status=!failed?'已收到回复':options.signal?.aborted?'已停止':snapshot?.finish==='length'?'达到输出上限':
+            snapshot?.phaseBoundary==='unfinished'?'未识别正式交付':snapshot?.phaseBoundary==='closed'&&!snapshot.reply?.trim()?'未收到正式交付':
+            snapshot?.checklist&&!snapshot?.reply?.trim()?'只收到制作核对':snapshot?.thought&&!snapshot?.reply?.trim()?'只收到思考':'未收到完整回复';
           if(failed)record.reason=failed.message;
           if(failed||!isWriter(role))closeReceipt(record,n.run,status);
           else closeReceipt(record,n.run);
@@ -627,6 +652,7 @@ async function leave(){
     if(native.dirty()){ui.page='places';ui.directory=false;render();}
     if(!await native.leave()){Object.assign(ui,{page,directory});render();return false;}
   }
+  summaries.leave();
   if(leadRun)await cancelLead('离开工程，统筹已暂停');
   await filesQueue;
   if(p&&active(p)&&currentVersion())await pauseWriting('离开工程，工作暂停');
@@ -656,6 +682,7 @@ async function openProject(id){
   try{
     nextEnv=next.boardName?await openBoard(next):await japan();
     await prepareSites(nextEnv,next);
+    omitBlankPlaceBodies(nextEnv,next);
   }catch(error){
     if(!p&&!$('#create')){host.mark('');await homePage();}
     if(!error.needsRegions)throw error;
@@ -666,11 +693,14 @@ async function openProject(id){
   }
   if(p){if(!await leave())return;}else close();
   ui=snow();p=next;env=nextEnv;
+  env.syncMaterials(p);
   Object.assign(ui,JSON.parse(sessionStorage.getItem(uiKey(id))||'{}'));
   ui.memo=drafts.read(id);
+  if(ui.tab==='lead')await prepareLeadCatalog(env,p);
+  if(ui.memoEdit&&findNote(ui.memoEdit.id)?.status!=='memo')ui.memoEdit=null;
   if(ui.edit){
     const turn=exchange(p,ui.edit.id);
-    if(turn.lock&&!(ui.edit.keep&&turn.linked))ui.edit=null;
+    if(turn.lock&&!turn.linked)ui.edit=null;
   }
   host?.mark(id);
   if(active(p)||p.notes.some(q=>q.pending||q.change?.pending)||p.outgoing?.some(r=>r.status==='已交给酒馆，等待回复'))await revise(n=>{
@@ -727,7 +757,7 @@ function paintSettingsClock(){
 }
 function settings(){
   ui.settings=structuredClone(sitesOf(p));
-  modal('settings','工程设置',`<div class="projectFields">${p.boardName?blankPanel(p.boardName,paths(env,p,p.parent),!!p.amends,!!p.existingBoard):sitePanel(env,ui.settings,true,p)}
+  modal('settings','工程设置',`<div class="projectFields">${p.boardName?blankPanel(p.boardName,paths(env,p,p.parent),!!p.amends,!!p.existingBoard,boardDetails(p).introduction):sitePanel(env,ui.settings,true,p)}
     <form id="projectSettings">${projectFields(p.title,p.goal)}
       ${workDetails(p)}
       <div class="labelLine"><span>工程默认历法<small id="clockLabel">${p.amends?esc(projectClocks(p)(null).label)+' · 沿用原作':''}</small></span>${p.amends?'':btn('calendar','查看或修改','bare')}</div>
@@ -740,7 +770,10 @@ async function saveSettings(data){
   await revise(async n=>{
     n.title=title;n.goal=data.goal.trim();
     if(n.boardName){
-      if(!n.amends&&!n.existingBoard)n.boardName=data.boardName.trim()||n.title;
+      if(!n.amends&&!n.existingBoard){
+        n.boardName=data.boardName.trim()||n.title;
+        n.boardIntroduction=data.boardIntroduction.trim();
+      }
       n.parent=parentValue(data.parentId);
     }else Object.assign(n,locationData(ui.settings));
     draftOf(n).title=title;
@@ -878,12 +911,7 @@ function showBatch(){
 function writingBrief(value){
   return `<label><span>本单给写手的要求 <small>分次派发和续做都沿用，不带到新单</small></span><textarea name="instruction" aria-label="本单给写手的要求" rows="3">${esc(value)}</textarea></label>`;
 }
-const orderKey=batch=>batch.jobs[0]?.orderId||'initial';
-function saveOrder(n,instruction){
-  const batch=nextBatch(n);
-  if(!batch.jobs.length)throw Error('请核对本单内容。');
-  updateOrder(n,batch.jobs[0].orderId,instruction);
-}
+const orderKey=batch=>batch.partId;
 function orderActions(batch,times){
   if(!batch.jobs.length)return btn('close','返回工程','outline');
   const label=ui.orderProfile?(batch.resume?'确认续做':'确认派发')+' '+batch.jobs.length+' 项'+(times>1?' · 分 '+times+' 次':''):'选择写手';
@@ -931,17 +959,18 @@ async function showPrepared(node,key,prepare,state){
     if(state)restorePaper(node,{...state,top:$('.sheetBody').scrollTop});
   }catch(e){if(node.isConnected)node.textContent=e.message;}
 }
-function previewLead(messages,edit=false){
-  const title=edit?'重答':'问卷与统筹';
-  const header=edit?'':(ui.memo.trim()?'当前问题和已选资料':'还没写问题，先看已备好的资料');
-  const caption=[selectedModel('lead'),header].filter(Boolean).join(' · ');
-  modal('leadPreview',title+' · 发送预览',(caption?'<p class="meta">'+esc(caption)+'</p>':'')+
-    '<div id="leadPrepared"></div>',btn('close',edit?'返回编辑':'回到统筹视角','primary'));
-  return showPrepared($('#leadPrepared'),'lead',()=>preparePreview('lead',messages));
+async function previewLead(project,question,edit=false){
+  const owner=p.id,prepared=await leadPreview({env,p:project,current:leadPlace(),question});
+  if(p?.id!==owner)return;
+  const caption=!question?'还没写问题，先看已备资料':prepared.limit?'按需查阅，最多 '+prepared.limit+' 次':'直接答复';
+  modal('leadPreview',(edit?'重答':'山雀统筹')+' · 发送预览',
+    '<p class="meta" id="leadCaption">'+esc([selectedModel('lead'),caption].filter(Boolean).join(' · '))+'</p><div id="leadPrepared"></div>',
+    btn('close',edit?'返回编辑':'回到统筹视角','primary'));
+  return showPrepared($('#leadPrepared'),'lead-first',()=>preparePreview('lead',prepared.messages));
 }
-function previewOrder(node,inputs,config,mode){
+function previewOrder(node,inputs,config,mode,authorInstruction){
   const state=paperState(node);
-  node.innerHTML=deliveryView(inputs,{profile:config.profile||'未选写手',config,mode,editable:true});
+  node.innerHTML=deliveryView(inputs,{profile:config.profile||'未选写手',config,mode,editable:true,authorInstruction});
   restorePaper(node,state);
   for(const row of node.querySelectorAll('details[data-send-group]')){
     const box=row.querySelector('.dl-request');
@@ -962,15 +991,15 @@ function previewOrder(node,inputs,config,mode){
 function orderPreview(){
   const node=$('#orderPreview');
   if(!node)return;
-  const inputs=packet(env,p);
-  const dirty=ui.orderDrafts.has(orderKey(nextBatch(p)));
-  previewOrderRequest(inputs,orderDraft());
-  if(dirty!==ui.orderDrafts.has(orderKey(nextBatch(p)))){
+  const batch=nextBatch(p),key=orderKey(batch);
+  const dirty=ui.orderDrafts.has(key);
+  ui.orderConfirmation=previewBatch(env,p,orderDraft(),batch);
+  if(dirty!==ui.orderDrafts.has(key)){
     ui.recovery=availableOriginals();
     if($('#orderReturn'))$('#orderReturn').innerHTML=pauseInfo(p.run);
     $('.dock').outerHTML=dock(env,p,ui,writerRun);
   }
-  previewOrder(node,inputs,ui.orderConfig,ui.mode);
+  previewOrder(node,ui.orderConfirmation.inputs,ui.orderConfig,ui.mode,ui.orderConfirmation.value);
 }
 function pauseInfo(run,footerId=''){
   if(!run||!['paused','partial'].includes(run.state))return '';
@@ -996,12 +1025,16 @@ function showOrder(){
   ui.orderConfig=writerRoutes(batch.jobs);ui.orderProfile=ui.orderConfig.profile;
   const order=inputs.items.length?`${writingBrief(draft)}<div id="orderPreview"></div>`:'';
   const ordered=[...batch.jobs,...jobs.filter(j=>!batch.jobs.includes(j))];
-  modal('order',batch.resume?'核对续做':'核对派发',`<form id="order" data-batch="${key}">
+  const plan=orderPlan(p,jobs);
+  const postponed=new Set(jobs.filter(j=>j.held).map(j=>j.id));
+  for(const j of [...jobs].sort((a,b)=>plan.wave.get(a.id)-plan.wave.get(b.id)))
+    if(plan.parents.get(j.id)?.some(parent=>postponed.has(parent.id)))postponed.add(j.id);
+  modal('order',batch.resume?'核对续做':'核对派发',`<form id="order" data-batch="${esc(key)}">
     <div class="labelLine"><strong>${inputs.items.length?'这次发给写手':'这一单已全部暂缓'}</strong>${btn('models',esc(ui.orderConfig.label||'选择写手'),'bare mini')}</div>
     ${batch.resume?'<div id="orderReturn">'+pauseInfo(p.run)+'</div>':''}${order}
     <details data-fold="order-edit" ${inputs.items.length?'':'open'}><summary>调整工作单或暂不派发 · ${jobs.length} 项</summary>${ordered.map(j=>{
       const item=inputs.items.find(x=>x.job===j.id);
-      return `<div class="job"><div><b>${esc(workLabel(j))} · ${esc(j.name)}</b> ${item?pill('第 '+item.group+' 次','green'):pill(j.held?'暂不派':'下一单','orange')}${trail(isTerm(j)?termLocation(p,j.term):pathOf(env,p,j.parentId))}</div><div class="tools">${btn('proposal','修改','bare',j.id)}${btn('exclude',j.held?'恢复派发':'暂不派','bare',j.id)}</div></div>`;
+      return `<div class="job"><div><b>${esc(workLabel(j))} · ${esc(j.name)}</b> ${item?pill('第 '+item.group+' 次','green'):pill(j.held?'暂不派':postponed.has(j.id)?'上级暂缓':plan.blocked.has(j.id)?'请重选上级':'下一单','orange')}${trail(isTerm(j)?termLocation(plan.view,j.term):pathOf(env,plan.view,j.parentId))}</div><div class="tools">${btn('proposal','修改','bare',j.id)}${btn('exclude',j.held?'恢复派发':'暂不派','bare',j.id)}</div></div>`;
     }).join('')}</details></form>`,orderActions(batch,inputs.groups.length),'orderCheck');
   orderPreview();
   if(ui.orderPage){
@@ -1023,6 +1056,16 @@ function orderDraft(){
 // HD-STUDIO-CONSULT · 统筹只给建议。讨论、拍板、拟建与派发分开。
 let leadRun;
 const findNote=id=>p.notes.find(n=>n.id===id);
+const summaries=summaryView({
+  project:()=>p,revise,modal,close,toast,report,
+  shown:()=>dialog.open&&sheetName==='discussionSummary',editor:()=>$('#summaryText'),
+  async prepare(){
+    const profile=selectedModel('lead');
+    if(!profile){await showModels(null,'lead');return;}
+    const send=await readySender(profile,'lead',{summary:true});
+    if(send)return options=>send({...options,stream:receivedAs('lead')==='stream'});
+  }
+});
 function paintLead(){
   updateReceivingStatus(leadRun);
   const bar=$('#leadStatus'),button=$('[data-do=consult]');
@@ -1030,7 +1073,7 @@ function paintLead(){
   const area=$('[data-scroll=notes]');
   const following=area&&area.scrollHeight-area.scrollTop-area.clientHeight<10;
   bar.hidden=!leadRun;
-  const text=leadRun?(flowText(leadRun.flow)||leadRun.stage)+' · '+Math.floor((Date.now()-leadRun.since)/1000)+' 秒':'';
+  const text=leadRun?(leadRun.batch||'')+(flowText(leadRun.flow)||leadRun.stage)+' · '+Math.floor((Date.now()-leadRun.since)/1000)+' 秒':'';
   const label=bar.querySelector('span'),receipt=bar.querySelector('button');
   if(label.textContent!==text)label.textContent=text;
   receipt.hidden=!leadRun?.receipt;
@@ -1062,82 +1105,109 @@ async function cancelLead(reason='已停止本次讨论'){
 }
 function editQuestion(id){
   if(leadRun)return toast('请先等统筹答完，或停止这次讨论。');
-  const {q,linked}=editable(p,id,true);
+  const {q}=editable(p,id,true);
   if(ui.edit&&ui.edit.id!==id)return toast('还有一条提问在编辑，请先完成或取消。');
   ui.removing='';
-  ui.edit={id,keep:linked,text:q.change?.text??q.text};
+  ui.edit={id,text:q.change?.text??q.text};
   render();
   const field=$('[name=rewrite]');
   field?.focus({preventScroll:true});
   field?.scrollIntoView({block:'nearest'});
 }
 function showVersions(id){
-  const html=[...findNote(id).versions].reverse().map(t=>'<section class="passage"><h3>你　'+when(t.time)+'</h3>'+dialogue(t.question)+
-    '<h3>统筹</h3>'+dialogue(displayAnswer({text:t.answer,receipt:t.receipt},p.outgoing))+'</section>').join('');
+  const html=[...findNote(id).versions].reverse().map(t=>{
+    const rows=t.lines||[{status:'question',time:t.time,text:t.question},{status:'lead',text:t.answer,receipt:t.receipt}];
+    return '<section class="passage">'+rows.map(row=>{
+      const who=row.status==='lead'?'统筹':row.status==='memo'?'手记':'你';
+      return '<h3>'+who+(row.time?'　'+when(row.time):'')+'</h3>'+
+        (row.status==='lead'?answerDialogue(row,p.outgoing):dialogue(row.text));
+    }).join('')+'</section>';
+  }).join('');
   modal('versions','此前的问答',html,btn('close','返回讨论','outline'));
 }
 async function askLead(retry=''){
   if(leadRun)return;
-  const keep=retry&&ui.edit?.id===retry&&ui.edit.keep;
-  const turn=retry?editable(p,retry,keep):null;
+  const turn=retry?editable(p,retry,true):null;
   const question=(retry?(ui.edit?.id===retry?ui.edit.text:turn.q.change?.text??turn.q.text):ui.memo).trim();
   if(!question)return retry?toast('先写下要问的内容。'):guideLead();
+  const owner=p.id,editing=ui.edit;
   const profile=selectedModel('lead');
   if(!profile)return showModels();
   const sendToLead=await readySender(profile,'lead');
-  if(!sendToLead)return;
+  if(!sendToLead||p?.id!==owner||leadRun||retry&&editing!==ui.edit)return;
   if(!retry&&question!==ui.memo.trim())return toast('问题已改动，请重新点「问统筹」。');
   if(retry&&ui.edit?.id===retry&&ui.edit.text.trim()!==question)return toast('问题已改动，请重新发送。');
-  const owner=p.id,snapshot=structuredClone(retry?beforeQuestion(p,retry,keep):p),current=leadPlace();
-  const own=retry?turn.q:{...note(question,'question'),pending:true};
-  const original=ui.memo;
-  await revise(n=>{
-    if(retry)editable(n,retry,keep).q.change={text:question,pending:true};
-    else n.notes.push(own);
-  },{bottom:!retry});
-  if(!retry)finishMemo(owner,original);
+  const current=leadPlace(),original=ui.memo;
+  let snapshot;
+  const own=await revise(n=>{
+    snapshot=structuredClone(retry?beforeQuestion(n,retry):n);
+    if(retry)return restartQuestion(n,retry,question);
+    const pending={...note(question,'question'),pending:true};
+    n.notes.push(pending);
+    return pending;
+  },{bottom:true});
+  if(retry){
+    ui.edit=null;
+    if(ui.memoEdit&&!findNote(ui.memoEdit.id))ui.memoEdit=null;
+    ui.removing='';
+    remember();
+  }else finishMemo(owner,original);
   const controller=new AbortController(),task=leadRun={controller,owner,qid:own.id,stage:'统筹正在读资料',since:Date.now()};
   task.timer=setInterval(paintLead,1000);paintLead();
   if(!retry)requestAnimationFrame(()=>{const area=$('[data-scroll=notes]');if(area&&leadRun===task)area.scrollTop=area.scrollHeight;});
   const onStage=s=>{task.stage=s;paintLead();};
-  const ask=(messages,lookup)=>{
-    if(lookup)task.lookupFrom=task.receipt;
-    Object.assign(task,{since:Date.now(),receipt:'',flow:null});
+  const stream=receivedAs('lead')==='stream';
+  const subject=question.slice(0,60);
+  const ask=(messages,round,step)=>{
+    controller.signal.throwIfAborted();
+    if(round===1)task.lookupFrom=task.receipt;
+    const title=step.kind==='final'?'正式答复':round?'核对资料':'问统筹';
+    Object.assign(task,{since:Date.now(),receipt:'',flow:null,batch:title+' · ',stage:'正在发送'});
     paintLead();
     let length=0;
-    return sendToLead({messages,stamp:(n,id)=>{task.receipt=id;const q=n.notes.find(m=>m.id===own.id);if(q)(q.change||q).receipt=id;},title:(lookup?'补查目录 · ':'')+question.slice(0,60),stream:receivedAs('lead')==='stream',signal:controller.signal,
-      onThinking:()=>{if(leadRun===task)onStage(lookup?'已查目录，统筹正在思考':'统筹正在思考');},
+    return sendToLead({messages,stamp:(n,id)=>{
+      task.receipt=id;
+      const record=n.outgoing.at(-1);
+      record.step=step;
+      if(task.lookupFrom)record.lookupFrom=task.lookupFrom;
+      const q=n.notes.find(m=>m.id===own.id);
+      if(q)q.receipt=id;
+    },title:title+' · '+subject,stream,signal:controller.signal,
+      onThinking:()=>{if(leadRun===task)onStage('统筹正在思考');},
       onText:part=>{if(leadRun===task&&(!length||part.length-length>=40)){length=part.length;onStage('已收到 '+length+' 字');}}});
   };
-  const onReply=(reply,raw)=>leadRun===task&&revise(n=>{
+  const onReply=(reply,raw,step)=>leadRun===task&&revise(n=>{
     const record=n.outgoing?.find(x=>x.id===task.receipt);
     if(!record)return;
     if(!reply){record.status='收到回复，格式未识别';record.unread=raw;delete record.reply;return;}
     if(raw)record.reply=raw;
-    record.status=reply.jobs.length?'已读出 '+reply.jobs.length+' 项工作':reply.queries.length?'已收到目录查询':'已读出答复';
+    if(step.kind==='final'&&reply.queries){
+      record.status='查阅已结束，未交正式答复';
+      return;
+    }
+    const count=queryCount(reply.queries);
+    record.title=(count?'查阅目录 '+(step.round+1)+'/'+step.limit:reply.queries?'结束查阅':'正式答复')+' · '+subject;
+    record.status=count?'已收到 '+count+' 项查询':reply.queries?'无需继续查阅':
+      reply.jobs.length?'已读出 '+reply.jobs.length+' 项工作':'已读出答复';
   });
-  void consult({env,p:snapshot,current,question,ask,onStage,onReply}).then(reply=>run(async()=>{
+  const onRead=rows=>leadRun===task&&revise(n=>{
+    const record=n.outgoing?.find(x=>x.id===task.receipt);
+    if(!record)return;
+    record.findings=rows;
+    record.status='已查阅 '+readingCount(rows)+' 项';
+  });
+  void consult({env,p:snapshot,current,question,ask,onStage,onReply,onRead,signal:controller.signal}).then(reply=>run(async()=>{
     if(leadRun!==task||p?.id!==owner)return;
     try{
       await revise(n=>{
         const entry={...note(reply.text,'lead'),...reply,profile,receipt:task.receipt,questionId:own.id};
-        if(keep){
-          const follow=note(question,'question');
-          entry.questionId=follow.id;
-          addRevisit(n,retry,follow,entry);
-        }else if(retry)replaceAnswer(n,retry,question,entry);
-        else{
-          delete n.notes.find(q=>q.id===own.id).pending;
-          n.notes.push(entry);
-        }
-        for(const result of reply.readings)(n.lookups??=[]).push({result,at:Date.now()});
-        log(n,'统筹看了 '+reply.read.length+' 条资料，提出 '+reply.jobs.length+' 项工作。');
-      },{replyStart:!retry});
-      if(retry){
-        if(ui.edit?.id===retry)ui.edit=null;
-        render();
-        toast(keep?'新问答已接在原回复下方，原有拍板和工作单不变。':'已在原处更新，后续讨论保持原样。');
-      }
+        const record=reply.usedSources&&n.outgoing.find(r=>r.id===task.receipt);
+        if(record){record.usedSources=reply.usedSources;delete entry.usedSources;}
+        delete n.notes.find(q=>q.id===own.id).pending;
+        n.notes.push(entry);
+        acknowledgeReceipts(n,snapshot);
+        log(n,'本轮选用 '+reply.titles.length+' 条资料，提出 '+reply.jobs.length+' 项工作。');
+      },{replyStart:true});
     }catch(e){
       task.saveError=true;
       throw e;
@@ -1154,22 +1224,21 @@ async function askLead(retry=''){
       const record=n.outgoing?.find(x=>x.id===task.receipt);
       if(task.saveError&&record)record.status='收到回复，未存入讨论';
       log(n,reason);
-    },{bottom:!retry});
+    },{bottom:true});
     toast(reason,true);
   }));
 }
 function readLog(key){
   const n=findNote(key);
-  const details=n.titles.map(t=>'<li>'+esc(t)+'</li>').join('');
-  const look=lookupView([...(n.paths||[]),...(n.readings||[])]);
-  modal('readLog','这次统筹读过的资料',`<p class="meta">${esc(n.profile)} · ${when(n.time)}</p><ol class="readItems">${details}</ol>${look}`,btn('sources','管理资料','outline')+btn('close','返回讨论','primary'),'narrow');
+  const look=lookupView(readLogRows(n));
+  modal('readLog','随信资料与查阅记录',`<p class="meta">${esc(n.profile)} · ${when(n.time)}</p>${look}${readItems(n)}`,btn('sources','管理资料','outline')+btn('close','返回讨论','primary'),'narrow');
 }
 // HD-STUDIO-DECISION · 原回复留在历史，拍板和还要讨论的内容由作者定。
 function reviewDecision(key){
   const entry=findNote(key);
-  const saved=entry.confirmed?findNote(entry.confirmed):null;
+  const saved=entry.status==='decision'?entry:entry.confirmed?findNote(entry.confirmed):null;
   const pending=saved?.open??entry.open??'';
-  modal('decision',saved?'修改拍板':'核对总结',`<form id="adoptDecision" data-key="${key}"><label>定下来的事<textarea name="text" rows="5" required>${esc(saved?.text??entry.decision)}</textarea></label>
+  modal('decision',saved?'修改拍板':'核对拍板',`<form id="adoptDecision" data-key="${key}"><label>定下来的事<textarea name="text" rows="5" required>${esc(saved?.text??entry.decision)}</textarea></label>
     <label>使用范围<select name="scope">${jobOptions(p,saved?.scope||'lead')}</select></label>
     <label><span>留待讨论 <small>已解决的可以删掉</small></span><textarea name="pending" rows="3" placeholder="没有待定问题时留空">${esc(pending)}</textarea></label></form>`,
     btn('close','返回讨论','ghost')+'<button class="primary" form="adoptDecision">'+(saved?'保存修改':'确认拍板')+'</button>');
@@ -1179,14 +1248,17 @@ async function confirmDecision(form){
   if(!text.trim())throw Error('请保留想拍板的部分。');
   await revise(n=>{
     const original=n.notes.find(r=>r.id===id);
-    if(!original)throw Error('这份总结已经变化。');
-    const prior=original.confirmed?n.notes.find(x=>x.id===original.confirmed):null;
+    if(!original)throw Error('这条拍板已经变化。');
+    const prior=original.status==='lead'?(original.confirmed?n.notes.find(x=>x.id===original.confirmed):null):original;
     if(prior&&prior.status!=='decision')throw Error('这次拍板已撤回，请重新核对。');
     const decision=prior||note(text,'decision',scope);
-    Object.assign(decision,{text:text.trim(),scope,open:pending.trim(),from:id});
-    if(!prior){original.confirmed=decision.id;n.notes.push(decision);}
-    log(n,prior?'已更新拍板和待定事项':'已确认统筹总结');
-  },{bottom:!findNote(id).confirmed});
+    Object.assign(decision,{text:text.trim(),scope,open:pending.trim()});
+    if(!prior&&original.decisionMentions?.text?.text===decision.text)
+      decision.refMentions=structuredClone(original.decisionMentions);
+    if(decision.refMentions?.text?.text!==decision.text)delete decision.refMentions;
+    if(!prior){decision.from=id;original.confirmed=decision.id;n.notes.push(decision);}
+    log(n,prior?'已更新拍板和待定事项':'已确认拍板');
+  },{bottom:findNote(id).status==='lead'&&!findNote(id).confirmed});
   close();toast('已保存拍板，尚未派发');
 }
 function afterDecision(key){
@@ -1201,18 +1273,20 @@ function afterDecision(key){
 const review=reviewPanel({project:()=>p,context:()=>env,modal,mode:()=>ui.mode,orderNote:key=>ui.orderDrafts.get(key||'initial'),previewOrder});
 async function confirmJobs(sendNow=false){
   const {state,profile,mode,config,editing,back}=review.snapshot();
-  if(!sendNow||editing){
-    const length=await revise(n=>{
-      const jobs=applyReview(env,n,state);
+  const selected=state.rows.filter(r=>r.include);
+  const labels=selected.filter(j=>j.typeOnly).length;
+  if(!sendNow||editing||selected.length===labels){
+    const length=await revise(async n=>{
+      const jobs=await storeReview(env,n,state);
       if(!editing)for(const job of jobs)job.receiveMode=mode;
-      if(!editing)log(n,'只存清单，尚未派发');
+      if(!editing&&jobs.length)log(n,'只存清单，尚未派发');
       return jobs.length;
-    });
+    },{materials:labels>0});
     review.checked();
-    if(editing)ui.orderDrafts.delete(state.orderId||'initial');
+    if(editing)ui.orderDrafts.delete(state.partId);
     ui.mode=mode;
     if(editing&&back)showOrder();else close();
-    toast(editing?'已保存工作单，尚未派发':'已存 '+length+' 项，尚未派发');
+    toast(editing?'已保存工作单，尚未派发':[labels&&'已保存 '+labels+' 项分类',length&&'已存 '+length+' 项，尚未派发'].filter(Boolean).join(' · '));
     return;
   }
   pendingNative();
@@ -1224,19 +1298,19 @@ async function confirmJobs(sendNow=false){
   const before=JSON.stringify(state);
   const sendToWriter=await readyWriters(config);
   if(!sendToWriter)return;
-  await startWriter({mode,profile,config,sendToWriter},n=>{
+  await startWriter({mode,profile,config,sendToWriter},async n=>{
     if(before!==JSON.stringify(state))throw Error('工作单内容已变化，请再确认一次。');
-    const jobs=applyReview(env,n,state);
+    const jobs=await storeReview(env,n,state,true);
     return jobs.map(j=>j.id);
   });
   review.checked();
 }
 function guideLead(){
   const count=p.refs.filter(r=>r.selected).length;
-  const intro=count?'已选 '+count+' 条资料。可以再挑资料，也可以先拟一个问题。':
+  const intro=count?'已选 '+count+' 条资料。可以先核对资料，或填入示例再改写。':
     '有世界书或聊天记录，可以先挑资料。只有想法也能直接讨论。';
-  const choices=count?btn('sources','核对已选资料','outline')+btn('guideText','先拟一个问题','primary'):
-    btn('guideText',p.goal?'先聊这个构想':'先写一句想法','outline')+btn('pickSource','挑选资料','primary');
+  const choices=count?btn('sources','核对已选资料','outline')+btn('guideText','填入示例','primary'):
+    btn('guideText','填入示例','outline')+btn('pickSource','挑选资料','primary');
   modal('leadStart','这次想从哪里开始？','<p class="copy">'+intro+'</p>'+
     (p.goal?'<p class="leadIntent">'+esc(p.goal)+'</p>':''),choices,'narrow');
 }
@@ -1244,12 +1318,11 @@ function startQuestion(){
   close();
   const box=$('#memo textarea');
   if(!box)return;
-  if(!box.value.trim()){
-    const ready=p.refs.some(r=>r.selected);
-    const subject=ready?(p.goal?'我的构想和已选资料':'已选资料'):'我的构想';
-    setMemo(ready||p.goal?'按'+subject+'，现在可以先完成哪一小步？说说先做什么、为什么。如果不决定就没法动手，只问最关键的一件。其他留到相关步骤再聊。这次先讨论。':'');
-  }
-  box.focus();box.select();
+  const draft=openingExample(p,box.value);
+  const fill=draft!==box.value;
+  if(fill)setMemo(draft);
+  box.focus();
+  if(fill)box.select();
 }
 function showGoal(){
   modal('goal','创作意向',`<form id="goal"><label>现在想做什么<textarea rows="6" name="goal">${esc(p.goal)}</textarea></label></form>`,'<button form="goal" class="primary">保存意向</button>','narrow');
@@ -1260,6 +1333,34 @@ async function memo(status){
   const owner=p.id,original=ui.memo;
   await revise(n=>{n.notes.push(note(text,status));},{bottom:true});
   finishMemo(owner,original);
+  if(status==='memo')toast('已存为手记，下次问统筹时会带上。');
+}
+async function memoAction(action,key){
+  const row=findNote(key);
+  if(row?.status!=='memo')throw Error('这条手记已变化，请重新选择。');
+  if(action==='editMemo'){
+    if(ui.memoEdit&&ui.memoEdit.id!==key)return toast('还有一条手记在编辑，请先保存或取消。');
+    ui.memoEdit={id:key,text:row.text};
+    ui.memoRemoving='';
+    render();
+    const field=$('[name=memoEdit]');
+    field?.focus({preventScroll:true});
+    field?.scrollIntoView({block:'nearest'});
+    return;
+  }
+  if(action==='removeMemo'||action==='keepMemo'){
+    ui.memoRemoving=action==='removeMemo'?key:'';
+    return render();
+  }
+  if(action==='cancelMemo'){ui.memoEdit=null;return render();}
+  if(action==='deleteMemo'&&ui.memoRemoving!==key)return;
+  const text=ui.memoEdit?.id===key?ui.memoEdit.text:undefined;
+  await revise(n=>changeMemo(n,key,action,text));
+  if(action==='deleteMemo')ui.memoRemoving='';
+  if(action==='saveMemo'&&ui.memoEdit?.id===key&&ui.memoEdit.text===text){
+    ui.memoEdit=null;
+    render();
+  }
 }
 
 // HD-STUDIO-SOURCES · 来源自己选，标题和正文分两步取用。
@@ -1472,7 +1573,7 @@ function applyBookBulk(mode,b,list){
 }
 function resumedAttachments(resume){
   const ids=new Set(resume), jobs=new Set(todo(p).map(j=>j.id));
-  const total=p.refs.filter(r=>ids.has(r.id)&&(r.scope==='all'||r.scope?.split(' ').some(id=>jobs.has(id)))).length;
+  const total=p.refs.filter(r=>ids.has(r.id)&&(r.scope==='all'||scopeTargets(r.scope).ids.some(id=>jobs.has(id)))).length;
   return total?' · 恢复后仍随单 '+total+' 条':'';
 }
 function applicationLabel({add,resume,pause,restoreNames}){
@@ -1586,7 +1687,7 @@ async function adoptBook(checked=false){
     log(n,(book.kind==='chat'?'聊天记录':'世界书')+' · '+book.book+' · '+result);
   });
   b.remember(top,true);
-  sources();$('#bookResult').textContent=result+resumedAttachments(resume)+(add.length?'。新增资料默认仅统筹使用。':'');
+  sources();$('#bookResult').textContent=result+resumedAttachments(resume)+(add.length?'。新增资料默认按单随附（山雀点名时自动勾选）。':'');
 }
 
 function runView(r){
@@ -1596,15 +1697,17 @@ function runView(r){
 }
 function records(){
   const list=[...(p.outgoing||[])].reverse().map(displayReceipt).join('');
-  const history=[...p.history,p.run].filter(Boolean).reverse().map(r=>`<details data-fold="run-${r.id}"><summary>${when(r.started)} · ${modeText[r.mode]} · 收存 ${r.committed.length}/${r.entries.length}</summary>${deliveryView(r.inputs,{run:r,records:p.outgoing})}</details>`).join('');
-  return (list?'<h3>实际交给酒馆</h3>'+list:'<p class="meta">本工程还没有留存的消息全文。</p>')+(history?'<h3>确认过的工作单</h3>'+history:'');
+  const history=[...p.history,p.run].filter(Boolean).reverse().map(r=>`<details data-fold="run-${r.id}"><summary>${when(r.started)} · ${modeText[r.mode]} · ${esc(receiptStatus({codes:r.entries.map(e=>e.code)},r))}</summary>${deliveryView(r.inputs,{run:r,records:p.outgoing})}</details>`).join('');
+  const earlier=lookupHistory(p,true);
+  return (earlier.length?'<details><summary>旧版查阅存档</summary>'+lookupView(earlier)+'</details>':'')+(list?'<h3>实际交给酒馆</h3>'+list:'<p class="meta">本工程还没有留存的消息全文。</p>')+(history?'<h3>确认过的工作单</h3>'+history:'');
 }
 function refreshTransmission(){
   if(sheetName==='sent')updatePaper($('.sheetBody'),runView(p.run));
   else if($('#recordList'))updatePaper($('#recordList'),records());
   else if(sheetName==='receipt'){
     const item=p.outgoing?.find(r=>'d-record-'+r.id===$('.dl-record')?.dataset.fold);
-    if(item&&leadRun?.receipt&&item.id===leadRun.lookupFrom&&item.id!==leadRun.receipt){
+    if(item&&leadRun?.receipt&&leadRun.lookupFrom&&item.id!==leadRun.receipt&&
+      (item.id===leadRun.lookupFrom||item.lookupFrom===leadRun.lookupFrom)){
       viewReceipt(leadRun.receipt);
       $('.sheetBody').scrollTop=0;
       return;
@@ -1622,11 +1725,11 @@ function sources(tab='sources'){
    <div class="refCaption"><input type="checkbox" data-ref="${r.id}" aria-label="选用${esc(sourceName(r,p.refs))}" ${r.selected?'checked':''}>
     <button type="button" class="refTitle" data-do="previewRef" data-key="${r.id}">${esc(sourceName(r,p.refs))}</button></div>
    ${textPreview(r,{open:opened.has(r.id),asSource:true})}
-   <div class="tools"><select data-scope="${r.id}" aria-label="${esc(sourceName(r,p.refs))}的使用范围" ${r.selected?'':'disabled'}>${jobOptions(p,r.scope)}</select>${btn('editRef',r.origin?'改副本':'修改','bare',r.id)}</div>
+   <div class="tools"><select data-scope="${r.id}" aria-label="${esc(sourceName(r,p.refs))}的使用范围" ${r.selected?'':'disabled'}>${jobOptions(p,r.scope||'auto',{allowAuto:true})}</select>${btn('editRef',r.origin?'改副本':'修改','bare',r.id)}</div>
    </section>`).join('');
   const choice=`<div class="labelLine refActions"><span>已选 ${p.refs.filter(r=>r.selected).length} / ${p.refs.length}</span><div class="tools">${btn('book',icon('book',16)+' 酒馆资料','outline mini')}${btn('newRef',icon('plus',16)+' 添资料','outline mini')}</div></div><div id="bookResult" role="status"></div>
   ${p.refs.some(r=>r.origin)?'<input type="search" aria-label="筛选已加入的资料" placeholder="查条目名、书名或 #编号" id="refSearch">':p.sample?'<p class="meta">学院示例使用演练资料，未读取酒馆世界书。</p>':''}<div id="refBulk"></div>${deck||'<p class="meta">可手动添加参考原文。</p>'}<p id="noSource" hidden>没有相符的资料。</p>`;
-  const decisions=p.notes.filter(n=>['decision','retired'].includes(n.status)).map(n=>`<section class="ref"><div class="labelLine">${pill(n.status==='retired'?'已撤回':'当前有效',n.status==='retired'?'':'green')}<small>${when(n.time)}</small></div><p class="copy">${esc(n.text)}</p>${n.status==='decision'?`<select data-decision="${n.id}" aria-label="这条决定的使用范围">${jobOptions(p,n.scope||'all')}</select>`:''}</section>`).join('');
+  const decisions=p.notes.filter(n=>['decision','retired'].includes(n.status)).map(n=>`<section class="ref"><div class="labelLine">${pill(n.status==='retired'?'已撤回':'当前有效',n.status==='retired'?'':'green')}<small>${when(n.time)}</small></div><p class="copy">${esc(n.text)}</p>${n.status==='decision'?`<select data-decision="${n.id}" aria-label="这条决定的使用范围">${jobOptions(p,n.scope||'lead')}</select>`:''}</section>`).join('');
   const sent=tab==='sent'?'<div id="recordList">'+records()+'</div>':'';
   modal('refs','资料速览',tabs+(tab==='sources'?choice:tab==='decisions'?decisions||'<p>还没有已拍板的决定。</p>':sent||'<p>尚未派发工作。</p>'),
     btn('viewWriter','查看工作视角','outline')+btn('close','完成','primary'),'referenceBook');
@@ -1661,8 +1764,22 @@ function editRef(id){
   const ref=p.refs.find(r=>r.id===id);
   modal('editRef',ref?'编辑资料':'添加参考资料',`<form id="ref" data-key="${id||''}"><label>资料名称<input name="title" required value="${esc(ref?.title)}"></label>
   <label>${ref?.origin?'工程副本':'内容'}<textarea rows="6" name="text" required>${esc(ref?.text)}</textarea></label>
-  <label>使用范围<select name="scope">${jobOptions(p,ref?.scope||'lead')}</select></label></form>`,
+  <label>使用范围<select name="scope">${jobOptions(p,ref?.scope||'auto',{allowAuto:true})}</select></label></form>`,
     btn('sources','返回资料','ghost')+'<button form="ref" class="primary">保存资料</button>');
+}
+function showRevision(row){
+  if(!row)return showProgress();
+  const {body,foot}=revisionView(env,p,row);
+  modal('revision','核对改稿 · '+row.name,body,foot,'revisionSheet');
+}
+async function settleRevision(key,decision){
+  const row=reviewQueue(p,env).find(r=>r.runId+'/'+r.code===key);
+  if(!row)return showProgress();
+  pendingNative();
+  const job=p.jobs.find(j=>j.id===row.job);
+  await revise(n=>decideRevision(env,n,row.runId,row.code,decision,editingAny),{materials:!!isTerm(job)});
+  showProgress();
+  toast((decision==='accept'?'已采用改稿 · ':'已保留现稿 · ')+row.name);
 }
 function showProgress(){
   const run=p.run,now=writerRun&&active(p)?run.entries.find(e=>e.code===writerRun.code):receiving(p),places=new Map(env.current(p).map(r=>[r.id,r]));
@@ -1675,9 +1792,12 @@ function showProgress(){
     return {seen:c.seen,body:`<section class="ref diff"><div class="labelLine"><b>${esc(c.name)}</b>${!c.seen?btn('seen','保留当前','outline mini',c.runId+'/'+c.job):pill('已保留当前','green')}</div>
      <p>${esc(c.reason)}</p> <small>来稿原属</small>${upperPath(c.oldPath)}<small>当前归属</small>${upperPath(path)}${c.part?'<details><summary>展开这份来稿</summary><p class="copy">'+esc(c.part.summary)+'</p><p class="copy">'+esc(c.part.termBody||c.part.sliceBody||c.part.body)+'</p></details>':''}</section>`};
   });
+  const reviews=reviewQueue(p,env),pending=new Set(reviews.map(row=>row.job));
   const current=[],queued=[],done=[],badges=progressReviews(p,places);
   const batch=new Set(nextBatch(p).jobs.map(j=>j.id));
+  const view=orderPlan(p,todo(p)).view;
   for(const j of p.jobs){
+    if(pending.has(j.id))continue;
     const row=isTerm(j)?p.materials?.terms.find(t=>t.id===j.materialId):places.get(j.placeId),entry=run?.entries.find(e=>e.job===j.id);
     const partial=entry&&entry.code===run.partial&&!row,collect=now?.job===j.id&&!row;
     const compare=attention.some(c=>c.job===j.id&&c.runId===run?.id);
@@ -1685,15 +1805,16 @@ function showProgress(){
     const hand=available&&editingPlace(entry);
     const issue=entry&&!available&&run.issues?.[entry.code];
     const pendingType=!isTerm(j)&&!isSlice(j)&&!(row||j).typeId&&j.hint;
-    const label=row?(j.method==='hand'?'手动完成':j.method==='model'?'写手已交稿':'已保存'):j.held?'暂不派':compare?'待比对':hand?'等编辑结束':available?'可补收':issue?'待核':collect?writerPhase(p,writerRun):active(p)&&entry?(run.requested.includes(entry.code)?'同批已派发':'待派发'):partial?'待续做':active(p)||!batch.has(j.id)?'下一单':'待做';
+    const label=row?(j.method==='keep'?'已保留现稿':j.method==='hand'?'手动完成':j.method==='model'?'写手已交稿':'已保存'):j.held?'暂不派':compare?'待比对':hand?'等编辑结束':available?'可补收':issue?.startsWith('待上级')?'待上级':issue?'待核':collect?writerPhase(p,writerRun):active(p)&&entry?(run.requested.includes(entry.code)?'同批已派发':'待派发'):partial?'待续做':active(p)||!batch.has(j.id)?'下一单':'待做';
     const group=row?done:!j.held&&(collect||partial||compare||issue||available)?current:queued;
-    const route=isTerm(j)?termLocation(p,row||j.term):pathOf(env,p,isSlice(j)?j.targetId:row?row.parentId:j.parentId);
+    const route=isTerm(j)?termLocation(view,row||j.term):pathOf(env,view,isSlice(j)?j.targetId:row?row.parentId:j.parentId);
     group.push(btn(row?(isTerm(j)?'openTerm':isSlice(j)?'openSlice':'details'):'proposal',`<span>${esc(workLabel(j))} · ${esc(isTerm(j)?row?.title||j.name:isSlice(j)?j.name:row?.name||j.name)}<small>${esc(route.slice(-2).join(' / '))}</small>${pendingType?'<small>未分类 · 建议「'+esc(j.hint)+'」</small>':''}${issue&&!row?'<small class="issue">'+esc(issue)+'</small>':''}</span>
       ${badges.get(j.id)||''}${pill(label,row?'green':group===current?'orange':'')}${icon('next',14)}`,'progressRow',isTerm(j)||isSlice(j)?j.id:row?.id||j.id));
   }
   const reviewed=changes.filter(c=>c.seen),latest=run&&p.outgoing?.findLast(r=>r.runId===run.id&&(!active(p)||r.id===writerRun?.receipt));
   modal('progress','工程进度',`<div class="progressHead"><b>${progressCount(env,p)}${p.jobs.length?' 已完成':''}</b><span data-status>${recovery?'可补收 '+recovery.count+' 项':esc(liveStatus(p,writerRun))}</span></div>
     ${pauseInfo(run,recovery?.id)|| (latest?btn('receipt',active(p)?'查看接收中的回复':'查看上次回件','bare mini',latest.id):'')}
+    ${revisionRows(reviews)}
     ${attention.length?'<h3>待比对 · '+attention.length+'</h3>'+changes.filter(c=>!c.seen).map(c=>c.body).join(''):''}
     ${current.join('')}${queued.join('')}${done.length?'<h3>已完成 · '+done.length+'</h3>'+done.join(''):''}
     ${!p.jobs.length&&!places.size?'<p>还没有地点。</p>':''}
@@ -1724,17 +1845,14 @@ async function pauseWriting(reason='已暂停'){
   if(active(p))await revise(n=>stop(n,reason,code));
 }
 async function writeBatch(task){
-  const {id,controller,inputs,sendToWriter}=task;
+  const {id,controller,sendToWriter}=task;
   try{
-    for(const group of inputs.groups){
+    for(const group of task.inputs.groups){
       await filesQueue;
       if(!ownsRun(task))return;
-      const codes=group.filter(code=>unchanged(env,p,p.run,code));
-      if(codes.length!==group.length)await revise(n=>{
-        if(!ownsRun(task))return;
-        for(const code of group)if(!codes.includes(code))markIssue(n,code,'派发前已有改动，未发送');
-      });
+      const codes=await revise(n=>ownsRun(task)?prepareGroup(env,n,group):[]);
       if(!codes.length||!ownsRun(task))continue;
+      const inputs=task.inputs=p.run.inputs;
       const role=writerRole(inputs.items.find(item=>item.code===codes[0]));
       const mode=receiveMode(task.mode,task.config.writers[role]);
       Object.assign(task,{currentMode:mode,role,since:Date.now(),words:0,code:codes[0],thinking:false,partial:'',receipt:'',flow:null});tickWriter();
@@ -1778,7 +1896,7 @@ async function writeBatch(task){
     await revise(n=>{if(ownsRun(task))finish(n);});
     if(writerRun!==task)return;
     stopTimers();
-    toast(p.run.state==='done'?'本单已完成':'还有未收齐的项目，请查看工程进度');
+    toast(p.run.entries.some(e=>e.pending)?'有改稿待审，请在工程进度里核对':p.run.state==='done'?'本单已完成':'还有未收齐的项目，请查看工程进度');
   }catch(error){
     if(!ownsRun(task))return;
     if(currentVersion())await pauseWriting(error.message.replace(/。$/,''));else stopTimers();
@@ -1790,31 +1908,28 @@ async function send(mode,instruction=''){
   if(active(p)||!nextBatch(p).jobs.length)return;
   const profile=ui.orderProfile;
   if(!profile){ui.afterModels=sheetName||'order';return showModels(null,missingRole(ui.orderConfig));}
-  const config=ui.orderConfig;
+  const config=ui.orderConfig,shown=ui.orderConfirmation;
   if(JSON.stringify(config)!==JSON.stringify(writerRoutes(nextBatch(p).jobs))){
     showOrder();throw Error('写手连接或提示词已变动，请重新核对。');
   }
   const sendToWriter=await readyWriters(config);
   if(!sendToWriter)return;
-  if(instruction!==orderDraft())
+  if(shown?.value!==instruction||instruction!==orderDraft())
     throw new DOMException('工作要求已改动，请重新确认派发。','InvalidStateError');
-  const currentOrder=orderKey(nextBatch(p));
-  await startWriter({mode,profile,config,sendToWriter},n=>{
-    saveOrder(n,instruction);
-  });
-  ui.orderDrafts.delete(currentOrder);
+  await startWriter({mode,profile,config,sendToWriter},n=>confirmBatch(env,n,shown));
+  ui.orderDrafts.delete(shown.partId);
 }
 async function startWriter({mode,profile,config,sendToWriter},prepare){
   if(!await reserveRun(p.id))throw Error('另一页已经在接收这份工程的工作。');
   ui.peek='';ui.mode=mode;
   try{
-    await revise(n=>{
-      const ids=prepare(n);
+    await revise(async n=>{
+      const ids=await prepare(n);
       const jobs=ids?ids.map(id=>n.jobs.find(j=>j.id===id)):nextBatch(n).jobs;
       if(JSON.stringify(config)!==JSON.stringify(writerRoutes(jobs)))throw Error('分工、连接或提示词已变化，请重新核对。');
       dispatch(env,n,mode,profile,ids);
       n.run.writers=Object.fromEntries(Object.entries(config.writers).map(([role,row])=>[role,{profile:row.profile,mode:receiveMode(mode,row)}]));
-    });
+    },{materials:true});
   }catch(error){stopTimers();throw error;}
   close();
   const {id,inputs}=p.run;
@@ -1824,6 +1939,8 @@ async function startWriter({mode,profile,config,sendToWriter},prepare){
 }
 
 async function click(action,key,button){
+  if(Object.hasOwn(summaries.actions,action))return summaries.actions[action]();
+  if(action==='close'&&sheetName==='discussionSummary')return summaries.back();
   if(Object.hasOwn(authors.buttons,action))return authors.buttons[action](key);
   if(sheetName==='order'&&$('#order')){
     orderDraft();
@@ -1839,20 +1956,26 @@ async function click(action,key,button){
     case 'materials':
       if(pendingNative().dirty())throw Error('有地点尚未保存，请先保存地点或返回详情。');
       return materials.open();
-    case 'prompts':return openPrompts({modal,close,toast,role:key||'lead',withTerms:supportsTerms(p),preparePreview,
+    case 'prompts':
+      if(p)await prepareLeadCatalog(env,p);
+      return openPrompts({modal,close,toast,role:key||'lead',withTerms:supportsTerms(p),preparePreview,
+      leadContext:p?()=>{
+        const edit=ui.edit,project=edit?beforeQuestion(p,edit.id):p;
+        return leadScope(leadData(env,project,leadPlace(),(edit?edit.text:ui.memo).trim()));
+      }:null,
       profile:task=>selectedModel(task)||(configured(task)?configured(task)+' · 暂不可用':'未选连接'),
-      preview:(task,config)=>{
+      preview:async(task,config)=>{
         if(!p)return {note:'打开工程后，可以用工程里的资料试拼。'};
         if(task==='lead'){
           const edit=ui.edit,question=(edit?edit.text:ui.memo).trim();
-          const snap=leadData(env,edit?beforeQuestion(p,edit.id,edit.keep):p,leadPlace(),question);
-          return {messages:leadMessages(snap,question,config),
-            note:edit?'正在改写的提问与当时的对话 · 只预览':question?'当前提问与所选资料 · 只预览':'当前还没提问，先看已备资料 · 只预览'};
+          const project=edit?beforeQuestion(p,edit.id):p;
+          const {messages}=await leadPreview({env,p:project,current:leadPlace(),question,config});
+          return {messages,
+            note:edit?'重答时的第一封消息':question?'本次提问的第一封消息':'尚未填写提问'};
         }
-        const inputs=packet(env,p);
-        if(!inputs.items.length)return {note:'当前没有待派项目。核对工作单时也能查看实际要发的全文。'};
         const batch=nextBatch(p);
-        previewOrderRequest(inputs,ui.orderDrafts.get(orderKey(batch))??batch.instruction);
+        const {inputs}=previewBatch(env,p,ui.orderDrafts.get(orderKey(batch)),batch);
+        if(!inputs.items.length)return {note:'当前没有待派项目。核对工作单时也能查看实际要发的全文。'};
         const index=inputs.groups.findIndex(codes=>writerRole(inputs.items.find(i=>i.code===codes[0]))===task);
         if(index<0)return {note:'下一单没有交给'+roles[task]+'的任务。'};
         return {messages:writingMessages(inputs,inputs.groups[index],config),note:'下一单的第 '+(index+1)+' 次发送 · 只预览'};
@@ -1881,7 +2004,7 @@ async function click(action,key,button){
     case 'template':{
       if(ui.sample===(key==='sample')&&ui.fiction===(key==='fiction'))return;
       const before=formData($('#create'));
-      if(ui.fiction)ui.boardName=before.boardName;
+      if(ui.fiction){ui.boardName=before.boardName;ui.boardIntroduction=before.boardIntroduction;}
       ui.sample=key==='sample';ui.fiction=key==='fiction';
       if(!ui.changedSites)ui.sites=ui.sample?sampleSites():[{parent:'',anchor:''}];
       if(!ui.fiction)await selectSource(ui.preferred);
@@ -1896,13 +2019,20 @@ async function click(action,key,button){
     case 'children':$('#geoQuery').value='';$('#matches').innerHTML=directoryList('',key);$('.sheetBody').scrollTop=0;return;
     case 'fold':ui.fold.has(key)?ui.fold.delete(key):ui.fold.add(key);return render();
     case 'page':ui.page=key;return render();
-    case 'tab':ui.tab=key;return render();
+    case 'tab':
+      ui.tab=key;
+      if(key==='lead')await prepareLeadCatalog(env,p);
+      return render();
     case 'openSlice':{
       const body=pendingNative();close();ui.page='places';ui.directory=false;render();
       const j=p.jobs.find(t=>t.id===key);
       return body.open(j.placeId,{tab:'text',sliceId:j.savedSliceId});
     }
+    case 'viewRevision':return showRevision(reviewQueue(p,env).find(r=>r.runId+'/'+r.code===key));
+    case 'keepRevision':case 'adoptRevision':return settleRevision(key,action==='adoptRevision'?'accept':'keep');
     case 'proposal':{
+      const draft=reviewQueue(p,env).find(r=>r.job===key);
+      if(draft)return showRevision(draft);
       const j=todo(p).find(j=>j.id===key);
       if(j?.op&&j.op!=='place'||j?.brief||j?.basis||j?.level){
         if(active(p)&&p.run.entries.some(t=>t.job===key))return showOrder();
@@ -1929,15 +2059,16 @@ async function click(action,key,button){
     }
     case 'saveProposed':return commitPlace(true);
     case 'decision':return memo('decision');
+    case 'editMemo':case 'cancelMemo':case 'saveMemo':case 'toggleMemo':
+    case 'removeMemo':case 'keepMemo':case 'deleteMemo':return memoAction(action,key);
     case 'decide':case 'retire':return revise(n=>{
-      const target=n.notes.find(x=>x.id===key);target.status=action==='decide'?'decision':'retired';
+      const target=action==='decide'?changeMemo(n,key,action):n.notes.find(x=>x.id===key);
+      if(action==='retire')target.status='retired';
       log(n,(action==='decide'?'确认决定':'撤回决定')+' · '+target.text);
     });
     case 'goal':return showGoal();
     case 'leadPreview':{
-      const question=ui.memo.trim(),snap=leadData(env,p,leadPlace(),question);
-      const msgs=leadMessages(snap,question);
-      return previewLead(msgs);
+      return previewLead(p,ui.memo.trim());
     }
     case 'consult':return leadRun?cancelLead():askLead();
     case 'versions':return showVersions(key);
@@ -1961,9 +2092,8 @@ async function click(action,key,button){
     case 'previewQuestion':{
       const value=ui.edit?.text.trim();
       if(!value)return toast('先写下要问的内容。');
-      const copy=beforeQuestion(p,key,ui.edit.keep);
-      const messages=leadMessages(leadData(env,copy,leadPlace(),value),value);
-      return previewLead(messages,true);
+      const copy=beforeQuestion(p,key);
+      return previewLead(copy,value,true);
     }
     case 'retryQuestion':case 'redoQuestion':return askLead(key);
     case 'reviewDecision':return reviewDecision(key);
@@ -2100,11 +2230,34 @@ async function submit(form,intent){
       });
       return sources();
     }
-    case 'order':
-      await revise(n=>saveOrder(n,data.instruction.trim()));ui.orderDrafts.delete(form.dataset.batch);
+    case 'order':{
+      const shown=ui.orderConfirmation;
+      if(shown?.value!==data.instruction.trim())throw Error('工作要求已改动，请重新核对。');
+      await revise(n=>confirmBatch(env,n,shown));ui.orderDrafts.delete(form.dataset.batch);
       close();toast('工作指令已更新，尚未派发');return;
+    }
   }
 }
+let currentSource;
+function hideSourceName(){
+  if(currentSource)delete currentSource.dataset.side;
+  currentSource=null;
+}
+function showSourceName(e){
+  const button=e.target.closest?.('.sourceNumber');
+  if(!button)return;
+  hideSourceName();
+  const rect=button.getBoundingClientRect(),above=rect.top>innerHeight/2;
+  button.style.setProperty('--source-x',(rect.left+rect.width/2)+'px');
+  button.style.setProperty('--source-y',(above?rect.top-6:rect.bottom+6)+'px');
+  button.dataset.side=above?'above':'below';
+  currentSource=button;
+}
+for(const event of ['pointerover','focusin','click'])document.addEventListener(event,showSourceName);
+document.addEventListener('pointerout',e=>{if(e.target===currentSource&&!currentSource.matches(':focus'))hideSourceName();});
+document.addEventListener('focusout',e=>{if(e.target===currentSource)hideSourceName();});
+document.addEventListener('scroll',hideSourceName,true);
+window.addEventListener('resize',hideSourceName);
 document.addEventListener('click',e=>{
   const b=e.target.closest('button[data-do]');
   if(!b)return;
@@ -2149,6 +2302,7 @@ document.addEventListener('input',e=>{
   if(el.id==='cardQuery')return findCards(el.value);
   if(el.id==='words'&&bookState){bookState.query=el.value;bookState.page=0;$('#sheetError').hidden=true;paintBook(true);}
   if(el.name==='rewrite'&&ui.edit){ui.edit.text=el.value;remember();}
+  if(el.name==='memoEdit'&&ui.memoEdit){ui.memoEdit.text=el.value;remember();}
   if(el.name==='memo')setMemo(el.value);
   else if(el.id==='refSearch')filterReferences(el.value);
   else if(el.id==='geoQuery')$('#matches').innerHTML=directoryList(el.value);

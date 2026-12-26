@@ -1,3 +1,4 @@
+import {boardDetails} from '../../src/board-presentation.js';
 // HD-STUDIO-CREDITS · 作者身份只管署名和续更。所有原件都以新工程打开。
 import {btn,esc} from './layout.mjs';
 import {active,log} from './ledger.mjs';
@@ -19,7 +20,7 @@ export function workDetails(p){
   const version=p.comparison?'只供本机使用':p.issued?'最近导出第 '+p.issued.version+' 版':authorId==='trial'?'旧版未留导出记录':'尚未导出';
   const numbered=file.places.map(t=>'<li>'+esc(t.name||'原地点')+' '+code(t.id)+(t.exclusiveEntries||[]).map(x=>'<small>专属 · '+esc(x.title)+' '+code(x.id)+'</small>').join('')+'</li>').join('');
   return '<details class="workCredits"><summary>作者与来源　'+esc(p.authorName||stage)+' · '+esc(version)+'</summary><dl>'+
-    row('本机工程号',code(p.id))+row('作者号',code(authorId))+row('作品号',code(workId))+row('所属板块',esc(p.boardName||'日本')+' '+code(p.mapId))+
+    row('本机工程号',code(p.id))+row('作者号',code(authorId))+row('作品号',code(workId))+row('所属板块',esc(boardDetails(p).name)+' '+code(p.mapId))+
     row('作品关系',stage+(p.comparison?' · 来自《'+esc(p.comparison.title)+'》':''))+
     (upstream?row(base?'需要原版':'改编自',sourceText(upstream)+' '+code(workKey(upstream))):'')+
     (p.continuedFrom?row('续写自',sourceText(p.continuedFrom)):'')+
@@ -96,7 +97,7 @@ export function authorActions({read,db,modal,projects,japan,openBoard,resolveBoa
     const {file,mapFile,materialsFile}=source;
     const same=db().list().find(x=>!x.comparison&&workKey(x)===workKey(file));
     const own=file.authorId===localAuthor()?.id&&file.authorId!=='trial';
-    const name=mapFile?.mapName||(file.mapId==='japan'?'日本':BOARD_DEFINITIONS.find(row=>row.id===file.mapId)?.name||file.mapId);
+    const name=mapFile?.mapName||boardDetails(BOARD_DEFINITIONS.find(row=>row.id===file.mapId)).name||file.mapId;
     const sourceName=sourceText(file)+' · '+esc(name);
     const counts=[file.places.length+' 处地点',file.places.reduce((n,t)=>n+(t.exclusiveEntries?.length||0),0)+' 张专属切片',
       ...(mapFile&&materialsFile?[materialsFile.fragments.length+' 条环境词条']:materialCounts(materialsFile))].join(' · ');

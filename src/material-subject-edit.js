@@ -1,5 +1,5 @@
 import {environmentSubjectControlId, materialPackageId, materialScopedSwitchId, rememberEnvironmentRealm} from './material-library.js';
-import {BUILTIN_METRO_TN_FRAGMENTS} from './builtin-metro-tn-materials.js';
+import {JAPAN_WEATHER_FRAGMENTS} from '../data/materials/japan-weather-seasons.js';
 import {isEnvironmentLayer} from './environment-standing-body.js';
 import {clearSubjectRules,sourceSubjectRules,subjectRuleKey} from './environment-subject-rules.js';
 import {prunePersonalPlaces} from './personal-place-data.js';
@@ -72,7 +72,7 @@ export function setScopedSliceEnabled(settings,pid,enabled) {
 function sourceFragment(data,id) {
   if (!id) return;
   return data.sharedMaterials?.fragments?.[id] || data.boardMaterials?.fragments?.[id] ||
-    BUILTIN_METRO_TN_FRAGMENTS.find(fragment=>fragment.id===id);
+    JAPAN_WEATHER_FRAGMENTS.find(fragment=>fragment.id===id);
 }
 
 export function saveSubjectRules(raw,data,category,original,row,ids,changes,regionId,selectedRealm) {

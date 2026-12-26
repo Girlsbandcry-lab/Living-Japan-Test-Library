@@ -124,16 +124,21 @@ export function environmentDecision(data,entity){
   const {changes,created,localOnly}=areaState(data,entity);
   const adjusted=!!changes.length || localOnly;
   if(!adjusted && !Object.keys(created).length)return null;
-  const reserved=new Set(),use=new Set(),pieces=new Set();
+  const reserved=new Set(),use=new Set(),pieces=new Set(),families=new Set();
   for(const rule of changes){
     reserved.add(rule.slot);
+    const slotFamily=data.materialLibrary?.categories?.[rule.slot]?.weatherFamily;
+    if (slotFamily) families.add(slotFamily);
     if(rule.kind==='hide')continue;
     use.add(rule.term);
+    const family=data.materialLibrary?.categories?.[rule.term]?.weatherFamily;
+    if(family)families.add(family);
     for(const id of rule.keep)pieces.add(id);
   }
   return {adjusted,decide(f,c){
     const id=termKey(f,c);
     if(use.has(id) || pieces.has(f.id))return 1;
-    return localOnly || reserved.has(id) || created[c.id] ? -1 : 0;
+    const sameTopic=!f.subjectId && c.weatherFamily && (families.has(c.weatherFamily) || reserved.has(c.weatherFamily));
+    return localOnly || reserved.has(id) || sameTopic || created[c.id] ? -1 : 0;
   }};
 }

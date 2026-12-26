@@ -1,5 +1,8 @@
+import {disposition} from './review-inbox.mjs';
 import {writerChecklist} from './host.mjs';
+import {lookupText} from './research.mjs';
 import {receivedAnswer,displayAnswer,leadBoundary} from './lead-reply.mjs';
+import {answerCopy,sourceNumbers} from './round-codes.mjs';
 import {readReply} from './writer.mjs';
 import {isSlice,workLabel,accompanies,receiptStatus} from './ledger.mjs';
 import {isTerm,termWriters,isWriter,writerRole} from './term-work.mjs';
@@ -7,9 +10,34 @@ import {isTerm,termWriters,isWriter,writerRole} from './term-work.mjs';
 const entities = {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;', '\r':'&#13;'};
 export const esc = value => String(value ?? '').replace(/[&<>"'\r]/g, c => entities[c]);
 // HD-STUDIO-DIALOGUE · 只排版聊天正文，保留回件与历史原文。
-export function dialogue(value){
+export const dialogue=value=>paragraphs(value,esc);
+function paragraphs(value,render){
   const rows=String(value??'').replace(/\r\n?/g,'\n').split('\n');
-  return '<div class="dialogue">'+rows.map(row=>row?'<p class="copy">'+esc(row)+'</p>':'<div class="talkSpace" aria-hidden="true"></div>').join('')+'</div>';
+  return '<div class="dialogue">'+rows.map(row=>row?'<p class="copy">'+render(row)+'</p>':'<div class="talkSpace" aria-hidden="true"></div>').join('')+'</div>';
+}
+// HD-LEAD-SOURCE-LABEL · 短标只在阅读时显示，正文只保留原有编号。
+const sourceLabels={
+  R:{label:'资料',prior:/(?:资料|出处|来源|世界书|条目)(?:编号|号)?[ \t:：·\[［【（(]*$/},
+  P:{label:'地点',prior:/(?:地点|点位|地图)(?:编号|号)?[ \t:：·\[［【（(]*$/}
+};
+export function answerDialogue(entry,records=[]){
+  const {text,usedSources}=answerCopy(entry,records);
+  const value=displayAnswer({...entry,displayText:text},records);
+  if(!usedSources)return dialogue(value);
+  const names=Object.values(usedSources).flatMap(r=>[r.title,r.book])
+    .concat(Object.values(entry.codeMeta||{}).map(r=>r?.name));
+  return paragraphs(value,row=>{
+    let html='',pos=0;
+    for(const {code,at,end} of sourceNumbers(row,usedSources,names)){
+      const {title,book,view,path,originKind}=usedSources[code],kind=sourceLabels[code[0]];
+      const origin=originKind==='book'?'世界书':originKind==='chat'?'聊天记录':originKind==='card'?'角色卡':'';
+      const label=[kind.label+' '+code,book&&origin+'《'+book+'》',path||title,view].filter(Boolean).join(' · ');
+      const prefix=kind.prior.test(row.slice(0,at))?'':' data-prefix="'+kind.label+'"';
+      html+=esc(row.slice(pos,at))+'<button type="button" class="sourceNumber"'+prefix+' aria-label="'+esc(label)+'">'+esc(row.slice(at,end))+'</button>';
+      pos=end;
+    }
+    return html+esc(row.slice(pos));
+  });
 }
 const fold = id => ' data-fold="' + esc(id) + '"';
 function charCount(text) {
@@ -61,7 +89,7 @@ export function textPreview(ref, {open = false, asSource = false} = {}) {
   return referenceView(ref, {open, asSource}, 'd-ref-' + (ref.id ?? [ref.book, ref.uid, ref.title].join('/')));
 }
 
-const roles = {lead:'问卷与统筹', write:'地点写手', sort:'按标题分拣', ...termWriters};
+const roles = {lead:'山雀统筹', write:'地点写手', sort:'按标题分拣', ...termWriters};
 const speakers = {system:'系统', user:'用户', assistant:'助手', tool:'工具'};
 export function messageList(messages, key='lead', post='', processed) {
   if (!messages?.length) return subtitle('没有留存这次的消息全文。');
@@ -117,13 +145,13 @@ export function receiptBody(record){
   const thinking=hasParams?['思考',record.thinkingMode||'按渠道默认',returned].filter(Boolean).join(' · '):'';
   const answer=role==='lead'&&reply&&!record.unread?receivedAnswer(thought?leadBoundary(reply,stream&&!ended):reply,stream&&!ended):'';
   const preview=answer?'<details open class="dl-full"'+fold('d-answer-'+id)+'><summary>统筹答复</summary>'+
-    '<div class="dl-text dl-answer" role="group" aria-label="统筹答复">'+dialogue(displayAnswer({text:answer,preserve:true}))+'</div></details>':'';
+    '<div class="dl-text dl-answer" role="group" aria-label="统筹答复">'+answerDialogue({text:answer,preserve:true,usedSources:record.usedSources,codeMeta:record.codeMeta})+'</div></details>':'';
   const noun=checklist?(role==='lead'?'统筹正式回复':'写手正式回复'):role==='lead'?'统筹原回复':isWriter(role)?'写手原回复':'分拣原回复';
   const history=(record.rechecks||[]).map(t=>subtitle(t.name+' · 已从原回复补收。首次未收原因是'+t.reason.replace(/，请核对后续做/, ''))).join('');
   return subtitle(title)+[thinking,cost?cost+' token':'',reason||endedAs].filter(Boolean).map(subtitle).join('')+history+
-    detail('渠道返回的思考',thought,'thought')+detail('普通回复中的工作记录',record.workRecord,'work')+detail('制作核对',checklist,'checklist')+preview+
+    detail(record.phaseBoundary==='unfinished'?'核对未结束的回件':record.phaseBoundary?'思考与制作核对':'渠道返回的思考',thought,'thought')+detail('普通回复中的工作记录',record.workRecord,'work')+detail('制作核对',checklist,'checklist')+preview+
     detail((record.rechecks?.length?noun:record.unread||reason?'未收完或未识别的回复':noun),reply,'response')+
-    (ended&&!reply?subtitle('没有收到答复正文'):'');
+    (ended&&!reply&&!record.phaseBoundary?subtitle('没有收到答复正文'):'');
 }
 export function recordView(record) {
   const {id, at, role, profile, title, messages, status} = record;
@@ -137,12 +165,14 @@ export function recordView(record) {
     '<span class="dl-state' + tone + '">' + esc(current) + '</span>' +
     (title ? '<span class="dl-subject">' + esc(title) + '</span>' : '') +
     '</summary><div class="dl-return">'+receiptBody(record)+'</div>' +
+    (record.findings?.length?'<details class="dl-full"'+fold('d-findings-'+id)+'><summary>制作台查到的内容</summary><div class="dl-text">'+esc(lookupText(record.findings))+'</div></details>':'')+
     '<details class="dl-full"'+fold('d-messages-'+id)+(record.reply||record.unread||record.thought||record.checklist||role==='lead'&&!record.ended?'':' open')+'><summary>交给酒馆的消息全文</summary>'+messageList(messages,'out-'+id,record.post)+'</details></details>';
 }
 
 function statusOf(run, code) {
   if (!run) return '';
-  if (run.committed?.includes(code)) return '<span class="dl-state dl-done">已收存</span>';
+  const label=disposition(run,code);
+  if(label)return '<span class="dl-state '+(label==='待审回稿'?'dl-warn':'dl-done')+'">'+label+'</span>';
   const issue = run.issues?.[code];
   const state = !run.requested || code == null ? '未收存' :
     run.requested.includes(code) ? '已请求，未收存' : '尚未发送';
@@ -177,7 +207,7 @@ function reviewBadge(draft,sources){
 export function progressReviews(p,places){
   const inputs=new Map(),current=new Map(),badges=new Map();
   for(const run of [...p.history,p.run])for(const item of run?.inputs?.items||[]){
-    if(run.committed?.includes(item.code))inputs.set(item.job,item);
+    if(run.committed?.includes(item.code)&&disposition(run,item.code)!=='已保留现稿')inputs.set(item.job,item);
   }
   for(const j of p.jobs){
     const row=isTerm(j)?p.materials?.terms.find(t=>t.id===j.materialId):places.get(j.placeId);
@@ -196,7 +226,7 @@ function deliveredItems(run,records){
   if(run)for(const record of records){
     if(record.runId!==run.id||!record.reply)continue;
     for(const item of readReply(record.reply).complete){
-      if(!item.issue&&run.committed?.includes(item.code)&&record.codes?.includes(item.code))parts.set(item.code,item);
+      if(!item.issue&&run.committed?.includes(item.code)&&disposition(run,item.code)!=='已保留现稿'&&record.codes?.includes(item.code))parts.set(item.code,item);
     }
   }
   return parts;
@@ -205,7 +235,7 @@ function deliveredItems(run,records){
 function placeView(item, run, key, delivered) {
   const {code, name, path, kind, summary, body} = item;
   const fields = [['一句话介绍', summary], ['常驻正文', body]];
-  const keep = fields.filter(([, text]) => text);
+  const keep = fields.filter(([label, text]) => text&&!item.wanted?.includes(label));
   const fill = item.wanted || fields.filter(([, text]) => !text).map(([label]) => label);
   const parent = path?.length ? path.join(' › ') : '未指定';
   return '<section class="dl-place"><div class="dl-row">' +
@@ -220,14 +250,15 @@ function placeView(item, run, key, delivered) {
     (item.lengthBrief?subtitle('篇幅　'+item.lengthBrief):'')+
     (item.basis?subtitle('沿用的设定　'+item.basis):'')+
     (item.existing?'<details'+fold(key+'-existing')+'><summary>已有内容</summary>'+prose(item.existing,'已有内容')+'</details>':'')+
-    (fill.length ? '<div class="dl-fill">待补　' + fill.join('、') + '</div>' : '') +
-    (keep.length ? '<details class="dl-kept"' + fold(key + '-kept') + '><summary>手填保留　' +
+    (item.categoryParent?'<details'+fold(key+'-parent')+'><summary>上级分类通用正文</summary>'+prose(item.categoryParent,'上级分类通用正文')+'</details>':'')+
+    (fill.length ? '<div class="dl-fill">'+(item.op==='edit'&&item.existing?'改写':'待填')+'　' + fill.join('、') + '</div>' : '') +
+    (keep.length ? '<details class="dl-kept"' + fold(key + '-kept') + '><summary>保留　' +
       keep.map(([label]) => label).join('、') + '</summary>' +
       keep.map(([label, text]) => (keep.length > 1 ? subtitle(label) : '') + prose(text, label)).join('') + '</details>' : '') +
     (run?.issues?.[code] ? '<div class="dl-warn">' + esc(run.issues[code]) + '</div>' : '') + '</section>';
 }
 
-export function deliveryView(inputs, {profile, run = null, records=[], config, mode, editable=false} = {}) {
+export function deliveryView(inputs, {profile, run = null, records=[], config, mode, editable=false, authorInstruction} = {}) {
   const sheet = run?.inputs || inputs, delivered=deliveredItems(run,records);
   const items = sheet.items || [];
   if (!items.length) return subtitle(run ? '本单没有留存项目。' : '没有待派项目。');
@@ -237,11 +268,13 @@ export function deliveryView(inputs, {profile, run = null, records=[], config, m
     : items.map(item => [item]);
   const key = run ? 'd-run-' + run.id : 'd-preview-' + (items[0].job || items[0].code);
   const who = run ? run.profile : profile;
+  const instructions = new Set(items.map(j => j.instruction ?? sheet.instruction));
   const title = [run ? '确认时的工作单' : '写手', who, items.length + ' 项',
     planned ? (run ? '计划分 ' : '分 ') + groups.length + ' 次发送' : ''].filter(Boolean).join(' · ');
   const parts = groups.map((group, i) => {
     const prefix = key + '-' + (i + 1);
     const {facts = [], sources = [], realm} = group[0];
+    const requirement = group[0].instruction ?? sheet.instruction;
     const role=writerRole(group[0]),assignment=(run||config)?.writers?.[role];
     const receive=mode&&mode!=='separate'?mode:assignment?.mode;
     const name=assignment?[roles[role],assignment.profile||'未选连接',receive==='stream'?'流式':'非流式'].join(' · '):'';
@@ -253,6 +286,7 @@ export function deliveryView(inputs, {profile, run = null, records=[], config, m
       '<span class="dl-length" title="另附的完整条目。转述的设定和写作要点列在各项下。">拍板 ' + facts.length + ' · 另附原文 ' + sources.length + ' 条</span>' +
       (clock ? '<span class="dl-clock">历法　' + esc(clock) + '</span>' : '') + '</summary>' +
       (name?subtitle(name):'') +
+      (instructions.size > 1 && requirement ? subtitle('工作要求') + prose(requirement, '工作要求') : '') +
       (rules.length ? prose(rules.join('　'), '历法规则') : '') +
       group.map((item, j) => placeView(item, run, prefix + '-' + j, delivered.get(item.code))).join('') +
       (facts.length ? subtitle('已拍板') + facts.map(t => prose(t, '已拍板')).join('') : '') +
@@ -261,5 +295,6 @@ export function deliveryView(inputs, {profile, run = null, records=[], config, m
         '><summary>查看这次发送的全文</summary><div class="dl-request"></div></details>' : '') + '</details>';
   });
   return '<section class="dl-paper"><div class="dl-title">' + esc(title) + '</div>' +
-    (sheet.instruction && !editable ? subtitle('工作要求') + prose(sheet.instruction, '工作要求') : '') + parts.join('') + '</section>';
+    (instructions.size === 1 && sheet.instruction && (!editable || authorInstruction != null && authorInstruction !== sheet.instruction)
+      ? subtitle('工作要求') + prose(sheet.instruction, '工作要求') : '') + parts.join('') + '</section>';
 }

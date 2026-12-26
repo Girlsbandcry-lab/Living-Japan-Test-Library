@@ -1,3 +1,4 @@
+import {boardDetails} from '../../src/board-presentation.js';
 // HD-STUDIO-SITES · 本体地区页只负责浏览，确认后才填回所属位置或附近地标。
 import {icon} from './map.mjs';
 import {pathOf} from './ledger.mjs';
@@ -21,12 +22,25 @@ export function areasOf(env,p){
   const ids=[...sitesOf(p).flatMap(s=>[s.parent,s.anchor]),...env.current(p).flatMap(r=>[r.id,r.parentId]),...p.jobs.map(r=>r.parentId)];
   return [...new Set(ids.map(id=>areaId(env,id)).filter(Boolean))];
 }
-export async function loadArea(env,id){
+// 省市上级只取启用资料里的直属行政名录，不因此下载或启用辖下各区的地点表。
+export function selectedAdminChildren(env,p){
+  if(p.mapId!=='japan'||p.amends||!env.geo?.adminNodes?.length)return [];
+  const selected=new Set(sitesOf(p).map(s=>s.parent||s.anchor).filter(Boolean));
+  return env.geo.adminNodes.filter(row=>selected.has(row.parentId||env.parentOf?.(row)))
+    .map(row=>env.basePlace(row.id)||row);
+}
+const surveyed=new WeakMap();
+export async function loadArea(env,id,options){
   if(!id)return [];
-  const rows=await env.geo.loadDistrict(id);
+  if(options?.includeReserve&&surveyed.get(env)?.has(id))return surveyed.get(env).get(id);
+  const rows=await env.geo.loadDistrict(id,options);
   for(const row of rows){
     env.refs.set(row.id,row);
     env.districtOfPlace.set(row.id,id);
+  }
+  if(options?.includeReserve){
+    if(!surveyed.has(env))surveyed.set(env,new Map());
+    surveyed.get(env).set(id,rows);
   }
   return rows;
 }
@@ -53,11 +67,22 @@ export async function requireProjectPlaces(env,p){
   await requirePlaces(env,[...sitesOf(p).flatMap(s=>[s.parent,s.anchor]),...workReferenceIds(env.current(p)),...p.jobs.map(j=>j.parentId)]);
 }
 export function directoryRows(env,p){
-  if(p.boardName)return [];
+  if(p.boardName){
+    if(!p.existingBoard||env.geo?.loadDistrict)return [];
+    const base=env.editorSource?.()?.base;
+    if(base&&base.id!==p.mapId)return [];
+    return (env.geo?.rows||[]).filter(row=>row.name&&env.basePlace(row.id));
+  }
   const ids=areasOf(env,p);
   const rows=ids.map(id=>env.basePlace(id)).filter(Boolean);
-  const active=new Set(ids);
-  for(const row of env.geo.rows)if(active.has(env.districtOfPlace.get(row.id)))rows.push(row);
+  // 全区调入后沿用资料表顺序，不把先前单独选过的店排到前面。
+  const pending=new Set();
+  for(const id of ids){
+    const items=surveyed.get(env)?.get(id);
+    if(items)for(const row of items)rows.push(row);
+    else pending.add(id);
+  }
+  if(pending.size)for(const row of env.geo.rows)if(pending.has(env.districtOfPlace.get(row.id)))rows.push(row);
   return rows;
 }
 export function sampleSites(){
@@ -95,7 +120,7 @@ function boardPicker({boards,current,selected,sample}){
   const names=new Map();
   for(const {id,name,period} of boards){
     if(!names.has(period))names.set(period,[]);
-    const label=(id==='japan'?'日本':name)+(id===current?' · 本体当前':'');
+    const label=boardDetails({id,name}).name+(id===current?' · 本体当前':'');
     names.get(period).push('<option value="'+esc(id)+'"'+(selected===id?' selected':'')+'>'+esc(label)+'</option>');
   }
   return '<label class="boardChoice"><span>板块</span><select id="boardPicker"'+(sample?' disabled':'')+'>'+
@@ -106,7 +131,7 @@ export function sitePanel(env,sites,editing=false,project=null,choice){
   const packs=japan&&choice?env.geo.regionNames:[];
   const missing=japan&&choice&&(!packs.length||choice.sample&&!env.geo.activePackIds.includes('metro'));
   const state=choice?.regionState;
-  const tools=choice?(japan&&!missing?'<button type="button" class="bare" data-do="downloads">管理地区资料包 '+icon('next',15)+'</button>':''):'<span>日本（原有地区资料）</span>';
+  const tools=choice?(japan&&!missing?'<button type="button" class="bare" data-do="downloads">管理地区资料包 '+icon('next',15)+'</button>':''):'<span>'+boardDetails({id:'japan'}).name+'</span>';
   const waiting=!japan?'':state?.downloading?'资料下载中，完成后请确认启用状态。':state?.pending?.length?'已下载 '+state.pending.length+' 项，请在资料包中应用。':'';
   const note=missing?(choice.sample?'联合学院示例需要先启用首都圈。':'请先下载并启用所需地区。')
     :japan?'已启用　'+packs.join('、'):'在这张底图上添加地点，打包时只带走本工程的地点。';
@@ -117,11 +142,12 @@ export function sitePanel(env,sites,editing=false,project=null,choice){
       !japan?'<div class="boardStart"><b>从板块顶层开始</b><p>进入后点「＋新增」建第一处地点，再在它下面添下辖。</p><p>历法可以在「工程设置」中修改。</p></div>':''}
   </section>`;
 }
-export function blankPanel(boardName='',parents='',amendment=false,existing=false){
+export function blankPanel(boardName='',parents='',amendment=false,existing=false,introduction=''){
   const form=parents?'projectSettings':'create';
   return `<section class="sitePanel blankPanel">
     <div class="siteHeading"><h2>${icon('layers',20)} ${existing?'已有板块':'独立板块'}</h2></div>
-    ${amendment||existing?'<div class="labelLine"><span>' +(existing?'所属板块':'原作板块')+'<small>'+esc(boardName)+'</small></span></div>':`<label>板块名称<input form="${form}" name="boardName" autocomplete="off" value="${esc(boardName)}" placeholder="留空用工程名"></label>`}
+    ${amendment||existing?'<div class="labelLine"><span>' +(existing?'所属板块':'原作板块')+'<small>'+esc(boardName)+'</small></span></div>':`<label>板块名称<input form="${form}" name="boardName" autocomplete="off" value="${esc(boardName)}" placeholder="留空用工程名"></label>
+    <label>板块介绍<textarea name="boardIntroduction" form="${form}" rows="3" placeholder="选填，简述时代、世界背景和覆盖范围">${esc(introduction)}</textarea></label>`}
     ${parents?`<label>${amendment?'统筹参考位置':'默认所属地区或地点'}<select form="projectSettings" name="parentId">${parents}</select></label>`:
       '<p class="meta">先建第一处地点，再往下添。历法进「工程设置」修改，分类和环境词条可以后补。</p>'}
   </section>`;
@@ -311,7 +337,7 @@ export async function chooseSite(env,{label='所属地区或地点',current='',n
     }
     siteDraft(env,project).then(snapshot=>{
       if(!modal.open)return;
-      frame.sitePort={read:()=>snapshot,source:env.editorSource,theme:()=>document.documentElement.dataset.theme,
+      frame.sitePort={read:()=>snapshot,source:env.editorSource,basePlace:env.basePlace,theme:()=>document.documentElement.dataset.theme,
         ...hooks,reusable:!project,
         transaction:async()=>{throw Error('选址时只浏览地区。');}};
       frame.src=new URL('./work.html#'+snapshot.id,import.meta.url).href;

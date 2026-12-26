@@ -14,6 +14,7 @@ import {workAddress,lineageOf,canonicalSpatialCategory,selectLineages,editionIde
 import {recordEditionNumbers,materialNumber,materialReference,publishedAddress} from './material-numbers.js';
 import {isEnvironmentLayer,isStandingBody} from './environment-standing-body.js';
 import {spatialMaterialFormat, spatialMaterialRelease} from './spatial-material-source.js';
+import {builtinPlaceParent} from './place-taxonomy-v3.js';
 import {resolveWorldCalendar} from './world-calendar.js';
 import {personalScopeNumber,workRealm,workCalendarSpec,workRealmRule,scopeNumbers,rememberScopeNumbers} from './scope-numbers.js';
 
@@ -559,7 +560,8 @@ export function createSharedMaterials({ mapId, transportFor, readScopeBook, bund
         const wakeModes = c.regionWakeModes && Object.fromEntries(Object.entries(c.regionWakeModes).map(([region, mode])=>[regionFor(region),mode]));
         library.categories[id] = { ...c, ...(c.realmId ? {realmId:workRealm(v,c.realmId)} : realmId && {realmId}), ...(c.authorRegionId && {authorRegionId:regionFor(c.authorRegionId)}), ...(wakeModes && {regionWakeModes:wakeModes}), id,
           ...(c.keywordSliceIds && {keywordSliceIds:keywordSlices(c,c.id)}),
-          materialSource:edition.source(c),materialTargetId:id,canOwnBody:edition.spatial(c.id), parentId:c.parentId ? idFor(c.parentId) : null };
+          materialSource:edition.source(c),materialTargetId:id,canOwnBody:edition.spatial(c.id),
+          parentId:c.parentId ? idFor(c.parentId) ?? builtinPlaceParent(v,c)?.id : null };
       }
       for (const f of v.fragments) {
         const {id,targetId,materialSource,supplement}=edition.pieces.get(f.id);

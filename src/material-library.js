@@ -20,8 +20,10 @@ import { isSharedMaterialId } from './material-identifiers.js';
 import { isPlaceEntityId } from './place-numbers.js';
 import { BUILTIN_MATERIAL_CATEGORIES, isRetiredLegacyMaterialId, LEGACY_TN_CATEGORY_REDIRECTS, MATERIAL_LAYER_LABELS, MATERIAL_REGIONS } from './material-catalog.js';
 import { keepPersonalNatureLinks, moveInsectSelections } from './tn-nature-keywords.js';
+import { oldWeatherControl, oldWeatherRoot, retainedWeatherFolders } from './weather-upgrade.js';
+import { weatherFamily, replacementIndex, weatherPolicy, weatherRegionIds, weatherRank } from './weather-inheritance.js';
 import { tnWakeMode, tnWordTargetsSlice } from './tn-auto-regional.js';
-import { BUILTIN_METRO_TN_FRAGMENTS } from './builtin-metro-tn-materials.js';
+import { JAPAN_WEATHER_FRAGMENTS } from '../data/materials/japan-weather-seasons.js';
 import { ownCategory, purgeRetiredMaterialScaffolds } from './retired-material-migration.js';
 import { spatialMaterialCategory } from './spatial-place-types.js';
 import { LEGACY_CATEGORY_REDIRECTS, spatialCategoryId } from './legacy-spatial-ids.js';
@@ -454,6 +456,7 @@ export function addMaterialLibraryToData(data, raw = {}, container = {}) {
   const mergedBuiltinFields = new Map();
   const environmentRedirects=data.isolatedBoardRuntime ? {} : {...LEGACY_TN_CATEGORY_REDIRECTS};
   if (!data.isolatedBoardRuntime) {
+    retainedWeatherFolders(user);
     const legacyRedirects = { ...LEGACY_CATEGORY_REDIRECTS, ...LEGACY_TN_CATEGORY_REDIRECTS };
     const canonicalCatIds = new Set(BUILTIN_MATERIAL_CATEGORIES.map(c => c.id));
     const knownIds = new Set(canonicalCatIds);
@@ -551,7 +554,7 @@ export function addMaterialLibraryToData(data, raw = {}, container = {}) {
       const supersededSubjects=new Set(replacements.map(f=>f.materialTargetId).filter(Boolean));
       const supersededLeafRegions=new Set(replacements.filter(f=>!f.materialTargetId || f.materialTargetId===f.categoryId)
         .map(f=>`${f.categoryId}||${f.regionId}`));
-      for (const bf of BUILTIN_METRO_TN_FRAGMENTS) {
+      for (const bf of JAPAN_WEATHER_FRAGMENTS) {
         if (supersededSubjects.has(bf.categoryId) || supersededLeafRegions.has(`${bf.categoryId}||${bf.regionId}`)) continue;
         mergedFragments[bf.id] = {...bf};
       }
@@ -663,7 +666,9 @@ export function addMaterialLibraryToData(data, raw = {}, container = {}) {
   for (const [layer, label] of Object.entries(MATERIAL_LAYER_LABELS)) addGroup(materialLayerGroupId(layer), label, layer);
   for (const region of materialRegionRows(library)) addGroup(materialRegionGroupId(region.id), region.name, 'TN');
   for (const category of Object.values(library.categories)) {
-    for (const regionId of category.layer === 'TN' ? ['',...materialRegionRows(library).map(region => region.id)] : ['']) addGroup(materialGroupId(category.id, regionId), category.name, category.layer);
+    addGroup(materialGroupId(category.id),category.name,category.layer);
+    if (category.layer==='TN' && !category.parentId && !library.isolatedBoard)
+      addGroup(materialGroupId(category.id,'metro'),category.name,'TN');
   }
   for (const item of data.packages) if (!library.isolatedBoard && item.layer === 'TN' && !item.materialFragmentId) item.legacyMaterialRegionId = 'metro';
   let order = Math.max(...data.packages.map(p => p.order || 0), 0) + 1;
@@ -690,10 +695,20 @@ export function addMaterialLibraryToData(data, raw = {}, container = {}) {
     const bodyHash = bodyRef?.hash || (hasBuiltinText && fragment.bodySha256 ? fragment.bodySha256 : emptyHash);
     const resolvedBody = bodyRef ? (data.sharedMaterialBodies?.[bodyHash] || '') : builtinText;
     if (bodyRef && Object.hasOwn(data.sharedMaterialBodies || {},bodyHash)) fragment.body=resolvedBody;
-    const controls = materialCategoryControls(library,category,fragment.regionId,materialFragmentPath(library,fragment));
+    const path=materialFragmentPath(library,fragment);
+    const controls = materialCategoryControls(library,category,fragment.regionId,path);
+    if (category.layer==='TN') {
+      for (const region of materialRegionPath(library,fragment.regionId)) {
+        for (const c of path) addGroup(materialGroupId(c.id,region.id),c.name,category.layer);
+      }
+    }
     if (isEnvironmentLayer(category.layer)) {
       const key = environmentSubjectControlId(category,fragment);
       addGroup(key,environmentSubjectName(category,fragment),category.layer);
+      if (category.weatherFamily && !library.isolatedBoard) {
+        const old=oldWeatherControl(category,fragment);
+        if (old && old!==key) (library.weatherSwitches ||= {})[key]=old;
+      }
       controls.push(key);
     }
     if (isManualSlice(fragment)) {
@@ -747,6 +762,12 @@ export function addMaterialLibraryToData(data, raw = {}, container = {}) {
 }
 
 
+export function pausedWeatherScope(category,fragment,regionIds,settings) {
+  if (!category.weatherFamily || !regionIds.includes('metro') || !['jp','kanto','metro'].includes(fragment.regionId)) return null;
+  const scope=materialGroupId(oldWeatherRoot(category),'metro');
+  return settings.groups?.[scope]===false ? scope : null;
+}
+
 export function materialHasDateTrigger(fragment,layer) {
   if (fragment.dateTrigger!==undefined) return fragment.dateTrigger===true;
   if (layer!=='EV' || fragment.environmentRole || fragment.calendar?.start) return false;
@@ -792,7 +813,7 @@ function selectionIndex(data, library) {
   }
   const result = {
     library, sourcePackages: data.packages, packageCount: data.packages.length, fragments: library.fragments, categories: library.categories,
-    byCategory, regional, dated, packages, placePackages,
+    byCategory, regional, dated, packages, placePackages, weatherRules:replacementIndex(library),
   };
   selectionIndexes.set(data, result);
   return result;
@@ -979,6 +1000,14 @@ export function selectMaterialFragments({ data, settings, activeRealm, environme
   }
   const hasStorySignal = Boolean(storyState?.date || storyState?.weekday || storyState?.clockEndpoint || storyState?.weather);
   const keywordsByCategory = new Map(keywordMatches.map(match => [match.categoryId, match]));
+  if (keywordMatches.length && !library.isolatedBoard) {
+    const regions=new Set(diagnostics.contexts.flatMap(c=>weatherRegionIds(library,c.regionIds)));
+    diagnostics.keywordMatches=keywordMatches.filter(match=>{
+      const c=library.categories[match.categoryId];
+      if (!c?.weatherFamily || c.weatherFamily===c.id) return true;
+      return index.byCategory.get(c.id)?.some(f=>regions.has(f.regionId));
+    });
+  }
   function subjectKeyword(category,fragment) {
     if (!isEnvironmentLayer(category.layer) || !fragment.activationKeywords) return keywordsByCategory.get(fragment.subjectId) || keywordsByCategory.get(category.id);
     const hit = keywordsByCategory.get(fragment.subjectId || environmentSubjectControlId(category,fragment));
@@ -1101,8 +1130,20 @@ export function selectMaterialFragments({ data, settings, activeRealm, environme
       materialFragmentHasContent(f, packagesByFragment.get(f.id), data)));
     return categoryText.get(id);
   }
-  const tnFamily=f=>library.regions[f.regionId]?.scopeKind || f.subjectId
-    ? environmentSubjectControlId(library.categories[f.categoryId],f) : f.categoryId;
+  const tnFamily=f=>weatherFamily(library.categories[f.categoryId],f) ||
+    (library.regions[f.regionId]?.scopeKind || f.subjectId
+      ? environmentSubjectControlId(library.categories[f.categoryId],f) : f.categoryId);
+  const climatePolicies=new Map();
+  function policyFor(ids) {
+    const key=JSON.stringify(ids);
+    if (!climatePolicies.has(key)) climatePolicies.set(key,weatherPolicy(library,ids,index.weatherRules,(f,c)=>{
+      const item=packagesByFragment.get(f.id);
+      return item && !item.controlGroupIds?.some(id=>settings.groups?.[id]===false) &&
+        settings.packages?.[item.id]!==false && !blockReason(item) && adultAllowed(f,c) &&
+        (!activeRealm || realmMaterialVisible(activeRealm,f,c)) && materialFragmentHasContent(f,item,data);
+    }));
+    return climatePolicies.get(key);
+  }
   const batches = [], closestTn = new Map(), pausedBranches = new Map(), pausedHands = [];
   function pausedBranch(category,regionId,fragment) {
     if (!settings.groups || category.layer!=='TN') return null;
@@ -1147,6 +1188,7 @@ export function selectMaterialFragments({ data, settings, activeRealm, environme
     if (context.climateOnly && !context.keywordOnly && !context.dateOnly && !hasStorySignal) continue;
     const regionIds = context.regionIds ?? regionIdsFor(context.climateRegionId);
     const focusRegions = activeRealm?.isolationRegionIds?.length ? regionIds.concat(activeRealm.isolationRegionIds) : regionIds;
+    const applicable=policyFor(focusRegions);
     let bindings = attachedBindings.get(context);
     const autoOff = automaticOff.get(bindings);
     const locallyPaused = id => bindings?.get(id)?.some(link => link.enabled===false);
@@ -1240,7 +1282,8 @@ export function selectMaterialFragments({ data, settings, activeRealm, environme
       const links = hand?.paused ? emptyRows : (subjectLinks || categoryLinks || emptyRows).filter(b => !b.ownOnly || fragment.ownBody || fragment.standingBody);
       const attached = links.length > 0;
       if (spatial && !fragment.ownBody && !fragment.standingBody && !attached) continue;
-      const suppressed=outside || decision<0 || (local && !chosen && data.environmentBook?.created[category.id]);
+      const suppressed=outside || decision<0 || (local && !chosen &&
+        (data.environmentBook?.created[category.id] || !applicable(fragment,category)));
       if(suppressed && !attached)continue;
       const gated = !spatial && (fragment.keywordGate ?? category.keywordGate);
       const wakesByRegion = category.layer==='TN' && tnWakeMode(category,fragment.regionId,chosen?[fragment.regionId]:regionalWakePath(library,fragment.regionId,focusRegions))==='auto_regional';
@@ -1275,7 +1318,9 @@ export function selectMaterialFragments({ data, settings, activeRealm, environme
       const state = fragment.officialJapanEvent ? eventStoryState || storyState : storyState;
       if ((context.dateOnly || attached || pausedHand || gated && keyword) && fragment.eventPreview?.requiresYear && !state?.date?.year) continue;
       const item = packagesByFragment.get(fragment.id);
-      const closedBranch = item.controlGroupIds?.find(id=>settings.groups?.[id]===false) || pausedBranch(category,library.isolatedBoard && !library.regions[context.climateRegionId]?.scopeKind ? context.climateRegionId : fragment.regionId,fragment);
+      const priorScope=local && !chosen && !attached && pausedWeatherScope(category,fragment,regionIds,settings);
+      const closedBranch = item.controlGroupIds?.find(id=>settings.groups?.[id]===false) ||
+        priorScope || pausedBranch(category,library.isolatedBoard && !library.regions[context.climateRegionId]?.scopeKind ? context.climateRegionId : fragment.regionId,fragment);
       const packageBlock = closedBranch ? 'control_group_off:'+closedBranch : blockReason(item);
       const scoped = isManualSlice(fragment);
       const localSlice = scoped && subjectLinks?.some(b=>b.enabled !== false);
@@ -1362,6 +1407,7 @@ export function selectMaterialFragments({ data, settings, activeRealm, environme
       if (category.layer==='TN') {
         const local = activeRealm?.isolationRegionIds?.indexOf(fragment.regionId) ?? -1;
         if (local>=0) specificity = regionIds.length + local;
+        if (weatherFamily(category,fragment)) specificity=weatherRank(category,fragment.regionId,specificity);
         if (!blocker) {
           const effective = bodyFor(fragment,item);
           const available = effective.body?.trim() || !effective.custom && item.sharedBodyRef?.hasText && (bodyPlan || effective.metadataOnly);

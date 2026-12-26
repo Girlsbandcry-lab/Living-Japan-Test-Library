@@ -14,11 +14,14 @@ import { createRegionPackPanel } from './region-pack-panel.js';
 import { createUpdateManager } from './updates.js';
 import { createUpdateNotices } from './update-notices.js';
 import { runExtensionUpdateAndReload } from './extension-update-flow.js';
-import { BOARD_DEFINITIONS, JAPAN_BOARD_ID, loadBoardDefinition } from './boards.js';
+import { BOARD_DEFINITIONS as storedDefinitions, JAPAN_BOARD_ID, loadBoardDefinition } from './boards.js';
+import { boardDetails } from './board-presentation.js';
 import { createBoardProfiles, createLauncherStore } from './board-profiles.js';
 import { createBoardRuntime } from './board-runtime.js';
 import { createMapContentLibrary } from './map-content-library.js';
 import { copyPublicationsFromRuntime } from './publication-copy.js';
+
+const BOARD_DEFINITIONS = storedDefinitions.map(row => row.id === JAPAN_BOARD_ID ? {...row, name: boardDetails(row).name} : row);
 
 // HD-STUDIO-PUBLIC-SOURCES · 公开原件随本体保留，工程、选择状态和临时文件不进入这里。
 export function createPublicSources({root,library,readRegionFramework,fetcher=globalThis.fetch}) {
@@ -28,7 +31,9 @@ export function createPublicSources({root,library,readRegionFramework,fetcher=gl
     if (mapId===baseBoardId) {
       if (!definitions.has(mapId)) definitions.set(mapId,loadBoardDefinition(mapId,root,fetcher)
         .catch(error=>{definitions.delete(mapId);throw error;}));
-      return {...structuredClone(await definitions.get(mapId)),mapId,baseBoardId};
+      const board = {...structuredClone(await definitions.get(mapId)),mapId,baseBoardId};
+      if (mapId === JAPAN_BOARD_ID) board.name = boardDetails(board).name;
+      return board;
     }
     const visual = BOARD_DEFINITIONS.find(item=>item.id===baseBoardId);
     if (!visual && baseBoardId!=='standalone') throw new Error('无法识别这个资料板块的底图');
@@ -47,7 +52,7 @@ export function createPublicSources({root,library,readRegionFramework,fetcher=gl
     const mapFile=builtin?null:await library.mapFile(id,index);
     if(!builtin&&!mapFile)throw new Error('原板块的底图尚未装好。请先在本体核对。');
     const original=await base(id,mapFile?.baseBoardId||id);
-    return {...original,name,...(mapFile&&{mapFile,maps:mapFile.sheets||original.maps})};
+    return {...original,name:boardDetails(choice).name,...(mapFile&&{mapFile,maps:mapFile.sheets||original.maps})};
   }
   function regions(core,snapshot,onChunkError) {
     const version=JSON.stringify([snapshot.schemaVersion,snapshot.manifests.map(m=>[m.id,m.version,m.contentSha256]),
@@ -156,7 +161,7 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
     const [base,profile] = await Promise.all([loadBoardForMap(mapId,selection.baseBoardId || map?.baseBoardId || mapId),
       existingStore ? {store:existingStore} : profiles.open(mapId)]);
     const {work,works,mapFile}=selection;
-    const board={...base,mapId,name:mapFile?.mapName || (map?.name !== mapId ? map?.name : null) || base.name,maps:mapFile?.sheets || base.maps,
+    const board={...base,mapId,name:mapId===JAPAN_BOARD_ID?boardDetails(base).name:mapFile?.mapName || (map?.name !== mapId ? map?.name : null) || base.name,maps:mapFile?.sheets || base.maps,
       work,works,mapFile,bundledFavoriteIds:(works || []).flatMap(item=>library.bundledFavoriteIds(item)),
       knownWorkPlaceIds:selection.knownWorkPlaceIds,mapWithdrawals:selection.withdrawnIds || []};
     return {board,base,store:profile.store};

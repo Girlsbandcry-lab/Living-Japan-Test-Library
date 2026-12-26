@@ -5,6 +5,8 @@ const officialGroups=new Map(Object.entries({
   'tohoku-nihonkai':15,'tohoku-pacific':16,'tokai-coast':17,'tokai-gifu':18,
   'kinki-central':19,'kinki-wakayama':20,sanin:21,sanyo:22,'shikoku-seto':23,
   'shikoku-pacific':24,'kyushu-s-main':25,
+  'hokkaido-sw':26,'hokkaido-nw':27,'hokkaido-east':28,'kinki-north':29,
+  amami:30,'okinawa-main':31,sakishima:32,
 }));
 const code=(prefix,n)=>prefix+String(n).padStart(6,'0');
 const localCivil=/^@(CL_P[789]\d{5})\/civil$/;

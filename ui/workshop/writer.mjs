@@ -24,18 +24,19 @@ function lengths(j,config){
     return length&&name+' '+length;
   }).filter(Boolean).join('\n');
 }
-function itemLines(j,config,common,shared,confirmation){
+function itemLines(j,config,common,shared){
   const path=[...j.path,...(isSlice(j)?['专属切片']:[]),...(isTerm(j)&&j.path.at(-1)===j.name?[]:[j.name])];
   const lines=[j.code+'  '+path.join(' › ')+'  ·  '+(isTerm(j)?j.action:operations[j.op||'place'])];
-  const add=(label,value)=>{
+  const add=(label,value,block=false)=>{
     if(!value)return;
-    lines.push(indent(label+(/\n/.test(value)?'\n'+indent(value):'  '+value)));
+    lines.push(indent(label+(block||/\n/.test(value)?'\n'+indent(value):'  '+value)));
   };
   if(isTerm(j)){
     add('本项用途',j.kind);
     add(j.op==='category'?'分类与地区':'适用条件',j.conditionLabel);
     if(j.op!=='category')add('激活词',j.keywords?.join('、'));
-    add('写入范围',j.baseTitle?'只写这一片相对原稿多出的内容':'只写本条。内部编号和条件字段不写入正文');
+    add('写入范围',j.writerScope||(j.baseTitle?'只写这一片相对本条原有正文新增或改变的内容。':'只写本条正文。'));
+    if(j.op==='category')add('上级分类通用正文 · 仅供衔接与避免重复',j.categoryParent,true);
   }else if(isSlice(j)){
     add('写入范围',j.op==='editSlice'?'只改这一片的正文，保留其他内容':'只增这一片，所属地点原有内容不改');
     add('场内词',j.keywords?.join('、'));
@@ -44,9 +45,9 @@ function itemLines(j,config,common,shared,confirmation){
     add('点位分类',j.kind);
     if(j.wanted.includes('常驻正文'))add('常驻写法',j.level==='main'?'主舞台':'常去');
   }
-  add('待填栏',[...(confirmation?['确认条件（照抄交稿样式）']:[]),...j.wanted].join('、'));
-  if(!shared.existing)add('已有内容',j.existing);
-  if(!j.existing){
+  add('待填栏',j.wanted.join('、'));
+  if(!shared.existing)add(isSlice(j)?'所属地点已有内容':'已有内容',j.existing);
+  if(!isTerm(j)&&!isSlice(j)){
     if(!j.wanted.includes('一句话介绍'))add('保留介绍',j.summary);
     if(!j.wanted.includes('常驻正文'))add('保留正文',j.body);
   }
@@ -60,32 +61,27 @@ export function writingMessages(inputs,codes,config){
   const items=inputs.items.filter(t=>codes.includes(t.code)).map(j=>({...j,wanted:columns(j)}));
   const first=items[0];
   if(!first||items.some(t=>t.realmId!==first.realmId||t.realm!==first.realm))throw Error('请按各自的世界和历法分别派发。');
-  if(items.some(t=>t.group!==first.group||JSON.stringify(t.sources)!==JSON.stringify(first.sources)||JSON.stringify(t.facts)!==JSON.stringify(first.facts)))
+  if(items.some(t=>t.group!==first.group||t.instruction!==first.instruction||JSON.stringify(t.sources)!==JSON.stringify(first.sources)||JSON.stringify(t.facts)!==JSON.stringify(first.facts)))
     throw Error('这些项目附带的资料或拍板不同，请分开发送。');
   const role=writerRole(first);
   if(items.some(t=>writerRole(t)!==role))throw Error('不同写手的任务需要分别派发。');
   config=config?.writers?.[role]?.prompt??config??promptFor(role);
   const variants=isTerm(first)?new Set():new Set(items.flatMap(j=>j.wanted.map(name=>styleFor(j,name))));
   if([...variants].some(k=>k!=='summary'))variants.add('scene');
-  const common=authorRequest(inputs.instruction);
+  const common=authorRequest(first.instruction??inputs.instruction);
   const same=fn=>items.length>1&&items.every(j=>fn(j)===fn(first))?fn(first):'';
-  const shared={basis:same(j=>j.basis),existing:same(j=>j.targetId)?same(j=>j.existing):'',
+  const shared={basis:same(j=>j.basis),existing:isSlice(first)&&same(j=>j.targetId)?same(j=>j.existing):'',
     length:same(j=>j.lengthBrief?.trim())};
   const parents=(inputs.parents||[]).flatMap(parent=>{
-    const included=parent.codes.filter(code=>codes.includes(code));
+    const included=items.filter(j=>parent.codes.includes(j.code)).map(j=>j.code);
     const text=[parent.name,parent.summary,parent.body].filter(Boolean).join('\n');
-    return included.length?['直属上级背景 · 仅供 '+included.join('、')+' 衔接\n'+indent(text)]:[];
+    const label=role==='event'?'举办地点背景':'直属上级背景';
+    const note=role==='event'?'，临时布置要符合原有格局':'';
+    return included.length?[label+' · 仅供 '+included.join('、')+' 衔接'+note+'\n'+indent(text)]:[];
   });
   const list=[...parents,shared.existing&&'所属地点已有内容\n'+indent(shared.existing),shared.basis&&'共同依据\n'+indent(shared.basis),
-    shared.length&&'每项篇幅\n'+indent(shared.length),...items.map(j=>itemLines(j,config,common,shared,j.op==='category'?null:inputs.confirmations?.[j.code]))].filter(Boolean);
-  const labels='原样保留下方每个序号、栏名和结束行，只在相应栏名的冒号后填内容。'+
-    (items.some(j=>j.wanted.includes('一句话介绍'))?'有「一句话介绍」栏时务必保留「一句话介绍」五个字，不能简称。':'');
-  const finish=labels+'本项确实无法交稿时，这一项中间只交“缺料：具体原因”。写完最后一个结束行立即收笔。\n\n'+
-    items.map(j=>{
-      const confirmation=j.op==='category'?null:inputs.confirmations?.[j.code];
-      return ['【'+j.code+'】',...(confirmation?['确认条件：'+JSON.stringify(confirmation)]:[]),
-        ...j.wanted.map(s=>s+'：'),'【'+j.code+' 完】'].join('\n');
-    }).join('\n\n');
+    shared.length&&'每项篇幅\n'+indent(shared.length),...items.map(j=>itemLines(j,config,common,shared))].filter(Boolean);
+  const finish=items.map(j=>['【'+j.code+'】',...j.wanted.map(s=>s+'：'),'【'+j.code+' 完】'].join('\n')).join('\n\n');
   return buildMessages(role,{
     世界与历法:[first.realm,inputs.goal&&'作者创作意向 · 理解整体设定，范围以本单为准\n'+indent(materialText(inputs.goal))].filter(Boolean).join('\n'),
     工作要求:common,已拍板:(first.facts||[]).join('\n'),
@@ -102,6 +98,8 @@ function extraStructure(line,term=false){
     /^(?:表面名|名称|一句话介绍|常驻正文|切片正文|标题|编号|目标|字数|写作要点|资料来源|来源编号|[\p{L}\d]{0,10}(?:字段|栏位|栏名|正文)|地点名(?:称)?|切片名(?:称)?|所属地区|所属地点|上级|下辖|触发词|场内词|关键词|激活条件|生效条件|条件|分类|点位分类|工作要求|编者按|备注|补充说明|说明|待核|缺料|正文|简介|summary|body|sliceBody)\s*[:：]/iu.test(line);
 }
 export function readReply(text){
+  const fence=/^\s*(\x60{3}|~~~)[^\r\n]*\r?\n([\s\S]*?)\r?\n[ \t]*\1\s*$/u.exec(text);
+  if(fence)text=fence[2];
   text=text.replace(/<\/(?:think|thinking|reasoning)>(?=【\s*\d+\s*(?:完)?\s*】)/gi,'\n');
   const complete=[];
   let item,field='',seen,number=0,intro='';
@@ -121,7 +119,10 @@ export function readReply(text){
         if(item?.code===code){
           for(const key of seen)if(key!=='issue'&&!item[key].trim())issue('有空栏，请核对后续做');
           for(const key of ['body','sliceBody',...(item.termField?['termBody']:[])])item[key]=item[key].trim();
-          if(!seen.size)issue('没有读到待填栏，请核对后续做');
+          if(!seen.size&&!item.issue){
+            item.missingLabel=true;
+            issue('没有读到待填栏，请核对后续做');
+          }
           complete.push(item);
         }
         item=null;
@@ -129,13 +130,8 @@ export function readReply(text){
       field='';continue;
     }
     if(!item){if(line)intro=line;continue;}
-    const confirmation=line.match(/^确认条件\s*[:：]\s*(.*)$/u);
-    if(confirmation){
-      if(seen.size){issue('确认条件应在本项开头只交一行');continue;}
-      seen.add('confirmation');item.confirmation=confirmation[1];field='';
-      if(!item.confirmation)issue('漏填确认条件，请按工作单续做');
-      continue;
-    }
+    // 旧回件中的复述行不参与收稿，实际条件来自作者确认的工作单。
+    if(/^确认条件\s*[:：]/u.test(line))continue;
     const match=line.match(/^(表面名|名称|一句话介绍|常驻正文|切片正文|分类正文|环境正文|活动正文|缺料)\s*[:：]\s*(.*)$/);
     if(match){
       const key=fields[match[1]]||(match[1]==='缺料'?'issue':Object.values(termColumns).includes(match[1])?'termBody':'name');
@@ -159,7 +155,10 @@ export function readReply(text){
     if(field==='body'||field==='sliceBody'||field==='termBody')item[field]+=(item[field]?'\n':'')+line;
     else if(!line)continue;
     else if(field==='summary'&&!item.summary)item.summary=line;
-    else issue('回件栏位没有对齐，请核对后续做');
+    else{
+      if(!seen.size)item.missingLabel=true;
+      issue('回件栏位没有对齐，请核对后续做');
+    }
   }
   return {complete,partial:item?.code||''};
 }

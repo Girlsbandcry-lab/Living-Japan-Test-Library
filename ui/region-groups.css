@@ -194,6 +194,9 @@ body[data-layout] :is(#ljLocationsPage,.device) .lj-rg-active .lj-browse-add,
 .lj-rg-bar .lj-rg-tools{margin-left:auto}
 .lj-region-groups .lj-rg-bar .lj-rg-head [data-rg-conflict]{order:4;flex:1 0 100%;color:var(--warn);white-space:normal}
 .lj-rg-bar [data-rg-conflict]:empty{display:none}
+/* HD-TN-CUE · 靠右的地区按钮朝栏内提示。 */
+.lj-rg-bar [data-rg=environment],
+.lj-rg-bar .lj-rg-tools :is([data-rg=save],[data-rg=done]):last-child{transform-origin:right center}
 .lj-rg-bar [data-rg=environment]{flex:none}
 .lj-rg-bar .lj-rg-edit .lj-rg-tools [data-rg=save]{min-width:72px}
 .lj-rg-bar .lj-rg-summary{flex-wrap:wrap;max-width:100%;color:var(--muted)}

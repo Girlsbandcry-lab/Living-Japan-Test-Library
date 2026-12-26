@@ -55,7 +55,7 @@ const builtinTnSubfolderByLeaf = (() => {
     ['旬期气候与空气基准', '天气与空气'], ['旬期气候与空气', '天气与空气'],
   ]);
   for (const c of byId.values()) {
-    if (!c.parentId) continue;
+    if (!c.parentId || c.environmentKind==='folder') continue;
     let cur = c;
     while (cur?.parentId && byId.has(cur.parentId)) cur = byId.get(cur.parentId);
     if (cur && builtinTnTopById.has(cur.id)) map.set(c.name, builtinTnTopById.get(cur.id));

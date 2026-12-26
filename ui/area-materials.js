@@ -66,7 +66,7 @@ export function areaActions({ui,state,root,list,panel,searchRow,input,desktop,mo
     return 'kept';
   }
   const originalOf=r=>terms.get(r.slot) || terms.get(r.original);
-  function rows(model){
+  function rows(model,controls){
     const scope=here(),{entity,pick}=scope,data=ui.engine.data;
     for(const n of scope.path)rememberRegionMember(data,n);
     settings=areaState(data,entity);
@@ -76,25 +76,35 @@ export function areaActions({ui,state,root,list,panel,searchRow,input,desktop,mo
     const actual=areaWeather(data,entity,scope.path);
     settings.realm=actual.realm;
     missing=Object.entries(settings.own?.rules || {}).filter(([slot,r])=>!terms.has(slot) && !terms.has(r.term));
-    const automatic=areaWeatherRows(model,actual).filter(n=>!settings.created[n.categoryId]);
+    const automatic=areaWeatherRows(model,actual,'',controls).filter(n=>!settings.created[n.categoryId]);
     const changes=settings.changes;
     const used=new Set();
     records=new Map();
     for(const r of changes){
       const n=chosen(r);
       used.add(r.slot);used.add(r.term);
+      for (const id of [r.slot,r.term]) {
+        const family=model.library.categories[id]?.weatherFamily;
+        if (family) used.add(family);
+      }
       if(n && !records.has(n.id))records.set(n.id,r);
     }
     if(!settings.localOnly)for(const n of automatic){
       const slot=key(n);
-      if(!used.has(slot))records.set(n.id,{slot,term:slot,base:n.name,source:areaName(model,n),kind:'auto',keep:[]});
+      if(!used.has(slot) && !used.has(model.library.categories[n.categoryId]?.weatherFamily))records.set(n.id,{slot,term:slot,base:n.name,source:areaName(model,n),kind:'auto',keep:[]});
     }
     const filter=state.query?new Set(model.search(state.query).map(n=>n.id)):null;
     const inFolder=n=>state.currentId==='layer:TN' || model.path(n.id).some(p=>p.id===state.currentId);
     if(pick){
       const allowed=n=>inFolder(n) && (!filter || filter.has(n.id)) && key(n)!==pick.slot && !changes.some(r=>r.kind==='replace' && r.slot===key(n)) &&
         (!records.has(n.id) || records.get(n.id).kind==='hide' || key(n)===pick.previous);
-      const choices=all.filter(allowed);
+      const family=model.library.categories[pick.slot]?.weatherFamily;
+      const rank=n=>{
+        const row=model.library.categories[n.categoryId];
+        if (!row?.weatherFamily) return 0;
+        return row.weatherFamily===family?1:2;
+      };
+      const choices=all.filter(allowed).sort((a,b)=>rank(a)-rank(b));
       sourceOptions=[...new Map(choices.map(n=>[n.regionId,areaName(model,n)]))];
       scopedRows=available=choices.filter(n=>!pick.from || n.regionId===pick.from);
       return available;

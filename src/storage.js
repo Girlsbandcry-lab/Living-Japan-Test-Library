@@ -1,6 +1,7 @@
 import { vaultName } from './distribution.js';
 import { normalizeBirdScale } from './ui-preferences.js';
-import { normalizeMaterialLibrary } from './material-library.js';
+import { materialGroupId, normalizeMaterialLibrary } from './material-library.js';
+import { upgradeWeatherProfile } from './weather-upgrade.js';
 import { mergeMaterialNumbers } from './material-number-backup.js';
 import { bindingChoice, bindingKey, bindingMap, importBindingRecord, mergeBindingEdits } from './place-binding-edits.js';
 import { normalizePlaceEdits } from './place-edits.js';
@@ -173,6 +174,7 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
       ...(source.placeExclusiveEntries ? { placeExclusiveEntries: normalizePlaceExclusiveOverlayMap(source.placeExclusiveEntries) } : {}),
       ...(Object.hasOwn(source,'placeExclusiveOrder') ? { placeExclusiveOrder: normalizePlaceExclusiveOrderMap(source.placeExclusiveOrder) } : {}),
     };
+    if (isMetroProfile(result)) upgradeWeatherProfile(result,materialGroupId);
     if (!Number.isSafeInteger(result.revision) || result.revision < 0) throw storageError('INVALID_DATA', '用户文件的保存版本无效');
     if (normalizer) result = normalizer(clone(result)) || result;
     const overrides = result.livingJapanTextOverrides;
